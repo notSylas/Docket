@@ -49,7 +49,9 @@ impl Fs {
             Fs::Exists => "something with that name already exists".into(),
             Fs::Refused(why) => (*why).to_string(),
             Fs::TooLarge => format!("it is larger than the {} KB limit", MAX_FILE / 1024),
-            Fs::Unsupported => "this system cannot resolve paths safely, so nothing was opened".into(),
+            Fs::Unsupported => {
+                "this system cannot resolve paths safely, so nothing was opened".into()
+            }
             Fs::Io(e) => format!("the file system refused it ({e})"),
         }
     }
@@ -71,13 +73,36 @@ impl Fs {
 /// Names that look like they hold a secret.
 fn credential_like(name: &str) -> bool {
     let n = name.to_lowercase();
-    ["password", "passwd", "secret", "credential", "apikey", "api_key", "api-key", "private_key", "private-key", "id_rsa", "id_ed25519", "netrc", "token"].iter().any(|w| n.contains(w))
-        || [".pem", ".key", ".env", ".pfx", ".p12", ".kdbx", ".keystore"].iter().any(|s| n.ends_with(s))
+    [
+        "password",
+        "passwd",
+        "secret",
+        "credential",
+        "apikey",
+        "api_key",
+        "api-key",
+        "private_key",
+        "private-key",
+        "id_rsa",
+        "id_ed25519",
+        "netrc",
+        "token",
+    ]
+    .iter()
+    .any(|w| n.contains(w))
+        || [".pem", ".key", ".env", ".pfx", ".p12", ".kdbx", ".keystore"]
+            .iter()
+            .any(|s| n.ends_with(s))
 }
 
 /// The parts of a path a tool may name: relative, no `.` or `..`, nothing hidden or secret-looking, bounded depth.
 pub fn parts(rel: &str) -> Result<Vec<&str>, Fs> {
-    if rel.is_empty() || rel.starts_with('/') || rel.len() > 512 || rel.chars().any(char::is_control) || rel.contains('\\') {
+    if rel.is_empty()
+        || rel.starts_with('/')
+        || rel.len() > 512
+        || rel.chars().any(char::is_control)
+        || rel.contains('\\')
+    {
         return Err(Fs::Refused("that is not a path inside the workspace"));
     }
     let parts: Vec<&str> = rel.split('/').collect();
@@ -92,7 +117,9 @@ pub fn parts(rel: &str) -> Result<Vec<&str>, Fs> {
             return Err(Fs::Refused("hidden files are not available"));
         }
         if credential_like(p) {
-            return Err(Fs::Refused("files that look like credentials are not available"));
+            return Err(Fs::Refused(
+                "files that look like credentials are not available",
+            ));
         }
     }
     Ok(parts)
@@ -130,7 +157,11 @@ pub struct Listing {
 }
 
 pub fn sha256(bytes: &[u8]) -> String {
-    ring::digest::digest(&ring::digest::SHA256, bytes).as_ref().iter().map(|b| format!("{b:02x}")).collect()
+    ring::digest::digest(&ring::digest::SHA256, bytes)
+        .as_ref()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 fn cstr(s: &str) -> Result<CString, Fs> {
@@ -144,7 +175,9 @@ fn plain_file(f: &File) -> Result<std::fs::Metadata, Fs> {
         return Err(Fs::Refused("it is not an ordinary file"));
     }
     if m.nlink() > 1 {
-        return Err(Fs::Refused("it has more than one name (a hard link), so it is not opened"));
+        return Err(Fs::Refused(
+            "it has more than one name (a hard link), so it is not opened",
+        ));
     }
     if m.len() > MAX_FILE {
         return Err(Fs::TooLarge);
@@ -158,14 +191,22 @@ pub struct Root {
 
 impl Root {
     pub fn open(path: &Path) -> Result<Root, Fs> {
-        let c = CString::new(path.as_os_str().as_encoded_bytes()).map_err(|_| Fs::Refused("bad root"))?;
+        let c = CString::new(path.as_os_str().as_encoded_bytes())
+            .map_err(|_| Fs::Refused("bad root"))?;
         // SAFETY: a NUL-terminated path; the descriptor returned is owned by the File.
-        let fd = unsafe { libc::open(c.as_ptr(), libc::O_PATH | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC) };
+        let fd = unsafe {
+            libc::open(
+                c.as_ptr(),
+                libc::O_PATH | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            )
+        };
         if fd < 0 {
             return Err(Fs::last());
         }
         // SAFETY: `fd` was just opened and nothing else owns it.
-        let root = Root { fd: unsafe { File::from_raw_fd(fd) } };
+        let root = Root {
+            fd: unsafe { File::from_raw_fd(fd) },
+        };
         root.at(".", libc::O_PATH | libc::O_DIRECTORY, 0)?;
         Ok(root)
     }
@@ -173,9 +214,24 @@ impl Root {
     /// The only way anything below the root is opened.
     fn at(&self, rel: &str, flags: i32, mode: u32) -> Result<File, Fs> {
         let c = cstr(rel)?;
-        let how = OpenHow { flags: (flags | libc::O_CLOEXEC) as u64, mode: u64::from(mode), resolve: RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS | RESOLVE_NO_MAGICLINKS | RESOLVE_NO_XDEV };
+        let how = OpenHow {
+            flags: (flags | libc::O_CLOEXEC) as u64,
+            mode: u64::from(mode),
+            resolve: RESOLVE_BENEATH
+                | RESOLVE_NO_SYMLINKS
+                | RESOLVE_NO_MAGICLINKS
+                | RESOLVE_NO_XDEV,
+        };
         // SAFETY: the path and the struct outlive the call, and its size is passed with it.
-        let fd = unsafe { libc::syscall(libc::SYS_openat2, self.fd.as_raw_fd(), c.as_ptr(), std::ptr::from_ref(&how), std::mem::size_of::<OpenHow>()) };
+        let fd = unsafe {
+            libc::syscall(
+                libc::SYS_openat2,
+                self.fd.as_raw_fd(),
+                c.as_ptr(),
+                std::ptr::from_ref(&how),
+                std::mem::size_of::<OpenHow>(),
+            )
+        };
         if fd < 0 {
             return Err(Fs::last());
         }
@@ -187,7 +243,11 @@ impl Root {
     fn parent<'a>(&self, rel: &'a str) -> Result<(File, &'a str), Fs> {
         let p = parts(rel)?;
         let name = *p.last().ok_or(Fs::NotFound)?;
-        let dir = if p.len() == 1 { "." } else { &rel[..rel.len() - name.len() - 1] };
+        let dir = if p.len() == 1 {
+            "."
+        } else {
+            &rel[..rel.len() - name.len() - 1]
+        };
         Ok((self.at(dir, libc::O_RDONLY | libc::O_DIRECTORY, 0)?, name))
     }
 
@@ -198,11 +258,18 @@ impl Root {
         let f = self.at(rel, libc::O_RDONLY | libc::O_NONBLOCK | libc::O_NOCTTY, 0)?;
         let m = plain_file(&f)?;
         let mut bytes = Vec::with_capacity(m.len() as usize);
-        (&f).take(MAX_FILE + 1).read_to_end(&mut bytes).map_err(|e| Fs::Io(e.kind().to_string()))?;
+        (&f).take(MAX_FILE + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| Fs::Io(e.kind().to_string()))?;
         if bytes.len() as u64 > MAX_FILE {
             return Err(Fs::TooLarge);
         }
-        let version = Version { dev: m.dev(), ino: m.ino(), size: bytes.len() as u64, sha: sha256(&bytes) };
+        let version = Version {
+            dev: m.dev(),
+            ino: m.ino(),
+            size: bytes.len() as u64,
+            sha: sha256(&bytes),
+        };
         Ok((bytes, version))
     }
 
@@ -225,9 +292,16 @@ impl Root {
             return Err(Fs::Refused("it is not an ordinary file or folder"));
         }
         if m.is_file() && m.nlink() > 1 {
-            return Err(Fs::Refused("it has more than one name (a hard link), so it is not opened"));
+            return Err(Fs::Refused(
+                "it has more than one name (a hard link), so it is not opened",
+            ));
         }
-        Ok(Entry { path: rel.into(), dir: m.is_dir(), size: if m.is_dir() { 0 } else { m.len() }, modified_s: m.mtime() })
+        Ok(Entry {
+            path: rel.into(),
+            dir: m.is_dir(),
+            size: if m.is_dir() { 0 } else { m.len() },
+            modified_s: m.mtime(),
+        })
     }
 
     fn names(dir: File) -> Result<Vec<String>, Fs> {
@@ -272,7 +346,13 @@ impl Root {
         let mut queue = std::collections::VecDeque::from([under.to_string()]);
         let mut visited = 0;
         while let Some(at) = queue.pop_front() {
-            let names = self.at(if at.is_empty() { "." } else { &at }, libc::O_RDONLY | libc::O_DIRECTORY, 0).and_then(Self::names);
+            let names = self
+                .at(
+                    if at.is_empty() { "." } else { &at },
+                    libc::O_RDONLY | libc::O_DIRECTORY,
+                    0,
+                )
+                .and_then(Self::names);
             let names = match names {
                 Ok(n) => n,
                 // A folder that cannot be opened is passed over; the one asked for has to open.
@@ -288,7 +368,11 @@ impl Root {
                     out.truncated = true;
                     return Ok(out);
                 }
-                let path = if at.is_empty() { name } else { format!("{at}/{name}") };
+                let path = if at.is_empty() {
+                    name
+                } else {
+                    format!("{at}/{name}")
+                };
                 match self.stat(&path) {
                     Ok(e) => {
                         if e.dir && deep {
@@ -312,7 +396,16 @@ impl Root {
     fn rename_at(dir: &File, from: &str, to: &str, flags: u32) -> Result<(), Fs> {
         let (a, b) = (cstr(from)?, cstr(to)?);
         // SAFETY: two NUL-terminated names relative to one open folder.
-        let r = unsafe { libc::syscall(libc::SYS_renameat2, dir.as_raw_fd(), a.as_ptr(), dir.as_raw_fd(), b.as_ptr(), flags) };
+        let r = unsafe {
+            libc::syscall(
+                libc::SYS_renameat2,
+                dir.as_raw_fd(),
+                a.as_ptr(),
+                dir.as_raw_fd(),
+                b.as_ptr(),
+                flags,
+            )
+        };
         if r != 0 {
             return Err(Fs::last());
         }
@@ -327,14 +420,28 @@ impl Root {
     }
 
     /// A complete temporary file in the folder of the target.
-    fn temp(&self, dir_rel: &str, tag: &str, bytes: &[u8], mode: u32) -> Result<(File, String), Fs> {
+    fn temp(
+        &self,
+        dir_rel: &str,
+        tag: &str,
+        bytes: &[u8],
+        mode: u32,
+    ) -> Result<(File, String), Fs> {
         if bytes.len() as u64 > MAX_FILE {
             return Err(Fs::TooLarge);
         }
         let dir = self.at(dir_rel, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
         let name = format!("{TEMP}{tag}");
-        let path = if dir_rel == "." { name.clone() } else { format!("{dir_rel}/{name}") };
-        let mut f = self.at(&path, libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW, mode)?;
+        let path = if dir_rel == "." {
+            name.clone()
+        } else {
+            format!("{dir_rel}/{name}")
+        };
+        let mut f = self.at(
+            &path,
+            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW,
+            mode,
+        )?;
         if let Err(e) = f.write_all(bytes).and_then(|_| f.sync_all()) {
             Self::unlink_temp(&dir, &name);
             return Err(Fs::Io(e.kind().to_string()));
@@ -345,7 +452,14 @@ impl Root {
     fn folder_of(rel: &str) -> Result<(&str, &str), Fs> {
         let p = parts(rel)?;
         let name = *p.last().ok_or(Fs::NotFound)?;
-        Ok((if p.len() == 1 { "." } else { &rel[..rel.len() - name.len() - 1] }, name))
+        Ok((
+            if p.len() == 1 {
+                "."
+            } else {
+                &rel[..rel.len() - name.len() - 1]
+            },
+            name,
+        ))
     }
 
     /// A new file that appears whole or not at all, and never over another.
@@ -372,26 +486,50 @@ impl Root {
 
     /// Replace the content of exactly the version that was approved. The two files are swapped in one step and the one that
     /// came out is checked: if it is not the approved version, they are swapped back.
-    pub fn replace(&self, rel: &str, expected: &Version, bytes: &[u8], tag: &str) -> Result<(), Fs> {
+    pub fn replace(
+        &self,
+        rel: &str,
+        expected: &Version,
+        bytes: &[u8],
+        tag: &str,
+    ) -> Result<(), Fs> {
         const CHANGED: Fs = Fs::Refused("the file changed after the preview");
         let (folder, name) = Self::folder_of(rel)?;
         if self.read(rel)?.1 != *expected {
             return Err(CHANGED);
         }
-        let mode = self.at(rel, libc::O_PATH, 0)?.metadata().map_err(|e| Fs::Io(e.kind().to_string()))?.mode() & 0o777;
+        let mode = self
+            .at(rel, libc::O_PATH, 0)?
+            .metadata()
+            .map_err(|e| Fs::Io(e.kind().to_string()))?
+            .mode()
+            & 0o777;
         let (dir, temp) = self.temp(folder, tag, bytes, mode)?;
         if let Err(e) = Self::rename_at(&dir, &temp, name, libc::RENAME_EXCHANGE) {
             Self::unlink_temp(&dir, &temp);
             return Err(e);
         }
-        let out = if folder == "." { temp.clone() } else { format!("{folder}/{temp}") };
+        let out = if folder == "." {
+            temp.clone()
+        } else {
+            format!("{folder}/{temp}")
+        };
         // The old file now has the temporary name, which `parts` would refuse as hidden; it is opened directly.
-        let old = self.at(&out, libc::O_RDONLY | libc::O_NONBLOCK | libc::O_NOCTTY, 0).and_then(|f| {
-            let m = plain_file(&f)?;
-            let mut b = vec![];
-            (&f).take(MAX_FILE + 1).read_to_end(&mut b).map_err(|e| Fs::Io(e.kind().to_string()))?;
-            Ok(Version { dev: m.dev(), ino: m.ino(), size: b.len() as u64, sha: sha256(&b) })
-        });
+        let old = self
+            .at(&out, libc::O_RDONLY | libc::O_NONBLOCK | libc::O_NOCTTY, 0)
+            .and_then(|f| {
+                let m = plain_file(&f)?;
+                let mut b = vec![];
+                (&f).take(MAX_FILE + 1)
+                    .read_to_end(&mut b)
+                    .map_err(|e| Fs::Io(e.kind().to_string()))?;
+                Ok(Version {
+                    dev: m.dev(),
+                    ino: m.ino(),
+                    size: b.len() as u64,
+                    sha: sha256(&b),
+                })
+            });
         if old.as_ref() != Ok(expected) {
             Self::rename_at(&dir, &temp, name, libc::RENAME_EXCHANGE)?;
             Self::unlink_temp(&dir, &temp);
@@ -409,7 +547,22 @@ mod tests {
     #[test]
     fn only_plain_relative_names_are_paths() {
         assert_eq!(parts("reports/a.md").unwrap(), ["reports", "a.md"]);
-        for bad in ["", "/etc/passwd", "../x", "a/../b", "a//b", "./a", ".env", "a/.git/x", "id_rsa", "x/secrets.txt", "server.key", "a\\b", "a\nb", "1/2/3/4/5/6"] {
+        for bad in [
+            "",
+            "/etc/passwd",
+            "../x",
+            "a/../b",
+            "a//b",
+            "./a",
+            ".env",
+            "a/.git/x",
+            "id_rsa",
+            "x/secrets.txt",
+            "server.key",
+            "a\\b",
+            "a\nb",
+            "1/2/3/4/5/6",
+        ] {
             assert!(parts(bad).is_err(), "{bad:?}");
         }
     }
@@ -429,19 +582,40 @@ mod tests {
         assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
         let r = Root::open(&root).unwrap();
         assert_eq!(r.read("sub/a.txt").unwrap().0, b"inside");
-        for bad in ["link.txt", "linkdir/outside.txt", "hard.txt", "pipe.txt", "../outside.txt", "sub", "nothing.txt"] {
+        for bad in [
+            "link.txt",
+            "linkdir/outside.txt",
+            "hard.txt",
+            "pipe.txt",
+            "../outside.txt",
+            "sub",
+            "nothing.txt",
+        ] {
             assert!(r.read(bad).is_err(), "{bad}");
         }
         let l = r.walk("", true).unwrap();
-        assert_eq!(l.entries.iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), ["sub", "sub/a.txt"]);
+        assert_eq!(
+            l.entries
+                .iter()
+                .map(|e| e.path.as_str())
+                .collect::<Vec<_>>(),
+            ["sub", "sub/a.txt"]
+        );
         assert_eq!(l.skipped, 4);
         // Writing does not go through a link either.
         assert!(r.create("linkdir/new.txt", b"x", "t1").is_err());
         assert_eq!(r.create("link.txt", b"x", "t2"), Err(Fs::Exists));
         assert_eq!(r.create("sub/a.txt", b"x", "t3"), Err(Fs::Exists));
-        assert_eq!(std::fs::read(dir.path().join("outside.txt")).unwrap(), b"outside");
+        assert_eq!(
+            std::fs::read(dir.path().join("outside.txt")).unwrap(),
+            b"outside"
+        );
         assert!(!dir.path().join("new.txt").exists());
-        assert_eq!(std::fs::read_dir(root.join("sub")).unwrap().count(), 1, "no temporary file is left behind");
+        assert_eq!(
+            std::fs::read_dir(root.join("sub")).unwrap().count(),
+            1,
+            "no temporary file is left behind"
+        );
     }
 
     #[test]

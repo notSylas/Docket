@@ -21,12 +21,24 @@ fn state() -> serde_json::Value {
 fn memory_shows_proposals_provenance_and_history_and_tasks_show_what_is_scheduled() {
     let ctx = egui::Context::default();
     let mut a = app(&ctx);
-    assert!(!frame(&mut a, &ctx).contains("Memory"), "only on the kernel path");
+    assert!(
+        !frame(&mut a, &ctx).contains("Memory"),
+        "only on the kernel path"
+    );
     a.actions = Some(vec![]);
     a.apply_memory(Ok(state()), false);
     a.shell.destination = Destination::Memory;
     let text = frame(&mut a, &ctx);
-    for shown in ["Save this to memory? Orion review: Friday", "Accept", "Discard", "Atlas testing deadline: January 20", "you told me", "January 15", "Correct", "Forget"] {
+    for shown in [
+        "Save this to memory? Orion review: Friday",
+        "Accept",
+        "Discard",
+        "Atlas testing deadline: January 20",
+        "you told me",
+        "January 15",
+        "Correct",
+        "Forget",
+    ] {
         assert!(text.contains(shown), "{shown}: {text}");
     }
     assert!(!text.contains("Confirm forget"));
@@ -36,7 +48,14 @@ fn memory_shows_proposals_provenance_and_history_and_tasks_show_what_is_schedule
     assert!(frame(&mut a, &ctx).contains("Nothing matches."));
     a.shell.destination = Destination::Tasks;
     let text = frame(&mut a, &ctx);
-    for shown in ["Reminder: valves", "Dismiss", "Snooze 1 hour", "Reminder: gauges", "Pause", "Cancel"] {
+    for shown in [
+        "Reminder: valves",
+        "Dismiss",
+        "Snooze 1 hour",
+        "Reminder: gauges",
+        "Pause",
+        "Cancel",
+    ] {
         assert!(text.contains(shown), "{shown}: {text}");
     }
 }

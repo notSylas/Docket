@@ -63,7 +63,10 @@ fn decode(s: &str) -> String {
 }
 
 pub fn field(query: &str, key: &str) -> Option<String> {
-    query.split('&').find_map(|p| p.strip_prefix(key).and_then(|p| p.strip_prefix('='))).map(decode)
+    query
+        .split('&')
+        .find_map(|p| p.strip_prefix(key).and_then(|p| p.strip_prefix('=')))
+        .map(decode)
 }
 
 async fn token(State(g): State<Shared>, body: String) -> Response {
@@ -72,14 +75,24 @@ async fn token(State(g): State<Shared>, body: String) -> Response {
     let ok = match field(&body, "grant_type").as_deref() {
         Some("authorization_code") => {
             let verifier = field(&body, "code_verifier").unwrap_or_default();
-            let hashed = URL_SAFE_NO_PAD.encode(ring::digest::digest(&ring::digest::SHA256, verifier.as_bytes()));
+            let hashed = URL_SAFE_NO_PAD.encode(ring::digest::digest(
+                &ring::digest::SHA256,
+                verifier.as_bytes(),
+            ));
             field(&body, "code").as_deref() == Some("good-code") && hashed == g.challenge
         }
-        Some("refresh_token") => !g.refresh_fails && field(&body, "refresh_token").is_some_and(|r| r.starts_with("refresh-")),
+        Some("refresh_token") => {
+            !g.refresh_fails
+                && field(&body, "refresh_token").is_some_and(|r| r.starts_with("refresh-"))
+        }
         _ => false,
     };
     if !ok {
-        return (StatusCode::BAD_REQUEST, Json(json!({"error": "invalid_grant"}))).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "invalid_grant"})),
+        )
+            .into_response();
     }
     g.issued += 1;
     g.access = format!("access-{}", g.issued);
@@ -91,7 +104,11 @@ async fn revoke(State(g): State<Shared>, body: String) -> Response {
     g.seen.push("POST /revoke".into());
     g.revoked.push(field(&body, "token").unwrap_or_default());
     if g.revoke_fails {
-        return (StatusCode::BAD_REQUEST, Json(json!({"error": "invalid_token"}))).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "invalid_token"})),
+        )
+            .into_response();
     }
     Json(json!({})).into_response()
 }
@@ -101,7 +118,11 @@ async fn gate(g: &Shared, path: &str, query: &str, headers: &HeaderMap) -> Resul
     let (delay, out) = {
         let mut g = g.lock().unwrap();
         g.seen.push(format!("GET {path}?{query}"));
-        let bearer = headers.get("authorization").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+        let bearer = headers
+            .get("authorization")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
         let out = if bearer != format!("Bearer {}", g.access) {
             Err(problem(401, "authError"))
         } else if g.faults.is_empty() {
@@ -117,7 +138,11 @@ async fn gate(g: &Shared, path: &str, query: &str, headers: &HeaderMap) -> Resul
 }
 
 fn problem(code: u16, reason: &str) -> Response {
-    (StatusCode::from_u16(code).unwrap(), Json(json!({"error": {"code": code, "errors": [{"reason": reason}]}}))).into_response()
+    (
+        StatusCode::from_u16(code).unwrap(),
+        Json(json!({"error": {"code": code, "errors": [{"reason": reason}]}})),
+    )
+        .into_response()
 }
 
 async fn profile(State(g): State<Shared>, headers: HeaderMap) -> Response {
@@ -136,17 +161,48 @@ async fn list(State(g): State<Shared>, RawQuery(q): RawQuery, headers: HeaderMap
     if g.malformed {
         return "<html>not json".into_response();
     }
-    let words: Vec<String> = field(&q, "q").unwrap_or_default().trim_matches(['{', '}']).split_whitespace().map(str::to_lowercase).collect();
-    let all: Vec<&String> = g.threads.iter().filter(|(_, m)| words.is_empty() || {
-        let text: String = m.iter().map(|m| {
-            let data = URL_SAFE_NO_PAD.decode(m["payload"]["body"]["data"].as_str().unwrap_or("")).unwrap_or_default();
-            format!("{} {}", m["payload"]["headers"], String::from_utf8_lossy(&data)).to_lowercase()
-        }).collect();
-        words.iter().any(|w| text.contains(w))
-    }).map(|(id, _)| id).collect();
-    let max: usize = field(&q, "maxResults").and_then(|v| v.parse().ok()).unwrap_or(100);
-    let from: usize = field(&q, "pageToken").and_then(|v| v.parse().ok()).unwrap_or(0);
-    let page: Vec<Value> = all.iter().skip(from).take(max).map(|id| json!({"id": id})).collect();
+    let words: Vec<String> = field(&q, "q")
+        .unwrap_or_default()
+        .trim_matches(['{', '}'])
+        .split_whitespace()
+        .map(str::to_lowercase)
+        .collect();
+    let all: Vec<&String> = g
+        .threads
+        .iter()
+        .filter(|(_, m)| {
+            words.is_empty() || {
+                let text: String = m
+                    .iter()
+                    .map(|m| {
+                        let data = URL_SAFE_NO_PAD
+                            .decode(m["payload"]["body"]["data"].as_str().unwrap_or(""))
+                            .unwrap_or_default();
+                        format!(
+                            "{} {}",
+                            m["payload"]["headers"],
+                            String::from_utf8_lossy(&data)
+                        )
+                        .to_lowercase()
+                    })
+                    .collect();
+                words.iter().any(|w| text.contains(w))
+            }
+        })
+        .map(|(id, _)| id)
+        .collect();
+    let max: usize = field(&q, "maxResults")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(100);
+    let from: usize = field(&q, "pageToken")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let page: Vec<Value> = all
+        .iter()
+        .skip(from)
+        .take(max)
+        .map(|id| json!({"id": id}))
+        .collect();
     let mut out = json!({"threads": page, "resultSizeEstimate": all.len()});
     if from + max < all.len() {
         out["nextPageToken"] = json!((from + max).to_string());
@@ -154,8 +210,20 @@ async fn list(State(g): State<Shared>, RawQuery(q): RawQuery, headers: HeaderMap
     Json(out).into_response()
 }
 
-async fn thread(State(g): State<Shared>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    if let Err(r) = gate(&g, &format!("/threads/{id}"), &q.unwrap_or_default(), &headers).await {
+async fn thread(
+    State(g): State<Shared>,
+    Path(id): Path<String>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(r) = gate(
+        &g,
+        &format!("/threads/{id}"),
+        &q.unwrap_or_default(),
+        &headers,
+    )
+    .await
+    {
         return r;
     }
     let g = g.lock().unwrap();
@@ -168,12 +236,29 @@ async fn thread(State(g): State<Shared>, Path(id): Path<String>, RawQuery(q): Ra
     }
 }
 
-async fn one(State(g): State<Shared>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    if let Err(r) = gate(&g, &format!("/messages/{id}"), &q.unwrap_or_default(), &headers).await {
+async fn one(
+    State(g): State<Shared>,
+    Path(id): Path<String>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(r) = gate(
+        &g,
+        &format!("/messages/{id}"),
+        &q.unwrap_or_default(),
+        &headers,
+    )
+    .await
+    {
         return r;
     }
     let g = g.lock().unwrap();
-    match g.threads.iter().flat_map(|t| &t.1).find(|m| m["id"] == id.as_str()) {
+    match g
+        .threads
+        .iter()
+        .flat_map(|t| &t.1)
+        .find(|m| m["id"] == id.as_str())
+    {
         Some(m) => Json(m.clone()).into_response(),
         None => problem(404, "notFound"),
     }
@@ -181,7 +266,11 @@ async fn one(State(g): State<Shared>, Path(id): Path<String>, RawQuery(q): RawQu
 
 /// The address it listens on and its state. Only these routes exist: a write of any kind would be a 404 and be seen.
 pub async fn serve() -> (String, Shared) {
-    let state: Shared = Arc::new(Mutex::new(Google { address: "me@test.example".into(), scope: "https://www.googleapis.com/auth/gmail.readonly".into(), ..Google::default() }));
+    let state: Shared = Arc::new(Mutex::new(Google {
+        address: "me@test.example".into(),
+        scope: "https://www.googleapis.com/auth/gmail.readonly".into(),
+        ..Google::default()
+    }));
     let app = Router::new()
         .route("/token", post(token))
         .route("/revoke", post(revoke))

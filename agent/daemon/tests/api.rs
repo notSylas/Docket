@@ -416,12 +416,19 @@ async fn worker_errors_and_bad_input_map_to_clean_http_errors() {
     let p = d.post("not json", None).await;
     assert_eq!(p.status, 400);
     // Follow-up history is bounded; a well-formed short history is accepted and ignored by the stub worker.
-    let many: Vec<String> = (0..13).map(|i| format!(r#"{{"question":"q{i}","answer":"a"}}"#)).collect();
+    let many: Vec<String> = (0..13)
+        .map(|i| format!(r#"{{"question":"q{i}","answer":"a"}}"#))
+        .collect();
     let body = format!(r#"{{"question":"x","history":[{}]}}"#, many.join(","));
     assert_eq!(d.post(&body, None).await.status, 400);
     let ok = r#"{"question":"rpcerr","history":[{"question":"q","answer":"a"}]}"#;
     assert_eq!(d.post(ok, None).await.status, 409);
-    assert_eq!(d.post(r#"{"question":"x","history":[{"question":"q"}]}"#, None).await.status, 400);
+    assert_eq!(
+        d.post(r#"{"question":"x","history":[{"question":"q"}]}"#, None)
+            .await
+            .status,
+        400
+    );
     let big = format!(r#"{{"question":"{}"}}"#, "a".repeat(100_000));
     assert_eq!(d.post(&big, None).await.status, 413);
     assert_eq!(d.get("/nope").await.0, 404);

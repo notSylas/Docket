@@ -8,8 +8,8 @@
 use super::approval::{self, Approval};
 use super::store::now_ms;
 use super::tools::Effect;
-use serde::{Deserialize, Serialize};
 use super::vault::Vault;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -40,16 +40,31 @@ pub struct Contract {
     pub sensitive: &'static str,
 }
 
-const APPROVAL: &str = "every time, from the local approval control, bound to a digest of the exact operation";
+const APPROVAL: &str =
+    "every time, from the local approval control, bound to a digest of the exact operation";
 const RECOVERY: &str = "never retried; reconciled by reading the application's state";
 
 macro_rules! workspace_contract {
     ($id:literal, $app:literal, $capability:literal, $commit:literal, $verification:literal) => {
-        Contract { id: $id, version: 1, effect: Effect::LocalReversible, app: $app, capability: $capability,
-            scope: "one file in the granted workspace", output: "the state read back", provenance: "file resolved by code; names and words from the user",
-            approval: APPROVAL, timeout_s: 15, cancellation: "honoured until the commit point", commit_point: $commit,
-            idempotency: "never over an existing name; bound to the file's identity and content digest",
-            verification: $verification, recovery: RECOVERY, sensitive: "content is kept in the action's payload file" }
+        Contract {
+            id: $id,
+            version: 1,
+            effect: Effect::LocalReversible,
+            app: $app,
+            capability: $capability,
+            scope: "one file in the granted workspace",
+            output: "the state read back",
+            provenance: "file resolved by code; names and words from the user",
+            approval: APPROVAL,
+            timeout_s: 15,
+            cancellation: "honoured until the commit point",
+            commit_point: $commit,
+            idempotency:
+                "never over an existing name; bound to the file's identity and content digest",
+            verification: $verification,
+            recovery: RECOVERY,
+            sensitive: "content is kept in the action's payload file",
+        }
     };
 }
 
@@ -114,8 +129,11 @@ pub struct Grant {
 
 impl Grant {
     fn covers(&self, app: &str, account: &str, resource: &str, operation: &str, now: u64) -> bool {
-        self.principal == PRINCIPAL && self.app == app && self.operation == operation
-            && (self.account == "*" || self.account == account) && (self.resource == "*" || self.resource == resource)
+        self.principal == PRINCIPAL
+            && self.app == app
+            && self.operation == operation
+            && (self.account == "*" || self.account == account)
+            && (self.resource == "*" || self.resource == resource)
             && self.expires_ms.is_none_or(|e| now <= e)
     }
 }
@@ -146,7 +164,10 @@ pub enum State {
 
 impl State {
     pub fn open(self) -> bool {
-        matches!(self, State::AwaitingApproval | State::Executing | State::Verifying)
+        matches!(
+            self,
+            State::AwaitingApproval | State::Executing | State::Verifying
+        )
     }
 
     pub fn unresolved(self) -> bool {
@@ -200,76 +221,163 @@ impl Record {
     }
 
     pub fn computed_digest(&self) -> String {
-        approval::digest(&self.tool, self.version, PRINCIPAL, &self.account, &self.resource, &self.args, &self.precondition)
+        approval::digest(
+            &self.tool,
+            self.version,
+            PRINCIPAL,
+            &self.account,
+            &self.resource,
+            &self.args,
+            &self.precondition,
+        )
     }
 
     /// What the person approving is shown. Derived from the executable arguments and nothing else.
     pub fn preview(&self) -> Vec<(String, String)> {
         let row = |a: &str, b: &str| (a.to_string(), b.to_string());
         if self.withdrawn() {
-            return vec![row("Operation", "A workspace action whose content was removed when the permission was withdrawn")];
+            return vec![row(
+                "Operation",
+                "A workspace action whose content was removed when the permission was withdrawn",
+            )];
         }
         let mut out = vec![];
         match self.tool.as_str() {
             "mail.send" | "mail.save_draft" => {
-                out.push(row("Operation", if self.tool == "mail.send" { "Send this reply (simulated: no mail leaves this computer)" } else { "Save this reply as a draft (simulated mailbox)" }));
+                out.push(row(
+                    "Operation",
+                    if self.tool == "mail.send" {
+                        "Send this reply (simulated: no mail leaves this computer)"
+                    } else {
+                        "Save this reply as a draft (simulated mailbox)"
+                    },
+                ));
                 out.push(row("Application", "Simulated mail"));
                 out.push(row("Account", &self.account));
                 out.push(row("Thread", &self.target));
                 out.push(row("To", self.arg("to")));
                 out.push(row("Subject", self.arg("subject")));
                 out.push(row("Message", self.arg("body")));
-                out.push(row("Effect", if self.tool == "mail.send" { "A message is added to the simulated sent list. It cannot be taken back." } else { "A draft is stored. It can be changed or replaced." }));
+                out.push(row(
+                    "Effect",
+                    if self.tool == "mail.send" {
+                        "A message is added to the simulated sent list. It cannot be taken back."
+                    } else {
+                        "A draft is stored. It can be changed or replaced."
+                    },
+                ));
             }
             "portal.update" => {
-                out.push(row("Operation", "Change one field of a project (synthetic portal)"));
+                out.push(row(
+                    "Operation",
+                    "Change one field of a project (synthetic portal)",
+                ));
                 out.push(row("Application", "Project portal (test fixture)"));
                 out.push(row("Project", &self.target));
-                out.push(row(self.arg("field"), &format!("{}  →  {}", self.arg("before"), self.arg("value"))));
+                out.push(row(
+                    self.arg("field"),
+                    &format!("{}  →  {}", self.arg("before"), self.arg("value")),
+                ));
                 out.push(row("Effect", "The project record changes. It can be changed back by another approved action."));
             }
             "portal.submit_request" => {
-                out.push(row("Operation", "Submit the site request form (synthetic portal)"));
+                out.push(row(
+                    "Operation",
+                    "Submit the site request form (synthetic portal)",
+                ));
                 out.push(row("Application", "Project portal (test fixture)"));
                 out.push(row("Form", self.arg("form")));
-                for (key, value) in self.args.iter().filter(|(k, _)| k.starts_with('f') && k.contains(':')) {
+                for (key, value) in self
+                    .args
+                    .iter()
+                    .filter(|(k, _)| k.starts_with('f') && k.contains(':'))
+                {
                     let label = key.split_once(':').map_or("", |(_, l)| l);
-                    out.push(row(label, if value.is_empty() { "(left empty)" } else { value }));
+                    out.push(row(
+                        label,
+                        if value.is_empty() {
+                            "(left empty)"
+                        } else {
+                            value
+                        },
+                    ));
                 }
                 out.push(row("Read from", self.arg("read_from")));
-                out.push(row("Effect", "The form is submitted. It cannot be withdrawn."));
+                out.push(row(
+                    "Effect",
+                    "The form is submitted. It cannot be withdrawn.",
+                ));
             }
             "portal.submit_form" => {
-                out.push(row("Operation", "Submit the feedback form (synthetic portal)"));
+                out.push(row(
+                    "Operation",
+                    "Submit the feedback form (synthetic portal)",
+                ));
                 out.push(row("Application", "Project portal (test fixture)"));
                 out.push(row("Message", self.arg("message")));
-                out.push(row("Effect", "The form is submitted. It cannot be withdrawn."));
+                out.push(row(
+                    "Effect",
+                    "The form is submitted. It cannot be withdrawn.",
+                ));
             }
-            "workspace.create" | "workspace.rename" | "workspace.copy" | "workspace.edit" | "app.open" => {
-                let version = self.precondition.rsplit(':').next().filter(|v| v.len() >= 12).map(|v| &v[..12]);
-                out.push(row("Operation", match self.tool.as_str() {
-                    "workspace.create" => "Create a new text file",
-                    "workspace.rename" => "Rename a file",
-                    "workspace.copy" => "Copy a file",
-                    "workspace.edit" => "Replace words in a file",
-                    _ => "Open a file in a test application",
-                }));
-                out.push(row("Workspace", &format!("{} (synthetic scratch files)", self.account)));
+            "workspace.create" | "workspace.rename" | "workspace.copy" | "workspace.edit"
+            | "app.open" => {
+                let version = self
+                    .precondition
+                    .rsplit(':')
+                    .next()
+                    .filter(|v| v.len() >= 12)
+                    .map(|v| &v[..12]);
+                out.push(row(
+                    "Operation",
+                    match self.tool.as_str() {
+                        "workspace.create" => "Create a new text file",
+                        "workspace.rename" => "Rename a file",
+                        "workspace.copy" => "Copy a file",
+                        "workspace.edit" => "Replace words in a file",
+                        _ => "Open a file in a test application",
+                    },
+                ));
+                out.push(row(
+                    "Workspace",
+                    &format!("{} (synthetic scratch files)", self.account),
+                ));
                 out.push(row("File", self.arg("path")));
-                out.push(row("Current version", &version.map_or_else(|| "does not exist yet".to_string(), |v| format!("{v} (digest)"))));
+                out.push(row(
+                    "Current version",
+                    &version.map_or_else(
+                        || "does not exist yet".to_string(),
+                        |v| format!("{v} (digest)"),
+                    ),
+                ));
                 match self.tool.as_str() {
                     "workspace.create" => out.push(row("Message", self.arg("content"))),
-                    "workspace.rename" => out.push(row("Name", &format!("{}  →  {}", self.arg("path"), self.arg("to")))),
+                    "workspace.rename" => out.push(row(
+                        "Name",
+                        &format!("{}  →  {}", self.arg("path"), self.arg("to")),
+                    )),
                     "workspace.copy" => out.push(row("New copy", self.arg("to"))),
                     "workspace.edit" => {
-                        out.push(row("Words", &format!("“{}”  →  “{}”", self.arg("find"), self.arg("replace"))));
-                        out.push(row(&format!("Before (line {})", self.arg("line")), self.arg("before")));
+                        out.push(row(
+                            "Words",
+                            &format!("“{}”  →  “{}”", self.arg("find"), self.arg("replace")),
+                        ));
+                        out.push(row(
+                            &format!("Before (line {})", self.arg("line")),
+                            self.arg("before"),
+                        ));
                         out.push(row("After", self.arg("after")));
                     }
                     _ => out.push(row("Application", self.arg("app"))),
                 }
-                if matches!(self.tool.as_str(), "workspace.create" | "workspace.rename" | "workspace.copy") {
-                    out.push(row("Collision", "No file has the new name now; if one appears, nothing is done."));
+                if matches!(
+                    self.tool.as_str(),
+                    "workspace.create" | "workspace.rename" | "workspace.copy"
+                ) {
+                    out.push(row(
+                        "Collision",
+                        "No file has the new name now; if one appears, nothing is done.",
+                    ));
                 }
                 out.push(row("Effect", match self.tool.as_str() {
                     "workspace.edit" => "The file's content changes. The earlier version is not kept.",
@@ -279,11 +387,20 @@ impl Record {
                 }));
             }
             "computer.act" => {
-                out.push(row("Operation", "Operate one window with input (clicks, typing, keys)"));
+                out.push(row(
+                    "Operation",
+                    "Operate one window with input (clicks, typing, keys)",
+                ));
                 out.push(row("Application", &self.account));
                 out.push(row("Window", &self.target));
-                for (i, line) in super::computer::describe(self.arg("steps")).into_iter().enumerate() {
-                    out.push(row(&format!("Step {}", i + 1), line.splitn(2, ". ").nth(1).unwrap_or(&line)));
+                for (i, line) in super::computer::describe(self.arg("steps"))
+                    .into_iter()
+                    .enumerate()
+                {
+                    out.push(row(
+                        &format!("Step {}", i + 1),
+                        line.splitn(2, ". ").nth(1).unwrap_or(&line),
+                    ));
                 }
                 out.push(row("Scope", "Only this window. If anything about it or a target changes, the batch stops before the next input."));
                 out.push(row("Effect", "Input is sent to a real application. Typed text, clicks and key presses cannot be taken back."));
@@ -301,12 +418,21 @@ impl Record {
     /// One line, from the recorded state. Nothing a model writes decides it.
     pub fn report(&self) -> String {
         if self.withdrawn() {
-            return format!("A workspace action ({:?}). Its details were removed with the permission.", self.state).to_lowercase();
+            return format!(
+                "A workspace action ({:?}). Its details were removed with the permission.",
+                self.state
+            )
+            .to_lowercase();
         }
         let what = match self.tool.as_str() {
             "mail.send" => format!("the simulated message to {}", self.arg("to")),
             "mail.save_draft" => format!("the simulated draft to {}", self.arg("to")),
-            "portal.update" => format!("the change of {}’s {} to {}", self.target, self.arg("field"), self.arg("value")),
+            "portal.update" => format!(
+                "the change of {}’s {} to {}",
+                self.target,
+                self.arg("field"),
+                self.arg("value")
+            ),
             "workspace.create" => format!("creating {}", self.arg("path")),
             "workspace.rename" => format!("renaming {} to {}", self.arg("path"), self.arg("to")),
             "workspace.copy" => format!("copying {} to {}", self.arg("path"), self.arg("to")),
@@ -316,7 +442,11 @@ impl Record {
             _ => "the form submission".to_string(),
         };
         let cancelled_late = self.cancel_requested && self.committing;
-        let note = if cancelled_late { " Your cancel arrived after the change had been made, so it was not undone." } else { "" };
+        let note = if cancelled_late {
+            " Your cancel arrived after the change had been made, so it was not undone."
+        } else {
+            ""
+        };
         match self.state {
             State::AwaitingApproval => format!("Waiting for your approval in the desktop: {what}. Nothing has been changed."),
             State::Executing | State::Verifying => format!("Carrying out {what} now. I can't say yet whether it has happened."),
@@ -365,12 +495,25 @@ impl Journal {
     pub fn open(dir: PathBuf, ttl_ms: u64, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
-        let owner = std::fs::OpenOptions::new().create(true).write(true).truncate(false).mode(0o600).open(dir.join("owner.lock"))?;
+        let owner = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(false)
+            .mode(0o600)
+            .open(dir.join("owner.lock"))?;
         // SAFETY: flock on a descriptor this function owns; no memory is involved.
         if unsafe { libc::flock(owner.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-            return Err(std::io::Error::other("another service already owns the action journal"));
+            return Err(std::io::Error::other(
+                "another service already owns the action journal",
+            ));
         }
-        let journal = Journal { dir, lock: Mutex::new(()), _owner: owner, ttl_ms, vault };
+        let journal = Journal {
+            dir,
+            lock: Mutex::new(()),
+            _owner: owner,
+            ttl_ms,
+            vault,
+        };
         journal.recover();
         Ok(journal)
     }
@@ -387,7 +530,10 @@ impl Journal {
                 r.outcome = "the service restarted before it was approved".into();
             }
             r.state = next;
-            r.events.push(Event { t: now_ms(), what: "restart".into() });
+            r.events.push(Event {
+                t: now_ms(),
+                what: "restart".into(),
+            });
             let _ = self.save(&r);
         }
     }
@@ -397,19 +543,35 @@ impl Journal {
     }
 
     fn path(&self, id: &str, payload: bool) -> PathBuf {
-        self.dir.join(format!("{id}.{}", if payload { "payload.json" } else { "action.json" }))
+        self.dir.join(format!(
+            "{id}.{}",
+            if payload {
+                "payload.json"
+            } else {
+                "action.json"
+            }
+        ))
     }
 
     pub fn save(&self, r: &Record) -> std::io::Result<()> {
-        self.vault.write(&self.path(&r.id, false), &serde_json::to_vec(r).map_err(std::io::Error::other)?)
+        self.vault.write(
+            &self.path(&r.id, false),
+            &serde_json::to_vec(r).map_err(std::io::Error::other)?,
+        )
     }
 
     fn read(&self, id: &str) -> Option<Record> {
         if !super::store::valid_id(id) {
             return None;
         }
-        let mut r: Record = serde_json::from_slice(&self.vault.read(&self.path(id, false)).ok()?).ok()?;
-        r.args = self.vault.read(&self.path(id, true)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let mut r: Record =
+            serde_json::from_slice(&self.vault.read(&self.path(id, false)).ok()?).ok()?;
+        r.args = self
+            .vault
+            .read(&self.path(id, true))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
         Some(r)
     }
 
@@ -419,10 +581,24 @@ impl Journal {
     }
 
     fn all(&self) -> Vec<Record> {
-        let Ok(dir) = std::fs::read_dir(&self.dir) else { return vec![] };
-        let mut out: Vec<Record> = dir.flatten().filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".action.json").map(String::from))
-            .filter_map(|id| self.read(&id)).collect();
-        out.sort_by(|a, b| a.created_ms.cmp(&b.created_ms).then_with(|| a.id.cmp(&b.id)));
+        let Ok(dir) = std::fs::read_dir(&self.dir) else {
+            return vec![];
+        };
+        let mut out: Vec<Record> = dir
+            .flatten()
+            .filter_map(|e| {
+                e.file_name()
+                    .to_string_lossy()
+                    .strip_suffix(".action.json")
+                    .map(String::from)
+            })
+            .filter_map(|id| self.read(&id))
+            .collect();
+        out.sort_by(|a, b| {
+            a.created_ms
+                .cmp(&b.created_ms)
+                .then_with(|| a.id.cmp(&b.id))
+        });
         out
     }
 
@@ -433,9 +609,14 @@ impl Journal {
         let mut out = self.all();
         out.retain(|r| conversation.is_none_or(|c| r.conversation == c));
         for r in &mut out {
-            if r.state == State::AwaitingApproval && r.approval.as_ref().is_some_and(|a| now > a.expires_ms) {
+            if r.state == State::AwaitingApproval
+                && r.approval.as_ref().is_some_and(|a| now > a.expires_ms)
+            {
                 r.state = State::Expired;
-                r.events.push(Event { t: now, what: "expired".into() });
+                r.events.push(Event {
+                    t: now,
+                    what: "expired".into(),
+                });
                 let _ = self.save(r);
             }
         }
@@ -457,7 +638,13 @@ impl Journal {
         r.digest = r.computed_digest();
         let _g = self.guard();
         let now = now_ms();
-        let same = |x: &Record| x.tool == r.tool && x.account == r.account && x.resource == r.resource && x.args == r.args && x.conversation == r.conversation;
+        let same = |x: &Record| {
+            x.tool == r.tool
+                && x.account == r.account
+                && x.resource == r.resource
+                && x.args == r.args
+                && x.conversation == r.conversation
+        };
         if let Some(x) = self.all().into_iter().rev().find(|x| same(x) && (x.state.open() || x.state.unresolved()
             // A file or an application can be in the same position again; the precondition and collision checks guard those.
             || (x.state == State::Succeeded && x.tool != "portal.update" && !super::tools::workspace_tool(&x.tool)))) {
@@ -470,10 +657,17 @@ impl Journal {
         }
         // A newer proposal for the same thing replaces an older one that is still waiting.
         for mut old in self.all() {
-            if old.state == State::AwaitingApproval && old.tool == r.tool && old.resource == r.resource && old.conversation == r.conversation {
+            if old.state == State::AwaitingApproval
+                && old.tool == r.tool
+                && old.resource == r.resource
+                && old.conversation == r.conversation
+            {
                 old.state = State::Invalidated;
                 old.outcome = "a newer version of it was prepared".into();
-                old.events.push(Event { t: now, what: "replaced".into() });
+                old.events.push(Event {
+                    t: now,
+                    what: "replaced".into(),
+                });
                 let _ = self.save(&old);
             }
         }
@@ -481,12 +675,24 @@ impl Journal {
     }
 
     fn insert(&self, mut r: Record, now: u64) -> Result<Record, Box<(String, Record)>> {
-        r.approval = Some(Approval::issue(&r.id, &r.digest, &r.session, now, self.ttl_ms));
+        r.approval = Some(Approval::issue(
+            &r.id,
+            &r.digest,
+            &r.session,
+            now,
+            self.ttl_ms,
+        ));
         r.state = State::AwaitingApproval;
-        r.events.push(Event { t: now, what: "proposed".into() });
+        r.events.push(Event {
+            t: now,
+            what: "proposed".into(),
+        });
         let lost = |r: &Record| Box::new(("it couldn't be recorded".to_string(), r.clone()));
         let payload = serde_json::to_vec(&r.args).map_err(|_| lost(&r))?;
-        self.vault.write(&self.path(&r.id, true), &payload).and_then(|_| self.save(&r)).map_err(|_| lost(&r))?;
+        self.vault
+            .write(&self.path(&r.id, true), &payload)
+            .and_then(|_| self.save(&r))
+            .map_err(|_| lost(&r))?;
         Ok(r)
     }
 
@@ -499,9 +705,13 @@ impl Journal {
             }
             r.committing = true;
             r.attempts += 1;
-            r.events.push(Event { t: now_ms(), what: "committing".into() });
+            r.events.push(Event {
+                t: now_ms(),
+                what: "committing".into(),
+            });
             true
-        }).is_some_and(|(ok, _)| ok)
+        })
+        .is_some_and(|(ok, _)| ok)
     }
 
     pub fn cancel_requested(&self, id: &str) -> bool {
@@ -513,31 +723,53 @@ impl Journal {
         self.update(id, |r| match r.state {
             State::AwaitingApproval => {
                 r.state = State::Cancelled;
-                r.events.push(Event { t: now_ms(), what: "cancelled".into() });
+                r.events.push(Event {
+                    t: now_ms(),
+                    what: "cancelled".into(),
+                });
             }
             State::Executing | State::Verifying => {
                 r.cancel_requested = true;
-                r.events.push(Event { t: now_ms(), what: if r.committing { "cancel_after_commit" } else { "cancel_requested" }.into() });
+                r.events.push(Event {
+                    t: now_ms(),
+                    what: if r.committing {
+                        "cancel_after_commit"
+                    } else {
+                        "cancel_requested"
+                    }
+                    .into(),
+                });
             }
             _ => {}
-        }).map(|x| x.1)
+        })
+        .map(|x| x.1)
     }
 
     /// A permission was withdrawn: what waits on it is void, what runs is told to stop, and settled records lose their
     /// content.
     pub fn withdraw(&self, account: &str, why: &str) {
-        for r in self.list(None).into_iter().filter(|r| r.account == account && super::tools::workspace_tool(&r.tool)) {
+        for r in self
+            .list(None)
+            .into_iter()
+            .filter(|r| r.account == account && super::tools::workspace_tool(&r.tool))
+        {
             if r.state == State::AwaitingApproval {
                 self.update(&r.id, |r| {
                     r.state = State::Invalidated;
                     r.outcome = why.into();
-                    r.events.push(Event { t: now_ms(), what: "withdrawn".into() });
+                    r.events.push(Event {
+                        t: now_ms(),
+                        what: "withdrawn".into(),
+                    });
                 });
             } else if r.state.open() {
                 self.cancel(&r.id);
             }
             let _g = self.guard();
-            if self.read(&r.id).is_some_and(|r| !r.state.unresolved() && !r.state.open()) {
+            if self
+                .read(&r.id)
+                .is_some_and(|r| !r.state.unresolved() && !r.state.open())
+            {
                 let _ = std::fs::remove_file(self.path(&r.id, true));
             }
         }
@@ -550,18 +782,28 @@ impl Journal {
             let _g = self.guard();
             let _ = std::fs::remove_file(self.path(&r.id, true));
             let _ = std::fs::remove_file(self.path(&r.id, false).with_extension("tmp"));
-            if self.read(&r.id).is_some_and(|r| !r.state.unresolved() && !r.state.open()) {
+            if self
+                .read(&r.id)
+                .is_some_and(|r| !r.state.unresolved() && !r.state.open())
+            {
                 let _ = std::fs::remove_file(self.path(&r.id, false));
             }
         }
     }
 
     pub fn grants(&self) -> Vec<Grant> {
-        self.vault.read(&self.dir.join("grants.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        self.vault
+            .read(&self.dir.join("grants.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
     }
 
     pub fn set_grants(&self, grants: &[Grant]) -> std::io::Result<()> {
-        self.vault.write(&self.dir.join("grants.json"), &serde_json::to_vec_pretty(grants).map_err(std::io::Error::other)?)
+        self.vault.write(
+            &self.dir.join("grants.json"),
+            &serde_json::to_vec_pretty(grants).map_err(std::io::Error::other)?,
+        )
     }
 
     /// Written once, when actions are first switched on for this data directory. After that it is the user's.
@@ -574,9 +816,13 @@ impl Journal {
 
     /// Default deny. A missing, unreadable or expired grant is no grant.
     pub fn allowed(&self, tool: &str, account: &str, resource: &str) -> bool {
-        let Some(c) = contract(tool) else { return false };
+        let Some(c) = contract(tool) else {
+            return false;
+        };
         let now = now_ms();
-        self.grants().iter().any(|g| g.covers(c.app, account, resource, c.capability, now))
+        self.grants()
+            .iter()
+            .any(|g| g.covers(c.app, account, resource, c.capability, now))
     }
 }
 
@@ -585,10 +831,33 @@ mod tests {
     use super::*;
 
     fn record(id: &str, to: &str) -> Record {
-        Record { id: id.into(), tool: "mail.send".into(), version: 1, effect: Effect::ExternalIrreversible, conversation: "c".into(), turn: "t".into(),
-            session: "local".into(), account: "work".into(), resource: "mail:work:t1".into(), target: "Deploy".into(), precondition: "m1".into(), digest: String::new(),
-            approval: None, state: State::AwaitingApproval, committing: false, cancel_requested: false, applied: None, outcome: String::new(), attempts: 0,
-            created_ms: now_ms(), events: vec![], args: BTreeMap::from([("to".to_string(), to.to_string()), ("body".to_string(), "Hi".to_string())]) }
+        Record {
+            id: id.into(),
+            tool: "mail.send".into(),
+            version: 1,
+            effect: Effect::ExternalIrreversible,
+            conversation: "c".into(),
+            turn: "t".into(),
+            session: "local".into(),
+            account: "work".into(),
+            resource: "mail:work:t1".into(),
+            target: "Deploy".into(),
+            precondition: "m1".into(),
+            digest: String::new(),
+            approval: None,
+            state: State::AwaitingApproval,
+            committing: false,
+            cancel_requested: false,
+            applied: None,
+            outcome: String::new(),
+            attempts: 0,
+            created_ms: now_ms(),
+            events: vec![],
+            args: BTreeMap::from([
+                ("to".to_string(), to.to_string()),
+                ("body".to_string(), "Hi".to_string()),
+            ]),
+        }
     }
 
     #[test]
@@ -597,15 +866,34 @@ mod tests {
         let j = Journal::open(dir.path().into(), 60_000, Default::default()).unwrap();
         assert!(Journal::open(dir.path().into(), 60_000, Default::default()).is_err());
         let (waiting, _) = j.propose(record("a1", "a@x")).unwrap();
-        let (running, _) = j.propose(Record { resource: "mail:work:t2".into(), ..record("a2", "b@x") }).unwrap();
-        j.update(&running.id, |r| r.state = State::Executing).unwrap();
-        assert!(j.begin_commit("a2") && !j.begin_commit("a2"), "one dispatch per action");
+        let (running, _) = j
+            .propose(Record {
+                resource: "mail:work:t2".into(),
+                ..record("a2", "b@x")
+            })
+            .unwrap();
+        j.update(&running.id, |r| r.state = State::Executing)
+            .unwrap();
+        assert!(
+            j.begin_commit("a2") && !j.begin_commit("a2"),
+            "one dispatch per action"
+        );
         drop(j);
         let j = Journal::open(dir.path().into(), 60_000, Default::default()).unwrap();
         assert_eq!(j.get(&waiting.id).unwrap().state, State::Invalidated);
         assert_eq!(j.get("a2").unwrap().state, State::ReconciliationRequired);
-        assert!(j.propose(record("a3", "b@x")).is_ok(), "another resource is free");
-        assert!(j.propose(Record { resource: "mail:work:t2".into(), ..record("a4", "b@x") }).is_err(), "an unknown outcome blocks a repeat");
+        assert!(
+            j.propose(record("a3", "b@x")).is_ok(),
+            "another resource is free"
+        );
+        assert!(
+            j.propose(Record {
+                resource: "mail:work:t2".into(),
+                ..record("a4", "b@x")
+            })
+            .is_err(),
+            "an unknown outcome blocks a repeat"
+        );
     }
 
     #[test]
@@ -613,7 +901,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let j = Journal::open(dir.path().into(), 60_000, Default::default()).unwrap();
         for (id, commit_first) in [("a1", false), ("a2", true)] {
-            j.propose(Record { resource: id.into(), ..record(id, "a@x") }).unwrap();
+            j.propose(Record {
+                resource: id.into(),
+                ..record(id, "a@x")
+            })
+            .unwrap();
             j.update(id, |r| r.state = State::Executing).unwrap();
             if commit_first {
                 assert!(j.begin_commit(id));
@@ -629,9 +921,22 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let j = Journal::open(dir.path().into(), 60_000, Default::default()).unwrap();
         assert!(!j.allowed("mail.send", "work", "r"));
-        let g = |account: &str, expires_ms| Grant { principal: PRINCIPAL.into(), app: "sim-mail".into(), account: account.into(), resource: "*".into(), operation: "message.send".into(), expires_ms };
-        j.set_grants(&[g("work", None), g("personal", Some(1))]).unwrap();
+        let g = |account: &str, expires_ms| Grant {
+            principal: PRINCIPAL.into(),
+            app: "sim-mail".into(),
+            account: account.into(),
+            resource: "*".into(),
+            operation: "message.send".into(),
+            expires_ms,
+        };
+        j.set_grants(&[g("work", None), g("personal", Some(1))])
+            .unwrap();
         assert!(j.allowed("mail.send", "work", "r"));
-        assert!(!j.allowed("mail.send", "personal", "r") && !j.allowed("mail.send", "finance", "r") && !j.allowed("mail.save_draft", "work", "r") && !j.allowed("shell.run", "work", "r"));
+        assert!(
+            !j.allowed("mail.send", "personal", "r")
+                && !j.allowed("mail.send", "finance", "r")
+                && !j.allowed("mail.save_draft", "work", "r")
+                && !j.allowed("shell.run", "work", "r")
+        );
     }
 }

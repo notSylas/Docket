@@ -48,7 +48,15 @@ pub struct VoicePrefs {
 
 impl Default for VoicePrefs {
     fn default() -> Self {
-        Self { mic: String::new(), speaker: String::new(), voice: String::new(), proactivity: "low".into(), wake: true, rate: 1.0, barge_in: false }
+        Self {
+            mic: String::new(),
+            speaker: String::new(),
+            voice: String::new(),
+            proactivity: "low".into(),
+            wake: true,
+            rate: 1.0,
+            barge_in: false,
+        }
     }
 }
 
@@ -66,10 +74,18 @@ impl VoicePrefs {
         Self {
             mic: word("mic"),
             speaker: word("speaker"),
-            voice: Some(word("voice")).filter(|x| VOICES.iter().any(|(l, _, _)| l == x)).unwrap_or(d.voice),
-            proactivity: Some(word("proactivity")).filter(|x| ["off", "low", "balanced", "high"].contains(&x.as_str())).unwrap_or(d.proactivity),
+            voice: Some(word("voice"))
+                .filter(|x| VOICES.iter().any(|(l, _, _)| l == x))
+                .unwrap_or(d.voice),
+            proactivity: Some(word("proactivity"))
+                .filter(|x| ["off", "low", "balanced", "high"].contains(&x.as_str()))
+                .unwrap_or(d.proactivity),
             wake: v["wake"].as_bool().unwrap_or(d.wake),
-            rate: v["rate"].as_f64().map(|r| r as f32).filter(|r| (0.8..=1.4).contains(r)).unwrap_or(d.rate),
+            rate: v["rate"]
+                .as_f64()
+                .map(|r| r as f32)
+                .filter(|r| (0.8..=1.4).contains(r))
+                .unwrap_or(d.rate),
             barge_in: v["barge_in"].as_bool().unwrap_or(d.barge_in),
         }
     }
@@ -81,12 +97,17 @@ fn prefs_path(data: &std::path::Path) -> PathBuf {
 
 /// The name `alpha.sh voices` uses for a menu label.
 pub fn preview_name(label: &str) -> Option<String> {
-    VOICES.iter().find(|(l, _, _)| *l == label).map(|(_, engine, voice)| format!("{engine}-{voice}"))
+    VOICES
+        .iter()
+        .find(|(l, _, _)| *l == label)
+        .map(|(_, engine, voice)| format!("{engine}-{voice}"))
 }
 
 /// Whether the chosen voice has a real speaking-rate setting (matches the runtime's `supports_rate`).
 pub fn supports_rate(label: &str) -> bool {
-    VOICES.iter().any(|(l, engine, _)| *l == label && matches!(*engine, "kokoro" | "supertonic"))
+    VOICES
+        .iter()
+        .any(|(l, engine, _)| *l == label && matches!(*engine, "kokoro" | "supertonic"))
 }
 
 /// The first entry is what the menu shows when no choice was made; the launcher's own default decides what is spoken.
@@ -101,7 +122,13 @@ pub const VOICES: [(&str, &str, &str); 6] = [
 
 /// Arguments for `alpha.sh voice`, from the prefs. Pure so it can be tested.
 pub fn voice_args(data: &std::path::Path, p: &VoicePrefs) -> Vec<String> {
-    let mut a = vec!["voice".to_string(), "--data".into(), data.display().to_string(), "--proactivity".into(), p.proactivity.clone()];
+    let mut a = vec![
+        "voice".to_string(),
+        "--data".into(),
+        data.display().to_string(),
+        "--proactivity".into(),
+        p.proactivity.clone(),
+    ];
     if !p.mic.is_empty() {
         a.extend(["--mic".into(), p.mic.clone()]);
     }
@@ -109,7 +136,12 @@ pub fn voice_args(data: &std::path::Path, p: &VoicePrefs) -> Vec<String> {
         a.extend(["--speaker".into(), p.speaker.clone()]);
     }
     if let Some((_, engine, voice)) = VOICES.iter().find(|(label, _, _)| *label == p.voice) {
-        a.extend(["--tts".into(), engine.to_string(), "--voice".into(), voice.to_string()]);
+        a.extend([
+            "--tts".into(),
+            engine.to_string(),
+            "--voice".into(),
+            voice.to_string(),
+        ]);
     }
     if !p.wake {
         a.push("--no-wake".into());
@@ -137,7 +169,12 @@ pub fn parse_sources(out: &str) -> Vec<(String, String)> {
     out.lines()
         .filter_map(|l| l.split('\t').nth(1))
         .filter(|n| !n.ends_with(".monitor"))
-        .map(|n| (n.to_string(), n.rsplit('.').next().unwrap_or(n).replace('_', " ")))
+        .map(|n| {
+            (
+                n.to_string(),
+                n.rsplit('.').next().unwrap_or(n).replace('_', " "),
+            )
+        })
         .collect()
 }
 
@@ -168,9 +205,22 @@ struct Feed {
 /// Fold one logged event into the feed; returns a finished exchange at the end of a turn.
 fn feed_event(f: &mut Feed, event: &str, data: &serde_json::Value) -> Option<VoiceItem> {
     match event {
-        "session_start" => *f = Feed { running: true, offset: f.offset, ..Feed::default() },
+        "session_start" => {
+            *f = Feed {
+                running: true,
+                offset: f.offset,
+                ..Feed::default()
+            }
+        }
         "session_end" => f.running = false,
-        "audio_lost" => f.audio_problem = Some(data["message"].as_str().unwrap_or("The microphone stopped delivering audio.").to_string()),
+        "audio_lost" => {
+            f.audio_problem = Some(
+                data["message"]
+                    .as_str()
+                    .unwrap_or("The microphone stopped delivering audio.")
+                    .to_string(),
+            )
+        }
         "audio_restored" => f.audio_problem = None,
         "partial" => f.partial = data.get("text").and_then(|t| t.as_str()).map(String::from),
         "speech_started" | "utterance_audio" | "transcript_discarded" => f.partial = None,
@@ -214,7 +264,9 @@ fn feed_event(f: &mut Feed, event: &str, data: &serde_json::Value) -> Option<Voi
 /// What the last logged voice event means. `None` for events that do not change what the user sees.
 pub fn state_for(event: &str, data: &serde_json::Value) -> Option<(&'static str, VoiceTone)> {
     Some(match event {
-        "session_start" | "microphone" | "no_speech" | "turn_end" | "standby" => ("Idle", VoiceTone::Idle),
+        "session_start" | "microphone" | "no_speech" | "turn_end" | "standby" => {
+            ("Idle", VoiceTone::Idle)
+        }
         "wake" | "speech_started" => ("Listening", VoiceTone::Active),
         "utterance_audio" => ("Transcribing", VoiceTone::Active),
         "transcript" => ("Thinking", VoiceTone::Active),
@@ -239,9 +291,17 @@ impl Alpha {
             .map(|t| VoicePrefs::from_json(&t))
             .unwrap_or_default();
         Self {
-            banner: std::env::var("DOCKET_ALPHA_BANNER").ok().filter(|s| !s.trim().is_empty()),
-            default_voice: std::env::var("DOCKET_DEFAULT_VOICE").ok()
-                .and_then(|v| VOICES.iter().find(|(_, engine, voice)| v == format!("{engine} {voice}")).map(|(label, _, _)| *label))
+            banner: std::env::var("DOCKET_ALPHA_BANNER")
+                .ok()
+                .filter(|s| !s.trim().is_empty()),
+            default_voice: std::env::var("DOCKET_DEFAULT_VOICE")
+                .ok()
+                .and_then(|v| {
+                    VOICES
+                        .iter()
+                        .find(|(_, engine, voice)| v == format!("{engine} {voice}"))
+                        .map(|(label, _, _)| *label)
+                })
                 .unwrap_or("Pocket George"),
             voice_log: std::env::var_os("DOCKET_VOICE_LOG").map(PathBuf::from),
             voice_control: std::env::var_os("DOCKET_VOICE_CONTROL").map(PathBuf::from),
@@ -275,7 +335,9 @@ impl Alpha {
 
     /// Plays the pre-rendered sample sentences of a voice (no model runs).
     pub fn preview_voice(&self, label: &str) {
-        let (Some((launcher, data)), Some(name)) = (&self.launch, preview_name(label)) else { return };
+        let (Some((launcher, data)), Some(name)) = (&self.launch, preview_name(label)) else {
+            return;
+        };
         if let Ok(mut child) = std::process::Command::new(launcher)
             .args(["voices", "preview", &name, "--data"])
             .arg(data)
@@ -292,18 +354,29 @@ impl Alpha {
 
     /// What the last voice session measured and decided (`alpha.sh diag`), as text.
     pub fn diagnostics(&self) -> String {
-        let Some((launcher, data)) = &self.launch else { return "This app was not started by the launcher.".into() };
+        let Some((launcher, data)) = &self.launch else {
+            return "This app was not started by the launcher.".into();
+        };
         std::process::Command::new(launcher)
             .args(["diag", "--data"])
             .arg(data)
             .output()
-            .map(|o| String::from_utf8_lossy(if o.stdout.is_empty() { &o.stderr } else { &o.stdout }).into_owned())
+            .map(|o| {
+                String::from_utf8_lossy(if o.stdout.is_empty() {
+                    &o.stderr
+                } else {
+                    &o.stdout
+                })
+                .into_owned()
+            })
             .unwrap_or_else(|e| format!("Diagnostics could not run: {e}"))
     }
 
     /// True while the companion this app started is alive.
     pub fn owns_voice(&self) -> bool {
-        let Ok(mut c) = self.child.lock() else { return false };
+        let Ok(mut c) = self.child.lock() else {
+            return false;
+        };
         match c.as_mut().map(|ch| ch.try_wait()) {
             Some(Ok(None)) => true,
             Some(_) => {
@@ -316,7 +389,9 @@ impl Alpha {
 
     /// Starts the companion unless one is already using the microphone (ours or one started from a terminal).
     pub fn start_voice(&self) -> Result<(), String> {
-        let Some((launcher, data)) = &self.launch else { return Err("This app was not started by the launcher.".into()) };
+        let Some((launcher, data)) = &self.launch else {
+            return Err("This app was not started by the launcher.".into());
+        };
         if self.owns_voice() {
             return Ok(());
         }
@@ -324,18 +399,26 @@ impl Alpha {
             return Err("A voice companion is already running (started from a terminal). Stop it there first.".into());
         }
         let args = voice_args(data, &self.prefs.lock().map_err(|_| "busy")?.clone());
-        let out = std::fs::OpenOptions::new().create(true).append(true).open(data.join(".alpha").join("voice.out")).ok();
+        let out = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(data.join(".alpha").join("voice.out"))
+            .ok();
         let mut cmd = std::process::Command::new(launcher);
         cmd.args(args).stdin(std::process::Stdio::null());
         match out {
             Some(f) => {
-                cmd.stdout(f.try_clone().map_err(|e| e.to_string())?).stderr(f);
+                cmd.stdout(f.try_clone().map_err(|e| e.to_string())?)
+                    .stderr(f);
             }
             None => {
-                cmd.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+                cmd.stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null());
             }
         }
-        let child = cmd.spawn().map_err(|e| format!("Could not start voice: {e}"))?;
+        let child = cmd
+            .spawn()
+            .map_err(|e| format!("Could not start voice: {e}"))?;
         *self.child.lock().map_err(|_| "busy")? = Some(child);
         Ok(())
     }
@@ -343,7 +426,9 @@ impl Alpha {
     /// Stops only the companion this app started.
     pub fn stop_voice(&self) {
         if let Some(mut child) = self.child.lock().ok().and_then(|mut c| c.take()) {
-            let _ = std::process::Command::new("kill").args(["-TERM", &child.id().to_string()]).status();
+            let _ = std::process::Command::new("kill")
+                .args(["-TERM", &child.id().to_string()])
+                .status();
             std::thread::spawn(move || {
                 let _ = child.wait();
             });
@@ -377,8 +462,12 @@ impl Alpha {
     /// New finished voice exchanges since the last call. The log is the companion's own record; nothing is guessed.
     pub fn poll_voice(&self) -> Vec<VoiceItem> {
         use std::io::{Read, Seek, SeekFrom};
-        let (Some(path), Ok(mut feed)) = (self.voice_log.as_ref(), self.feed.lock()) else { return Vec::new() };
-        let Ok(mut f) = std::fs::File::open(path) else { return Vec::new() };
+        let (Some(path), Ok(mut feed)) = (self.voice_log.as_ref(), self.feed.lock()) else {
+            return Vec::new();
+        };
+        let Ok(mut f) = std::fs::File::open(path) else {
+            return Vec::new();
+        };
         let len = f.metadata().map(|m| m.len()).unwrap_or(0);
         if len < feed.offset {
             *feed = Feed::default(); // a new session truncated the log
@@ -397,7 +486,11 @@ impl Alpha {
         for line in text[..end].lines() {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
                 let ev = v.get("event").and_then(|e| e.as_str()).unwrap_or("");
-                if let Some(item) = feed_event(&mut feed, ev, v.get("data").unwrap_or(&serde_json::Value::Null)) {
+                if let Some(item) = feed_event(
+                    &mut feed,
+                    ev,
+                    v.get("data").unwrap_or(&serde_json::Value::Null),
+                ) {
                     out.push(item);
                 }
             }
@@ -408,9 +501,15 @@ impl Alpha {
     /// (awake, microphone muted, companion running), from the log.
     pub fn voice_flags(&self) -> (bool, bool, bool) {
         let owned = self.owns_voice();
-        let Ok(mut f) = self.feed.lock() else { return Default::default() };
+        let Ok(mut f) = self.feed.lock() else {
+            return Default::default();
+        };
         // A killed companion never logs its end, so a log alone does not show that one is running.
-        if f.running && !owned && f.checked.is_none_or(|t| t.elapsed() > std::time::Duration::from_secs(2)) {
+        if f.running
+            && !owned
+            && f.checked
+                .is_none_or(|t| t.elapsed() > std::time::Duration::from_secs(2))
+        {
             f.checked = Some(std::time::Instant::now());
             if !external_voice_running(self.probe) {
                 (f.running, f.awake) = (false, false);
@@ -437,7 +536,11 @@ impl Alpha {
     pub fn voice_command(&self, cmd: &str) {
         if let Some(p) = &self.voice_control {
             use std::io::Write;
-            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+            if let Ok(mut f) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(p)
+            {
                 let _ = writeln!(f, "{cmd}");
             }
         }
@@ -466,12 +569,15 @@ fn read_state(path: &std::path::Path) -> Option<(String, VoiceTone)> {
     if len == 0 {
         return Some(("Not running".into(), VoiceTone::Idle));
     }
-    f.seek(SeekFrom::Start(len.saturating_sub(16 * 1024))).ok()?;
+    f.seek(SeekFrom::Start(len.saturating_sub(16 * 1024)))
+        .ok()?;
     let mut tail = String::new();
     f.read_to_string(&mut tail).ok()?;
     let mut state = None;
     for line in tail.lines().rev() {
-        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else { continue };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
         let ev = v.get("event").and_then(|e| e.as_str()).unwrap_or("");
         if let Some(s) = state_for(ev, v.get("data").unwrap_or(&serde_json::Value::Null)) {
             state = Some(s);
@@ -480,7 +586,11 @@ fn read_state(path: &std::path::Path) -> Option<(String, VoiceTone)> {
     }
     let (label, tone) = state?;
     // A log nobody has written to for a while belongs to a companion that is not running.
-    let stale = meta.modified().ok().and_then(|m| SystemTime::now().duration_since(m).ok()).is_some_and(|d| d > Duration::from_secs(300));
+    let stale = meta
+        .modified()
+        .ok()
+        .and_then(|m| SystemTime::now().duration_since(m).ok())
+        .is_some_and(|d| d > Duration::from_secs(300));
     if stale || label == "Off" {
         return Some(("Not running".into(), VoiceTone::Idle));
     }
@@ -495,11 +605,23 @@ mod tests {
     #[test]
     fn real_events_map_to_states() {
         assert_eq!(state_for("wake", &json!(null)).unwrap().0, "Listening");
-        assert_eq!(state_for("utterance_audio", &json!(null)).unwrap().0, "Transcribing");
-        assert_eq!(state_for("phase", &json!("retrieving")).unwrap().0, "Retrieving evidence");
-        assert_eq!(state_for("phase", &json!("answering")).unwrap().0, "Thinking");
+        assert_eq!(
+            state_for("utterance_audio", &json!(null)).unwrap().0,
+            "Transcribing"
+        );
+        assert_eq!(
+            state_for("phase", &json!("retrieving")).unwrap().0,
+            "Retrieving evidence"
+        );
+        assert_eq!(
+            state_for("phase", &json!("answering")).unwrap().0,
+            "Thinking"
+        );
         assert_eq!(state_for("speak", &json!(null)).unwrap().0, "Speaking");
-        assert_eq!(state_for("interrupted", &json!(null)).unwrap().0, "Cancelled");
+        assert_eq!(
+            state_for("interrupted", &json!(null)).unwrap().0,
+            "Cancelled"
+        );
         assert_eq!(state_for("error", &json!(null)).unwrap().1, VoiceTone::Bad);
         assert!(state_for("something_else", &json!(null)).is_none());
     }
@@ -508,11 +630,24 @@ mod tests {
     fn a_turn_becomes_one_exchange_with_the_words_that_were_spoken() {
         let mut f = Feed::default();
         let steps = [
-            ("session_start", json!({})), ("wake", json!({})),
-            ("transcript", json!({"text": "What is the difference between them?", "raw_transcript": "Hey Kivon, what is the difference between them?"})),
-            ("result", json!({"answer": "- a\nDifference: -750 USD", "abstained": false, "citations": [], "timings": {"total_s": 2.6}})),
-            ("speak", json!({"kind": "progress", "spoken": "Let me check."})),
-            ("speak", json!({"kind": "answer", "spoken": "April's revenue was 750 dollars higher than March's."})),
+            ("session_start", json!({})),
+            ("wake", json!({})),
+            (
+                "transcript",
+                json!({"text": "What is the difference between them?", "raw_transcript": "Hey Kivon, what is the difference between them?"}),
+            ),
+            (
+                "result",
+                json!({"answer": "- a\nDifference: -750 USD", "abstained": false, "citations": [], "timings": {"total_s": 2.6}}),
+            ),
+            (
+                "speak",
+                json!({"kind": "progress", "spoken": "Let me check."}),
+            ),
+            (
+                "speak",
+                json!({"kind": "answer", "spoken": "April's revenue was 750 dollars higher than March's."}),
+            ),
         ];
         for (e, d) in steps {
             assert!(feed_event(&mut f, e, &d).is_none());
@@ -520,9 +655,15 @@ mod tests {
         assert!(f.awake && f.running);
         let item = feed_event(&mut f, "turn_end", &json!({})).unwrap();
         assert_eq!(item.question, "What is the difference between them?");
-        assert_eq!(item.spoken, ["April's revenue was 750 dollars higher than March's."]);
+        assert_eq!(
+            item.spoken,
+            ["April's revenue was 750 dollars higher than March's."]
+        );
         assert!(item.result.answer.contains("-750"));
-        assert!(feed_event(&mut f, "turn_end", &json!({})).is_none(), "nothing is repeated");
+        assert!(
+            feed_event(&mut f, "turn_end", &json!({})).is_none(),
+            "nothing is repeated"
+        );
         feed_event(&mut f, "microphone", &json!({"muted": true}));
         feed_event(&mut f, "standby", &json!({}));
         assert!(f.muted && !f.awake);
@@ -558,12 +699,25 @@ pub struct ConvState {
 
 pub fn parse_conversations(v: &serde_json::Value) -> Result<ConvState, String> {
     if let Some(e) = v.get("error") {
-        return Err(e.as_str().unwrap_or("the conversation could not be changed").to_string());
+        return Err(e
+            .as_str()
+            .unwrap_or("the conversation could not be changed")
+            .to_string());
     }
-    let text = |x: &serde_json::Value, k: &str| x.get(k).and_then(|s| s.as_str()).unwrap_or("").to_string();
+    let text = |x: &serde_json::Value, k: &str| {
+        x.get(k).and_then(|s| s.as_str()).unwrap_or("").to_string()
+    };
     let list = v["conversations"]
         .as_array()
-        .map(|a| a.iter().map(|c| ConvInfo { id: text(c, "id"), title: text(c, "title"), turns: c["turns"].as_u64().unwrap_or(0) }).collect())
+        .map(|a| {
+            a.iter()
+                .map(|c| ConvInfo {
+                    id: text(c, "id"),
+                    title: text(c, "title"),
+                    turns: c["turns"].as_u64().unwrap_or(0),
+                })
+                .collect()
+        })
         .unwrap_or_default();
     let mut turns = Vec::new();
     let mut spoken = Vec::new();
@@ -578,20 +732,47 @@ pub fn parse_conversations(v: &serde_json::Value) -> Result<ConvState, String> {
                 source_display_name: text(c, "source_display_name"),
                 chunk_id: text(c, "chunk_id"),
                 excerpt: text(c, "excerpt"),
-                source_id: c.get("source_id").and_then(|s| s.as_str()).map(String::from),
-                evidence_version_id: c.get("evidence_version_id").and_then(|s| s.as_str()).map(String::from),
+                source_id: c
+                    .get("source_id")
+                    .and_then(|s| s.as_str())
+                    .map(String::from),
+                evidence_version_id: c
+                    .get("evidence_version_id")
+                    .and_then(|s| s.as_str())
+                    .map(String::from),
                 ..Default::default()
             })
             .collect();
         tasks.push(t["task_id"].as_str().map(String::from));
-        spoken.push((t["spoken"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect(), t["interrupted"].as_bool().unwrap_or(false)));
+        spoken.push((
+            t["spoken"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect(),
+            t["interrupted"].as_bool().unwrap_or(false),
+        ));
         turns.push((
             text(t, "question"),
-            docket_proto::api::AskResult { answer: text(t, "answer"), abstained: t["abstained"].as_bool().unwrap_or(false), citations, answer_outcome: t["answer_outcome"].as_str().map(String::from), ..Default::default() },
+            docket_proto::api::AskResult {
+                answer: text(t, "answer"),
+                abstained: t["abstained"].as_bool().unwrap_or(false),
+                citations,
+                answer_outcome: t["answer_outcome"].as_str().map(String::from),
+                ..Default::default()
+            },
         ));
     }
-    Ok(ConvState { current: v["current"].as_str().map(String::from), list, has_turns: v.get("turns").is_some(), turns, spoken, tasks,
-                   stamp: v["stamp"].as_str().unwrap_or("").to_string() })
+    Ok(ConvState {
+        current: v["current"].as_str().map(String::from),
+        list,
+        has_turns: v.get("turns").is_some(),
+        turns,
+        spoken,
+        tasks,
+        stamp: v["stamp"].as_str().unwrap_or("").to_string(),
+    })
 }
 
 impl Alpha {
@@ -623,9 +804,16 @@ mod conversation_tests {
         assert_eq!(s.list[0].title, "Revenue");
         assert_eq!(s.turns[0].0, "March?");
         assert_eq!(s.turns[0].1.citations[0].chunk_id, "chk_1");
-        assert!(s.turns[0].1.citations[0].excerpt.is_empty(), "evidence text is never restored from storage");
+        assert!(
+            s.turns[0].1.citations[0].excerpt.is_empty(),
+            "evidence text is never restored from storage"
+        );
         assert!(parse_conversations(&json!({"error": "no such conversation"})).is_err());
-        assert_eq!(s.spoken[0], (vec![], false), "a typed turn has no spoken wording");
+        assert_eq!(
+            s.spoken[0],
+            (vec![], false),
+            "a typed turn has no spoken wording"
+        );
     }
 
     #[test]
@@ -634,7 +822,10 @@ mod conversation_tests {
             {"question": "q", "answer": "a", "abstained": false, "citations": [], "spoken": ["April was 750 higher."], "interrupted": true},
             {"question": "q2", "answer": "a2", "abstained": false, "citations": []}]});
         let s = parse_conversations(&v).unwrap();
-        assert_eq!(s.spoken[0], (vec!["April was 750 higher.".to_string()], true));
+        assert_eq!(
+            s.spoken[0],
+            (vec!["April was 750 higher.".to_string()], true)
+        );
         assert_eq!(s.spoken[1], (vec![], false));
     }
 }
@@ -658,13 +849,25 @@ mod voice_launch_tests {
         p.voice = "Kokoro af_heart".into();
         p.proactivity = "balanced".into();
         p.wake = false;
-        let fast = VoicePrefs { voice: "Supertonic F1".into(), rate: 1.2, barge_in: true, ..p.clone() };
+        let fast = VoicePrefs {
+            voice: "Supertonic F1".into(),
+            rate: 1.2,
+            barge_in: true,
+            ..p.clone()
+        };
         let b = voice_args(std::path::Path::new("/d"), &fast);
-        assert!(b.windows(2).any(|w| w == ["--rate", "1.20"]) && b.contains(&"--barge-in".to_string()));
+        assert!(
+            b.windows(2).any(|w| w == ["--rate", "1.20"]) && b.contains(&"--barge-in".to_string())
+        );
         assert!(supports_rate("Supertonic F1") && !supports_rate("Pocket George"));
         let a = voice_args(std::path::Path::new("/d"), &p);
-        assert!(a.windows(2).any(|w| w == ["--tts", "kokoro"]) && a.windows(2).any(|w| w == ["--voice", "af_heart"]));
-        assert!(a.contains(&"--no-wake".to_string()) && a.windows(2).any(|w| w == ["--mic", "usb mic"]));
+        assert!(
+            a.windows(2).any(|w| w == ["--tts", "kokoro"])
+                && a.windows(2).any(|w| w == ["--voice", "af_heart"])
+        );
+        assert!(
+            a.contains(&"--no-wake".to_string()) && a.windows(2).any(|w| w == ["--mic", "usb mic"])
+        );
         p.voice = "rm -rf /".into();
         assert!(!voice_args(std::path::Path::new("/d"), &p).contains(&"--tts".to_string()));
     }
@@ -679,8 +882,18 @@ mod voice_launch_tests {
 
     #[test]
     fn without_the_launcher_nothing_can_start() {
-        let a = Alpha { default_voice: "Pocket George", banner: None, voice_log: None, voice_control: None, cache: Mutex::new(None), feed: Mutex::new(Feed::default()),
-                        launch: None, child: Mutex::new(None), prefs: Mutex::new(VoicePrefs::default()), probe: "never-matches-anything-xyz" };
+        let a = Alpha {
+            default_voice: "Pocket George",
+            banner: None,
+            voice_log: None,
+            voice_control: None,
+            cache: Mutex::new(None),
+            feed: Mutex::new(Feed::default()),
+            launch: None,
+            child: Mutex::new(None),
+            prefs: Mutex::new(VoicePrefs::default()),
+            probe: "never-matches-anything-xyz",
+        };
         assert!(a.start_voice().is_err());
         assert!(!a.owns_voice());
     }
@@ -691,20 +904,39 @@ mod voice_launch_tests {
         let dir = std::env::temp_dir().join(format!("alpha-launch-{}", std::process::id()));
         std::fs::create_dir_all(dir.join(".alpha")).unwrap();
         let stub = dir.join("alpha.sh");
-        std::fs::write(&stub, "#!/bin/sh\necho \"$@\" > \"$(dirname \"$0\")/args.txt\"\nexec sleep 300\n").unwrap();
+        std::fs::write(
+            &stub,
+            "#!/bin/sh\necho \"$@\" > \"$(dirname \"$0\")/args.txt\"\nexec sleep 300\n",
+        )
+        .unwrap();
         std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let a = Alpha { default_voice: "Pocket George", banner: None, voice_log: None, voice_control: None, cache: Mutex::new(None), feed: Mutex::new(Feed::default()),
-                        launch: Some((stub.clone(), dir.clone())), child: Mutex::new(None), prefs: Mutex::new(VoicePrefs::default()), probe: "never-matches-anything-xyz" };
+        let a = Alpha {
+            default_voice: "Pocket George",
+            banner: None,
+            voice_log: None,
+            voice_control: None,
+            cache: Mutex::new(None),
+            feed: Mutex::new(Feed::default()),
+            launch: Some((stub.clone(), dir.clone())),
+            child: Mutex::new(None),
+            prefs: Mutex::new(VoicePrefs::default()),
+            probe: "never-matches-anything-xyz",
+        };
         a.start_voice().unwrap();
         assert!(a.owns_voice());
         a.start_voice().unwrap(); // a second start is a no-op, not a second microphone consumer
         std::thread::sleep(Duration::from_millis(300));
-        assert!(std::fs::read_to_string(dir.join("args.txt")).unwrap().starts_with("voice --data"));
+        assert!(std::fs::read_to_string(dir.join("args.txt"))
+            .unwrap()
+            .starts_with("voice --data"));
         let pid = a.child.lock().unwrap().as_ref().unwrap().id();
         a.stop_voice();
         std::thread::sleep(Duration::from_millis(300));
         assert!(!a.owns_voice());
-        assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists(), "the companion it started is gone");
+        assert!(
+            !std::path::Path::new(&format!("/proc/{pid}")).exists(),
+            "the companion it started is gone"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
@@ -718,14 +950,30 @@ mod partial_tests {
     fn provisional_text_is_replaced_by_the_final_transcript_and_never_becomes_a_message() {
         let mut f = Feed::default();
         assert!(feed_event(&mut f, "session_start", &json!({})).is_none());
-        assert!(feed_event(&mut f, "partial", &json!({"text": "what is the dif", "provisional": true})).is_none());
+        assert!(feed_event(
+            &mut f,
+            "partial",
+            &json!({"text": "what is the dif", "provisional": true})
+        )
+        .is_none());
         assert_eq!(f.partial.as_deref(), Some("what is the dif"));
-        feed_event(&mut f, "partial", &json!({"text": "what is the difference between"}));
+        feed_event(
+            &mut f,
+            "partial",
+            &json!({"text": "what is the difference between"}),
+        );
         assert_eq!(f.partial.as_deref(), Some("what is the difference between"));
         feed_event(&mut f, "utterance_audio", &json!({}));
         assert_eq!(f.partial, None, "the final recognition replaces it");
-        feed_event(&mut f, "audio_lost", &json!({"message": "No audio from the microphone."}));
-        assert_eq!(f.audio_problem.as_deref(), Some("No audio from the microphone."));
+        feed_event(
+            &mut f,
+            "audio_lost",
+            &json!({"message": "No audio from the microphone."}),
+        );
+        assert_eq!(
+            f.audio_problem.as_deref(),
+            Some("No audio from the microphone.")
+        );
         feed_event(&mut f, "audio_restored", &json!({}));
         assert_eq!(f.audio_problem, None);
         feed_event(&mut f, "partial", &json!({"text": "stale"}));
@@ -740,13 +988,28 @@ mod pref_tests {
 
     #[test]
     fn saved_choices_round_trip_and_bad_values_fall_back() {
-        let p = VoicePrefs { mic: "usb".into(), speaker: "hdmi".into(), voice: "Kokoro af_heart".into(), proactivity: "off".into(), wake: false, rate: 1.2, barge_in: true };
+        let p = VoicePrefs {
+            mic: "usb".into(),
+            speaker: "hdmi".into(),
+            voice: "Kokoro af_heart".into(),
+            proactivity: "off".into(),
+            wake: false,
+            rate: 1.2,
+            barge_in: true,
+        };
         assert_eq!(VoicePrefs::from_json(&p.to_json()), p);
         assert_eq!(VoicePrefs::from_json("not json"), VoicePrefs::default());
-        let odd = VoicePrefs::from_json(r#"{"voice": "rm -rf /", "proactivity": "max", "wake": "yes"}"#);
+        let odd =
+            VoicePrefs::from_json(r#"{"voice": "rm -rf /", "proactivity": "max", "wake": "yes"}"#);
         assert_eq!(odd, VoicePrefs::default());
-        assert_eq!(preview_name("Kitten Eleanor").as_deref(), Some("kitten-mini-Eleanor"));
-        assert_eq!(preview_name("Pocket George").as_deref(), Some("pocket-george"));
+        assert_eq!(
+            preview_name("Kitten Eleanor").as_deref(),
+            Some("kitten-mini-Eleanor")
+        );
+        assert_eq!(
+            preview_name("Pocket George").as_deref(),
+            Some("pocket-george")
+        );
         assert_eq!(preview_name("x"), None);
     }
 }

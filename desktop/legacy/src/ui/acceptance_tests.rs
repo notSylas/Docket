@@ -172,9 +172,11 @@ fn palette_enter_and_arrow_navigation_work_with_search_focus() {
 fn the_workspace_panel_draws_the_grant_files_and_applications_without_a_window() {
     let ctx = egui::Context::default();
     let mut a = app(&ctx);
-    a.workspace = Some(crate::kernel_client::WorkspaceView::read(&serde_json::json!({"enabled": true, "revoked": false, "operations": ["read", "write"],
+    a.workspace = Some(crate::kernel_client::WorkspaceView::read(
+        &serde_json::json!({"enabled": true, "revoked": false, "operations": ["read", "write"],
         "files": [{"path": "reports/fixture-report.md", "size": 3, "dir": false}], "apps": [{"name": "Text viewer", "types": ["md"]}],
-        "open": [{"id": "act-1", "app": "viewer", "path": "reports/fixture-report.md", "state": "running"}]})));
+        "open": [{"id": "act-1", "app": "viewer", "path": "reports/fixture-report.md", "state": "running"}]}),
+    ));
     a.script.open_workspace = true;
     let mut painted = String::new();
     for _ in 0..3 {
@@ -185,7 +187,13 @@ fn the_workspace_panel_draws_the_grant_files_and_applications_without_a_window()
         painted = format!("{:?}", out.shapes);
         out.textures_delta.clear();
     }
-    for expected in ["Allowed: read, write", "Revoke", "reports/fixture-report.md", "Text viewer", "Close"] {
+    for expected in [
+        "Allowed: read, write",
+        "Revoke",
+        "reports/fixture-report.md",
+        "Text viewer",
+        "Close",
+    ] {
         assert!(painted.contains(expected), "{expected}");
     }
 }

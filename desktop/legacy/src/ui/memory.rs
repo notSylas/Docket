@@ -32,7 +32,9 @@ fn text<'a>(v: &'a Value, key: &str) -> &'a str {
 }
 
 fn day(v: &Value, key: &str) -> String {
-    let Some(ms) = v[key].as_u64().filter(|m| *m > 0) else { return String::new() };
+    let Some(ms) = v[key].as_u64().filter(|m| *m > 0) else {
+        return String::new();
+    };
     let secs = (ms / 1000) as libc::time_t;
     // SAFETY: `localtime_r` fills the zeroed struct it is given and keeps no reference to either argument.
     let tm = unsafe {
@@ -42,7 +44,14 @@ fn day(v: &Value, key: &str) -> String {
         }
         tm
     };
-    format!("{}-{:02}-{:02} {:02}:{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min)
+    format!(
+        "{}-{:02}-{:02} {:02}:{:02}",
+        tm.tm_year + 1900,
+        tm.tm_mon + 1,
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min
+    )
 }
 
 fn section(ui: &mut egui::Ui, title: &str) {
@@ -65,7 +74,10 @@ impl DocketApp {
         if let Some(waiting) = &mut self.shell.tasks {
             *waiting += list(&self.memory.data, "notices").len();
         }
-        let open = matches!(self.shell.destination, Destination::Memory | Destination::Tasks);
+        let open = matches!(
+            self.shell.destination,
+            Destination::Memory | Destination::Tasks
+        );
         let every = if open { OPEN_EVERY } else { CLOSED_EVERY };
         if !self.memory.reading && self.memory.read.is_none_or(|at| at.elapsed() >= every) {
             self.memory.read = Some(Instant::now());
@@ -96,14 +108,18 @@ impl DocketApp {
     fn memory_command(&mut self, verb: &str, id: &str, value: Option<String>) {
         if !std::mem::replace(&mut self.memory.busy, true) {
             self.memory.said = None;
-            self.backend.memory(Some((verb.to_string(), id.to_string(), value)));
+            self.backend
+                .memory(Some((verb.to_string(), id.to_string(), value)));
         }
     }
 
     pub(super) fn memory_view(&mut self, ui: &mut egui::Ui) {
         let t = self.shell.theme.tokens();
         if let Some(problem) = &self.memory.problem {
-            ui.label(RichText::new(format!("{problem} What is shown may be out of date.")).color(t.danger));
+            ui.label(
+                RichText::new(format!("{problem} What is shown may be out of date."))
+                    .color(t.danger),
+            );
         }
         let data = self.memory.data.clone();
         let enabled = !self.memory.busy;
@@ -211,45 +227,63 @@ impl DocketApp {
         let enabled = !self.memory.busy;
         let mut ask: Option<(&str, String)> = None;
         // Room is left for the task list only when there is one.
-        let height = if self.tasks.list.is_empty() { (ui.available_height() - 60.0).max(120.0) } else { 260.0 };
-        egui::ScrollArea::vertical().id_salt("scheduled").max_height(height).auto_shrink([false, true]).show(ui, |ui| {
-            if !notices.is_empty() {
-                section(ui, "Notifications");
-                for n in notices {
-                    ui.label(text(n, "text"));
-                    ui.horizontal(|ui| {
-                        shell::caption(ui, day(n, "at_ms"), t);
-                        for (label, verb) in [("Dismiss", "dismiss"), ("Snooze 1 hour", "snooze")] {
-                            if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
-                                ask = Some((verb, text(n, "id").into()));
+        let height = if self.tasks.list.is_empty() {
+            (ui.available_height() - 60.0).max(120.0)
+        } else {
+            260.0
+        };
+        egui::ScrollArea::vertical()
+            .id_salt("scheduled")
+            .max_height(height)
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                if !notices.is_empty() {
+                    section(ui, "Notifications");
+                    for n in notices {
+                        ui.label(text(n, "text"));
+                        ui.horizontal(|ui| {
+                            shell::caption(ui, day(n, "at_ms"), t);
+                            for (label, verb) in
+                                [("Dismiss", "dismiss"), ("Snooze 1 hour", "snooze")]
+                            {
+                                if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
+                                    ask = Some((verb, text(n, "id").into()));
+                                }
                             }
-                        }
-                    });
-                }
-            }
-            if !jobs.is_empty() {
-                section(ui, "Scheduled");
-                for j in jobs {
-                    ui.label(text(j, "say"));
-                    let mut about = text(j, "state").to_string();
-                    if !day(j, "last_ms").is_empty() {
-                        about.push_str(&format!(" \u{00b7} last {}: {}", day(j, "last_ms"), text(j, "last_outcome")));
+                        });
                     }
-                    ui.horizontal(|ui| {
-                        shell::caption(ui, about, t);
-                        if j["open"] != true {
-                            return;
-                        }
-                        let (label, verb) = if text(j, "state") == "paused" { ("Resume", "resume") } else { ("Pause", "pause") };
-                        for (label, verb) in [(label, verb), ("Cancel", "cancel")] {
-                            if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
-                                ask = Some((verb, text(j, "id").into()));
-                            }
-                        }
-                    });
                 }
-            }
-        });
+                if !jobs.is_empty() {
+                    section(ui, "Scheduled");
+                    for j in jobs {
+                        ui.label(text(j, "say"));
+                        let mut about = text(j, "state").to_string();
+                        if !day(j, "last_ms").is_empty() {
+                            about.push_str(&format!(
+                                " \u{00b7} last {}: {}",
+                                day(j, "last_ms"),
+                                text(j, "last_outcome")
+                            ));
+                        }
+                        ui.horizontal(|ui| {
+                            shell::caption(ui, about, t);
+                            if j["open"] != true {
+                                return;
+                            }
+                            let (label, verb) = if text(j, "state") == "paused" {
+                                ("Resume", "resume")
+                            } else {
+                                ("Pause", "pause")
+                            };
+                            for (label, verb) in [(label, verb), ("Cancel", "cancel")] {
+                                if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
+                                    ask = Some((verb, text(j, "id").into()));
+                                }
+                            }
+                        });
+                    }
+                }
+            });
         if let Some(said) = &self.memory.said {
             shell::caption(ui, said.clone(), t);
         }

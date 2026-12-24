@@ -4,68 +4,68 @@
 //! provenance and policy -> the tool -> a result whose status comes from the runtime. The model proposes; only this module
 //! dispatches tools or changes state. No lock is held across a model call, a tool or a response.
 
+mod about;
 mod actions;
-mod alias;
 mod adapter;
-mod apps;
+mod alias;
 mod approval;
 mod approver;
+mod apps;
 mod browser;
 mod capabilities;
 mod clarify;
+pub mod clock;
 mod cognition;
+mod compare;
 mod compose;
+pub mod computer;
+pub mod embed;
+pub mod envelope;
 pub mod execute;
+mod followup;
+mod fsafe;
+mod gate;
 pub mod gmail;
 mod hub;
 mod interpret;
-mod provider;
 mod mail;
-mod model;
-mod provenance;
-mod semantics;
-pub mod clock;
-mod schedule;
-mod schedule_turn;
 mod memory;
 mod memory_turn;
-mod sessions;
-mod vault;
-mod about;
-mod style;
-pub mod embed;
-mod store;
-pub mod envelope;
-mod tools;
-pub mod web;
+mod model;
 pub mod pageread;
-pub mod computer;
-pub mod visual;
-mod fsafe;
-mod followup;
-mod compare;
+mod provenance;
+mod provider;
 mod referent;
-pub mod workspace;
-mod workspace_turn;
-mod gate;
+mod schedule;
+mod schedule_turn;
+mod semantics;
+mod sessions;
+mod store;
+mod style;
 mod supervisor;
 mod taskchat;
+mod tools;
+mod vault;
+pub mod visual;
+pub mod web;
 mod work;
 mod workflows;
+pub mod workspace;
+mod workspace_turn;
 
 use crate::tasks::{Pull, Tasks};
 use crate::worker::{CallOpts, CancelToken, WorkerHandle};
 use axum::extract::{Path, RawQuery, State};
-use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::http::{HeaderMap, StatusCode};
+use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use docket_proto::api::{AskRequest, AskResult, Scope};
 use docket_proto::documents::{DocumentStatus, DocumentsResponse};
 use docket_proto::task::{CancelSource, TaskEventBody};
-pub use model::{Model, Retry};
 use model::ModelError;
+pub use model::{Model, Retry};
 use provenance::{Arg, Origin, Value as Figure};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -126,16 +126,24 @@ impl KernelConfig {
         if var("DOCKET_KERNEL").as_deref() != Some("on") {
             return Ok(None);
         }
-        let dir = var("DOCKET_KERNEL_DIR").map(PathBuf::from)
+        let dir = var("DOCKET_KERNEL_DIR")
+            .map(PathBuf::from)
             .or_else(|| var("DOCKET_DATA_DIR").map(|d| PathBuf::from(d).join("kernel")))
             .ok_or("DOCKET_KERNEL=on needs DOCKET_KERNEL_DIR or DOCKET_DATA_DIR")?;
-        let addr: std::net::SocketAddr = var("DOCKET_KERNEL_MODEL_ADDR").as_deref().unwrap_or("127.0.0.1:11434")
-            .parse().map_err(|_| "DOCKET_KERNEL_MODEL_ADDR must be an ip:port")?;
+        let addr: std::net::SocketAddr = var("DOCKET_KERNEL_MODEL_ADDR")
+            .as_deref()
+            .unwrap_or("127.0.0.1:11434")
+            .parse()
+            .map_err(|_| "DOCKET_KERNEL_MODEL_ADDR must be an ip:port")?;
         if !addr.ip().is_loopback() {
             return Err("DOCKET_KERNEL_MODEL_ADDR must be a loopback address".into());
         }
         let gen_cap = match var("ALPHA_GEN_CAP") {
-            Some(v) => Some(v.trim().parse().map_err(|_| "ALPHA_GEN_CAP must be a number")?),
+            Some(v) => Some(
+                v.trim()
+                    .parse()
+                    .map_err(|_| "ALPHA_GEN_CAP must be a number")?,
+            ),
             None => None,
         };
         let gmail = match var("DOCKET_GMAIL_CLIENT") {
@@ -146,15 +154,29 @@ impl KernelConfig {
             }
             None => None,
         };
-        let actions = (var("DOCKET_KERNEL_ACTIONS").as_deref() == Some("on")).then(|| execute::ActionConfig {
-            ttl_ms: var("DOCKET_KERNEL_APPROVAL_TTL_S").and_then(|v| v.trim().parse::<u64>().ok()).map_or(approval::TTL_MS, |s| s.clamp(5, 900) * 1000),
-            approver: var("DOCKET_KERNEL_APPROVER").map(PathBuf::from), http_approval: var("DOCKET_KERNEL_APPROVAL").as_deref() == Some("http-test"),
-            timeout: var("DOCKET_KERNEL_ACTION_TIMEOUT_MS").and_then(|v| v.trim().parse::<u64>().ok()).map(Duration::from_millis) });
-        let workspace = var("DOCKET_KERNEL_WORKSPACE").map(|root| workspace::WorkspaceConfig { root: PathBuf::from(root), apps: var("DOCKET_KERNEL_TESTAPPS").map(PathBuf::from) });
+        let actions = (var("DOCKET_KERNEL_ACTIONS").as_deref() == Some("on")).then(|| {
+            execute::ActionConfig {
+                ttl_ms: var("DOCKET_KERNEL_APPROVAL_TTL_S")
+                    .and_then(|v| v.trim().parse::<u64>().ok())
+                    .map_or(approval::TTL_MS, |s| s.clamp(5, 900) * 1000),
+                approver: var("DOCKET_KERNEL_APPROVER").map(PathBuf::from),
+                http_approval: var("DOCKET_KERNEL_APPROVAL").as_deref() == Some("http-test"),
+                timeout: var("DOCKET_KERNEL_ACTION_TIMEOUT_MS")
+                    .and_then(|v| v.trim().parse::<u64>().ok())
+                    .map(Duration::from_millis),
+            }
+        });
+        let workspace = var("DOCKET_KERNEL_WORKSPACE").map(|root| workspace::WorkspaceConfig {
+            root: PathBuf::from(root),
+            apps: var("DOCKET_KERNEL_TESTAPPS").map(PathBuf::from),
+        });
         let embed = match var("DOCKET_KERNEL_EMBED") {
             Some(name) => {
-                let addr: std::net::SocketAddr = var("DOCKET_KERNEL_EMBED_ADDR").as_deref().unwrap_or("127.0.0.1:11434")
-                    .parse().map_err(|_| "DOCKET_KERNEL_EMBED_ADDR must be an ip:port")?;
+                let addr: std::net::SocketAddr = var("DOCKET_KERNEL_EMBED_ADDR")
+                    .as_deref()
+                    .unwrap_or("127.0.0.1:11434")
+                    .parse()
+                    .map_err(|_| "DOCKET_KERNEL_EMBED_ADDR must be an ip:port")?;
                 if !addr.ip().is_loopback() {
                     return Err("DOCKET_KERNEL_EMBED_ADDR must be a loopback address".into());
                 }
@@ -162,18 +184,55 @@ impl KernelConfig {
             }
             None => None,
         };
-        Ok(Some(Self { pageread: pageread::PageReadConfig::from_env(), computer: computer::ComputerConfig::from_env()?, consent_window: var("DOCKET_KERNEL_CONSENT_WINDOW").map(PathBuf::from), key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
-            gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120),
-            retry: Retry { repeats: var("DOCKET_KERNEL_MODEL_RETRIES").and_then(|v| v.parse().ok()).unwrap_or(2).min(4), ..Retry::default() } },
-            mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from), browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
-            web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
-                headed: var("DOCKET_KERNEL_WEB_HEADED").as_deref() == Some("1"), shots: var("DOCKET_KERNEL_WEB_SHOTS").as_deref() == Some("1"),
+        Ok(Some(Self {
+            pageread: pageread::PageReadConfig::from_env(),
+            computer: computer::ComputerConfig::from_env()?,
+            consent_window: var("DOCKET_KERNEL_CONSENT_WINDOW").map(PathBuf::from),
+            key_cmd: var("DOCKET_KERNEL_KEY_CMD"),
+            embed,
+            workspace,
+            actions,
+            gmail,
+            interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"),
+            cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"),
+            dir,
+            model: Model {
+                addr,
+                name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
+                gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from),
+                gen_cap,
+                timeout: Duration::from_secs(120),
+                retry: Retry {
+                    repeats: var("DOCKET_KERNEL_MODEL_RETRIES")
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(2)
+                        .min(4),
+                    ..Retry::default()
+                },
+            },
+            mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from),
+            browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
+            web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig {
+                launcher: PathBuf::from(launcher),
+                site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
+                headed: var("DOCKET_KERNEL_WEB_HEADED").as_deref() == Some("1"),
+                shots: var("DOCKET_KERNEL_WEB_SHOTS").as_deref() == Some("1"),
                 vision: match var("DOCKET_KERNEL_VISION").as_deref() {
-                    Some("image") => Some(visual::VisionConfig { mode: visual::Mode::Image, ocr: var("DOCKET_KERNEL_OCR").map(PathBuf::from), desk: var("DOCKET_KERNEL_DESK").map(PathBuf::from) }),
+                    Some("image") => Some(visual::VisionConfig {
+                        mode: visual::Mode::Image,
+                        ocr: var("DOCKET_KERNEL_OCR").map(PathBuf::from),
+                        desk: var("DOCKET_KERNEL_DESK").map(PathBuf::from),
+                    }),
                     // Reading text off the picture needs the reader; without it there is nothing to read with.
-                    Some("ocr") => var("DOCKET_KERNEL_OCR").map(|o| visual::VisionConfig { mode: visual::Mode::Ocr, ocr: Some(PathBuf::from(o)), desk: var("DOCKET_KERNEL_DESK").map(PathBuf::from) }),
+                    Some("ocr") => var("DOCKET_KERNEL_OCR").map(|o| visual::VisionConfig {
+                        mode: visual::Mode::Ocr,
+                        ocr: Some(PathBuf::from(o)),
+                        desk: var("DOCKET_KERNEL_DESK").map(PathBuf::from),
+                    }),
                     _ => None,
-                } }) }))
+                },
+            }),
+        }))
     }
 }
 
@@ -319,7 +378,9 @@ struct Context {
 
 impl Context {
     fn actions(&self) -> impl Iterator<Item = (&Turn, &Action)> {
-        self.turns.iter().filter(|t| matches!(t.status, Status::Answered | Status::Abstained))
+        self.turns
+            .iter()
+            .filter(|t| matches!(t.status, Status::Answered | Status::Abstained))
             .filter_map(|t| t.action.as_ref().map(|a| (t, a)))
     }
 
@@ -327,8 +388,21 @@ impl Context {
     fn texts(&self) -> Vec<(String, String)> {
         let mut out: Vec<(String, String)> = self.lapsed.clone();
         out.extend(self.turns.iter().map(|t| {
-            let id = t.action.as_ref().map_or_else(|| t.id.clone(), |a| a.id.clone());
-            let args = t.action.as_ref().map(|a| a.args.values().map(|v| v.value.as_str()).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+            let id = t
+                .action
+                .as_ref()
+                .map_or_else(|| t.id.clone(), |a| a.id.clone());
+            let args = t
+                .action
+                .as_ref()
+                .map(|a| {
+                    a.args
+                        .values()
+                        .map(|v| v.value.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .unwrap_or_default();
             (id, format!("{} {args} {}", t.original, t.answer))
         }));
         if let Some(p) = self.pending() {
@@ -340,13 +414,26 @@ impl Context {
     /// The latest turn in which the user named this document, or whose answer cited it. A library listing names every
     /// document and so refers to none of them.
     fn referenced(&self, name: &str) -> Option<String> {
-        self.turns.iter().rev()
-            .find(|t| provenance::names_document(&t.original, name) || t.action.as_ref().is_some_and(|a| a.evidence.iter().any(|e| e.name == name)))
-            .map(|t| t.action.as_ref().map_or_else(|| t.id.clone(), |a| a.id.clone()))
+        self.turns
+            .iter()
+            .rev()
+            .find(|t| {
+                provenance::names_document(&t.original, name)
+                    || t.action
+                        .as_ref()
+                        .is_some_and(|a| a.evidence.iter().any(|e| e.name == name))
+            })
+            .map(|t| {
+                t.action
+                    .as_ref()
+                    .map_or_else(|| t.id.clone(), |a| a.id.clone())
+            })
     }
 
     fn pending(&self) -> Option<&Turn> {
-        self.turns.last().filter(|t| t.status == Status::NeedsClarification)
+        self.turns
+            .last()
+            .filter(|t| t.status == Status::NeedsClarification)
     }
 
     /// The newest typed question that has not been answered, withdrawn, replaced or left to expire.
@@ -354,7 +441,12 @@ impl Context {
         let at = self.turns.iter().rposition(|t| t.clarification.is_some())?;
         let asked = &self.turns[at];
         let c = asked.clarification.clone()?;
-        let settled = self.turns[at + 1..].iter().any(|t| t.settles.as_deref() == Some(asked.id.as_str()) || t.action.as_ref().is_some_and(|a| a.tool.starts_with(&format!("{}.", c.capability))));
+        let settled = self.turns[at + 1..].iter().any(|t| {
+            t.settles.as_deref() == Some(asked.id.as_str())
+                || t.action
+                    .as_ref()
+                    .is_some_and(|a| a.tool.starts_with(&format!("{}.", c.capability)))
+        });
         (!settled && c.expires_ms >= store::now_ms()).then(|| (asked.id.clone(), c))
     }
 
@@ -367,7 +459,11 @@ impl Context {
         if actions.len() > CONTEXT_ACTIONS {
             actions.drain(..actions.len() - CONTEXT_ACTIONS);
         }
-        let chat: Vec<&Turn> = self.turns.iter().filter(|t| t.grounding == "model").collect();
+        let chat: Vec<&Turn> = self
+            .turns
+            .iter()
+            .filter(|t| t.grounding == "model")
+            .collect();
         let chat: Vec<Value> = chat[chat.len().saturating_sub(CHAT_TURNS)..].iter()
             .map(|t| json!({"user": clip(&t.original, CONTEXT_CHARS), "you": clip(&t.answer, CHAT_CHARS)})).collect();
         let mut state = json!({"recent_actions_oldest_first": actions, "recent_conversation_oldest_first": chat,
@@ -383,8 +479,17 @@ impl Context {
 
     /// Published answers that rest on documents or on a calculation, oldest first.
     fn checked(&self) -> Vec<(&Turn, &Action)> {
-        self.turns.iter().filter(|t| t.status == Status::Answered && matches!(t.grounding.as_str(), "documents" | "computed" | "email" | "web"))
-            .filter_map(|t| t.action.as_ref().map(|a| (t, a))).collect()
+        self.turns
+            .iter()
+            .filter(|t| {
+                t.status == Status::Answered
+                    && matches!(
+                        t.grounding.as_str(),
+                        "documents" | "computed" | "email" | "web"
+                    )
+            })
+            .filter_map(|t| t.action.as_ref().map(|a| (t, a)))
+            .collect()
     }
 }
 
@@ -396,7 +501,15 @@ fn strip_recall_lead(answer: &str) -> &str {
 
 /// What a recorded action was about: the words that asked for it and its arguments.
 fn about_text(t: &Turn, a: &Action) -> String {
-    format!("{} {}", t.original, a.args.values().map(|v| v.value.as_str()).collect::<Vec<_>>().join(" "))
+    format!(
+        "{} {}",
+        t.original,
+        a.args
+            .values()
+            .map(|v| v.value.as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
+    )
 }
 
 /// A percentage rounded to two places for reading; the recorded value stays exact.
@@ -404,8 +517,15 @@ fn percent(exact: &str) -> String {
     match exact.parse::<f64>() {
         Ok(v) => {
             let short = format!("{v:.2}");
-            let short = short.trim_end_matches('0').trim_end_matches('.').to_string();
-            if short.parse::<f64>().is_ok_and(|s| (s - v).abs() < 1e-9) { format!("{short}%") } else { format!("about {short}%") }
+            let short = short
+                .trim_end_matches('0')
+                .trim_end_matches('.')
+                .to_string();
+            if short.parse::<f64>().is_ok_and(|s| (s - v).abs() < 1e-9) {
+                format!("{short}%")
+            } else {
+                format!("about {short}%")
+            }
         }
         Err(_) => format!("{exact}%"),
     }
@@ -419,27 +539,63 @@ fn plain_arithmetic(text: &str) -> Option<String> {
             t = rest.to_string();
         }
     }
-    for (word, op) in [("multiplied by", "*"), ("divided by", "/"), ("plus", "+"), ("minus", "-"), ("times", "*")] {
+    for (word, op) in [
+        ("multiplied by", "*"),
+        ("divided by", "/"),
+        ("plus", "+"),
+        ("minus", "-"),
+        ("times", "*"),
+    ] {
         t = t.replace(word, op);
     }
-    let t = t.trim().trim_end_matches(['?', '.', '=']).trim().to_string();
+    let t = t
+        .trim()
+        .trim_end_matches(['?', '.', '='])
+        .trim()
+        .to_string();
     let digits = t.bytes().any(|b| b.is_ascii_digit());
     let operator = t.trim_start_matches('-').contains(['+', '-', '*', '/']);
-    (digits && operator && t.chars().all(|c| c.is_ascii_digit() || " +-*/().,".contains(c))).then_some(t)
+    (digits
+        && operator
+        && t.chars()
+            .all(|c| c.is_ascii_digit() || " +-*/().,".contains(c)))
+    .then_some(t)
 }
 
 fn plain_inventory(text: &str) -> bool {
-    let t = text.to_lowercase().replace(" currently", "").replace(" in my library", "");
-    matches!(t.trim_end_matches(['?', '.', '!']).trim(),
-        "list my documents" | "list documents" | "show my documents" | "show me my documents" | "what documents do i have" | "which documents do i have")
+    let t = text
+        .to_lowercase()
+        .replace(" currently", "")
+        .replace(" in my library", "");
+    matches!(
+        t.trim_end_matches(['?', '.', '!']).trim(),
+        "list my documents"
+            | "list documents"
+            | "show my documents"
+            | "show me my documents"
+            | "what documents do i have"
+            | "which documents do i have"
+    )
 }
 
 fn said_stop(text: &str) -> bool {
-    matches!(text.to_lowercase().trim_end_matches(['.', '!']).trim(), "stop" | "stop speaking" | "stop talking")
+    matches!(
+        text.to_lowercase().trim_end_matches(['.', '!']).trim(),
+        "stop" | "stop speaking" | "stop talking"
+    )
 }
 
 fn plain_stop(text: &str) -> bool {
-    matches!(text.to_lowercase().trim_end_matches(['.', '!']).trim(), "stop" | "stop speaking" | "stop talking" | "cancel" | "cancel that" | "never mind" | "nevermind")
+    matches!(
+        text.to_lowercase().trim_end_matches(['.', '!']).trim(),
+        "stop"
+            | "stop speaking"
+            | "stop talking"
+            | "cancel"
+            | "cancel that"
+            | "never mind"
+            | "nevermind"
+    )
 }
 
 impl Kernel {
@@ -447,27 +603,74 @@ impl Kernel {
     fn may(&self, tool: &str, account: &str, resource: &str, session: &str) -> bool {
         if tools::computer_tool(tool) {
             // Only the one window the person selected, and only while it stays selected. `local` is the only session.
-            return session == "local" && self.computer.as_ref().is_some_and(|c| c.allows(account, resource));
+            return session == "local"
+                && self
+                    .computer
+                    .as_ref()
+                    .is_some_and(|c| c.allows(account, resource));
         }
         if tools::workspace_tool(tool) {
-            let operation = if tool.starts_with("workspace.") { "write" } else { "read" };
-            return self.workspace.as_ref().is_some_and(|w| w.allowed(operation, account, session));
+            let operation = if tool.starts_with("workspace.") {
+                "write"
+            } else {
+                "read"
+            };
+            return self
+                .workspace
+                .as_ref()
+                .is_some_and(|w| w.allowed(operation, account, session));
         }
-        self.actions.as_ref().is_some_and(|a| a.journal.allowed(tool, account, resource))
+        self.actions
+            .as_ref()
+            .is_some_and(|a| a.journal.allowed(tool, account, resource))
     }
 
-    pub fn new(cfg: KernelConfig, tasks: Tasks, worker: WorkerHandle, call_timeout: Duration, ask_timeout: Duration) -> std::io::Result<Arc<Self>> {
-        let web = cfg.web.clone().map(|w| Arc::new(web::Web::new(w, cfg.dir.join("web"), cfg.actions.is_some().then(|| cfg.dir.join("portal-state")))));
-        let desk = cfg.web.as_ref().and_then(|w| Some((w, w.vision.as_ref()?.desk.clone()?))).map(|(w, launcher)| {
-            Arc::new(web::Web::new(web::WebConfig { launcher, headed: false, shots: false, ..w.clone() }, cfg.dir.join("desk"), None))
+    pub fn new(
+        cfg: KernelConfig,
+        tasks: Tasks,
+        worker: WorkerHandle,
+        call_timeout: Duration,
+        ask_timeout: Duration,
+    ) -> std::io::Result<Arc<Self>> {
+        let web = cfg.web.clone().map(|w| {
+            Arc::new(web::Web::new(
+                w,
+                cfg.dir.join("web"),
+                cfg.actions.is_some().then(|| cfg.dir.join("portal-state")),
+            ))
         });
+        let desk = cfg
+            .web
+            .as_ref()
+            .and_then(|w| Some((w, w.vision.as_ref()?.desk.clone()?)))
+            .map(|(w, launcher)| {
+                Arc::new(web::Web::new(
+                    web::WebConfig {
+                        launcher,
+                        headed: false,
+                        shots: false,
+                        ..w.clone()
+                    },
+                    cfg.dir.join("desk"),
+                    None,
+                ))
+            });
         // Before anything is read: with a key command the records are sealed, without one sealed records are refused.
         let vault = vault::Vault::open(&cfg.dir, cfg.key_cmd.as_deref())?;
         let actions = match &cfg.actions {
-            Some(a) => Some(Arc::new(execute::Actions::open(a, &cfg.dir, cfg.mailbox.as_deref(), cfg.web.is_some(), vault.clone())?)),
+            Some(a) => Some(Arc::new(execute::Actions::open(
+                a,
+                &cfg.dir,
+                cfg.mailbox.as_deref(),
+                cfg.web.is_some(),
+                vault.clone(),
+            )?)),
             None => None,
         };
-        let boot = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
+        let boot = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0);
         let view_dir = cfg.dir.join("view");
         let workspace = match &cfg.workspace {
             Some(w) => Some(Arc::new(workspace::Workspace::open(w, &cfg.dir)?)),
@@ -478,11 +681,58 @@ impl Kernel {
         let sessions = sessions::Sessions::open(&cfg.dir)?;
         let memory = memory::Memory::open(cfg.dir.join("memory"), vault.clone())?;
         let schedule = schedule::Schedule::open(cfg.dir.join("schedule"), vault.clone())?;
-        let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).or_else(|| cfg.consent_window.clone()).map(|c| Arc::new(approver::Approver::new(c)));
+        let approver = cfg
+            .actions
+            .as_ref()
+            .and_then(|a| a.approver.clone())
+            .or_else(|| cfg.consent_window.clone())
+            .map(|c| Arc::new(approver::Approver::new(c)));
         // Sign-ins do not outlive the service, so neither does anything read through one.
         store.erase_account(None);
-        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, pageread: cfg.pageread, computer: cfg.computer.filter(|_| cfg.actions.is_some()).map(|c| Arc::new(computer::Computer::new(c))), desk, desk_front: Default::default(), sessions, memory, embed: cfg.embed, dir: cfg.dir.clone(), vault_on: vault.on(), pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
-                           active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), followups: Mutex::new(HashMap::new()), boot, counter: AtomicU64::new(1) });
+        let kernel = Arc::new(Self {
+            work,
+            running: Mutex::new(HashMap::new()),
+            wake: Arc::new(tokio::sync::Notify::new()),
+            gate: Arc::new(gate::Gate::default()),
+            page_by_task: AtomicBool::new(false),
+            myself: std::sync::OnceLock::new(),
+            model: cfg.model,
+            mail: hub::MailHub::new(cfg.mailbox, cfg.gmail),
+            interpret: cfg.interpret,
+            cognition: cfg.cognition,
+            browser: cfg.browser,
+            web,
+            pageread: cfg.pageread,
+            computer: cfg
+                .computer
+                .filter(|_| cfg.actions.is_some())
+                .map(|c| Arc::new(computer::Computer::new(c))),
+            desk,
+            desk_front: Default::default(),
+            sessions,
+            memory,
+            embed: cfg.embed,
+            dir: cfg.dir.clone(),
+            vault_on: vault.on(),
+            pending_memory: Default::default(),
+            clock: clock::Clock::new(&cfg.dir),
+            schedule,
+            scheduling: AtomicBool::new(false),
+            actions,
+            workspace,
+            approver,
+            view_dir,
+            store,
+            tasks,
+            worker,
+            call_timeout,
+            ask_timeout,
+            active: Mutex::new(HashMap::new()),
+            titles: Mutex::new(vec![]),
+            followups: Mutex::new(HashMap::new()),
+            boot,
+            counter: AtomicU64::new(1),
+        });
         let _ = kernel.myself.set(Arc::downgrade(&kernel));
         kernel.supervise();
         Ok(kernel)
@@ -493,11 +743,19 @@ impl Kernel {
     }
 
     fn id(&self, kind: &str) -> String {
-        format!("{kind}-{:x}-{}", self.boot, self.counter.fetch_add(1, Ordering::Relaxed))
+        format!(
+            "{kind}-{:x}-{}",
+            self.boot,
+            self.counter.fetch_add(1, Ordering::Relaxed)
+        )
     }
 
     /// Do what the owner agreed to. Forgetting also erases every reply that quoted what is gone.
-    fn apply_memory(&self, session: &str, change: memory_turn::Change) -> Result<(Vec<String>, String), &'static str> {
+    fn apply_memory(
+        &self,
+        session: &str,
+        change: memory_turn::Change,
+    ) -> Result<(Vec<String>, String), &'static str> {
         use memory_turn::Change;
         match change {
             Change::Save(mut r) => {
@@ -506,13 +764,30 @@ impl Kernel {
                 let replaced = r.supersedes.is_some();
                 let saved = self.memory.save(*r)?;
                 self.store.journal("memory_saved", json!({"id": saved.id}));
-                Ok((vec![saved.id.clone()], format!("{} \u{201c}{}\u{201d}.", if replaced { "Updated. I now remember" } else { "Saved:" }, saved.statement())))
+                Ok((
+                    vec![saved.id.clone()],
+                    format!(
+                        "{} \u{201c}{}\u{201d}.",
+                        if replaced {
+                            "Updated. I now remember"
+                        } else {
+                            "Saved:"
+                        },
+                        saved.statement()
+                    ),
+                ))
             }
             Change::Schedule(mut job) => {
                 job.created_ms = self.clock.now();
                 // A newer reminder about the same thing replaces the older one.
-                for old in self.schedule.jobs(Some(session)).iter().filter(|j| j.open() && j.kind == job.kind && j.memory_id.is_some() && j.memory_id == job.memory_id) {
-                    self.schedule.update(session, &old.id, |j| j.state = schedule::State::Cancelled);
+                for old in self.schedule.jobs(Some(session)).iter().filter(|j| {
+                    j.open()
+                        && j.kind == job.kind
+                        && j.memory_id.is_some()
+                        && j.memory_id == job.memory_id
+                }) {
+                    self.schedule
+                        .update(session, &old.id, |j| j.state = schedule::State::Cancelled);
                 }
                 self.schedule.add(&job)?;
                 self.store.journal("job_scheduled", json!({"id": job.id}));
@@ -523,15 +798,30 @@ impl Kernel {
                 // What they said, taken before they go, so that derived text quoting them can be found.
                 let held = self.memory.all(session);
                 let gone = self.memory.forget(session, &ids);
-                let said: Vec<String> = held.iter().filter(|r| gone.contains(&r.id)).map(|r| r.statement()).collect();
+                let said: Vec<String> = held
+                    .iter()
+                    .filter(|r| gone.contains(&r.id))
+                    .map(|r| r.statement())
+                    .collect();
                 self.schedule.forget(session, &gone, &said);
                 self.store.erase_memories(&gone, &said);
-                lock(&self.pending_memory).entry(session.to_string()).or_default().retain(|p| !gone.contains(&p.id));
-                self.store.journal("memory_forgotten", json!({"count": gone.len()}));
+                lock(&self.pending_memory)
+                    .entry(session.to_string())
+                    .or_default()
+                    .retain(|p| !gone.contains(&p.id));
+                self.store
+                    .journal("memory_forgotten", json!({"count": gone.len()}));
                 if gone.is_empty() {
                     return Err("there was nothing left to forget");
                 }
-                Ok((gone.clone(), format!("Forgotten: {} saved {}.", gone.len(), if gone.len() == 1 { "entry" } else { "entries" })))
+                Ok((
+                    gone.clone(),
+                    format!(
+                        "Forgotten: {} saved {}.",
+                        gone.len(),
+                        if gone.len() == 1 { "entry" } else { "entries" }
+                    ),
+                ))
             }
             Change::Mark(id, to) => {
                 if !self.memory.mark(session, &id, to) {
@@ -554,7 +844,11 @@ impl Kernel {
         self.turn_with(req, None).await
     }
 
-    async fn turn_with(self: Arc<Self>, req: TurnRequest, progress: Option<Progress>) -> Result<Value, &'static str> {
+    async fn turn_with(
+        self: Arc<Self>,
+        req: TurnRequest,
+        progress: Option<Progress>,
+    ) -> Result<Value, &'static str> {
         let started = Instant::now();
         if req.utterance.trim().is_empty() || req.utterance.chars().count() > MAX_UTTERANCE_CHARS {
             return Err("utterance must be 1 to 8000 characters");
@@ -568,7 +862,11 @@ impl Kernel {
             return Err("that session needs its own key");
         }
         // A client that names no conversation continues the session's current one.
-        let conv = req.conversation_id.clone().or_else(|| self.store.current(&session)).unwrap_or_else(|| self.id("c"));
+        let conv = req
+            .conversation_id
+            .clone()
+            .or_else(|| self.store.current(&session))
+            .unwrap_or_else(|| self.id("c"));
         if !store::valid_id(&conv) {
             return Err("ids may hold letters, digits, - and _");
         }
@@ -576,21 +874,33 @@ impl Kernel {
             return Err("that conversation's record is damaged; start a new one");
         }
         match self.store.load(&conv) {
-            Some(c) if c.session != session => return Err("that conversation belongs to another session"),
+            Some(c) if c.session != session => {
+                return Err("that conversation belongs to another session")
+            }
             Some(c) => {
                 if let Some(t) = c.turns.iter().find(|t| t.request_id == request) {
-                    return Ok(json!({"conversation_id": conv, "turn": t, "duplicate": true, "answer_status": t.outcome}));
+                    return Ok(
+                        json!({"conversation_id": conv, "turn": t, "duplicate": true, "answer_status": t.outcome}),
+                    );
                 }
                 if c.turns.len() >= store::MAX_TURNS {
                     return Err("that conversation is full; start a new one");
                 }
             }
-            None if self.store.count() >= store::MAX_CONVERSATIONS => return Err("too many stored conversations; delete some first"),
+            None if self.store.count() >= store::MAX_CONVERSATIONS => {
+                return Err("too many stored conversations; delete some first")
+            }
             None => {}
         }
 
-        let active = Arc::new(Active { turn: self.id("tr"), request: request.clone(), stop: CancelToken::new(), model: CancelToken::new(),
-                                       superseded: AtomicBool::new(false), task: Mutex::new(None) });
+        let active = Arc::new(Active {
+            turn: self.id("tr"),
+            request: request.clone(),
+            stop: CancelToken::new(),
+            model: CancelToken::new(),
+            superseded: AtomicBool::new(false),
+            task: Mutex::new(None),
+        });
         {
             let mut map = lock(&self.active);
             let live = map.entry(conv.clone()).or_default();
@@ -600,27 +910,78 @@ impl Kernel {
             live.push(active.clone());
         }
         let mut turn = Turn {
-            id: active.turn.clone(), request_id: request, original: req.utterance.clone(),
-            normalized: req.utterance.split_whitespace().collect::<Vec<_>>().join(" "),
-            channel: req.channel.clone().unwrap_or_else(|| "typed".into()), status: Status::Running, proposal: None, relation: String::new(),
-            refers_to: vec![], path: "deterministic".into(), action: None, answer: String::new(), grounding: "none".into(), citations: vec![],
-            notes: vec![], unpublished: false, revoked: false, at_ms: store::now_ms(), source_account: None,
-            heard: req.heard.as_ref().and_then(|h| serde_json::to_value(h).ok()),
-            clarification: None, settles: None, memories: vec![], outcome: None, thread: None, diagnostic_trace: None,
+            id: active.turn.clone(),
+            request_id: request,
+            original: req.utterance.clone(),
+            normalized: req
+                .utterance
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" "),
+            channel: req.channel.clone().unwrap_or_else(|| "typed".into()),
+            status: Status::Running,
+            proposal: None,
+            relation: String::new(),
+            refers_to: vec![],
+            path: "deterministic".into(),
+            action: None,
+            answer: String::new(),
+            grounding: "none".into(),
+            citations: vec![],
+            notes: vec![],
+            unpublished: false,
+            revoked: false,
+            at_ms: store::now_ms(),
+            source_account: None,
+            heard: req
+                .heard
+                .as_ref()
+                .and_then(|h| serde_json::to_value(h).ok()),
+            clarification: None,
+            settles: None,
+            memories: vec![],
+            outcome: None,
+            thread: None,
+            diagnostic_trace: None,
         };
-        let saved = self.store.update(&conv, &session, |c| c.turns.push(turn.clone()));
+        let saved = self
+            .store
+            .update(&conv, &session, |c| c.turns.push(turn.clone()));
         if saved.is_ok() && self.store.current(&session).is_none() {
             let _ = self.store.set_current(&session, &conv);
         }
-        self.store.journal("turn_accepted", json!({"conversation": conv, "turn": turn.id, "channel": turn.channel}));
-        let mut run = Run { k: &self, active: &active, conv: conv.clone(), session: session.clone(), events: vec!["turn_accepted".into()], calls: 0, progress, background: false, chosen: None, reading: Default::default(), near: vec![], authz: Authz::of(&req) };
+        self.store.journal(
+            "turn_accepted",
+            json!({"conversation": conv, "turn": turn.id, "channel": turn.channel}),
+        );
+        let mut run = Run {
+            k: &self,
+            active: &active,
+            conv: conv.clone(),
+            session: session.clone(),
+            events: vec!["turn_accepted".into()],
+            calls: 0,
+            progress,
+            background: false,
+            chosen: None,
+            reading: Default::default(),
+            near: vec![],
+            authz: Authz::of(&req),
+        };
         let disconnects = self.mail.disconnects();
-        run.send("turn_accepted", json!({"conversation_id": conv, "turn_id": turn.id}));
+        run.send(
+            "turn_accepted",
+            json!({"conversation_id": conv, "turn_id": turn.id}),
+        );
         if saved.is_ok() {
             run.turn(&req, &mut turn).await;
             run.memory_against_live(&mut turn);
         } else {
-            run.end(&mut turn, Status::Failed, "I couldn't record the request, so I did nothing.");
+            run.end(
+                &mut turn,
+                Status::Failed,
+                "I couldn't record the request, so I did nothing.",
+            );
         }
 
         if active.superseded.load(Ordering::SeqCst) {
@@ -653,43 +1014,68 @@ impl Kernel {
             }
         }
         // A proposal nobody was shown is not left waiting for approval.
-        if let (Some(a), true) = (&self.actions, matches!(turn.status, Status::Superseded | Status::Cancelled)) {
-            for r in a.journal.list(Some(&conv)).into_iter().filter(|r| r.turn == turn.id) {
+        if let (Some(a), true) = (
+            &self.actions,
+            matches!(turn.status, Status::Superseded | Status::Cancelled),
+        ) {
+            for r in a
+                .journal
+                .list(Some(&conv))
+                .into_iter()
+                .filter(|r| r.turn == turn.id)
+            {
                 a.cancel(&r.id);
             }
         }
-        if self.store.amend(&conv, |c| {
-            // Looked at under the store's lock: a disconnect either shows here or erases this turn after it is written.
-            if self.mail.disconnects() != disconnects && turn.source_account.as_deref().is_some_and(|a| a.contains('@')) {
-                store::erase(&mut turn);
-                turn.notes.clear();
-                turn.status = Status::Failed;
-                turn.answer = "The mail account was disconnected, so I haven't used it.".into();
-            }
-            // The closed outcome is recorded with the turn, so a reloaded conversation shows the same status.
-            turn.outcome = envelope::final_outcome(&turn).map(|o| o.as_str().to_string());
-            // The status is never more favourable than the outcome: an answer the engine called insufficient, unsupported or
-            // a clarification is not stored as an answered turn.
-            turn.status = envelope::reconcile(turn.status, turn.outcome.as_deref());
-            if let Some(a) = &mut turn.action {
-                a.status = envelope::reconcile(a.status, turn.outcome.as_deref());
-            }
-            if let Some(t) = c.turns.iter_mut().find(|t| t.id == turn.id) {
-                *t = turn.clone();
-            }
-        }).is_err() {
+        if self
+            .store
+            .amend(&conv, |c| {
+                // Looked at under the store's lock: a disconnect either shows here or erases this turn after it is written.
+                if self.mail.disconnects() != disconnects
+                    && turn
+                        .source_account
+                        .as_deref()
+                        .is_some_and(|a| a.contains('@'))
+                {
+                    store::erase(&mut turn);
+                    turn.notes.clear();
+                    turn.status = Status::Failed;
+                    turn.answer = "The mail account was disconnected, so I haven't used it.".into();
+                }
+                // The closed outcome is recorded with the turn, so a reloaded conversation shows the same status.
+                turn.outcome = envelope::final_outcome(&turn).map(|o| o.as_str().to_string());
+                // The status is never more favourable than the outcome: an answer the engine called insufficient, unsupported or
+                // a clarification is not stored as an answered turn.
+                turn.status = envelope::reconcile(turn.status, turn.outcome.as_deref());
+                if let Some(a) = &mut turn.action {
+                    a.status = envelope::reconcile(a.status, turn.outcome.as_deref());
+                }
+                if let Some(t) = c.turns.iter_mut().find(|t| t.id == turn.id) {
+                    *t = turn.clone();
+                }
+            })
+            .is_err()
+        {
             return Err("the result could not be recorded");
         }
         // The envelope records this turn by reference (ids, the authoritative store, the scope the client chose).
-        let mut envelope = docket_proto::turn::TurnEnvelope::new(turn.id.clone(), req.utterance.clone());
+        let mut envelope =
+            docket_proto::turn::TurnEnvelope::new(turn.id.clone(), req.utterance.clone());
         envelope.session_id = Some(session.clone());
-        envelope.context = Some(docket_proto::turn::ConversationRef { store: "kernel".into(), conversation_id: conv.clone() });
+        envelope.context = Some(docket_proto::turn::ConversationRef {
+            store: "kernel".into(),
+            conversation_id: conv.clone(),
+        });
         // What the turn actually read: the client's own selection, else the one version the turn was bound to (named in the
         // question, chosen in a follow-up, or kept from an earlier choice). Nothing is claimed for a turn that read the whole library.
         envelope.scope = docket_proto::turn::EvidenceScope {
             source_id: req.source_id.clone(),
             document_ids: if req.documents.is_empty() {
-                turn.thread.as_ref().and_then(|t| t.pin.as_ref()).map(|(id, _)| vec![id.clone()]).unwrap_or_default()
+                turn.thread
+                    .as_ref()
+                    .and_then(|t| t.pin.as_ref())
+                    .map(|(id, _)| vec![id.clone()])
+                    .unwrap_or_default()
             } else {
                 req.documents.clone()
             },
@@ -697,12 +1083,29 @@ impl Kernel {
         envelope.cancel_id = Some(turn.request_id.clone());
         envelope.generations.calls_used = calls;
         envelope.capability = turn.action.as_ref().map(|a| a.tool.clone());
-        envelope.tool_results = turn.action.iter().map(|a| docket_proto::turn::ToolResult {
-            tool: a.tool.clone(), status: format!("{:?}", a.status).to_lowercase(), action_id: Some(a.id.clone()) }).collect();
+        envelope.tool_results = turn
+            .action
+            .iter()
+            .map(|a| docket_proto::turn::ToolResult {
+                tool: a.tool.clone(),
+                status: format!("{:?}", a.status).to_lowercase(),
+                action_id: Some(a.id.clone()),
+            })
+            .collect();
         envelope.state = docket_proto::turn::ExecutionState::Finished;
-        envelope.outcome = turn.outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse);
+        envelope.outcome = turn
+            .outcome
+            .as_deref()
+            .and_then(docket_proto::turn::AnswerOutcome::parse);
         let (mut followup, held) = lock(&self.followups).remove(&turn.id).unwrap_or_default();
-        envelope::note_replacements(&mut followup, &held, turn.action.as_ref().map(|a| a.evidence.as_slice()).unwrap_or_default());
+        envelope::note_replacements(
+            &mut followup,
+            &held,
+            turn.action
+                .as_ref()
+                .map(|a| a.evidence.as_slice())
+                .unwrap_or_default(),
+        );
         // What stays out of scope is recorded by the action that leaned on it, never by the name or version of a document the client did not select.
         envelope::redact_out_of_scope(&mut followup);
         if let Some(stored) = self.store.load(&conv) {
@@ -710,8 +1113,14 @@ impl Kernel {
         }
         envelope.followup = Some(followup);
         self.store.journal("turn_finished", json!({"conversation": conv, "turn": turn.id, "status": turn.status, "model_calls": calls, "outcome": envelope.outcome}));
-        let notices = if turn.grounding == "tasks" { vec![] } else { self.notices(&conv) };
-        Ok(json!({"notices": notices, "conversation_id": conv, "turn": turn, "events": events, "model_calls": calls, "elapsed_ms": started.elapsed().as_millis() as u64, "answer_status": envelope.outcome, "envelope": envelope}))
+        let notices = if turn.grounding == "tasks" {
+            vec![]
+        } else {
+            self.notices(&conv)
+        };
+        Ok(
+            json!({"notices": notices, "conversation_id": conv, "turn": turn, "events": events, "model_calls": calls, "elapsed_ms": started.elapsed().as_millis() as u64, "answer_status": envelope.outcome, "envelope": envelope}),
+        )
     }
 
     /// The newer request replaces this one: its answer is never published, and its execution is cancelled, running or
@@ -730,21 +1139,30 @@ impl Kernel {
 
     fn cancel_task(&self, a: &Active) {
         if let Some(task) = lock(&a.task).clone() {
-            self.tasks.registry.request_cancel(&task, CancelSource::User);
-            self.store.journal("cancel_requested", json!({"turn": a.turn, "task": task}));
+            self.tasks
+                .registry
+                .request_cancel(&task, CancelSource::User);
+            self.store
+                .journal("cancel_requested", json!({"turn": a.turn, "task": task}));
         }
     }
 
     pub fn cancel(&self, req: &CancelRequest) -> usize {
         let map = lock(&self.active);
-        let chosen: Vec<Arc<Active>> = map.iter()
+        let chosen: Vec<Arc<Active>> = map
+            .iter()
             .filter(|(c, _)| req.conversation_id.as_ref().is_none_or(|want| want == *c))
             .flat_map(|(_, v)| v.iter())
-            .filter(|a| req.scope == CancelScope::All
-                || req.request_id.as_ref().is_some_and(|r| *r == a.request)
-                || req.turn_id.as_ref().is_some_and(|t| *t == a.turn)
-                || (req.request_id.is_none() && req.turn_id.is_none() && req.conversation_id.is_some()))
-            .cloned().collect();
+            .filter(|a| {
+                req.scope == CancelScope::All
+                    || req.request_id.as_ref().is_some_and(|r| *r == a.request)
+                    || req.turn_id.as_ref().is_some_and(|t| *t == a.turn)
+                    || (req.request_id.is_none()
+                        && req.turn_id.is_none()
+                        && req.conversation_id.is_some())
+            })
+            .cloned()
+            .collect();
         drop(map);
         for a in &chosen {
             match req.scope {
@@ -752,11 +1170,22 @@ impl Kernel {
                 CancelScope::Response => self.supersede(a),
                 CancelScope::Task | CancelScope::All => self.stop(a),
             }
-            self.store.journal("cancel", json!({"turn": a.turn, "scope": format!("{:?}", req.scope).to_lowercase()}));
+            self.store.journal(
+                "cancel",
+                json!({"turn": a.turn, "scope": format!("{:?}", req.scope).to_lowercase()}),
+            );
         }
         // Stopping work also stops a change that has not reached its commit point. A proposal waits for its own answer.
-        if let (Some(actions), true) = (&self.actions, matches!(req.scope, CancelScope::Task | CancelScope::All)) {
-            for r in actions.journal.list(req.conversation_id.as_deref()).into_iter().filter(|r| matches!(r.state, actions::State::Executing)) {
+        if let (Some(actions), true) = (
+            &self.actions,
+            matches!(req.scope, CancelScope::Task | CancelScope::All),
+        ) {
+            for r in actions
+                .journal
+                .list(req.conversation_id.as_deref())
+                .into_iter()
+                .filter(|r| matches!(r.state, actions::State::Executing))
+            {
                 actions.cancel(&r.id);
             }
         }
@@ -766,7 +1195,12 @@ impl Kernel {
     /// Say once, in the conversation that asked, that a task stopped or needs something. No result is included.
     fn notices(&self, conv: &str) -> Vec<String> {
         let mut out = vec![];
-        for t in self.work.all().into_iter().filter(|t| t.origin == conv && !t.announced) {
+        for t in self
+            .work
+            .all()
+            .into_iter()
+            .filter(|t| t.origin == conv && !t.announced)
+        {
             let what = match t.state {
                 work::State::Completed => "has finished",
                 work::State::Failed => "could not finish",
@@ -792,14 +1226,28 @@ impl Kernel {
         if e.version_id.starts_with("mail:") {
             return self.mail.unchanged(e).await;
         }
-        if !self.worker.meta().features.iter().any(|f| f == "evidence.v1") {
+        if !self
+            .worker
+            .meta()
+            .features
+            .iter()
+            .any(|f| f == "evidence.v1")
+        {
             return None;
         }
         if e.version_id.starts_with("web:") {
             return Some(true);
         }
         let params = json!({"chunk_id": e.chunk_id, "allowed_version_ids": [e.version_id], "before": 0, "after": 0});
-        let out = self.worker.call("evidence.get", params, CallOpts::soft(self.call_timeout.min(Duration::from_secs(3)))).await.ok()?;
+        let out = self
+            .worker
+            .call(
+                "evidence.get",
+                params,
+                CallOpts::soft(self.call_timeout.min(Duration::from_secs(3))),
+            )
+            .await
+            .ok()?;
         Some(out["outcome"] == "ok")
     }
 
@@ -811,12 +1259,30 @@ impl Kernel {
 
     /// As `context`; `allowed` is the set of stable document IDs the client's own selection permits. Evidence from any other
     /// document is not carried into the turn (it is neither revoked nor shown), and says so in the follow-up record.
-    async fn context_scoped(&self, conv: &str, session: &str, before: Option<&str>, allowed: Option<&std::collections::HashSet<String>>) -> Context {
-        let Some(c) = self.store.load(conv) else { return Context { turns: vec![], followup: Default::default(), lapsed: vec![], replaced: vec![] } };
+    async fn context_scoped(
+        &self,
+        conv: &str,
+        session: &str,
+        before: Option<&str>,
+        allowed: Option<&std::collections::HashSet<String>>,
+    ) -> Context {
+        let Some(c) = self.store.load(conv) else {
+            return Context {
+                turns: vec![],
+                followup: Default::default(),
+                lapsed: vec![],
+                replaced: vec![],
+            };
+        };
         let mut seen: HashMap<String, Option<bool>> = HashMap::new();
         let mut gone = vec![];
         let mut unsure = vec![];
-        let with_evidence: Vec<&Action> = c.turns.iter().filter_map(|t| t.action.as_ref()).filter(|a| !a.evidence.is_empty()).collect();
+        let with_evidence: Vec<&Action> = c
+            .turns
+            .iter()
+            .filter_map(|t| t.action.as_ref())
+            .filter(|a| !a.evidence.is_empty())
+            .collect();
         for a in with_evidence.iter().rev().take(CONTEXT_ACTIONS) {
             for e in &a.evidence {
                 let v = match seen.get(&e.version_id) {
@@ -845,41 +1311,96 @@ impl Kernel {
         // The one version-binding resolver, over the one conversation store, before anything is revoked: what is still
         // valid and permitted is in scope; everything else a follow-up might lean on is recorded as dropped.
         let mut scope = envelope::ScopeVersions::new();
-        for e in c.turns.iter().filter_map(|t| t.action.as_ref()).flat_map(|a| a.evidence.iter()) {
-            let permitted = allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.document_id));
+        for e in c
+            .turns
+            .iter()
+            .filter_map(|t| t.action.as_ref())
+            .flat_map(|a| a.evidence.iter())
+        {
+            let permitted = allowed.is_none_or(|names| {
+                e.version_id.starts_with("mail:")
+                    || e.version_id.starts_with("web:")
+                    || names.contains(&e.document_id)
+            });
             if !permitted || seen.get(&e.version_id) != Some(&Some(true)) {
                 continue;
             }
             // Two valid versions of one name: the first keeps the name, later ones are kept under the version.
-            let key = if e.document_id.is_empty() { e.version_id.clone() } else { e.document_id.clone() };
+            let key = if e.document_id.is_empty() {
+                e.version_id.clone()
+            } else {
+                e.document_id.clone()
+            };
             scope.insert(key, e.version_id.clone());
         }
         let mut followup = envelope::resolve_followup(&c.turns, &scope);
         followup.bound.retain(|b| !unsure.contains(&b.action_id));
-        let barred: Vec<String> = followup.dropped.iter().map(|d| d.action_id.clone()).collect();
+        let barred: Vec<String> = followup
+            .dropped
+            .iter()
+            .map(|d| d.action_id.clone())
+            .collect();
         let c = if gone.is_empty() {
             c
         } else {
-            self.store.update(conv, session, |c| {
-                store::revoke_in(c, gone.clone());
-                c.clone()
-            }).unwrap_or(c)
+            self.store
+                .update(conv, session, |c| {
+                    store::revoke_in(c, gone.clone());
+                    c.clone()
+                })
+                .unwrap_or(c)
         };
-        let lapsed = c.turns.iter().take_while(|t| Some(t.id.as_str()) != before)
-            .filter(|t| !t.unpublished && !t.original.is_empty() && matches!(t.status, Status::Answered | Status::Abstained)
-                && (t.revoked || t.action.as_ref().is_some_and(|a| barred.contains(&a.id) || gone.contains(&a.id))))
-            .map(|t| (t.id.clone(), t.original.clone())).collect();
-        let turns: Vec<Turn> = c.turns.into_iter()
+        let lapsed = c
+            .turns
+            .iter()
+            .take_while(|t| Some(t.id.as_str()) != before)
+            .filter(|t| {
+                !t.unpublished
+                    && !t.original.is_empty()
+                    && matches!(t.status, Status::Answered | Status::Abstained)
+                    && (t.revoked
+                        || t.action
+                            .as_ref()
+                            .is_some_and(|a| barred.contains(&a.id) || gone.contains(&a.id)))
+            })
+            .map(|t| (t.id.clone(), t.original.clone()))
+            .collect();
+        let turns: Vec<Turn> = c
+            .turns
+            .into_iter()
             .take_while(|t| Some(t.id.as_str()) != before)
             .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
-            .filter(|t| t.action.as_ref().is_none_or(|a| !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))))
+            .filter(|t| {
+                t.action.as_ref().is_none_or(|a| {
+                    !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))
+                })
+            })
             .filter(|t| t.action.as_ref().is_none_or(|a| !barred.contains(&a.id)))
             // Nothing an earlier turn said about a document outside the client's selection reaches the planner.
-            .filter(|t| t.action.as_ref().is_none_or(|a| a.evidence.iter().all(|e| allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.document_id)))))
+            .filter(|t| {
+                t.action.as_ref().is_none_or(|a| {
+                    a.evidence.iter().all(|e| {
+                        allowed.is_none_or(|names| {
+                            e.version_id.starts_with("mail:")
+                                || e.version_id.starts_with("web:")
+                                || names.contains(&e.document_id)
+                        })
+                    })
+                })
+            })
             .collect();
         // A scope switch replaced these: the figures of the version the user left are never carried forward as context.
-        let (turns, replaced): (Vec<Turn>, Vec<Turn>) = turns.into_iter().partition(|t| t.thread.as_ref().is_none_or(|th| th.superseded_by.is_none()));
-        Context { turns, followup, lapsed, replaced }
+        let (turns, replaced): (Vec<Turn>, Vec<Turn>) = turns.into_iter().partition(|t| {
+            t.thread
+                .as_ref()
+                .is_none_or(|th| th.superseded_by.is_none())
+        });
+        Context {
+            turns,
+            followup,
+            lapsed,
+            replaced,
+        }
     }
 
     /// Document names for the planner. It never holds a turn up: a busy engine means the last list is used.
@@ -887,29 +1408,64 @@ impl Kernel {
     async fn titles(&self, authz: &Authz) -> Vec<String> {
         // The wait is bounded here: a call queued behind a long question has not started its own timeout yet.
         let limit = if authz.selected() { 500 } else { 30 };
-        let call = self.worker.call("documents.list", json!({"limit": limit}), CallOpts::soft(self.call_timeout));
+        let call = self.worker.call(
+            "documents.list",
+            json!({"limit": limit}),
+            CallOpts::soft(self.call_timeout),
+        );
         let got = tokio::time::timeout(Duration::from_millis(300), call).await;
-        if let Some(d) = got.ok().and_then(Result::ok).and_then(|v| serde_json::from_value::<DocumentsResponse>(v).ok()) {
-            *lock(&self.titles) = d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).map(|d| (d.document_id, d.source_id, d.name)).collect();
+        if let Some(d) = got
+            .ok()
+            .and_then(Result::ok)
+            .and_then(|v| serde_json::from_value::<DocumentsResponse>(v).ok())
+        {
+            *lock(&self.titles) = d
+                .documents
+                .into_iter()
+                .filter(|d| d.status == DocumentStatus::Ready)
+                .map(|d| (d.document_id, d.source_id, d.name))
+                .collect();
         }
-        lock(&self.titles).iter()
-            .filter(|(id, src, _)| (authz.documents.is_empty() || authz.documents.contains(id)) && authz.source.as_ref().is_none_or(|s| s == src))
-            .map(|t| t.2.clone()).collect()
+        lock(&self.titles)
+            .iter()
+            .filter(|(id, src, _)| {
+                (authz.documents.is_empty() || authz.documents.contains(id))
+                    && authz.source.as_ref().is_none_or(|s| s == src)
+            })
+            .map(|t| t.2.clone())
+            .collect()
     }
 
     /// The documents that can be asked about now, as the worker lists them.
     async fn library(&self) -> Result<Vec<docket_proto::documents::DocumentInfo>, ()> {
-        let mut got = self.worker.call("documents.list", json!({"limit": 500}), CallOpts::timeout(self.call_timeout)).await;
+        let mut got = self
+            .worker
+            .call(
+                "documents.list",
+                json!({"limit": 500}),
+                CallOpts::timeout(self.call_timeout),
+            )
+            .await;
         for _ in 0..10 {
             if got.is_ok() {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(300)).await;
-            got = self.worker.call("documents.list", json!({"limit": 500}), CallOpts::timeout(self.call_timeout)).await;
+            got = self
+                .worker
+                .call(
+                    "documents.list",
+                    json!({"limit": 500}),
+                    CallOpts::timeout(self.call_timeout),
+                )
+                .await;
         }
         let v = got.map_err(|_| ())?;
         let d: DocumentsResponse = serde_json::from_value(v).map_err(|_| ())?;
-        Ok(d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).collect())
+        Ok(d.documents
+            .into_iter()
+            .filter(|d| d.status == DocumentStatus::Ready)
+            .collect())
     }
 }
 
@@ -960,7 +1516,10 @@ pub(super) struct Authz {
 
 impl Authz {
     fn of(req: &TurnRequest) -> Self {
-        Authz { documents: req.documents.clone(), source: req.source_id.clone() }
+        Authz {
+            documents: req.documents.clone(),
+            source: req.source_id.clone(),
+        }
     }
 
     pub(super) fn selected(&self) -> bool {
@@ -968,14 +1527,21 @@ impl Authz {
     }
 
     fn permits(&self, d: &docket_proto::documents::DocumentInfo) -> bool {
-        (self.documents.is_empty() || self.documents.contains(&d.document_id)) && self.source.as_ref().is_none_or(|s| *s == d.source_id)
+        (self.documents.is_empty() || self.documents.contains(&d.document_id))
+            && self.source.as_ref().is_none_or(|s| *s == d.source_id)
     }
 }
 
 impl Run<'_> {
     /// The documents this turn is authorized to use. Authorization is applied here, before any name leaves this function.
     pub(super) async fn library(&self) -> Result<Vec<docket_proto::documents::DocumentInfo>, ()> {
-        Ok(self.k.library().await?.into_iter().filter(|d| self.authz.permits(d)).collect())
+        Ok(self
+            .k
+            .library()
+            .await?
+            .into_iter()
+            .filter(|d| self.authz.permits(d))
+            .collect())
     }
 
     /// The worker's opt-in trace, bounded and scoped to this turn's authorization before it reaches the turn: any string naming a
@@ -986,7 +1552,11 @@ impl Run<'_> {
         }
         match self.k.library().await {
             Ok(all) => {
-                let withheld: Vec<String> = all.into_iter().filter(|d| !self.authz.permits(d)).flat_map(|d| [d.name, d.document_id]).collect();
+                let withheld: Vec<String> = all
+                    .into_iter()
+                    .filter(|d| !self.authz.permits(d))
+                    .flat_map(|d| [d.name, d.document_id])
+                    .collect();
                 r.guard_trace(true, &withheld);
             }
             Err(()) => r.diagnostic_trace = None,
@@ -994,7 +1564,12 @@ impl Run<'_> {
     }
 
     pub(super) async fn inventory(&self) -> Result<Vec<(String, String)>, ()> {
-        Ok(self.library().await?.into_iter().map(|d| (d.document_id, d.name)).collect())
+        Ok(self
+            .library()
+            .await?
+            .into_iter()
+            .map(|d| (d.document_id, d.name))
+            .collect())
     }
 
     /// Document names for the planner, authorized only.
@@ -1011,15 +1586,21 @@ impl Run<'_> {
 
     /// Embed what this session has saved and not yet embedded, then the question.
     pub(super) async fn look_near(&mut self, words: &str) {
-        let Some(e) = self.k.embed.as_ref() else { return };
+        let Some(e) = self.k.embed.as_ref() else {
+            return;
+        };
         let now = self.k.clock.now();
         if !self.k.memory.enabled(&self.session) || self.k.memory.all(&self.session).is_empty() {
             return;
         }
         for batch in self.k.memory.unembedded(&self.session, now).chunks(128) {
             let texts: Vec<String> = batch.iter().map(|b| b.1.clone()).collect();
-            let Some(vectors) = e.embed(&texts).await else { return };
-            self.k.memory.put_vectors(batch.iter().map(|b| b.0.clone()).zip(vectors).collect());
+            let Some(vectors) = e.embed(&texts).await else {
+                return;
+            };
+            self.k
+                .memory
+                .put_vectors(batch.iter().map(|b| b.0.clone()).zip(vectors).collect());
         }
         if let Some(q) = e.question(words).await {
             self.near = self.k.memory.near(&self.session, words, &q, now);
@@ -1029,8 +1610,15 @@ impl Run<'_> {
     /// Records about these words: by the words themselves first, and only when those find nothing, by meaning. The
     /// flag says which, so a match by meaning is never presented as certain.
     pub(super) fn recalled(&self, words: &str) -> (Vec<memory::Record>, bool) {
-        let found = self.k.memory.recall(&self.session, words, self.k.clock.now());
-        if found.is_empty() { (self.near.clone(), true) } else { (found, false) }
+        let found = self
+            .k
+            .memory
+            .recall(&self.session, words, self.k.clock.now());
+        if found.is_empty() {
+            (self.near.clone(), true)
+        } else {
+            (found, false)
+        }
     }
 
     /// A lifecycle event for the waiting client. Only what has actually happened is sent.
@@ -1061,14 +1649,23 @@ impl Run<'_> {
         self.active.stop.is_cancelled() || self.active.superseded.load(Ordering::SeqCst)
     }
 
-    async fn model(&mut self, messages: Value, schema: Option<Value>, max_tokens: u32, turn: &mut Turn) -> Option<String> {
+    async fn model(
+        &mut self,
+        messages: Value,
+        schema: Option<Value>,
+        max_tokens: u32,
+        turn: &mut Turn,
+    ) -> Option<String> {
         // `calls` counts requests that were sent to the model. A turn cancelled while it waited for the slot sent
         // none, and a request the budget refused was never made; the generation ledger remains the authority.
         let mut sent = false;
         let got = match self.generation().await {
             Some(_one) => {
                 sent = true;
-                self.k.model.chat(messages, schema, max_tokens, &self.active.model).await
+                self.k
+                    .model
+                    .chat(messages, schema, max_tokens, &self.active.model)
+                    .await
             }
             None => Err(ModelError::Cancelled),
         };
@@ -1092,7 +1689,10 @@ impl Run<'_> {
 
     /// The one generation slot, waited for. `None` when cancelled while waiting.
     async fn generation(&self) -> Option<gate::Permit> {
-        self.k.gate.acquire(self.background, &self.active.model).await
+        self.k
+            .gate
+            .acquire(self.background, &self.active.model)
+            .await
     }
 
     fn arc(&self) -> Option<Arc<Kernel>> {
@@ -1100,10 +1700,23 @@ impl Run<'_> {
     }
 
     /// Ask which of several verified candidates is meant, keeping what was asked for so that the answer fills only that.
-    fn ask_choice(&mut self, turn: &mut Turn, capability: &str, missing: &str, question: &str, candidates: Vec<clarify::Choice>) {
+    fn ask_choice(
+        &mut self,
+        turn: &mut Turn,
+        capability: &str,
+        missing: &str,
+        question: &str,
+        candidates: Vec<clarify::Choice>,
+    ) {
         if !self.reading.goal.is_empty() {
-            turn.clarification = Some(clarify::Clarification { original: turn.original.clone(), reading: self.reading.clone(), capability: capability.into(),
-                missing: missing.into(), candidates, expires_ms: store::now_ms() + clarify::TTL_MS });
+            turn.clarification = Some(clarify::Clarification {
+                original: turn.original.clone(),
+                reading: self.reading.clone(),
+                capability: capability.into(),
+                missing: missing.into(),
+                candidates,
+                expires_ms: store::now_ms() + clarify::TTL_MS,
+            });
         }
         self.end(turn, Status::NeedsClarification, question);
     }
@@ -1112,22 +1725,36 @@ impl Run<'_> {
         let said = turn.normalized.clone();
         // "Stop speaking" is often recognised as "stopped speaking". As a whole spoken utterance it means the same.
         let said = match said.to_lowercase().trim_end_matches(['.', '!']).trim() {
-            "stopped speaking" | "stopped talking" if turn.channel == "voice" => "stop speaking".to_string(),
+            "stopped speaking" | "stopped talking" if turn.channel == "voice" => {
+                "stop speaking".to_string()
+            }
             _ => said,
         };
         if plain_stop(&said) {
-            let others: Vec<Arc<Active>> = lock(&self.k.active).get(&self.conv).into_iter().flatten()
-                .filter(|a| a.turn != turn.id).cloned().collect();
+            let others: Vec<Arc<Active>> = lock(&self.k.active)
+                .get(&self.conv)
+                .into_iter()
+                .flatten()
+                .filter(|a| a.turn != turn.id)
+                .cloned()
+                .collect();
             others.iter().for_each(|a| self.k.stop(a));
             let mut said = "Stopped.".to_string();
-            if let Some((id, _)) = self.k.context(&self.conv, &self.session, Some(&turn.id)).await.open_choice() {
+            if let Some((id, _)) = self
+                .k
+                .context(&self.conv, &self.session, Some(&turn.id))
+                .await
+                .open_choice()
+            {
                 turn.settles = Some(id);
             }
             if let Some(actions) = self.k.actions.clone() {
                 // "Stop" ends what is running; "cancel that" also withdraws what is waiting for approval.
                 let withdraw = !said_stop(&said);
                 for r in actions.journal.list(Some(&self.conv)) {
-                    if r.state == actions::State::Executing || (withdraw && r.state == actions::State::AwaitingApproval) {
+                    if r.state == actions::State::Executing
+                        || (withdraw && r.state == actions::State::AwaitingApproval)
+                    {
                         if let Some(after) = actions.cancel(&r.id) {
                             said.push(' ');
                             said.push_str(&after.report());
@@ -1139,17 +1766,41 @@ impl Run<'_> {
         }
         self.send("resolving", json!({}));
         // A client's own selection of documents bounds what earlier evidence may be carried into this turn.
-        let allowed = if !self.authz.selected() { None } else {
-            Some(self.inventory().await.map(|d| d.into_iter().map(|(id, _)| id).collect()).unwrap_or_default())
+        let allowed = if !self.authz.selected() {
+            None
+        } else {
+            Some(
+                self.inventory()
+                    .await
+                    .map(|d| d.into_iter().map(|(id, _)| id).collect())
+                    .unwrap_or_default(),
+            )
         };
         // Read before the check below removes evidence that is no longer valid: a replacement is matched by document identity.
-        let held: Vec<store::Evidence> = self.k.store.load(&self.conv).map(|c| c.turns).unwrap_or_default().into_iter()
-            .filter_map(|t| t.action).flat_map(|a| a.evidence).collect();
-        let context = self.k.context_scoped(&self.conv, &self.session, Some(&turn.id), allowed.as_ref()).await;
+        let held: Vec<store::Evidence> = self
+            .k
+            .store
+            .load(&self.conv)
+            .map(|c| c.turns)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|t| t.action)
+            .flat_map(|a| a.evidence)
+            .collect();
+        let context = self
+            .k
+            .context_scoped(&self.conv, &self.session, Some(&turn.id), allowed.as_ref())
+            .await;
         lock(&self.k.followups).insert(turn.id.clone(), (context.followup.clone(), held));
         if let Some(h) = &req.heard {
-            if semantics::doubtful(&said, h.confidence, h.second.as_deref(), !context.turns.is_empty()) {
-                turn.notes.push("the recogniser was unsure of a very short utterance".into());
+            if semantics::doubtful(
+                &said,
+                h.confidence,
+                h.second.as_deref(),
+                !context.turns.is_empty(),
+            ) {
+                turn.notes
+                    .push("the recogniser was unsure of a very short utterance".into());
                 let heard = said.trim_end_matches(['.', '!', '?', ',']);
                 return self.end(turn, Status::NeedsClarification, &format!("I think I heard \u{201c}{heard}\u{201d}. Did you mean that, or something else?"));
             }
@@ -1196,10 +1847,21 @@ impl Run<'_> {
             return;
         }
         // With actions on, sending or marking can at least be proposed; deleting, forwarding and the rest do not exist.
-        let proposable = self.k.actions.is_some() && ["send", "mark"].iter().any(|v| said.to_lowercase().split_whitespace().take(3).any(|w| w == *v));
+        let proposable = self.k.actions.is_some()
+            && ["send", "mark"].iter().any(|v| {
+                said.to_lowercase()
+                    .split_whitespace()
+                    .take(3)
+                    .any(|w| w == *v)
+            });
         if semantics::external_write(&said) && !proposable {
-            turn.notes.push("a change outside the assistant was asked for; no tool can make one".into());
-            let why = if self.k.actions.is_some() { "I have no operation that does that, so nothing has been sent, changed or deleted." } else { "I can only read in this version, so nothing has been sent, changed or deleted." };
+            turn.notes
+                .push("a change outside the assistant was asked for; no tool can make one".into());
+            let why = if self.k.actions.is_some() {
+                "I have no operation that does that, so nothing has been sent, changed or deleted."
+            } else {
+                "I can only read in this version, so nothing has been sent, changed or deleted."
+            };
             return self.end(turn, Status::Denied, why);
         }
         if let Some(objective) = semantics::analytic_objective(&said) {
@@ -1217,20 +1879,47 @@ impl Run<'_> {
             state["changes"] = json!("mail.send, mail.save_draft, portal.update and portal.submit_form only prepare a change that the user approves on screen. Use one only when the user asks for that change. Never say a change was made.");
         }
         // The page is offered to the planner only while the conversation is in the browser.
-        if context.turns.iter().rev().find_map(|t| t.action.as_ref()).is_some_and(|a| a.tool.starts_with("browser.")) {
+        if context
+            .turns
+            .iter()
+            .rev()
+            .find_map(|t| t.action.as_ref())
+            .is_some_and(|a| a.tool.starts_with("browser."))
+        {
             if let Some(o) = self.k.web.as_ref().and_then(|w| w.last(&self.session)) {
                 state["browser_page_untrusted"] = json!({"title": provenance::untrusted(&o.title, 120), "links": o.elements.iter().filter(|e| e.context != "navigation").map(|e| provenance::untrusted(&e.name, 80)).take(20).collect::<Vec<_>>()});
             }
         }
-        let system = adapter::system_prompt(&Value::Array(listed), &state, mail, web, turn.channel == "voice");
+        let system = adapter::system_prompt(
+            &Value::Array(listed),
+            &state,
+            mail,
+            web,
+            turn.channel == "voice",
+        );
         let messages = adapter::messages(system, &turn.original);
-        let Some(text) = self.model(messages, Some(tools::proposal_schema(mail, web, writes)), adapter::MAX_TOKENS, turn).await else { return };
+        let Some(text) = self
+            .model(
+                messages,
+                Some(tools::proposal_schema(mail, web, writes)),
+                adapter::MAX_TOKENS,
+                turn,
+            )
+            .await
+        else {
+            return;
+        };
         let proposal = adapter::parse(&text);
         turn.proposal = Some(proposal.recorded.clone());
         turn.relation = proposal.relation.clone();
         let action = proposal.action.clone();
-        let known = tools::spec(&action).is_some_and(|t| tools::enabled(t.id, mail, web, writes)) || matches!(action.as_str(), "reply" | "ask_user" | "recall");
-        self.event(turn, "proposal", json!({"tool": if known { action.as_str() } else { "unknown" }}));
+        let known = tools::spec(&action).is_some_and(|t| tools::enabled(t.id, mail, web, writes))
+            || matches!(action.as_str(), "reply" | "ask_user" | "recall");
+        self.event(
+            turn,
+            "proposal",
+            json!({"tool": if known { action.as_str() } else { "unknown" }}),
+        );
         if self.stopped() {
             return;
         }
@@ -1239,27 +1928,72 @@ impl Run<'_> {
             return;
         }
         // A follow-up about the sender of the email in hand is answered from the thread, not from the library.
-        let unasked = action == "mail.compare" && !["compar", "differ", "match", "against", "agree", "contradict", "versus"].iter().any(|w| turn.original.to_lowercase().contains(w));
+        let unasked = action == "mail.compare"
+            && ![
+                "compar",
+                "differ",
+                "match",
+                "against",
+                "agree",
+                "contradict",
+                "versus",
+            ]
+            .iter()
+            .any(|w| turn.original.to_lowercase().contains(w));
         let lower = turn.original.to_lowercase();
-        let of_thread = lower.contains("thread") && ["outstanding", "already done", "have i done", "still to do", "left to do"].iter().any(|w| lower.contains(w));
-        if mail && (semantics::about_mail(&turn.original) || of_thread) && (action == "documents.ask" || unasked) && self.named_in(&turn.original).await.is_none() {
-            turn.notes.push("a question about the email was answered from its thread".into());
+        let of_thread = lower.contains("thread")
+            && [
+                "outstanding",
+                "already done",
+                "have i done",
+                "still to do",
+                "left to do",
+            ]
+            .iter()
+            .any(|w| lower.contains(w));
+        if mail
+            && (semantics::about_mail(&turn.original) || of_thread)
+            && (action == "documents.ask" || unasked)
+            && self.named_in(&turn.original).await.is_none()
+        {
+            turn.notes
+                .push("a question about the email was answered from its thread".into());
             let said = turn.original.to_lowercase();
-            let show = [("chang", "changes"), ("expect", "expectation"), ("deadline", "deadlines"), ("previous", "history"), ("earlier", "history")]
-                .iter().find(|(w, _)| said.contains(w)).map_or("latest", |(_, show)| show);
-            let args = capabilities::MailArgs::from(&BTreeMap::from([("show".to_string(), show.to_string())]));
+            let show = [
+                ("chang", "changes"),
+                ("expect", "expectation"),
+                ("deadline", "deadlines"),
+                ("previous", "history"),
+                ("earlier", "history"),
+            ]
+            .iter()
+            .find(|(w, _)| said.contains(w))
+            .map_or("latest", |(_, show)| show);
+            let args = capabilities::MailArgs::from(&BTreeMap::from([(
+                "show".to_string(),
+                show.to_string(),
+            )]));
             return self.mail_tool(req, turn, &context, "mail.read", args).await;
         }
         // A bare "when is the deadline?" straight after one thread is about that thread, wherever the model sent it.
-        if mail && action != "mail.read" && semantics::bare_deadline(&turn.original) && capabilities::one_thread_in_hand(&context) {
-            turn.notes.push("the deadline asked about is the one in the email in hand".into());
-            let args = capabilities::MailArgs::from(&BTreeMap::from([("show".to_string(), "deadlines".to_string())]));
+        if mail
+            && action != "mail.read"
+            && semantics::bare_deadline(&turn.original)
+            && capabilities::one_thread_in_hand(&context)
+        {
+            turn.notes
+                .push("the deadline asked about is the one in the email in hand".into());
+            let args = capabilities::MailArgs::from(&BTreeMap::from([(
+                "show".to_string(),
+                "deadlines".to_string(),
+            )]));
             return self.mail_tool(req, turn, &context, "mail.read", args).await;
         }
         // Overviews are recognised from the user's words before the model is asked; an overview proposed for a
         // question after one fact would answer something else.
         if action == "documents.observe" && semantics::asks_for_a_fact(&turn.original) {
-            turn.notes.push("a specific question was looked up instead of summarising a file".into());
+            turn.notes
+                .push("a specific question was looked up instead of summarising a file".into());
             let mut args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
             if let Some(name) = self.named_in(&turn.original).await {
                 args.insert("document".into(), name);
@@ -1269,11 +2003,20 @@ impl Run<'_> {
         // What the model may not answer by itself: a request about mail, or one the library holds evidence about.
         // Naming a result that does not exist is the same as naming none.
         let pointed = context.checked().iter().any(|(_, a)| a.id == uses);
-        if matches!(action.as_str(), "reply" | "ask_user") && !pointed && !semantics::general_question(&turn.original) {
-            if mail && action == "reply" && semantics::about_mail(&turn.original) && semantics::definite(&turn.original) {
+        if matches!(action.as_str(), "reply" | "ask_user")
+            && !pointed
+            && !semantics::general_question(&turn.original)
+        {
+            if mail
+                && action == "reply"
+                && semantics::about_mail(&turn.original)
+                && semantics::definite(&turn.original)
+            {
                 turn.notes.push("a question about your mail was looked up instead of answered from general knowledge".into());
                 let args = capabilities::MailArgs::from(&BTreeMap::new());
-                return self.mail_tool(req, turn, &context, "mail.search", args).await;
+                return self
+                    .mail_tool(req, turn, &context, "mail.search", args)
+                    .await;
             }
             let named = self.named_in(&turn.original).await;
             if named.is_some() || self.library_covers(&turn.original).await {
@@ -1289,9 +2032,16 @@ impl Run<'_> {
             return self.refuse(turn, "unknown tool");
         }
         // "Explain something else instead, briefly" is a new request, not a shorter version of the last answer.
-        if semantics::asks_simpler(&turn.original) && !turn.original.to_lowercase().contains(" instead") && matches!(action.as_str(), "reply" | "recall") {
+        if semantics::asks_simpler(&turn.original)
+            && !turn.original.to_lowercase().contains(" instead")
+            && matches!(action.as_str(), "reply" | "recall")
+        {
             let last = context.turns.last().map(|t| t.id.clone());
-            let previous = context.checked().last().filter(|(t, _)| Some(&t.id) == last.as_ref()).map(|(_, a)| a.id.clone());
+            let previous = context
+                .checked()
+                .last()
+                .filter(|(t, _)| Some(&t.id) == last.as_ref())
+                .map(|(_, a)| a.id.clone());
             if let Some(id) = previous {
                 return self.recall(turn, &context, &id).await;
             }
@@ -1299,11 +2049,22 @@ impl Run<'_> {
         match action.as_str() {
             "reply" => self.reply(turn, &context, &proposal.text, &uses).await,
             "recall" => self.recall(turn, &context, &uses).await,
-            "ask_user" => match proposal.arguments["question"].as_str().filter(|q| !q.trim().is_empty()) {
-                Some(q) => self.end(turn, Status::NeedsClarification, &clip(q.trim(), CONTEXT_CHARS)),
+            "ask_user" => match proposal.arguments["question"]
+                .as_str()
+                .filter(|q| !q.trim().is_empty())
+            {
+                Some(q) => self.end(
+                    turn,
+                    Status::NeedsClarification,
+                    &clip(q.trim(), CONTEXT_CHARS),
+                ),
                 None => self.refuse(turn, "a question with no text"),
             },
-            "calculator" if proposal.arguments["expression"].as_str().is_none_or(|e| e.trim().is_empty()) => {
+            "calculator"
+                if proposal.arguments["expression"]
+                    .as_str()
+                    .is_none_or(|e| e.trim().is_empty()) =>
+            {
                 // Chosen with nothing to calculate: refused here, before any tool is dispatched, and says why.
                 self.calculate(turn, &context, "")
             }
@@ -1313,21 +2074,45 @@ impl Run<'_> {
                     Err(why) => return self.refuse(turn, &why),
                 };
                 let spec = tools::spec(tool).map(|s| s.effect);
-                if self.k.actions.is_some() && spec.is_some_and(|e| !tools::permitted(e) && e != tools::Effect::Unknown) {
+                if self.k.actions.is_some()
+                    && spec.is_some_and(|e| !tools::permitted(e) && e != tools::Effect::Unknown)
+                {
                     return self.action_tool(turn, &context, tool, &args).await;
                 }
                 if !spec.is_some_and(tools::permitted) {
-                    turn.notes.push("that kind of action is not available".into());
-                    return self.end(turn, Status::Denied, "I can only read in this version, so I haven't done that.");
+                    turn.notes
+                        .push("that kind of action is not available".into());
+                    return self.end(
+                        turn,
+                        Status::Denied,
+                        "I can only read in this version, so I haven't done that.",
+                    );
                 }
                 match tool {
                     "documents.ask" => self.ask(req, turn, &context, args).await,
                     "documents.list" => self.list(turn).await,
-                    "documents.observe" => self.observe(turn, &context, &args["objective"], args.get("document").map(String::as_str)).await,
+                    "documents.observe" => {
+                        self.observe(
+                            turn,
+                            &context,
+                            &args["objective"],
+                            args.get("document").map(String::as_str),
+                        )
+                        .await
+                    }
                     "calculator" => self.calculate(turn, &context, &args["expression"]),
-                    browser if browser.starts_with("browser.") => self.web_tool(req, turn, &context, browser, &args).await,
+                    browser if browser.starts_with("browser.") => {
+                        self.web_tool(req, turn, &context, browser, &args).await
+                    }
                     mail => {
-                        self.mail_tool(req, turn, &context, mail, capabilities::MailArgs::from(&args)).await;
+                        self.mail_tool(
+                            req,
+                            turn,
+                            &context,
+                            mail,
+                            capabilities::MailArgs::from(&args),
+                        )
+                        .await;
                         self.redraft(turn, &context);
                     }
                 }
@@ -1338,7 +2123,9 @@ impl Run<'_> {
     /// The one library document whose whole name (two words or more) the request says.
     async fn named_in(&self, said: &str) -> Option<String> {
         let docs = self.inventory().await.ok()?;
-        let mut named = docs.into_iter().filter(|(_, n)| provenance::name_words(n).len() > 1 && provenance::names_document(said, n));
+        let mut named = docs.into_iter().filter(|(_, n)| {
+            provenance::name_words(n).len() > 1 && provenance::names_document(said, n)
+        });
         match (named.next(), named.next()) {
             (Some((_, name)), None) => Some(name),
             _ => None,
@@ -1360,33 +2147,70 @@ impl Run<'_> {
         let checked = context.checked();
         let leaning = semantics::leans(&turn.original, context.pending().is_some());
         // The model may point at a result; that counts only if the request leans on the conversation or shares its subject.
-        let about = checked.iter().find(|(_, a)| a.id == uses)
+        let about = checked
+            .iter()
+            .find(|(_, a)| a.id == uses)
             .filter(|(t, a)| leaning || semantics::related(&turn.original, &about_text(t, a)));
         if let Some((_, a)) = about {
             let id = a.id.clone();
             return self.recall(turn, context, &id).await;
         }
         // A reply worded with an account's mail in the context goes when that account does.
-        turn.source_account = context.turns.iter().rev().find_map(|t| t.source_account.clone());
-        let verified: Vec<Figure> = context.actions().flat_map(|(_, a)| a.values.clone()).collect();
+        turn.source_account = context
+            .turns
+            .iter()
+            .rev()
+            .find_map(|t| t.source_account.clone());
+        let verified: Vec<Figure> = context
+            .actions()
+            .flat_map(|(_, a)| a.values.clone())
+            .collect();
         // What the user asked to have remembered is theirs too, so its figures are not new ones.
-        let kept: Vec<String> = turn.memories.iter().filter_map(|id| self.k.memory.get(&self.session, id)).map(|m| m.statement()).collect();
-        let mine = context.turns.iter().map(|t| t.original.as_str()).chain([turn.original.as_str()]).chain(kept.iter().map(String::as_str)).collect::<Vec<_>>().join(" ");
+        let kept: Vec<String> = turn
+            .memories
+            .iter()
+            .filter_map(|id| self.k.memory.get(&self.session, id))
+            .map(|m| m.statement())
+            .collect();
+        let mine = context
+            .turns
+            .iter()
+            .map(|t| t.original.as_str())
+            .chain([turn.original.as_str()])
+            .chain(kept.iter().map(String::as_str))
+            .collect::<Vec<_>>()
+            .join(" ");
         let in_play = checked.iter().any(|(_, a)| !a.evidence.is_empty());
         let bad = semantics::unchecked_figures(text, &mine, &verified, in_play);
-        let copied = checked.iter().rev().find(|(t, a)| !a.evidence.is_empty() && semantics::shares_phrase(text, &t.answer));
-        let holder = checked.iter().rev().find(|(_, a)| a.values.iter().any(|v| bad.contains(&v.number))).or(copied);
+        let copied = checked
+            .iter()
+            .rev()
+            .find(|(t, a)| !a.evidence.is_empty() && semantics::shares_phrase(text, &t.answer));
+        let holder = checked
+            .iter()
+            .rev()
+            .find(|(_, a)| a.values.iter().any(|v| bad.contains(&v.number)))
+            .or(copied);
         if let Some((_, a)) = holder {
             let id = a.id.clone();
-            turn.notes.push("the reply restated a checked result, so the checked result itself is given".into());
+            turn.notes.push(
+                "the reply restated a checked result, so the checked result itself is given".into(),
+            );
             return self.recall(turn, context, &id).await;
         }
         if !bad.is_empty() {
-            turn.notes.push("the reply stated an amount that was never checked".into());
-            return self.end(turn, Status::NeedsClarification, "That involves amounts I haven't checked. Should I look them up in your documents?");
+            turn.notes
+                .push("the reply stated an amount that was never checked".into());
+            return self.end(
+                turn,
+                Status::NeedsClarification,
+                "That involves amounts I haven't checked. Should I look them up in your documents?",
+            );
         }
-        if execute::claims_change(text) || (execute::claims_pending(text) && self.nothing_waiting()) {
-            turn.notes.push("a reply claiming a change was replaced by the record".into());
+        if execute::claims_change(text) || (execute::claims_pending(text) && self.nothing_waiting())
+        {
+            turn.notes
+                .push("a reply claiming a change was replaced by the record".into());
             let said = self.honest();
             return self.end(turn, Status::Answered, &said);
         }
@@ -1408,7 +2232,10 @@ impl Run<'_> {
         let checked = context.checked();
         let chosen: Vec<&(&Turn, &Action)> = match checked.iter().find(|(_, a)| a.id == uses) {
             Some(one) => vec![one],
-            None if uses == "all" => checked.iter().skip(checked.len().saturating_sub(RECALL)).collect(),
+            None if uses == "all" => checked
+                .iter()
+                .skip(checked.len().saturating_sub(RECALL))
+                .collect(),
             None => checked.last().into_iter().collect(),
         };
         if chosen.is_empty() {
@@ -1416,15 +2243,26 @@ impl Run<'_> {
         }
         let ids: Vec<String> = chosen.iter().map(|(_, a)| a.id.clone()).collect();
         turn.refers_to = ids.clone();
-        let args = BTreeMap::from([("results".to_string(), Arg::new(ids.join(" "), Origin::Config))]);
+        let args = BTreeMap::from([(
+            "results".to_string(),
+            Arg::new(ids.join(" "), Origin::Config),
+        )]);
         if !self.dispatch(turn, "recall", args) {
             return;
         }
-        let mut body = chosen.iter().map(|(t, _)| strip_recall_lead(&t.answer)).collect::<Vec<_>>().join("\n\n");
+        let mut body = chosen
+            .iter()
+            .map(|(t, _)| strip_recall_lead(&t.answer))
+            .collect::<Vec<_>>()
+            .join("\n\n");
         // "More simply" keeps every line and rewrites those that survive the check; "shorter" is a summary and says so.
         let mut lead = RECALL_LEAD;
         if semantics::asks_summary(&turn.original) {
-            let lines: Vec<String> = body.lines().filter(|l| !l.trim().is_empty()).map(String::from).collect();
+            let lines: Vec<String> = body
+                .lines()
+                .filter(|l| !l.trim().is_empty())
+                .map(String::from)
+                .collect();
             if let Some(short) = self.worded(turn, &lines).await {
                 (body, lead) = (short, "A short summary by the model. It leaves things out; the full answer is above.\n");
             }
@@ -1433,33 +2271,71 @@ impl Run<'_> {
         }
         if let Some(a) = &mut turn.action {
             a.values = chosen.iter().flat_map(|(_, x)| x.values.clone()).collect();
-            a.evidence = chosen.iter().flat_map(|(_, x)| x.evidence.clone()).collect();
+            a.evidence = chosen
+                .iter()
+                .flat_map(|(_, x)| x.evidence.clone())
+                .collect();
             a.derived_from = ids;
         }
-        turn.citations = chosen.iter().flat_map(|(t, _)| t.citations.clone()).collect();
-        turn.grounding = chosen.last().map(|(t, _)| t.grounding.clone()).unwrap_or_default();
+        turn.citations = chosen
+            .iter()
+            .flat_map(|(t, _)| t.citations.clone())
+            .collect();
+        turn.grounding = chosen
+            .last()
+            .map(|(t, _)| t.grounding.clone())
+            .unwrap_or_default();
         if chosen.iter().any(|(t, _)| t.grounding == "documents") {
             turn.grounding = "documents".into();
         }
-        let entities: Vec<String> = chosen.iter().rev().flat_map(|(_, x)| x.entities.clone()).collect();
+        let entities: Vec<String> = chosen
+            .iter()
+            .rev()
+            .flat_map(|(_, x)| x.entities.clone())
+            .collect();
         turn.source_account = chosen.iter().find_map(|(t, _)| t.source_account.clone());
-        let held: Vec<String> = turn.action.as_ref().map(|a| a.evidence.iter().map(|e| e.chunk_id.clone()).collect()).unwrap_or_default();
+        let held: Vec<String> = turn
+            .action
+            .as_ref()
+            .map(|a| a.evidence.iter().map(|e| e.chunk_id.clone()).collect())
+            .unwrap_or_default();
         let newer = self.k.mail.newer(&entities, &held).await;
         if let Some(a) = &mut turn.action {
-            a.brief = chosen.iter().map(|(_, x)| x.brief.as_str()).filter(|b| !b.is_empty()).collect::<Vec<_>>().join("; ");
+            a.brief = chosen
+                .iter()
+                .map(|(_, x)| x.brief.as_str())
+                .filter(|b| !b.is_empty())
+                .collect::<Vec<_>>()
+                .join("; ");
             a.entities = entities;
         }
-        let stale = if newer { "\nThere are newer messages in that thread since this was answered." } else { "" };
+        let stale = if newer {
+            "\nThere are newer messages in that thread since this was answered."
+        } else {
+            ""
+        };
         self.finish(turn, Status::Answered, &format!("{lead}{body}{stale}"));
     }
 
     /// The last published answer again, without asking any model.
     async fn repeat(&mut self, turn: &mut Turn, context: &Context) {
         let Some(last) = context.turns.last() else {
-            return self.end(turn, Status::NeedsClarification, "I haven't said anything in this conversation yet.");
+            return self.end(
+                turn,
+                Status::NeedsClarification,
+                "I haven't said anything in this conversation yet.",
+            );
         };
-        if matches!(last.grounding.as_str(), "documents" | "computed" | "email" | "web") && last.action.is_some() {
-            let id = last.action.as_ref().map(|a| a.id.clone()).unwrap_or_default();
+        if matches!(
+            last.grounding.as_str(),
+            "documents" | "computed" | "email" | "web"
+        ) && last.action.is_some()
+        {
+            let id = last
+                .action
+                .as_ref()
+                .map(|a| a.id.clone())
+                .unwrap_or_default();
             return self.recall(turn, context, &id).await;
         }
         turn.source_account = last.source_account.clone();
@@ -1476,15 +2352,36 @@ impl Run<'_> {
             self.k.page_by_task.store(self.background, Ordering::SeqCst);
         }
         let version = tools::spec(tool).map_or(0, |s| s.version);
-        turn.action = Some(Action { id: self.k.id("a"), tool: tool.into(), version, args, status: Status::Running, task_id: None,
-                                    values: vec![], evidence: vec![], derived_from: vec![], cancellation: None, entities: vec![], brief: String::new() });
+        turn.action = Some(Action {
+            id: self.k.id("a"),
+            tool: tool.into(),
+            version,
+            args,
+            status: Status::Running,
+            task_id: None,
+            values: vec![],
+            evidence: vec![],
+            derived_from: vec![],
+            cancellation: None,
+            entities: vec![],
+            brief: String::new(),
+        });
         let record = turn.clone();
-        if self.k.store.amend(&self.conv, |c| {
-            if let Some(t) = c.turns.iter_mut().find(|t| t.id == record.id) {
-                *t = record.clone();
-            }
-        }).is_err() {
-            self.end(turn, Status::Failed, "I couldn't record the action, so I did not run it.");
+        if self
+            .k
+            .store
+            .amend(&self.conv, |c| {
+                if let Some(t) = c.turns.iter_mut().find(|t| t.id == record.id) {
+                    *t = record.clone();
+                }
+            })
+            .is_err()
+        {
+            self.end(
+                turn,
+                Status::Failed,
+                "I couldn't record the action, so I did not run it.",
+            );
             return false;
         }
         self.event(turn, "action_started", json!({"tool": tool}));
@@ -1495,7 +2392,11 @@ impl Run<'_> {
         if let Some(a) = &mut turn.action {
             a.status = status;
             let tool = a.tool.clone();
-            self.event(turn, "action_finished", json!({"tool": tool, "status": status}));
+            self.event(
+                turn,
+                "action_finished",
+                json!({"tool": tool, "status": status}),
+            );
         }
         self.end(turn, status, text);
     }
@@ -1505,17 +2406,32 @@ impl Run<'_> {
             return;
         }
         let Ok(docs) = self.inventory().await else {
-            return self.finish(turn, Status::Failed, "I couldn't read the library just now.");
+            return self.finish(
+                turn,
+                Status::Failed,
+                "I couldn't read the library just now.",
+            );
         };
         let mut names: Vec<String> = docs.into_iter().map(|d| d.1).collect();
         names.sort();
         let text = match names.len() {
             0 => "There are no documents in the library yet.".to_string(),
-            n => format!("There {} {n} document{}.\n{}", if n == 1 { "is" } else { "are" }, if n == 1 { "" } else { "s" },
-                         names.iter().map(|d| format!("- {d}")).collect::<Vec<_>>().join("\n")),
+            n => format!(
+                "There {} {n} document{}.\n{}",
+                if n == 1 { "is" } else { "are" },
+                if n == 1 { "" } else { "s" },
+                names
+                    .iter()
+                    .map(|d| format!("- {d}"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            ),
         };
         if let Some(a) = &mut turn.action {
-            a.values = vec![Figure { number: names.len().to_string(), unit: None }];
+            a.values = vec![Figure {
+                number: names.len().to_string(),
+                unit: None,
+            }];
         }
         turn.grounding = "library".into();
         self.finish(turn, Status::Answered, &text);
@@ -1524,14 +2440,20 @@ impl Run<'_> {
     fn calculate(&mut self, turn: &mut Turn, context: &Context, expression: &str) {
         // An expression that is empty or is not arithmetic is refused before any figure is traced, and says which it is.
         if expression.trim().is_empty() {
-            turn.notes.push("the calculator was chosen with no expression".into());
+            turn.notes
+                .push("the calculator was chosen with no expression".into());
             turn.outcome = Some("clarification_required".into());
             return self.end(turn, Status::NeedsClarification, "I don't know which calculation you mean, so I haven't run one. Which figures should I use?");
         }
         if let Err(why) = tools::evaluate(expression) {
-            turn.notes.push("the calculator was chosen with an expression that is not arithmetic".into());
+            turn.notes
+                .push("the calculator was chosen with an expression that is not arithmetic".into());
             turn.outcome = Some("unsupported_operation".into());
-            return self.end(turn, Status::Abstained, &format!("I can't run that as a calculation: {why}."));
+            return self.end(
+                turn,
+                Status::Abstained,
+                &format!("I can't run that as a calculation: {why}."),
+            );
         }
         let request = provenance::figures(&turn.original);
         let operands = provenance::figures(expression);
@@ -1539,19 +2461,43 @@ impl Run<'_> {
         let mut derived = vec![];
         let mut currencies = vec![];
         let mut unknown = vec![];
-        let compact: String = expression.chars().filter(|c| !c.is_whitespace() && *c != ',').collect();
+        let compact: String = expression
+            .chars()
+            .filter(|c| !c.is_whitespace() && *c != ',')
+            .collect();
         for v in &operands {
-            let found = context.actions().collect::<Vec<_>>().into_iter().rev()
-                .find_map(|(_, a)| a.values.iter().find(|x| x.number == v.number).map(|x| (a.id.clone(), x.unit.clone())));
+            let found = context
+                .actions()
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .find_map(|(_, a)| {
+                    a.values
+                        .iter()
+                        .find(|x| x.number == v.number)
+                        .map(|x| (a.id.clone(), x.unit.clone()))
+                });
             let origin = if request.iter().any(|x| x.number == v.number) {
                 Origin::UserRequest
             } else if let Some((id, unit)) = found {
                 derived.push(id.clone());
                 currencies.extend(unit.filter(|u| u != "percent"));
                 Origin::ToolResult { action: id }
-            } else if let Some(t) = context.turns.iter().rev().find(|t| provenance::figures(&t.original).iter().any(|x| x.number == v.number)) {
-                Origin::ContextReference { action: t.action.as_ref().map_or_else(|| t.id.clone(), |a| a.id.clone()) }
-            } else if v.number == "100" || (v.number == (operands.len() - 1).to_string() && compact.ends_with(&format!("/{}", v.number))) {
+            } else if let Some(t) = context.turns.iter().rev().find(|t| {
+                provenance::figures(&t.original)
+                    .iter()
+                    .any(|x| x.number == v.number)
+            }) {
+                Origin::ContextReference {
+                    action: t
+                        .action
+                        .as_ref()
+                        .map_or_else(|| t.id.clone(), |a| a.id.clone()),
+                }
+            } else if v.number == "100"
+                || (v.number == (operands.len() - 1).to_string()
+                    && compact.ends_with(&format!("/{}", v.number)))
+            {
                 Origin::Config
             } else {
                 unknown.push(v.number.clone());
@@ -1567,28 +2513,66 @@ impl Run<'_> {
                 "I don't have {} from anything you've said or any document answer, so I haven't calculated with it. Which figures do you mean?", unknown.join(" and ")));
         }
         // Figures from earlier turns are only for a request that leans on them or is about the same thing.
-        if !semantics::leans(&turn.original, context.pending().is_some()) && !semantics::asks_to_compute(&turn.original) && !derived.is_empty()
-            && !context.actions().any(|(t, a)| derived.contains(&a.id) && semantics::related(&turn.original, &about_text(t, a))) {
-            turn.notes.push("an unrelated calculation on earlier figures was not run".into());
+        if !semantics::leans(&turn.original, context.pending().is_some())
+            && !semantics::asks_to_compute(&turn.original)
+            && !derived.is_empty()
+            && !context.actions().any(|(t, a)| {
+                derived.contains(&a.id) && semantics::related(&turn.original, &about_text(t, a))
+            })
+        {
+            turn.notes
+                .push("an unrelated calculation on earlier figures was not run".into());
             return self.end(turn, Status::NeedsClarification, "I'm not sure that asks for a calculation on the earlier figures. What would you like to know?");
         }
         if currencies.len() > 1 {
-            return self.end(turn, Status::NeedsClarification, &format!("Those figures are in different currencies ({}), so I haven't combined them.", currencies.join(" and ")));
+            return self.end(
+                turn,
+                Status::NeedsClarification,
+                &format!(
+                    "Those figures are in different currencies ({}), so I haven't combined them.",
+                    currencies.join(" and ")
+                ),
+            );
         }
-        let origin = if parts.iter().all(|(_, o)| *o == Origin::UserRequest) { Origin::UserRequest } else { Origin::ModelProposed };
+        let origin = if parts.iter().all(|(_, o)| *o == Origin::UserRequest) {
+            Origin::UserRequest
+        } else {
+            Origin::ModelProposed
+        };
         turn.refers_to = derived.clone();
-        let args = BTreeMap::from([("expression".to_string(), Arg { value: expression.to_string(), origin, parts })]);
+        let args = BTreeMap::from([(
+            "expression".to_string(),
+            Arg {
+                value: expression.to_string(),
+                origin,
+                parts,
+            },
+        )]);
         if !self.dispatch(turn, "calculator", args) {
             return;
         }
         match tools::evaluate(expression) {
             Ok(v) => {
-                let unit = currencies.first().filter(|_| !compact.contains(['*', '/'])).cloned();
+                let unit = currencies
+                    .first()
+                    .filter(|_| !compact.contains(['*', '/']))
+                    .cloned();
                 let ratio = compact.ends_with("*100") && compact.contains('/');
-                let shown = if ratio { percent(&v.show()) } else { format!("{}{}", v.show(), unit.as_deref().map(|u| format!(" {u}")).unwrap_or_default()) };
+                let shown = if ratio {
+                    percent(&v.show())
+                } else {
+                    format!(
+                        "{}{}",
+                        v.show(),
+                        unit.as_deref().map(|u| format!(" {u}")).unwrap_or_default()
+                    )
+                };
                 let text = format!("{expression} = {shown}");
                 if let Some(a) = &mut turn.action {
-                    a.values = vec![Figure { number: v.show(), unit }];
+                    a.values = vec![Figure {
+                        number: v.show(),
+                        unit,
+                    }];
                     a.derived_from = derived;
                 }
                 turn.grounding = "computed".into();
@@ -1596,7 +2580,11 @@ impl Run<'_> {
             }
             Err(why) => {
                 turn.outcome = Some("unsupported_operation".into());
-                self.finish(turn, Status::Abstained, &format!("I couldn't calculate that: {why}."))
+                self.finish(
+                    turn,
+                    Status::Abstained,
+                    &format!("I couldn't calculate that: {why}."),
+                )
             }
         }
     }
@@ -1604,7 +2592,9 @@ impl Run<'_> {
     /// One question to the document engine under the one generation slot. The generations it used are read from the shared
     /// counter (the worker writes there), so the turn's count is the real one, not an estimate.
     async fn worker_ask(&mut self, turn: &mut Turn, ask: AskRequest) -> Asked {
-        let Some(_one) = self.generation().await else { return Asked::NoSlot };
+        let Some(_one) = self.generation().await else {
+            return Asked::NoSlot;
+        };
         let before = self.k.model.used();
         let got = self.worker_round(turn, ask).await;
         self.calls += self.k.model.used().saturating_sub(before) as u32;
@@ -1612,25 +2602,46 @@ impl Run<'_> {
     }
 
     async fn worker_round(&mut self, turn: &mut Turn, ask: AskRequest) -> Asked {
-        let deadline = tools::spec("documents.ask").map(|s| Duration::from_secs(s.timeout_s).min(self.k.ask_timeout));
-        let Ok((task, _)) = self.k.tasks.submit(ask, deadline.map(|d| d.as_millis() as u64), true) else { return Asked::Busy };
+        let deadline = tools::spec("documents.ask")
+            .map(|s| Duration::from_secs(s.timeout_s).min(self.k.ask_timeout));
+        let Ok((task, _)) = self
+            .k
+            .tasks
+            .submit(ask, deadline.map(|d| d.as_millis() as u64), true)
+        else {
+            return Asked::Busy;
+        };
         *lock(&self.active.task) = Some(task.0.clone());
         if let Some(a) = &mut turn.action {
             a.task_id = Some(task.0.clone());
         }
         // A cancel that arrived while the task was being created.
         if self.active.stop.is_cancelled() {
-            self.k.tasks.registry.request_cancel(&task.0, CancelSource::User);
+            self.k
+                .tasks
+                .registry
+                .request_cancel(&task.0, CancelSource::User);
         }
-        let Some(mut sub) = self.k.tasks.registry.subscribe(&task.0, 0) else { return Asked::Lost };
-        let mut ran = Ran { result: None, error: None, cancelled: false, exit: None };
+        let Some(mut sub) = self.k.tasks.registry.subscribe(&task.0, 0) else {
+            return Asked::Lost;
+        };
+        let mut ran = Ran {
+            result: None,
+            error: None,
+            cancelled: false,
+            exit: None,
+        };
         loop {
             match sub.next().await {
                 Pull::Event(ev) => match ev.body {
                     TaskEventBody::Result { result: r } => ran.result = Some(*r),
                     TaskEventBody::Error { code, message } => ran.error = Some((code, message)),
-                    TaskEventBody::State { state: docket_proto::task::TaskState::Cancelled } => ran.cancelled = true,
-                    TaskEventBody::WorkerTerminated { how } => ran.exit = serde_json::to_value(how).ok(),
+                    TaskEventBody::State {
+                        state: docket_proto::task::TaskState::Cancelled,
+                    } => ran.cancelled = true,
+                    TaskEventBody::WorkerTerminated { how } => {
+                        ran.exit = serde_json::to_value(how).ok()
+                    }
                     TaskEventBody::Phase { phase } => self.send("phase", json!({"phase": phase})),
                     _ => {}
                 },
@@ -1641,14 +2652,29 @@ impl Run<'_> {
         Asked::Ran(ran)
     }
 
-    async fn ask(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context, args: BTreeMap<String, String>) {
+    async fn ask(
+        &mut self,
+        req: &TurnRequest,
+        turn: &mut Turn,
+        context: &Context,
+        args: BTreeMap<String, String>,
+    ) {
         let mut question = args["question"].clone();
         // A pronoun or elliptical referent that the planner left open is resolved from the thread's structured facts, or asked
         // about; it is never forwarded to the engine as if it were a standalone question.
         let mut resolved: Option<String> = None;
-        if referent::open_referent(&turn.original).is_some() && referent::open_referent(&question).is_some() {
-            match referent::resolve(&turn.normalized, &context.turns, !req.documents.is_empty() || req.source_id.is_some()) {
-                referent::Resolution::Resolved { question: q, action } => {
+        if referent::open_referent(&turn.original).is_some()
+            && referent::open_referent(&question).is_some()
+        {
+            match referent::resolve(
+                &turn.normalized,
+                &context.turns,
+                !req.documents.is_empty() || req.source_id.is_some(),
+            ) {
+                referent::Resolution::Resolved {
+                    question: q,
+                    action,
+                } => {
                     turn.notes.push("what the question refers to was read from the earlier question in this conversation".into());
                     turn.refers_to = vec![action.clone()];
                     question = q;
@@ -1665,13 +2691,27 @@ impl Run<'_> {
         // "That quarter" / "that year": the period the thread resolved, by code. One candidate is substituted; several, or none,
         // are asked about. The engine is never given a period word to read for itself (it would compute for every period).
         if let Some(kind) = compare::deictic_period(&turn.original) {
-            let facts: Vec<(&Turn, &store::Fact)> = context.turns.iter()
-                .flat_map(|t| t.thread.iter().filter(|x| x.kind != "difference").flat_map(move |x| x.facts.iter().map(move |f| (t, f))))
-                .filter(|(t, f)| followup::usable(t, f)).collect();
+            let facts: Vec<(&Turn, &store::Fact)> = context
+                .turns
+                .iter()
+                .flat_map(|t| {
+                    t.thread
+                        .iter()
+                        .filter(|x| x.kind != "difference")
+                        .flat_map(move |x| x.facts.iter().map(move |f| (t, f)))
+                })
+                .filter(|(t, f)| followup::usable(t, f))
+                .collect();
             let questions: Vec<String> = facts.iter().map(|(_, f)| f.question.clone()).collect();
             match compare::period_of(&questions, kind) {
                 compare::Period::One(period) => {
-                    let action = facts.iter().rev().find(|(_, f)| compare::period_of(std::slice::from_ref(&f.question), kind) != compare::Period::None)
+                    let action = facts
+                        .iter()
+                        .rev()
+                        .find(|(_, f)| {
+                            compare::period_of(std::slice::from_ref(&f.question), kind)
+                                != compare::Period::None
+                        })
                         .and_then(|(t, _)| t.action.as_ref().map(|a| a.id.clone()));
                     turn.notes.push(format!("\"that {kind}\" was read from the earlier question in this conversation: {period}"));
                     question = compare::substitute(&question, kind, &period);
@@ -1685,55 +2725,110 @@ impl Run<'_> {
                         compare::Period::Several(list) => format!("More than one {kind} has come up in this conversation ({}). Which {kind} do you mean?", list.join(", ")),
                         _ => format!("I can't tell which {kind} you mean: no earlier answer in this conversation resolved one. Which {kind}?"),
                     };
-                    turn.notes.push(format!("\"that {kind}\" could not be told, so nothing was asked of the documents"));
+                    turn.notes.push(format!(
+                        "\"that {kind}\" could not be told, so nothing was asked of the documents"
+                    ));
                     turn.outcome = Some("clarification_required".into());
                     return self.end(turn, Status::NeedsClarification, &say);
                 }
             }
         }
-        let asked_before = context.pending().map(|p| p.original.clone()).unwrap_or_default();
+        let asked_before = context
+            .pending()
+            .map(|p| p.original.clone())
+            .unwrap_or_default();
         let user = format!("{} {asked_before}", turn.original);
         let earlier = context.texts();
         let parts = provenance::trace(&question, &user, &earlier);
-        let invented: Vec<String> = parts.iter().filter(|(_, o)| *o == Origin::Unresolved).map(|(a, _)| a.clone()).collect();
+        let invented: Vec<String> = parts
+            .iter()
+            .filter(|(_, o)| *o == Origin::Unresolved)
+            .map(|(a, _)| a.clone())
+            .collect();
         // A self-contained request means what it says: nothing from earlier turns may change its subject or period.
-        let imported = parts.iter().any(|(_, o)| matches!(o, Origin::ContextReference { .. }));
-        let displaced = !semantics::leans(&turn.original, context.pending().is_some()) && (imported || !semantics::keeps_subject(&turn.original, &question));
+        let imported = parts
+            .iter()
+            .any(|(_, o)| matches!(o, Origin::ContextReference { .. }));
+        let displaced = !semantics::leans(&turn.original, context.pending().is_some())
+            && (imported || !semantics::keeps_subject(&turn.original, &question));
         let origin = if let Some(action) = resolved.clone() {
             Origin::ContextReference { action }
         } else if !invented.is_empty() || displaced {
-            turn.notes.push(if displaced { "your question stood on its own, so earlier context was not added to it".into() }
-                            else { format!("the rewritten question added {}, which nobody said; your own words were used", invented.join(", ")) });
+            turn.notes.push(if displaced {
+                "your question stood on its own, so earlier context was not added to it".into()
+            } else {
+                format!(
+                    "the rewritten question added {}, which nobody said; your own words were used",
+                    invented.join(", ")
+                )
+            });
             question = turn.normalized.clone();
             Origin::UserRequest
         } else if question == turn.normalized {
             Origin::UserRequest
         } else {
-            turn.refers_to = parts.iter().filter_map(|(_, o)| match o { Origin::ContextReference { action } => Some(action.clone()), _ => None }).collect();
+            turn.refers_to = parts
+                .iter()
+                .filter_map(|(_, o)| match o {
+                    Origin::ContextReference { action } => Some(action.clone()),
+                    _ => None,
+                })
+                .collect();
             turn.refers_to.dedup();
             Origin::ModelProposed
         };
-        let parts = if invented.is_empty() && !displaced && resolved.is_none() { parts } else { vec![] };
-        let mut recorded = BTreeMap::from([("question".to_string(), Arg { value: question.clone(), origin, parts })]);
+        let parts = if invented.is_empty() && !displaced && resolved.is_none() {
+            parts
+        } else {
+            vec![]
+        };
+        let mut recorded = BTreeMap::from([(
+            "question".to_string(),
+            Arg {
+                value: question.clone(),
+                origin,
+                parts,
+            },
+        )]);
 
         // Scope: the client's choice stands. Otherwise a document is narrowed to only when its name is real and traced.
-        let mut scope = Scope { source_id: req.source_id.clone(), folder: None, documents: (!req.documents.is_empty()).then(|| req.documents.clone()) };
+        let mut scope = Scope {
+            source_id: req.source_id.clone(),
+            folder: None,
+            documents: (!req.documents.is_empty()).then(|| req.documents.clone()),
+        };
         let mut pinned: Option<(String, String)> = None;
         if scope.source_id.is_some() || scope.documents.is_some() {
-            recorded.insert("scope".into(), Arg::new("selected in the client", Origin::Config));
+            recorded.insert(
+                "scope".into(),
+                Arg::new("selected in the client", Origin::Config),
+            );
         } else if let Some(named) = args.get("document") {
             let Ok(docs) = self.inventory().await else {
-                return self.end(turn, Status::Failed, "I couldn't read the library just now, so I haven't run that.");
+                return self.end(
+                    turn,
+                    Status::Failed,
+                    "I couldn't read the library just now, so I haven't run that.",
+                );
             };
             let wanted = provenance::name_words(named);
-            let same: Vec<&(String, String)> = docs.iter().filter(|(_, n)| n.eq_ignore_ascii_case(named) || provenance::name_words(n) == wanted).collect();
-            let similar = docs.iter().any(|(_, n)| provenance::name_words(n).iter().any(|w| wanted.contains(w)));
+            let same: Vec<&(String, String)> = docs
+                .iter()
+                .filter(|(_, n)| {
+                    n.eq_ignore_ascii_case(named) || provenance::name_words(n) == wanted
+                })
+                .collect();
+            let similar = docs
+                .iter()
+                .any(|(_, n)| provenance::name_words(n).iter().any(|w| wanted.contains(w)));
             match same.first().filter(|_| same.len() == 1) {
                 Some((id, name)) => {
                     let origin = if provenance::names_document(&user, name) {
                         Some(Origin::UserRequest)
                     } else {
-                        context.referenced(name).map(|action| Origin::ContextReference { action })
+                        context
+                            .referenced(name)
+                            .map(|action| Origin::ContextReference { action })
                     };
                     match origin {
                         Some(o) => {
@@ -1741,23 +2836,41 @@ impl Run<'_> {
                             pinned = Some((id.clone(), name.clone()));
                             recorded.insert("document".into(), Arg::new(name.clone(), o));
                         }
-                        None => turn.notes.push("a document nobody named was not used to narrow the search".into()),
+                        None => turn.notes.push(
+                            "a document nobody named was not used to narrow the search".into(),
+                        ),
                     }
                 }
                 // Nothing like it in the library, and the user asked for it by that name: say so rather than answer from elsewhere.
                 None if !similar && provenance::names_document(&user, named) => {
-                    return self.end(turn, Status::NeedsClarification, &format!("I don't have a document called {named}. Which one do you mean?"));
+                    return self.end(
+                        turn,
+                        Status::NeedsClarification,
+                        &format!("I don't have a document called {named}. Which one do you mean?"),
+                    );
                 }
-                None => turn.notes.push(format!("no single document is called {named}, so the whole library was searched")),
+                None => turn.notes.push(format!(
+                    "no single document is called {named}, so the whole library was searched"
+                )),
             }
         } else if let Some((id, name, action)) = self.bound_version(context).await {
             // The user chose a version earlier in this conversation ("use the revised report"): it stays the one read.
             scope.documents = Some(vec![id.clone()]);
-            recorded.insert("document".into(), Arg::new(name.clone(), Origin::ContextReference { action }));
-            turn.notes.push(format!("the version you chose earlier, {name}, was used"));
+            recorded.insert(
+                "document".into(),
+                Arg::new(name.clone(), Origin::ContextReference { action }),
+            );
+            turn.notes
+                .push(format!("the version you chose earlier, {name}, was used"));
             pinned = Some((id, name));
         }
-        if pinned.is_none() && scope.source_id.is_none() && scope.documents.is_none() && self.remembered_version_question(req, turn, context, &question).await {
+        if pinned.is_none()
+            && scope.source_id.is_none()
+            && scope.documents.is_none()
+            && self
+                .remembered_version_question(req, turn, context, &question)
+                .await
+        {
             return;
         }
         if !self.dispatch(turn, "documents.ask", recorded) {
@@ -1765,21 +2878,52 @@ impl Run<'_> {
         }
         let scope = (scope.source_id.is_some() || scope.documents.is_some()).then_some(scope);
         // No history: the worker answers this question and does not reinterpret the conversation.
-        let ask = AskRequest { question: question.clone(), scope, stream: false, history: vec![] };
-        let ran = match self.worker_ask(turn, ask).await {
-            Asked::NoSlot => return self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer."),
-            Asked::Busy => return self.finish(turn, Status::Busy, "The document engine is busy with other questions, so I haven't run this one."),
-            Asked::Lost => return self.finish(turn, Status::Failed, "The question was lost before it was answered."),
-            Asked::Ran(r) => r,
+        let ask = AskRequest {
+            question: question.clone(),
+            scope,
+            stream: false,
+            history: vec![],
         };
-        let Ran { result, error, cancelled, exit: worker_exit } = ran;
+        let ran =
+            match self.worker_ask(turn, ask).await {
+                Asked::NoSlot => {
+                    return self.finish(
+                        turn,
+                        Status::Cancelled,
+                        "That was cancelled, so there is no answer.",
+                    )
+                }
+                Asked::Busy => return self.finish(
+                    turn,
+                    Status::Busy,
+                    "The document engine is busy with other questions, so I haven't run this one.",
+                ),
+                Asked::Lost => {
+                    return self.finish(
+                        turn,
+                        Status::Failed,
+                        "The question was lost before it was answered.",
+                    )
+                }
+                Asked::Ran(r) => r,
+            };
+        let Ran {
+            result,
+            error,
+            cancelled,
+            exit: worker_exit,
+        } = ran;
         // A turn that was stopped publishes nothing and tries no other route, whatever the worker said last.
         if self.stopped() {
             if let Some(a) = &mut turn.action {
                 a.cancellation = Some(json!({"worker": worker_exit, "inference": "unverified"}));
             }
             turn.outcome = Some("cancelled".into());
-            return self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
+            return self.finish(
+                turn,
+                Status::Cancelled,
+                "That was cancelled, so there is no answer.",
+            );
         }
         let result = match result {
             Some(mut r) => {
@@ -1794,17 +2938,52 @@ impl Run<'_> {
                 turn.outcome = r.answer_outcome.clone();
                 turn.diagnostic_trace = r.diagnostic_trace.clone();
                 self.note_thread(req, turn, &question, &r, pinned).await;
-                let no_fallback = r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_some_and(|o| !o.allows_fallback());
+                let no_fallback = r
+                    .answer_outcome
+                    .as_deref()
+                    .and_then(docket_proto::turn::AnswerOutcome::parse)
+                    .is_some_and(|o| !o.allows_fallback());
                 // One vocabulary: an engine that asks which table or version is meant has asked a question, whatever else it says.
-                let asks = r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse) == Some(docket_proto::turn::AnswerOutcome::ClarificationRequired);
+                let asks = r
+                    .answer_outcome
+                    .as_deref()
+                    .and_then(docket_proto::turn::AnswerOutcome::parse)
+                    == Some(docket_proto::turn::AnswerOutcome::ClarificationRequired);
                 // An answer the engine itself calls insufficient or unsupported is not an answered turn, whatever text came with it.
-                let kept = !r.abstained && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_none_or(|o| o.is_answered());
-                let status = if asks { Status::NeedsClarification } else if !kept { Status::Abstained } else { Status::Answered };
+                let kept = !r.abstained
+                    && r.answer_outcome
+                        .as_deref()
+                        .and_then(docket_proto::turn::AnswerOutcome::parse)
+                        .is_none_or(|o| o.is_answered());
+                let status = if asks {
+                    Status::NeedsClarification
+                } else if !kept {
+                    Status::Abstained
+                } else {
+                    Status::Answered
+                };
                 if let Some(a) = &mut turn.action {
                     if kept && !r.citations.is_empty() {
-                        a.values = if followup::quoted(&r) { vec![] } else { provenance::figures(&r.answer) };
-                        a.evidence = r.citations.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence {
-                            chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: r.document_of(&c.chunk_id), name: c.source_display_name.clone() })).collect();
+                        a.values = if followup::quoted(&r) {
+                            vec![]
+                        } else {
+                            provenance::figures(&r.answer)
+                        };
+                        a.evidence = r
+                            .citations
+                            .iter()
+                            .filter_map(|c| {
+                                c.evidence_version_id.as_ref().map(|v| Evidence {
+                                    chunk_id: c
+                                        .resolved_chunk_id
+                                        .clone()
+                                        .unwrap_or_else(|| c.chunk_id.clone()),
+                                    version_id: v.clone(),
+                                    document_id: r.document_of(&c.chunk_id),
+                                    name: c.source_display_name.clone(),
+                                })
+                            })
+                            .collect();
                     }
                 }
                 let mut answer = r.answer.clone();
@@ -1812,7 +2991,12 @@ impl Run<'_> {
                 turn.citations = r.citations;
                 turn.grounding = "documents".into();
                 let found = turn.citations.clone();
-                if let Some((text, sources, evidence)) = if no_fallback { None } else { self.cross_check(turn, context, &answer, r.abstained, &found).await } {
+                if let Some((text, sources, evidence)) = if no_fallback {
+                    None
+                } else {
+                    self.cross_check(turn, context, &answer, r.abstained, &found)
+                        .await
+                } {
                     (answer, status) = (text, Status::Answered);
                     turn.citations.extend(sources);
                     if let Some(a) = &mut turn.action {
@@ -1826,21 +3010,31 @@ impl Run<'_> {
             None if cancelled => {
                 turn.outcome = Some("cancelled".into());
                 if let Some(a) = &mut turn.action {
-                    a.cancellation = Some(json!({"worker": worker_exit, "inference": "unverified"}));
+                    a.cancellation =
+                        Some(json!({"worker": worker_exit, "inference": "unverified"}));
                 }
-                self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.")
+                self.finish(
+                    turn,
+                    Status::Cancelled,
+                    "That was cancelled, so there is no answer.",
+                )
             }
             None => {
                 // Only the engine being unreachable, crashed or timing out is an infrastructure failure. An empty library or
                 // a request the engine rejects is a plain answer about the evidence or the operation.
-                let (code, why) = error.unwrap_or_else(|| (String::new(), "it did not answer".into()));
+                let (code, why) =
+                    error.unwrap_or_else(|| (String::new(), "it did not answer".into()));
                 let (status, outcome) = match code.as_str() {
                     "no_content" => (Status::Abstained, "insufficient_evidence"),
                     "bad_request" => (Status::Abstained, "unsupported_operation"),
                     _ => (Status::Failed, "infrastructure_failure"),
                 };
                 turn.outcome = Some(outcome.into());
-                self.finish(turn, status, &format!("I couldn't get an answer from your documents: {why}."));
+                self.finish(
+                    turn,
+                    status,
+                    &format!("I couldn't get an answer from your documents: {why}."),
+                );
             }
         }
     }
@@ -1848,7 +3042,11 @@ impl Run<'_> {
 
 // ---- HTTP -------------------------------------------------------------------------------------------------------------
 fn error(status: StatusCode, message: &str) -> Response {
-    (status, Json(json!({"error": {"code": "kernel", "message": message}}))).into_response()
+    (
+        status,
+        Json(json!({"error": {"code": "kernel", "message": message}})),
+    )
+        .into_response()
 }
 
 /// Cancels a turn whose client went away before it finished.
@@ -1857,7 +3055,12 @@ struct CancelOnDrop(Arc<Kernel>, Option<String>);
 impl Drop for CancelOnDrop {
     fn drop(&mut self) {
         if let Some(request_id) = self.1.take() {
-            self.0.cancel(&CancelRequest { scope: CancelScope::Task, conversation_id: None, request_id: Some(request_id), turn_id: None });
+            self.0.cancel(&CancelRequest {
+                scope: CancelScope::Task,
+                conversation_id: None,
+                request_id: Some(request_id),
+                turn_id: None,
+            });
         }
     }
 }
@@ -1888,9 +3091,16 @@ async fn post_turn(State(k): State<Arc<Kernel>>, Json(mut req): Json<TurnRequest
             if name == "result" || name == "error" {
                 guard.1 = None;
             }
-            Some((Ok::<_, std::convert::Infallible>(SseEvent::default().event(name).data(v.to_string())), (rx, guard)))
+            Some((
+                Ok::<_, std::convert::Infallible>(
+                    SseEvent::default().event(name).data(v.to_string()),
+                ),
+                (rx, guard),
+            ))
         });
-        return Sse::new(stream).keep_alive(KeepAlive::default()).into_response();
+        return Sse::new(stream)
+            .keep_alive(KeepAlive::default())
+            .into_response();
     }
     let done = tokio::spawn(k.turn(req)).await;
     guard.1 = None;
@@ -1908,7 +3118,11 @@ fn overview(k: &Kernel, session: &str) -> Value {
 
 /// `?session_id=…`, "local" when absent.
 fn session_of(q: Option<String>) -> Option<String> {
-    let s = q.as_deref().and_then(|q| q.split('&').find_map(|p| p.strip_prefix("session_id="))).unwrap_or("local").to_string();
+    let s = q
+        .as_deref()
+        .and_then(|q| q.split('&').find_map(|p| p.strip_prefix("session_id=")))
+        .unwrap_or("local")
+        .to_string();
     store::valid_id(&s).then_some(s)
 }
 
@@ -1921,40 +3135,86 @@ struct NewSession {
 /// Claim a session name other than `local`. Its key is returned once.
 async fn new_session(State(k): State<Arc<Kernel>>, Json(req): Json<NewSession>) -> Response {
     match k.sessions.issue(&req.session_id) {
-        Ok(key) => (StatusCode::CREATED, Json(json!({"session_id": req.session_id, "session_key": key}))).into_response(),
+        Ok(key) => (
+            StatusCode::CREATED,
+            Json(json!({"session_id": req.session_id, "session_key": key})),
+        )
+            .into_response(),
         Err(why) => error(StatusCode::CONFLICT, why),
     }
 }
 
-async fn list_conversations(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
+async fn list_conversations(
+    State(k): State<Arc<Kernel>>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let session = match k.caller(q, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
     Json(overview(&k, &session)).into_response()
 }
 
 /// A new, empty conversation, made current.
-async fn new_conversation(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
+async fn new_conversation(
+    State(k): State<Arc<Kernel>>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let session = match k.caller(q, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
     // An unused empty one is taken again rather than piling up.
-    let id = match k.store.list(&session).into_iter().find(|c| c.turns == 0 && !c.damaged) {
+    let id = match k
+        .store
+        .list(&session)
+        .into_iter()
+        .find(|c| c.turns == 0 && !c.damaged)
+    {
         Some(c) => c.id,
-        None if k.store.count() >= store::MAX_CONVERSATIONS => return error(StatusCode::CONFLICT, "too many stored conversations; delete some first"),
+        None if k.store.count() >= store::MAX_CONVERSATIONS => {
+            return error(
+                StatusCode::CONFLICT,
+                "too many stored conversations; delete some first",
+            )
+        }
         None => k.id("c"),
     };
-    if k.store.update(&id, &session, |_| ()).and_then(|_| k.store.set_current(&session, &id)).is_err() {
-        return error(StatusCode::INTERNAL_SERVER_ERROR, "the conversation could not be created");
+    if k.store
+        .update(&id, &session, |_| ())
+        .and_then(|_| k.store.set_current(&session, &id))
+        .is_err()
+    {
+        return error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the conversation could not be created",
+        );
     }
     let mut v = overview(&k, &session);
     v["current"] = json!(id);
     Json(v).into_response()
 }
 
-async fn select_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
+async fn select_conversation(
+    State(k): State<Arc<Kernel>>,
+    Path(id): Path<String>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let session = match k.caller(q, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
     if !store::valid_id(&id) || k.store.load(&id).is_none_or(|c| c.session != session) {
         return error(StatusCode::NOT_FOUND, "no such conversation");
     }
     if k.store.set_current(&session, &id).is_err() {
-        return error(StatusCode::INTERNAL_SERVER_ERROR, "the conversation could not be selected");
+        return error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the conversation could not be selected",
+        );
     }
     Json(overview(&k, &session)).into_response()
 }
@@ -1963,15 +3223,28 @@ async fn post_cancel(State(k): State<Arc<Kernel>>, Json(req): Json<CancelRequest
     Json(json!({"matched": k.cancel(&req)})).into_response()
 }
 
-async fn get_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
+async fn get_conversation(
+    State(k): State<Arc<Kernel>>,
+    Path(id): Path<String>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let session = match k.caller(q, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
     if !store::valid_id(&id) {
         return error(StatusCode::BAD_REQUEST, "not a conversation id");
     }
     if k.store.damaged(&id) {
-        return error(StatusCode::CONFLICT, "that conversation's record is damaged");
+        return error(
+            StatusCode::CONFLICT,
+            "that conversation's record is damaged",
+        );
     }
-    let Some(c) = k.store.load(&id).filter(|c| c.session == session) else { return error(StatusCode::NOT_FOUND, "no such conversation") };
+    let Some(c) = k.store.load(&id).filter(|c| c.session == session) else {
+        return error(StatusCode::NOT_FOUND, "no such conversation");
+    };
     // Re-check sources first, so a removed one is never shown again; what cannot be checked now is withheld.
     let shown = k.context(&id, &c.session, None).await;
     let mut now = k.store.load(&id).unwrap_or(c);
@@ -1985,22 +3258,39 @@ async fn get_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, 
     Json(now).into_response()
 }
 
-async fn delete_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
+async fn delete_conversation(
+    State(k): State<Arc<Kernel>>,
+    Path(id): Path<String>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let session = match k.caller(q, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
     if !store::valid_id(&id) || k.store.load(&id).is_some_and(|c| c.session != session) {
         return error(StatusCode::NOT_FOUND, "no such conversation");
     }
     // Anything still running for it is stopped first; a late result cannot recreate it.
-    k.cancel(&CancelRequest { scope: CancelScope::Task, conversation_id: Some(id.clone()), request_id: None, turn_id: None });
+    k.cancel(&CancelRequest {
+        scope: CancelScope::Task,
+        conversation_id: Some(id.clone()),
+        request_id: None,
+        turn_id: None,
+    });
     // What it proposed and nobody confirmed goes with it.
-    lock(&k.pending_memory).entry(session.clone()).or_default().retain(|p| p.conversation != id);
+    lock(&k.pending_memory)
+        .entry(session.clone())
+        .or_default()
+        .retain(|p| p.conversation != id);
     if !k.store.delete(&id) {
         return error(StatusCode::NOT_FOUND, "no such conversation");
     }
     if let Some(a) = &k.actions {
         a.journal.forget(&id);
     }
-    k.store.journal("conversation_deleted", json!({"conversation": id}));
+    k.store
+        .journal("conversation_deleted", json!({"conversation": id}));
     Json(json!({"deleted": true})).into_response()
 }
 
@@ -2008,7 +3298,10 @@ async fn delete_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String
 impl Kernel {
     /// What is in front: the isolated application if it was opened last, otherwise the browser.
     fn surface(&self, session: &str) -> Option<Arc<web::Web>> {
-        self.desk.clone().filter(|d| self.desk_front.load(Ordering::SeqCst) && !d.held_by_other(session)).or_else(|| self.web.clone())
+        self.desk
+            .clone()
+            .filter(|d| self.desk_front.load(Ordering::SeqCst) && !d.held_by_other(session))
+            .or_else(|| self.web.clone())
     }
 
     /// Only the session that has the isolated application may say whether it is in front.
@@ -2019,33 +3312,66 @@ impl Kernel {
     }
 
     /// The session a request is made for, proved where proof is needed.
-    pub(super) fn caller(&self, q: Option<String>, headers: &HeaderMap) -> Result<String, Response> {
-        let Some(session) = session_of(q) else { return Err(error(StatusCode::BAD_REQUEST, "not a session id")) };
+    pub(super) fn caller(
+        &self,
+        q: Option<String>,
+        headers: &HeaderMap,
+    ) -> Result<String, Response> {
+        let Some(session) = session_of(q) else {
+            return Err(error(StatusCode::BAD_REQUEST, "not a session id"));
+        };
         if !self.sessions.admits_headers(&session, headers) {
-            return Err(error(StatusCode::FORBIDDEN, "that session needs its own key"));
+            return Err(error(
+                StatusCode::FORBIDDEN,
+                "that session needs its own key",
+            ));
         }
         Ok(session)
     }
 }
 
-async fn get_web(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
-    let Some(web) = k.surface(&session) else { return Json(json!({"enabled": false})).into_response() };
+async fn get_web(
+    State(k): State<Arc<Kernel>>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let session = match k.caller(q, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let Some(web) = k.surface(&session) else {
+        return Json(json!({"enabled": false})).into_response();
+    };
     let open = web.is_open(&session).await;
     Json(json!({"enabled": true, "open": open, "page": web.last(&session)})).into_response()
 }
 
-async fn get_view(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
-    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
-    let Some(web) = k.surface(&session) else { return Json(json!({"enabled": false})).into_response() };
-    let view = web.view(&session).map(|v| visual::published(&v, &web.session_dir(&v.browser_session)));
+async fn get_view(
+    State(k): State<Arc<Kernel>>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    let session = match k.caller(q, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let Some(web) = k.surface(&session) else {
+        return Json(json!({"enabled": false})).into_response();
+    };
+    let view = web
+        .view(&session)
+        .map(|v| visual::published(&v, &web.session_dir(&v.browser_session)));
     Json(json!({"enabled": web.vision().is_some(), "view": view})).into_response()
 }
 
 async fn get_tools(State(k): State<Arc<Kernel>>) -> Response {
     let mail = k.mail.configured();
     // Workspace tools are the resolver's only; the earlier planner is never offered them.
-    let workspace = |id: &str| k.workspace.is_some() && tools::workspace_tool(id) && (k.actions.is_some() || tools::spec(id).is_some_and(|t| tools::permitted(t.effect)));
+    let workspace = |id: &str| {
+        k.workspace.is_some()
+            && tools::workspace_tool(id)
+            && (k.actions.is_some() || tools::spec(id).is_some_and(|t| tools::permitted(t.effect)))
+    };
     Json(json!({"tools": tools::REGISTRY.iter().filter(|t| tools::enabled(t.id, mail, k.web.is_some(), k.actions.is_some()) || workspace(t.id) || (k.computer.is_some() && tools::computer_tool(t.id))).collect::<Vec<_>>(), "proposal_schema": tools::proposal_schema(mail, k.web.is_some(), k.actions.is_some())})).into_response()
 }
 
@@ -2054,28 +3380,52 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route("/v1/kernel/turns", post(post_turn))
         .route("/v1/kernel/sessions", post(new_session))
         .route("/v1/kernel/cancel", post(post_cancel))
-        .route("/v1/kernel/conversations", get(list_conversations).post(new_conversation))
-        .route("/v1/kernel/conversations/{id}/select", post(select_conversation))
-        .route("/v1/kernel/conversations/{id}", get(get_conversation).delete(delete_conversation))
+        .route(
+            "/v1/kernel/conversations",
+            get(list_conversations).post(new_conversation),
+        )
+        .route(
+            "/v1/kernel/conversations/{id}/select",
+            post(select_conversation),
+        )
+        .route(
+            "/v1/kernel/conversations/{id}",
+            get(get_conversation).delete(delete_conversation),
+        )
         .route("/v1/kernel/web", get(get_web))
         .route("/v1/kernel/view", get(get_view))
         .route("/v1/kernel/about", get(about::get_about))
         .route("/v1/kernel/memory", get(memory_turn::get_memory))
-        .route("/v1/kernel/memory/{verb}/{id}", post(memory_turn::act_memory))
+        .route(
+            "/v1/kernel/memory/{verb}/{id}",
+            post(memory_turn::act_memory),
+        )
         .route("/v1/kernel/consent/{id}", post(memory_turn::test_consent))
         .route("/v1/kernel/workspace", get(workspace_turn::status))
         .route("/v1/kernel/workspace/revoke", post(workspace_turn::revoke))
-        .route("/v1/kernel/workspace/close", post(workspace_turn::close_app))
+        .route(
+            "/v1/kernel/workspace/close",
+            post(workspace_turn::close_app),
+        )
         .route("/v1/kernel/computer", get(computer::status))
         .route("/v1/kernel/computer/windows", get(computer::windows))
-        .route("/v1/kernel/computer/window", post(computer::select).delete(computer::revoke))
+        .route(
+            "/v1/kernel/computer/window",
+            post(computer::select).delete(computer::revoke),
+        )
         .route("/v1/kernel/computer/view", get(computer::view))
         .route("/v1/kernel/computer/propose", post(computer::propose))
         .route("/v1/kernel/tools", get(get_tools))
-        .route("/v1/kernel/work", get(supervisor::list).post(supervisor::create))
+        .route(
+            "/v1/kernel/work",
+            get(supervisor::list).post(supervisor::create),
+        )
         .route("/v1/kernel/work/{id}", get(supervisor::one))
         .route("/v1/kernel/work/{id}/{verb}", post(supervisor::act))
-        .route("/v1/kernel/approver", get(approver::status).post(approver::open))
+        .route(
+            "/v1/kernel/approver",
+            get(approver::status).post(approver::open),
+        )
         .route("/v1/kernel/actions", get(execute::list))
         .route("/v1/kernel/actions/{id}/approve", post(execute::approve))
         .route("/v1/kernel/actions/{id}/reject", post(execute::reject))

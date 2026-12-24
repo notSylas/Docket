@@ -38,7 +38,10 @@ impl Sessions {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
             Err(e) => return Err(e),
         };
-        Ok(Self { path, held: Mutex::new(held) })
+        Ok(Self {
+            path,
+            held: Mutex::new(held),
+        })
     }
 
     /// The new key for an unclaimed name. It is shown once and only its digest is kept.
@@ -54,12 +57,19 @@ impl Sessions {
             return Err("too many sessions");
         }
         let mut raw = [0u8; 32];
-        SystemRandom::new().fill(&mut raw).map_err(|_| "no randomness")?;
+        SystemRandom::new()
+            .fill(&mut raw)
+            .map_err(|_| "no randomness")?;
         let key = hex(&raw);
         held.insert(session.into(), digest(&key));
         let temp = self.path.with_extension("tmp");
         let write = || -> std::io::Result<()> {
-            let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&temp)?;
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&temp)?;
             f.write_all(&serde_json::to_vec(&*held)?)?;
             f.sync_all()?;
             std::fs::rename(&temp, &self.path)
@@ -73,7 +83,13 @@ impl Sessions {
 
     pub fn admits(&self, session: &str, key: Option<&str>) -> bool {
         session == LOCAL
-            || key.is_some_and(|k| self.held.lock().unwrap_or_else(PoisonError::into_inner).get(session).is_some_and(|d| *d == digest(k)))
+            || key.is_some_and(|k| {
+                self.held
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .get(session)
+                    .is_some_and(|d| *d == digest(k))
+            })
     }
 
     pub fn admits_headers(&self, session: &str, headers: &HeaderMap) -> bool {
@@ -88,10 +104,19 @@ mod tests {
     #[test]
     fn a_claim_and_its_key_outlive_a_restart_and_only_the_digest_is_kept() {
         let dir = tempfile::tempdir().unwrap();
-        let key = Sessions::open(dir.path()).unwrap().issue("desk-two").unwrap();
+        let key = Sessions::open(dir.path())
+            .unwrap()
+            .issue("desk-two")
+            .unwrap();
         let after = Sessions::open(dir.path()).unwrap();
-        assert!(after.admits("desk-two", Some(&key)) && !after.admits("desk-two", None) && !after.admits("other", Some(&key)));
+        assert!(
+            after.admits("desk-two", Some(&key))
+                && !after.admits("desk-two", None)
+                && !after.admits("other", Some(&key))
+        );
         assert!(after.issue("desk-two").is_err() && after.issue(LOCAL).is_err());
-        assert!(!std::fs::read_to_string(dir.path().join("sessions.json")).unwrap().contains(&key));
+        assert!(!std::fs::read_to_string(dir.path().join("sessions.json"))
+            .unwrap()
+            .contains(&key));
     }
 }

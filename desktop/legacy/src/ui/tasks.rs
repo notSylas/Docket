@@ -34,13 +34,23 @@ fn when(ms: u64) -> String {
         }
         tm
     };
-    format!("{}-{:02}-{:02} {:02}:{:02}:{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec)
+    format!(
+        "{}-{:02}-{:02} {:02}:{:02}:{:02}",
+        tm.tm_year + 1900,
+        tm.tm_mon + 1,
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min,
+        tm.tm_sec
+    )
 }
 
 fn status_color(state: &str, t: Tokens) -> egui::Color32 {
     match state {
         "completed" => t.success,
-        "waiting_clarification" | "waiting_approval" | "interrupted" | "outcome_unknown" => t.warning,
+        "waiting_clarification" | "waiting_approval" | "interrupted" | "outcome_unknown" => {
+            t.warning
+        }
         "failed" => t.danger,
         _ => t.secondary,
     }
@@ -63,7 +73,11 @@ impl DocketApp {
             return;
         }
         self.shell.tasks = Some(self.tasks.list.iter().filter(|t| t.needs_you()).count());
-        let every = if self.shell.destination == Destination::Tasks { OPEN_EVERY } else { CLOSED_EVERY };
+        let every = if self.shell.destination == Destination::Tasks {
+            OPEN_EVERY
+        } else {
+            CLOSED_EVERY
+        };
         if !self.tasks.reading && self.tasks.read.is_none_or(|at| at.elapsed() >= every) {
             self.tasks.read = Some(Instant::now());
             self.tasks.reading = true;
@@ -72,7 +86,11 @@ impl DocketApp {
         ctx.request_repaint_after(every);
     }
 
-    pub(super) fn apply_work(&mut self, result: Result<(Vec<WorkTask>, Option<String>), String>, commanded: bool) {
+    pub(super) fn apply_work(
+        &mut self,
+        result: Result<(Vec<WorkTask>, Option<String>), String>,
+        commanded: bool,
+    ) {
         if commanded {
             self.tasks.busy = false;
         } else {
@@ -100,7 +118,10 @@ impl DocketApp {
     pub(super) fn tasks_view(&mut self, ui: &mut egui::Ui) {
         let t = self.shell.theme.tokens();
         if let Some(problem) = &self.tasks.problem {
-            ui.label(RichText::new(format!("{problem} What is shown may be out of date.")).color(t.danger));
+            ui.label(
+                RichText::new(format!("{problem} What is shown may be out of date."))
+                    .color(t.danger),
+            );
         }
         let t = self.shell.theme.tokens();
         self.scheduled_section(ui);
@@ -109,41 +130,75 @@ impl DocketApp {
             return;
         }
         if ui.available_width() >= 640.0 {
-            egui::Panel::left("task-list").resizable(false).exact_size(260.0).frame(egui::Frame::new()).show(ui, |ui| {
-                egui::ScrollArea::vertical().id_salt("task-list").auto_shrink([false, false]).show(ui, |ui| self.task_list(ui, t));
-            });
-            egui::CentralPanel::default().frame(egui::Frame::new().inner_margin(egui::Margin { left: 20, ..Default::default() })).show(ui, |ui| {
-                egui::ScrollArea::vertical().id_salt("task-detail").auto_shrink([false, false]).show(ui, |ui| self.task_detail(ui, t));
-            });
+            egui::Panel::left("task-list")
+                .resizable(false)
+                .exact_size(260.0)
+                .frame(egui::Frame::new())
+                .show(ui, |ui| {
+                    egui::ScrollArea::vertical()
+                        .id_salt("task-list")
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| self.task_list(ui, t));
+                });
+            egui::CentralPanel::default()
+                .frame(egui::Frame::new().inner_margin(egui::Margin {
+                    left: 20,
+                    ..Default::default()
+                }))
+                .show(ui, |ui| {
+                    egui::ScrollArea::vertical()
+                        .id_salt("task-detail")
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| self.task_detail(ui, t));
+                });
         } else {
-            egui::ScrollArea::vertical().id_salt("task-narrow").auto_shrink([false, false]).show(ui, |ui| {
-                if self.tasks.selected.is_some() {
-                    if ui.button("All tasks").clicked() {
-                        self.tasks.selected = None;
+            egui::ScrollArea::vertical()
+                .id_salt("task-narrow")
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    if self.tasks.selected.is_some() {
+                        if ui.button("All tasks").clicked() {
+                            self.tasks.selected = None;
+                        }
+                        self.task_detail(ui, t);
+                    } else {
+                        self.task_list(ui, t);
                     }
-                    self.task_detail(ui, t);
-                } else {
-                    self.task_list(ui, t);
-                }
-            });
+                });
         }
     }
 
     fn task_list(&mut self, ui: &mut egui::Ui, t: Tokens) {
         for task in &self.tasks.list {
             let open = self.tasks.selected.as_ref() == Some(&task.id);
-            if ui.selectable_label(open, RichText::new(format!("{}. {}", task.number, task.title)).strong()).clicked() {
+            if ui
+                .selectable_label(
+                    open,
+                    RichText::new(format!("{}. {}", task.number, task.title)).strong(),
+                )
+                .clicked()
+            {
                 self.tasks.selected = Some(task.id.clone());
                 self.tasks.said = None;
             }
             ui.add(egui::Label::new(RichText::new(&task.goal).size(13.0)).truncate());
-            ui.label(RichText::new(&task.status).size(13.0).color(status_color(&task.state, t)));
+            ui.label(
+                RichText::new(&task.status)
+                    .size(13.0)
+                    .color(status_color(&task.state, t)),
+            );
             ui.separator();
         }
     }
 
     fn task_detail(&mut self, ui: &mut egui::Ui, t: Tokens) {
-        let Some(task) = self.tasks.list.iter().find(|x| Some(&x.id) == self.tasks.selected.as_ref()).cloned() else {
+        let Some(task) = self
+            .tasks
+            .list
+            .iter()
+            .find(|x| Some(&x.id) == self.tasks.selected.as_ref())
+            .cloned()
+        else {
             shell::caption(ui, "Select a task to see its steps and result.", t);
             return;
         };
@@ -176,7 +231,11 @@ impl DocketApp {
         if task.cancel || task.pause || task.resume {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                for (can, label, name) in [(task.pause, "Pause", "pause"), (task.resume, "Resume", "resume"), (task.cancel, "Cancel task", "cancel")] {
+                for (can, label, name) in [
+                    (task.pause, "Pause", "pause"),
+                    (task.resume, "Resume", "resume"),
+                    (task.cancel, "Cancel task", "cancel"),
+                ] {
                     if can && ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
                         verb = Some(name.to_string());
                     }
@@ -194,8 +253,16 @@ impl DocketApp {
             section(ui, "Result");
             ui.label(&task.result);
         }
-        for (title, states) in [("Completed steps", ["done", "done"]), ("Pending steps", ["running", "pending"]), ("Steps not done", ["failed", "skipped"])] {
-            let steps: Vec<_> = task.steps.iter().filter(|s| states.contains(&s.1.as_str())).collect();
+        for (title, states) in [
+            ("Completed steps", ["done", "done"]),
+            ("Pending steps", ["running", "pending"]),
+            ("Steps not done", ["failed", "skipped"]),
+        ] {
+            let steps: Vec<_> = task
+                .steps
+                .iter()
+                .filter(|s| states.contains(&s.1.as_str()))
+                .collect();
             if steps.is_empty() {
                 continue;
             }

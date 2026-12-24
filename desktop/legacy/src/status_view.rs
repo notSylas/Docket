@@ -1306,7 +1306,12 @@ pub fn outcome_view(r: &AskResult) -> OutcomeView {
         Some(_) => ("Response", OutcomeTone::Caution,
             Some("The service reported a status this version does not recognise, so the answer is not shown as complete.".into()), true),
     };
-    OutcomeView { heading, tone, note, is_answer }
+    OutcomeView {
+        heading,
+        tone,
+        note,
+        is_answer,
+    }
 }
 
 #[cfg(test)]

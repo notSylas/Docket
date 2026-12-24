@@ -71,8 +71,18 @@ impl Job {
     pub fn say(&self) -> String {
         let when = match self.every_days {
             0 => clock::date_time(self.next_ms),
-            n => format!("{}, next {}, {} more at most", if n == 1 { "every day".to_string() } else if n == 7 { "every week".to_string() } else { format!("every {n} days") },
-                         clock::date_time(self.next_ms), self.runs_left),
+            n => format!(
+                "{}, next {}, {} more at most",
+                if n == 1 {
+                    "every day".to_string()
+                } else if n == 7 {
+                    "every week".to_string()
+                } else {
+                    format!("every {n} days")
+                },
+                clock::date_time(self.next_ms),
+                self.runs_left
+            ),
         };
         let kind = match self.kind {
             Kind::Reminder => "Reminder",
@@ -80,7 +90,15 @@ impl Job {
             Kind::Summary if self.report => "Report",
             Kind::Summary => "Summary",
         };
-        format!("{kind}: {} \u{2014} {when}{}", self.purpose, if self.state == State::Paused { " (paused)" } else { "" })
+        format!(
+            "{kind}: {} \u{2014} {when}{}",
+            self.purpose,
+            if self.state == State::Paused {
+                " (paused)"
+            } else {
+                ""
+            }
+        )
     }
 
     /// Move past `now`. Times missed while nothing was running are skipped, not replayed.
@@ -92,10 +110,23 @@ impl Job {
         }
         let t = clock::local(self.next_ms);
         let mut k = 1;
-        while clock::at(t.year, t.month, t.day + self.every_days * k, t.hour, t.minute) <= now {
+        while clock::at(
+            t.year,
+            t.month,
+            t.day + self.every_days * k,
+            t.hour,
+            t.minute,
+        ) <= now
+        {
             k += 1;
         }
-        self.next_ms = clock::at(t.year, t.month, t.day + self.every_days * k, t.hour, t.minute);
+        self.next_ms = clock::at(
+            t.year,
+            t.month,
+            t.day + self.every_days * k,
+            t.hour,
+            t.minute,
+        );
         if self.next_ms > self.expires_ms {
             self.state = State::Done;
         }
@@ -122,13 +153,27 @@ pub struct Schedule {
 }
 
 fn write<T: Serialize>(vault: &Vault, path: &Path, value: &T) -> std::io::Result<()> {
-    vault.write(path, &serde_json::to_vec(value).map_err(std::io::Error::other)?)
+    vault.write(
+        path,
+        &serde_json::to_vec(value).map_err(std::io::Error::other)?,
+    )
 }
 
 fn read_all<T: serde::de::DeserializeOwned>(vault: &Vault, dir: &Path) -> Vec<T> {
-    let Ok(entries) = std::fs::read_dir(dir) else { return vec![] };
-    entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .filter_map(|p| vault.read(&p).ok().and_then(|b| serde_json::from_slice(&b).ok())).collect()
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return vec![];
+    };
+    entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .filter_map(|p| {
+            vault
+                .read(&p)
+                .ok()
+                .and_then(|b| serde_json::from_slice(&b).ok())
+        })
+        .collect()
 }
 
 impl Schedule {
@@ -137,7 +182,11 @@ impl Schedule {
             std::fs::create_dir_all(dir.join(d))?;
         }
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
-        Ok(Self { dir, vault, lock: Mutex::new(()) })
+        Ok(Self {
+            dir,
+            vault,
+            lock: Mutex::new(()),
+        })
     }
 
     fn guard(&self) -> std::sync::MutexGuard<'_, ()> {
@@ -153,11 +202,22 @@ impl Schedule {
     }
 
     pub fn add(&self, job: &Job) -> Result<(), &'static str> {
-        if self.jobs(Some(&job.owner)).iter().filter(|j| j.open()).count() >= MAX_JOBS {
+        if self
+            .jobs(Some(&job.owner))
+            .iter()
+            .filter(|j| j.open())
+            .count()
+            >= MAX_JOBS
+        {
             return Err("too many scheduled items; cancel some first");
         }
         let _g = self.guard();
-        write(&self.vault, &self.dir.join("jobs").join(format!("{}.json", job.id)), job).map_err(|_| "it could not be written")
+        write(
+            &self.vault,
+            &self.dir.join("jobs").join(format!("{}.json", job.id)),
+            job,
+        )
+        .map_err(|_| "it could not be written")
     }
 
     /// Change one job of this owner, if it is there.
@@ -175,9 +235,24 @@ impl Schedule {
 
     /// Delete every job and notification that came from a forgotten memory, or that repeats what it said.
     pub fn forget(&self, owner: &str, memory: &[String], said: &[String]) {
-        let quotes = |text: &str| said.iter().any(|s| !s.is_empty() && text.to_lowercase().contains(&s.to_lowercase()));
-        let jobs: Vec<String> = self.jobs(Some(owner)).into_iter().filter(|j| j.memory_id.as_ref().is_some_and(|m| memory.contains(m)) || quotes(&j.purpose)).map(|j| j.id).collect();
-        let notices: Vec<String> = self.notices(owner).into_iter().filter(|n| jobs.contains(&n.job_id) || quotes(&n.text)).map(|n| n.id).collect();
+        let quotes = |text: &str| {
+            said.iter()
+                .any(|s| !s.is_empty() && text.to_lowercase().contains(&s.to_lowercase()))
+        };
+        let jobs: Vec<String> = self
+            .jobs(Some(owner))
+            .into_iter()
+            .filter(|j| {
+                j.memory_id.as_ref().is_some_and(|m| memory.contains(m)) || quotes(&j.purpose)
+            })
+            .map(|j| j.id)
+            .collect();
+        let notices: Vec<String> = self
+            .notices(owner)
+            .into_iter()
+            .filter(|n| jobs.contains(&n.job_id) || quotes(&n.text))
+            .map(|n| n.id)
+            .collect();
         let _g = self.guard();
         for id in jobs {
             let _ = std::fs::remove_file(self.dir.join("jobs").join(format!("{id}.json")));
@@ -206,9 +281,24 @@ impl Schedule {
         let mut old: Vec<Notice> = read_all(&self.vault, &self.dir.join("notices"));
         if old.len() >= MAX_NOTICES {
             old.sort_by_key(|n| (!n.dismissed, n.at_ms));
-            let _ = std::fs::remove_file(self.dir.join("notices").join(format!("{}.json", old[0].id)));
+            let _ =
+                std::fs::remove_file(self.dir.join("notices").join(format!("{}.json", old[0].id)));
         }
-        write(&self.vault, &path, &Notice { id, owner: job.owner.clone(), job_id: job.id.clone(), at_ms: now, due_ms, text, dismissed: false, snoozed_until: None }).is_ok()
+        write(
+            &self.vault,
+            &path,
+            &Notice {
+                id,
+                owner: job.owner.clone(),
+                job_id: job.id.clone(),
+                at_ms: now,
+                due_ms,
+                text,
+                dismissed: false,
+                snoozed_until: None,
+            },
+        )
+        .is_ok()
     }
 
     pub fn settle_notice(&self, owner: &str, id: &str, snooze_until: Option<u64>) -> bool {
@@ -217,7 +307,15 @@ impl Schedule {
             return false;
         }
         let path = self.dir.join("notices").join(format!("{id}.json"));
-        let Some(mut n) = self.vault.read(&path).ok().and_then(|b| serde_json::from_slice::<Notice>(&b).ok()).filter(|n| n.owner == owner) else { return false };
+        let Some(mut n) = self
+            .vault
+            .read(&path)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<Notice>(&b).ok())
+            .filter(|n| n.owner == owner)
+        else {
+            return false;
+        };
         match snooze_until {
             Some(t) => n.snoozed_until = Some(t),
             None => n.dismissed = true,
@@ -234,13 +332,29 @@ pub struct When {
     pub rest: String,
 }
 
-const DAYS: [&str; 7] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const DAYS: [&str; 7] = [
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+];
 
 /// "5pm", "17:30", "9 am".
 fn hour_minute(word: &str, next: Option<&str>) -> Option<(u32, u32, bool)> {
-    let (body, suffix, ate) = match word.strip_suffix("am").map(|b| (b, "am")).or_else(|| word.strip_suffix("pm").map(|b| (b, "pm"))) {
+    let (body, suffix, ate) = match word
+        .strip_suffix("am")
+        .map(|b| (b, "am"))
+        .or_else(|| word.strip_suffix("pm").map(|b| (b, "pm")))
+    {
         Some((b, s)) => (b, Some(s), false),
-        None => (word, next.filter(|n| matches!(*n, "am" | "pm")), next.is_some_and(|n| matches!(n, "am" | "pm"))),
+        None => (
+            word,
+            next.filter(|n| matches!(*n, "am" | "pm")),
+            next.is_some_and(|n| matches!(n, "am" | "pm")),
+        ),
     };
     let (h, m) = body.split_once(':').unwrap_or((body, "0"));
     let (mut h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
@@ -258,11 +372,30 @@ fn hour_minute(word: &str, next: Option<&str>) -> Option<(u32, u32, bool)> {
 /// The time words in a request, and what is left of it. `None` when no time is named.
 pub fn when(text: &str, now: u64) -> Option<When> {
     let lower = text.trim().trim_end_matches(['.', '!', '?']).to_lowercase();
-    let w: Vec<&str> = lower.split_whitespace().map(|w| w.trim_end_matches(',')).collect();
-    let original: Vec<&str> = text.trim().trim_end_matches(['.', '!', '?']).split_whitespace().collect();
+    let w: Vec<&str> = lower
+        .split_whitespace()
+        .map(|w| w.trim_end_matches(','))
+        .collect();
+    let original: Vec<&str> = text
+        .trim()
+        .trim_end_matches(['.', '!', '?'])
+        .split_whitespace()
+        .collect();
     let mut used = vec![false; w.len()];
-    let Local { year, month, day, weekday, .. } = clock::local(now);
-    let (mut date, mut time, mut after_ms, mut every, mut runs): (Option<(i32, u32, u32)>, Option<(u32, u32)>, Option<u64>, u32, Option<u32>) = (None, None, None, 0, None);
+    let Local {
+        year,
+        month,
+        day,
+        weekday,
+        ..
+    } = clock::local(now);
+    let (mut date, mut time, mut after_ms, mut every, mut runs): (
+        Option<(i32, u32, u32)>,
+        Option<(u32, u32)>,
+        Option<u64>,
+        u32,
+        Option<u32>,
+    ) = (None, None, None, 0, None);
     for i in 0..w.len() {
         let next = w.get(i + 1).copied().unwrap_or("");
         let after = w.get(i + 2).copied().unwrap_or("");
@@ -273,8 +406,14 @@ pub fn when(text: &str, now: u64) -> Option<When> {
             "week" => Some(7 * 86_400_000),
             _ => None,
         };
-        if w[i] == "every" && matches!(next, "day" | "week" | "morning") || DAYS.contains(&next) && w[i] == "every" {
-            every = if next == "day" || next == "morning" { 1 } else { 7 };
+        if w[i] == "every" && matches!(next, "day" | "week" | "morning")
+            || DAYS.contains(&next) && w[i] == "every"
+        {
+            every = if next == "day" || next == "morning" {
+                1
+            } else {
+                7
+            };
             if let Some(d) = DAYS.iter().position(|d| *d == next) {
                 date = Some((year, month, day + (d as u32 + 7 - weekday) % 7));
             }
@@ -282,7 +421,10 @@ pub fn when(text: &str, now: u64) -> Option<When> {
         } else if matches!(w[i], "daily" | "weekly") {
             every = if w[i] == "daily" { 1 } else { 7 };
             used[i] = true;
-        } else if matches!(w[i], "in" | "for") && next.parse::<u64>().is_ok() && unit(after).is_some() {
+        } else if matches!(w[i], "in" | "for")
+            && next.parse::<u64>().is_ok()
+            && unit(after).is_some()
+        {
             let n: u64 = next.parse().ok().filter(|n| *n <= 1000)?;
             if w[i] == "in" {
                 after_ms = Some(n * unit(after)?);
@@ -316,8 +458,13 @@ pub fn when(text: &str, now: u64) -> Option<When> {
                 date = Some(d);
                 used[i] = true;
                 for (k, word) in w.iter().enumerate().skip(i + 1).take(3) {
-                    let is_date = clock::MONTHS.iter().any(|m| m.to_lowercase().starts_with(word) && word.len() >= 3)
-                        || word.trim_end_matches(|c: char| c.is_alphabetic()).parse::<u32>().is_ok();
+                    let is_date = clock::MONTHS
+                        .iter()
+                        .any(|m| m.to_lowercase().starts_with(word) && word.len() >= 3)
+                        || word
+                            .trim_end_matches(|c: char| c.is_alphabetic())
+                            .parse::<u32>()
+                            .is_ok();
                     used[k] = is_date;
                     if !is_date {
                         break;
@@ -335,12 +482,32 @@ pub fn when(text: &str, now: u64) -> Option<When> {
         (None, Some((y, mo, d))) => clock::at(y, mo, d, h, m),
         (None, None) => {
             let today = clock::at(year, month, day, h, m);
-            if today > now { today } else { clock::at(year, month, day + 1, h, m) }
+            if today > now {
+                today
+            } else {
+                clock::at(year, month, day + 1, h, m)
+            }
         }
     };
-    let rest = original.iter().enumerate().filter(|(i, _)| !used.get(*i).copied().unwrap_or(false)).map(|(_, w)| *w).collect::<Vec<_>>().join(" ");
-    let runs = if every == 0 { 1 } else { runs.unwrap_or(if every == 1 { 30 } else { 12 }).clamp(1, 60) };
-    Some(When { at_ms, every_days: every, runs, rest })
+    let rest = original
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| !used.get(*i).copied().unwrap_or(false))
+        .map(|(_, w)| *w)
+        .collect::<Vec<_>>()
+        .join(" ");
+    let runs = if every == 0 {
+        1
+    } else {
+        runs.unwrap_or(if every == 1 { 30 } else { 12 })
+            .clamp(1, 60)
+    };
+    Some(When {
+        at_ms,
+        every_days: every,
+        runs,
+        rest,
+    })
 }
 
 #[cfg(test)]
@@ -350,8 +517,25 @@ mod tests {
     fn job(dir: &Path) -> (Schedule, Job) {
         let s = Schedule::open(dir.into(), Default::default()).unwrap();
         let t = clock::at(2026, 3, 1, 9, 0);
-        let j = Job { id: "j1".into(), owner: "local".into(), kind: Kind::Reminder, purpose: "p".into(), scope: String::new(), next_ms: t, every_days: 1, runs_left: 30,
-                      expires_ms: t + 100 * 86_400_000, state: State::Active, created_ms: t, memory_id: None, baseline: None, report: false, conversation: String::new(), last_ms: 0, last_outcome: String::new() };
+        let j = Job {
+            id: "j1".into(),
+            owner: "local".into(),
+            kind: Kind::Reminder,
+            purpose: "p".into(),
+            scope: String::new(),
+            next_ms: t,
+            every_days: 1,
+            runs_left: 30,
+            expires_ms: t + 100 * 86_400_000,
+            state: State::Active,
+            created_ms: t,
+            memory_id: None,
+            baseline: None,
+            report: false,
+            conversation: String::new(),
+            last_ms: 0,
+            last_outcome: String::new(),
+        };
         s.add(&j).unwrap();
         (s, j)
     }
@@ -363,7 +547,9 @@ mod tests {
         let due = j.next_ms;
         let late = due + 5 * 86_400_000 + 3_600_000;
         assert!(s.notify(&j, due, late, "a".into()) && !s.notify(&j, due, late, "a".into()));
-        assert!(!Schedule::open(dir.path().into(), Default::default()).unwrap().notify(&j, due, late, "a".into()));
+        assert!(!Schedule::open(dir.path().into(), Default::default())
+            .unwrap()
+            .notify(&j, due, late, "a".into()));
         j.advance(late);
         let t = clock::local(j.next_ms);
         assert_eq!((t.day, t.hour, j.runs_left), (7, 9, 29));
@@ -379,13 +565,37 @@ mod tests {
             (t.year, t.month, t.day, t.hour, t.minute)
         };
         for (said, at, every, rest) in [
-            ("call Priya tomorrow at 5pm", (2026, 12, 21, 17, 0), 0, "call Priya"),
-            ("the report on January 14", (2027, 1, 14, 9, 0), 0, "the report"),
-            ("check the logs in 2 hours", (2026, 12, 20, 12, 0), 0, "check the logs"),
-            ("stand up every day at 9:30", (2026, 12, 21, 9, 30), 1, "stand up"),
+            (
+                "call Priya tomorrow at 5pm",
+                (2026, 12, 21, 17, 0),
+                0,
+                "call Priya",
+            ),
+            (
+                "the report on January 14",
+                (2027, 1, 14, 9, 0),
+                0,
+                "the report",
+            ),
+            (
+                "check the logs in 2 hours",
+                (2026, 12, 20, 12, 0),
+                0,
+                "check the logs",
+            ),
+            (
+                "stand up every day at 9:30",
+                (2026, 12, 21, 9, 30),
+                1,
+                "stand up",
+            ),
         ] {
             let w = when(said, now).unwrap();
-            assert_eq!((show(w.at_ms), w.every_days, w.rest.as_str()), (at, every, rest), "{said}");
+            assert_eq!(
+                (show(w.at_ms), w.every_days, w.rest.as_str()),
+                (at, every, rest),
+                "{said}"
+            );
         }
         assert!(when("the Atlas testing deadline", now).is_none());
     }

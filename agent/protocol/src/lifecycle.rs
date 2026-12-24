@@ -22,7 +22,14 @@ static OWNED: Mutex<Option<Child>> = Mutex::new(None);
 
 /// `DOCKET_SHARED_DAEMON` is 1, true, yes or on.
 pub fn shared_requested() -> bool {
-    matches!(std::env::var("DOCKET_SHARED_DAEMON").ok().as_deref().map(str::to_ascii_lowercase).as_deref(), Some("1" | "true" | "yes" | "on"))
+    matches!(
+        std::env::var("DOCKET_SHARED_DAEMON")
+            .ok()
+            .as_deref()
+            .map(str::to_ascii_lowercase)
+            .as_deref(),
+        Some("1" | "true" | "yes" | "on")
+    )
 }
 
 /// What became of a start request.
@@ -36,7 +43,10 @@ pub enum Started {
 
 /// Start `command` as the daemon. Its stdin is closed and its standard output discarded.
 pub fn spawn_command(mut command: Command, shared: bool) -> io::Result<Started> {
-    command.stdin(Stdio::null()).stdout(Stdio::null()).process_group(0);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .process_group(0);
     if !shared {
         // An owned daemon must not outlive the app that owns it, even when the app is killed (SIGKILL, a crash, the OOM killer):
         // none of the cleanup below can run then. The kernel sends the daemon SIGTERM when its parent thread ends, and the
@@ -45,7 +55,13 @@ pub fn spawn_command(mut command: Command, shared: bool) -> io::Result<Started> 
         unsafe {
             let parent = libc::getpid();
             command.pre_exec(move || {
-                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as libc::c_ulong, 0, 0, 0);
+                libc::prctl(
+                    libc::PR_SET_PDEATHSIG,
+                    libc::SIGTERM as libc::c_ulong,
+                    0,
+                    0,
+                    0,
+                );
                 // The parent may already be gone between fork and the prctl call.
                 if libc::getppid() != parent {
                     libc::raise(libc::SIGTERM);
@@ -63,7 +79,9 @@ pub fn spawn_command(mut command: Command, shared: bool) -> io::Result<Started> 
         });
         return Ok(Started::Shared(pid));
     }
-    let mut owned = OWNED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut owned = OWNED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(mut old) = owned.replace(child) {
         stop(&mut old);
     }
@@ -116,7 +134,10 @@ fn stop(child: &mut Child) {
 
 /// Stop the daemon this process started, if it owns one. Safe to call twice and from any thread.
 pub fn shutdown() {
-    let taken = OWNED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+    let taken = OWNED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
     if let Some(mut child) = taken {
         stop(&mut child);
     }
@@ -124,7 +145,10 @@ pub fn shutdown() {
 
 /// Whether this process currently owns a daemon.
 pub fn owns_daemon() -> bool {
-    OWNED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_some()
+    OWNED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .is_some()
 }
 
 static SIGNAL_PIPE: AtomicI32 = AtomicI32::new(-1);
@@ -163,21 +187,23 @@ pub fn install_signal_handlers() -> io::Result<()> {
             }
         }
     }
-    std::thread::Builder::new().name("docket-signals".into()).spawn(move || {
-        let mut byte = 0u8;
-        loop {
-            // SAFETY: reads one byte into a local.
-            let n = unsafe { libc::read(read_end, (&mut byte as *mut u8).cast(), 1) };
-            if n == 1 {
-                shutdown();
-                // SAFETY: ends the process without running destructors that might wait on a window system.
-                unsafe { libc::_exit(128 + i32::from(byte)) };
+    std::thread::Builder::new()
+        .name("docket-signals".into())
+        .spawn(move || {
+            let mut byte = 0u8;
+            loop {
+                // SAFETY: reads one byte into a local.
+                let n = unsafe { libc::read(read_end, (&mut byte as *mut u8).cast(), 1) };
+                if n == 1 {
+                    shutdown();
+                    // SAFETY: ends the process without running destructors that might wait on a window system.
+                    unsafe { libc::_exit(128 + i32::from(byte)) };
+                }
+                if n < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                    return;
+                }
             }
-            if n < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
-                return;
-            }
-        }
-    })?;
+        })?;
     Ok(())
 }
 
@@ -194,7 +220,10 @@ mod tests {
     fn fake(dir: &Path, name: &str) -> (Command, std::path::PathBuf) {
         let pidfile = dir.join(format!("{name}.helper"));
         let mut c = Command::new("sh");
-        c.arg("-c").arg(format!("sleep 300 & echo $! > '{}'; wait", pidfile.display()));
+        c.arg("-c").arg(format!(
+            "sleep 300 & echo $! > '{}'; wait",
+            pidfile.display()
+        ));
         (c, pidfile)
     }
 
@@ -227,15 +256,26 @@ mod tests {
         while alive(helper) && t.elapsed() < Duration::from_secs(3) {
             std::thread::sleep(Duration::from_millis(20));
         }
-        assert!(!alive(helper), "the helper in the daemon's group must be stopped");
+        assert!(
+            !alive(helper),
+            "the helper in the daemon's group must be stopped"
+        );
         shutdown(); // twice is harmless
 
         let (cmd, pidfile) = fake(&dir, "shared");
-        let Started::Shared(pid) = spawn_command(cmd, true).unwrap() else { panic!("expected shared") };
-        assert!(!owns_daemon(), "a shared daemon is not registered for shutdown");
+        let Started::Shared(pid) = spawn_command(cmd, true).unwrap() else {
+            panic!("expected shared")
+        };
+        assert!(
+            !owns_daemon(),
+            "a shared daemon is not registered for shutdown"
+        );
         let helper = helper_pid(&pidfile);
         shutdown();
-        assert!(alive(helper) && alive(pid as i32), "a shared daemon survives shutdown");
+        assert!(
+            alive(helper) && alive(pid as i32),
+            "a shared daemon survives shutdown"
+        );
         // SAFETY: cleanup of the processes this test started.
         unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
         let _ = std::fs::remove_dir_all(&dir);

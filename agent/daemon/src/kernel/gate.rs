@@ -60,7 +60,11 @@ impl Gate {
     }
 
     /// `None` when cancelled while waiting.
-    pub async fn acquire(self: &Arc<Self>, background: bool, cancel: &CancelToken) -> Option<Permit> {
+    pub async fn acquire(
+        self: &Arc<Self>,
+        background: bool,
+        cancel: &CancelToken,
+    ) -> Option<Permit> {
         let since = Instant::now();
         {
             let mut h = self.lock();
@@ -115,7 +119,13 @@ impl Gate {
 /// Free system memory, in MiB, as Linux reports it. `None` where it cannot be read.
 pub fn available_mib() -> Option<u64> {
     let text = std::fs::read_to_string("/proc/meminfo").ok()?;
-    text.lines().find_map(|l| l.strip_prefix("MemAvailable:"))?.split_whitespace().next()?.parse::<u64>().ok().map(|k| k / 1024)
+    text.lines()
+        .find_map(|l| l.strip_prefix("MemAvailable:"))?
+        .split_whitespace()
+        .next()?
+        .parse::<u64>()
+        .ok()
+        .map(|k| k / 1024)
 }
 
 #[cfg(test)]

@@ -15,7 +15,15 @@ const MAGIC: &[u8] = b"DKV1";
 /// Written when encryption is first used, so that the data is never later opened without a key, or with another one.
 const CHECK: &str = "vault.check";
 /// The folders under the kernel directory whose `.json` files are sealed.
-const SEALED: [&str; 7] = ["conversations", "memory", "memory/records", "schedule/jobs", "schedule/notices", "work", "actions"];
+const SEALED: [&str; 7] = [
+    "conversations",
+    "memory",
+    "memory/records",
+    "schedule/jobs",
+    "schedule/notices",
+    "work",
+    "actions",
+];
 
 #[derive(Clone, Default)]
 pub struct Vault(Option<Arc<LessSafeKey>>);
@@ -29,14 +37,21 @@ fn key_from_hex(hex: &str) -> std::io::Result<Vault> {
     if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(bad("the key command did not print a 256-bit key"));
     }
-    let bytes: Vec<u8> = (0..32).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap_or(0)).collect();
+    let bytes: Vec<u8> = (0..32)
+        .map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap_or(0))
+        .collect();
     let key = UnboundKey::new(&AES_256_GCM, &bytes).map_err(|_| bad("the key is not usable"))?;
     Ok(Vault(Some(Arc::new(LessSafeKey::new(key)))))
 }
 
 pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let tmp = path.with_extension("tmp");
-    let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).open(&tmp)?;
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&tmp)?;
     f.write_all(bytes)?;
     f.sync_all()?;
     std::fs::rename(&tmp, path)?;
@@ -51,13 +66,20 @@ impl Vault {
         let check = dir.join(CHECK);
         let Some(cmd) = key_cmd else {
             if check.exists() {
-                return Err(bad("this data is encrypted: start Docket with encryption on"));
+                return Err(bad(
+                    "this data is encrypted: start Docket with encryption on",
+                ));
             }
             return Ok(Self::default());
         };
         let mut words = cmd.split_whitespace();
-        let program = words.next().ok_or_else(|| bad("the key command is empty"))?;
-        let out = std::process::Command::new(program).args(words).stderr(std::process::Stdio::inherit()).output()?;
+        let program = words
+            .next()
+            .ok_or_else(|| bad("the key command is empty"))?;
+        let out = std::process::Command::new(program)
+            .args(words)
+            .stderr(std::process::Stdio::inherit())
+            .output()?;
         if !out.status.success() {
             return Err(bad("the key could not be read, so the data stays closed"));
         }
@@ -65,14 +87,24 @@ impl Vault {
         std::fs::create_dir_all(dir)?;
         match std::fs::read(&check) {
             Ok(held) => {
-                vault.unseal(held).map_err(|_| bad("this is not the key the data was encrypted with"))?;
+                vault
+                    .unseal(held)
+                    .map_err(|_| bad("this is not the key the data was encrypted with"))?;
             }
-            Err(e) if e.kind() == ErrorKind::NotFound => write_private(&check, &vault.seal(b"docket")?)?,
+            Err(e) if e.kind() == ErrorKind::NotFound => {
+                write_private(&check, &vault.seal(b"docket")?)?
+            }
             Err(e) => return Err(e),
         }
         for sub in SEALED {
-            let Ok(entries) = std::fs::read_dir(dir.join(sub)) else { continue };
-            for path in entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")) {
+            let Ok(entries) = std::fs::read_dir(dir.join(sub)) else {
+                continue;
+            };
+            for path in entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "json"))
+            {
                 let held = std::fs::read(&path)?;
                 if !held.starts_with(MAGIC) {
                     write_private(&path, &vault.seal(&held)?)?;
@@ -87,11 +119,20 @@ impl Vault {
     }
 
     pub fn seal(&self, plain: &[u8]) -> std::io::Result<Vec<u8>> {
-        let Some(key) = &self.0 else { return Ok(plain.to_vec()) };
+        let Some(key) = &self.0 else {
+            return Ok(plain.to_vec());
+        };
         let mut nonce = [0u8; NONCE_LEN];
-        SystemRandom::new().fill(&mut nonce).map_err(|_| bad("no randomness"))?;
+        SystemRandom::new()
+            .fill(&mut nonce)
+            .map_err(|_| bad("no randomness"))?;
         let mut body = plain.to_vec();
-        key.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::from(MAGIC), &mut body).map_err(|_| bad("it could not be sealed"))?;
+        key.seal_in_place_append_tag(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(MAGIC),
+            &mut body,
+        )
+        .map_err(|_| bad("it could not be sealed"))?;
         Ok([MAGIC, &nonce, &body].concat())
     }
 
@@ -100,7 +141,10 @@ impl Vault {
         if !held.starts_with(MAGIC) {
             return Ok(held);
         }
-        let key = self.0.as_ref().ok_or_else(|| bad("sealed, and there is no key"))?;
+        let key = self
+            .0
+            .as_ref()
+            .ok_or_else(|| bad("sealed, and there is no key"))?;
         let rest = &held[MAGIC.len()..];
         if rest.len() < NONCE_LEN {
             return Err(bad("damaged"));
@@ -108,7 +152,10 @@ impl Vault {
         let (nonce, body) = rest.split_at(NONCE_LEN);
         let mut body = body.to_vec();
         let nonce = Nonce::try_assume_unique_for_key(nonce).map_err(|_| bad("damaged"))?;
-        let plain = key.open_in_place(nonce, Aad::from(MAGIC), &mut body).map_err(|_| bad("damaged, or sealed with another key"))?.len();
+        let plain = key
+            .open_in_place(nonce, Aad::from(MAGIC), &mut body)
+            .map_err(|_| bad("damaged, or sealed with another key"))?
+            .len();
         body.truncate(plain);
         Ok(body)
     }

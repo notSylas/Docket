@@ -48,7 +48,11 @@ pub fn undumpable() {
 impl Approver {
     pub fn new(command: PathBuf) -> Self {
         undumpable();
-        Approver { command, open: AtomicBool::new(false), channels: AtomicU64::new(0) }
+        Approver {
+            command,
+            open: AtomicBool::new(false),
+            channels: AtomicU64::new(0),
+        }
     }
 
     /// Start the window if none is open. One at a time.
@@ -59,7 +63,9 @@ impl Approver {
         let started = (|| {
             let (ours, theirs) = std::os::unix::net::UnixStream::pair()?;
             let mut command = std::process::Command::new(&self.command);
-            command.env("DOCKET_APPROVAL_FD", CHANNEL_FD.to_string()).env_remove("DOCKET_KERNEL_APPROVER");
+            command
+                .env("DOCKET_APPROVAL_FD", CHANNEL_FD.to_string())
+                .env_remove("DOCKET_KERNEL_APPROVER");
             let fd = theirs.as_raw_fd();
             // SAFETY: only async-signal-safe calls between fork and exec; dup2 clears close-on-exec on the copy.
             unsafe {
@@ -74,7 +80,10 @@ impl Approver {
             }
             let mut child = command.spawn()?;
             ours.set_nonblocking(true)?;
-            Ok::<_, std::io::Error>((tokio::net::UnixStream::from_std(ours)?, std::thread::spawn(move || child.wait())))
+            Ok::<_, std::io::Error>((
+                tokio::net::UnixStream::from_std(ours)?,
+                std::thread::spawn(move || child.wait()),
+            ))
         })();
         let (stream, _child) = started.inspect_err(|_| self.open.store(false, Ordering::SeqCst))?;
         let channel = self.channels.fetch_add(1, Ordering::SeqCst) + 1;
@@ -84,7 +93,10 @@ impl Approver {
             let mut lines = BufReader::new(read).lines();
             while let Ok(Some(line)) = lines.next_line().await {
                 let reply = match serde_json::from_str::<Request>(&line) {
-                    Ok(r) if r.op == "approve" => execute::decide(&kernel, &r.id, &r.digest, &format!("window:{channel}")).await,
+                    Ok(r) if r.op == "approve" => {
+                        execute::decide(&kernel, &r.id, &r.digest, &format!("window:{channel}"))
+                            .await
+                    }
                     Ok(r) if r.op == "reject" => execute::decline(&kernel, &r.id),
                     Ok(r) if r.op == "consent" => kernel.consent(&r.id, &r.digest, true),
                     Ok(r) if r.op == "decline" => kernel.consent(&r.id, &r.digest, false),
@@ -113,10 +125,18 @@ pub async fn status(Server(k): Server<Arc<Kernel>>) -> Response {
 /// Show the approval window. Anyone on the local socket may ask; showing it decides nothing.
 pub async fn open(Server(k): Server<Arc<Kernel>>) -> Response {
     let Some(a) = k.approver.clone() else {
-        return (StatusCode::NOT_FOUND, Json(json!({"error": {"message": "no approval window is configured"}}))).into_response();
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({"error": {"message": "no approval window is configured"}})),
+        )
+            .into_response();
     };
     match a.start(k.clone()) {
         Ok(()) => Json(state(&k)).into_response(),
-        Err(_) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": {"message": "the approval window could not be started"}}))).into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"error": {"message": "the approval window could not be started"}})),
+        )
+            .into_response(),
     }
 }

@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 
 pub const CONTRACT_VERSION: u32 = 1;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, Default,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
     Window,
@@ -85,7 +87,16 @@ pub struct UiNode {
 
 impl UiNode {
     pub fn new(id: &str, role: Role, name: &str, app: &str, window: &str) -> Self {
-        UiNode { id: id.into(), role, name: name.into(), enabled: true, visible: true, app_id: app.into(), window_id: window.into(), ..Default::default() }
+        UiNode {
+            id: id.into(),
+            role,
+            name: name.into(),
+            enabled: true,
+            visible: true,
+            app_id: app.into(),
+            window_id: window.into(),
+            ..Default::default()
+        }
     }
     pub fn with(mut self, children: Vec<UiNode>) -> Self {
         self.children = children;
@@ -120,7 +131,12 @@ pub fn fnv1a_hex(bytes: &[u8]) -> String {
 impl Snapshot {
     pub fn new(snapshot_id: &str, roots: Vec<UiNode>) -> Self {
         let hash = Self::hash_roots(&roots);
-        Snapshot { version: CONTRACT_VERSION, snapshot_id: snapshot_id.into(), hash, roots }
+        Snapshot {
+            version: CONTRACT_VERSION,
+            snapshot_id: snapshot_id.into(),
+            hash,
+            roots,
+        }
     }
     pub fn hash_roots(roots: &[UiNode]) -> String {
         fnv1a_hex(serde_json::to_string(roots).unwrap_or_default().as_bytes())
@@ -182,8 +198,13 @@ impl Action {
     }
     pub fn target(&self) -> Option<&Target> {
         match self {
-            Action::Click { target } | Action::DoubleClick { target } | Action::Focus { target } | Action::SelectItem { target } => Some(target),
-            Action::TypeText { target, .. } | Action::Key { target, .. } | Action::Scroll { target, .. } => Some(target),
+            Action::Click { target }
+            | Action::DoubleClick { target }
+            | Action::Focus { target }
+            | Action::SelectItem { target } => Some(target),
+            Action::TypeText { target, .. }
+            | Action::Key { target, .. }
+            | Action::Scroll { target, .. } => Some(target),
             Action::Wait { .. } => None,
         }
     }
@@ -196,14 +217,33 @@ pub enum Expectation {
     /// Allowed only when the policy does not require expectations.
     #[default]
     None,
-    TextEquals { node_id: String, text: String },
-    Focused { node_id: String },
-    Checked { node_id: String, value: bool },
-    Selected { node_id: String },
-    Absent { node_id: String },
-    Present { node_id: String, role: Role, name: String },
+    TextEquals {
+        node_id: String,
+        text: String,
+    },
+    Focused {
+        node_id: String,
+    },
+    Checked {
+        node_id: String,
+        value: bool,
+    },
+    Selected {
+        node_id: String,
+    },
+    Absent {
+        node_id: String,
+    },
+    Present {
+        node_id: String,
+        role: Role,
+        name: String,
+    },
     /// A top-level window with this role and name that was not in the snapshot before the step.
-    WindowAppeared { role: Role, name: String },
+    WindowAppeared {
+        role: Role,
+        name: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -238,7 +278,13 @@ pub struct ActionBatch {
 
 impl ActionBatch {
     pub fn new(batch_id: &str, snapshot_hash: &str, steps: Vec<Step>) -> Self {
-        ActionBatch { version: CONTRACT_VERSION, batch_id: batch_id.into(), snapshot_hash: snapshot_hash.into(), steps, approvals: vec![] }
+        ActionBatch {
+            version: CONTRACT_VERSION,
+            batch_id: batch_id.into(),
+            snapshot_hash: snapshot_hash.into(),
+            steps,
+            approvals: vec![],
+        }
     }
     /// Digest of what would be executed (steps and snapshot binding; not the approvals themselves).
     pub fn digest(&self) -> String {
@@ -276,7 +322,18 @@ impl Default for Policy {
             allowed_kinds: BTreeSet::new(),
             allowed_keys: BTreeSet::new(),
             denied_text_patterns: vec![],
-            secret_name_markers: ["password", "passcode", "secret", "token", "pin code", "api key", "credit card"].iter().map(|s| s.to_string()).collect(),
+            secret_name_markers: [
+                "password",
+                "passcode",
+                "secret",
+                "token",
+                "pin code",
+                "api key",
+                "credit card",
+            ]
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
             max_batch: 0,
             max_text_len: 0,
             max_wait_ms: 0,
@@ -294,26 +351,48 @@ impl Default for Policy {
 #[serde(tag = "reason", rename_all = "snake_case")]
 pub enum Refusal {
     EmptyBatch,
-    BatchTooLarge { max: usize, len: usize },
+    BatchTooLarge {
+        max: usize,
+        len: usize,
+    },
     UnsupportedVersion,
     StaleSnapshot,
     SnapshotIntegrity,
     TargetHashMismatch,
     MissingTarget,
     TargetMissing,
-    Ambiguous { matches: usize },
-    IdentityMismatch { found_role: Role, found_name: String },
+    Ambiguous {
+        matches: usize,
+    },
+    IdentityMismatch {
+        found_role: Role,
+        found_name: String,
+    },
     UnknownRole,
     NotVisible,
     Disabled,
-    Occluded { by_window: String },
+    Occluded {
+        by_window: String,
+    },
     TreeInconsistent,
-    AppNotAllowed { app_id: String },
-    AppChanged { was: String, now: String },
-    WindowChanged { was: String, now: String },
+    AppNotAllowed {
+        app_id: String,
+    },
+    AppChanged {
+        was: String,
+        now: String,
+    },
+    WindowChanged {
+        was: String,
+        now: String,
+    },
     CrossAppBatch,
-    RoleNotAllowed { role: Role },
-    KindNotAllowed { kind: ActionKind },
+    RoleNotAllowed {
+        role: Role,
+    },
+    KindNotAllowed {
+        kind: ActionKind,
+    },
     KeyNotAllowed,
     NotTextInput,
     NotFocused,
@@ -322,15 +401,27 @@ pub enum Refusal {
     TextTooLong,
     WaitTooLong,
     ExpectationMissing,
-    ApprovalMissing { kind: ActionKind },
-    ApprovalWrongKind { needed: ActionKind },
-    ApprovalWrongBatch { kind: ActionKind },
-    ApprovalExpired { kind: ActionKind },
-    ApprovalUsed { kind: ActionKind },
+    ApprovalMissing {
+        kind: ActionKind,
+    },
+    ApprovalWrongKind {
+        needed: ActionKind,
+    },
+    ApprovalWrongBatch {
+        kind: ActionKind,
+    },
+    ApprovalExpired {
+        kind: ActionKind,
+    },
+    ApprovalUsed {
+        kind: ActionKind,
+    },
     /// Text, key or name carries a control character (newline, escape, NUL ...).
     ControlCharacter,
     /// A step that is not one well-formed gesture: unknown field, a field that belongs to another gesture, a bound exceeded.
-    MalformedStep { why: String },
+    MalformedStep {
+        why: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

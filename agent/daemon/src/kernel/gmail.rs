@@ -5,7 +5,10 @@
 
 use super::mail::{Attachment, Message};
 use super::provider::{Fetched, Identity, MailError, MailProvider, Page, Query};
-use base64::{engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD}, Engine};
+use base64::{
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+    Engine,
+};
 use ring::rand::{SecureRandom, SystemRandom};
 use serde_json::Value;
 use std::io::{Read, Write};
@@ -15,7 +18,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 pub const SCOPE: &str = "https://www.googleapis.com/auth/gmail.readonly";
-const UNCONFIRMED: &str = "Disconnected here, but Google did not confirm that access was withdrawn. Remove it under \
+const UNCONFIRMED: &str =
+    "Disconnected here, but Google did not confirm that access was withdrawn. Remove it under \
     myaccount.google.com/connections.";
 const MAX_BODY_BYTES: u64 = 4 << 20;
 const MAX_MESSAGES: usize = 50;
@@ -39,24 +43,52 @@ pub struct GmailConfig {
 /// The client secret is not printed, wherever this ends up.
 impl std::fmt::Debug for GmailConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("GmailConfig").field("client_id", &self.client_id).field("api", &self.api).finish_non_exhaustive()
+        f.debug_struct("GmailConfig")
+            .field("client_id", &self.client_id)
+            .field("api", &self.api)
+            .finish_non_exhaustive()
     }
 }
 
 impl GmailConfig {
-    fn with(client_id: String, client_secret: Option<String>, auth: &str, token: &str, revoke: &str, api: &str) -> Self {
-        GmailConfig { client_id, client_secret, auth_url: auth.into(), token_url: token.into(), revoke_url: revoke.into(), api: api.into(),
-                      expected_account: None, timeout: Duration::from_secs(10), consent_wait: Duration::from_secs(180) }
+    fn with(
+        client_id: String,
+        client_secret: Option<String>,
+        auth: &str,
+        token: &str,
+        revoke: &str,
+        api: &str,
+    ) -> Self {
+        GmailConfig {
+            client_id,
+            client_secret,
+            auth_url: auth.into(),
+            token_url: token.into(),
+            revoke_url: revoke.into(),
+            api: api.into(),
+            expected_account: None,
+            timeout: Duration::from_secs(10),
+            consent_wait: Duration::from_secs(180),
+        }
     }
 
     /// The client file downloaded from Google Cloud for a "Desktop app" client. It stays outside the repository.
     pub fn from_client_file(path: &std::path::Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(path).map_err(|_| "the Gmail client file could not be read".to_string())?;
-        let v: Value = serde_json::from_str(&text).map_err(|_| "the Gmail client file is not JSON".to_string())?;
-        let id = v["installed"]["client_id"].as_str().ok_or("the Gmail client file is not a desktop-app client")?;
-        Ok(Self::with(id.into(), v["installed"]["client_secret"].as_str().map(String::from),
-                      "https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
-                      "https://oauth2.googleapis.com/revoke", "https://gmail.googleapis.com/gmail/v1/users/me"))
+        let text = std::fs::read_to_string(path)
+            .map_err(|_| "the Gmail client file could not be read".to_string())?;
+        let v: Value = serde_json::from_str(&text)
+            .map_err(|_| "the Gmail client file is not JSON".to_string())?;
+        let id = v["installed"]["client_id"]
+            .as_str()
+            .ok_or("the Gmail client file is not a desktop-app client")?;
+        Ok(Self::with(
+            id.into(),
+            v["installed"]["client_secret"].as_str().map(String::from),
+            "https://accounts.google.com/o/oauth2/v2/auth",
+            "https://oauth2.googleapis.com/token",
+            "https://oauth2.googleapis.com/revoke",
+            "https://gmail.googleapis.com/gmail/v1/users/me",
+        ))
     }
 
     /// A stand-in server on this machine, for transport tests. Only a loopback base is accepted.
@@ -64,8 +96,14 @@ impl GmailConfig {
         if !base.starts_with("http://127.0.0.1:") {
             return Err("a test endpoint must be on 127.0.0.1".into());
         }
-        Ok(Self::with("test-client".into(), Some("test-secret".into()), &format!("{base}/auth"), &format!("{base}/token"),
-                      &format!("{base}/revoke"), &format!("{base}/gmail/v1/users/me")))
+        Ok(Self::with(
+            "test-client".into(),
+            Some("test-secret".into()),
+            &format!("{base}/auth"),
+            &format!("{base}/token"),
+            &format!("{base}/revoke"),
+            &format!("{base}/gmail/v1/users/me"),
+        ))
     }
 }
 
@@ -92,7 +130,15 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn encode(s: &str) -> String {
-    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-._~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+    s.bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+                (b as char).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect()
 }
 
 fn decode(s: &str) -> String {
@@ -100,10 +146,12 @@ fn decode(s: &str) -> String {
     let (mut out, mut i) = (vec![], 0);
     while i < b.len() {
         match b[i] {
-            b'%' if i + 2 < b.len() => match u8::from_str_radix(s.get(i + 1..i + 3).unwrap_or("zz"), 16) {
-                Ok(v) => (out.push(v), i += 3).1,
-                Err(_) => (out.push(b'%'), i += 1).1,
-            },
+            b'%' if i + 2 < b.len() => {
+                match u8::from_str_radix(s.get(i + 1..i + 3).unwrap_or("zz"), 16) {
+                    Ok(v) => (out.push(v), i += 3).1,
+                    Err(_) => (out.push(b'%'), i += 1).1,
+                }
+            }
             b'+' => (out.push(b' '), i += 1).1,
             c => (out.push(c), i += 1).1,
         }
@@ -113,24 +161,45 @@ fn decode(s: &str) -> String {
 
 fn random_token() -> Result<String, MailError> {
     let mut bytes = [0u8; 32];
-    SystemRandom::new().fill(&mut bytes).map_err(|_| MailError::Unavailable)?;
+    SystemRandom::new()
+        .fill(&mut bytes)
+        .map_err(|_| MailError::Unavailable)?;
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 
 fn challenge(verifier: &str) -> String {
-    URL_SAFE_NO_PAD.encode(ring::digest::digest(&ring::digest::SHA256, verifier.as_bytes()))
+    URL_SAFE_NO_PAD.encode(ring::digest::digest(
+        &ring::digest::SHA256,
+        verifier.as_bytes(),
+    ))
 }
 
 /// A thread or message id as the service issues them; anything else never reaches a URL.
 fn valid_id(id: &str) -> bool {
-    (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    (1..=64).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 impl Gmail {
     pub fn new(cfg: GmailConfig) -> Self {
-        let agent = ureq::Agent::config_builder().timeout_global(Some(cfg.timeout)).http_status_as_error(false)
-            .max_redirects(0).proxy(None).build().into();
-        Gmail { cfg, agent, session: Mutex::new(None), epoch: AtomicU64::new(1), disconnects: AtomicU64::new(0), pending: Mutex::new(None), last_error: Mutex::new(None) }
+        let agent = ureq::Agent::config_builder()
+            .timeout_global(Some(cfg.timeout))
+            .http_status_as_error(false)
+            .max_redirects(0)
+            .proxy(None)
+            .build()
+            .into();
+        Gmail {
+            cfg,
+            agent,
+            session: Mutex::new(None),
+            epoch: AtomicU64::new(1),
+            disconnects: AtomicU64::new(0),
+            pending: Mutex::new(None),
+            last_error: Mutex::new(None),
+        }
     }
 
     pub fn address(&self) -> Option<String> {
@@ -158,16 +227,23 @@ impl Gmail {
         Self::read(got)
     }
 
-    fn read(got: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<(u16, Value), MailError> {
+    fn read(
+        got: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    ) -> Result<(u16, Value), MailError> {
         let mut r = got.map_err(|e| match e {
             ureq::Error::Timeout(_) => MailError::Timeout,
             _ => MailError::Unavailable,
         })?;
         let status = r.status().as_u16();
-        let text = r.body_mut().with_config().limit(MAX_BODY_BYTES).read_to_string().map_err(|e| match e {
-            ureq::Error::Timeout(_) => MailError::Timeout,
-            _ => MailError::Malformed,
-        })?;
+        let text = r
+            .body_mut()
+            .with_config()
+            .limit(MAX_BODY_BYTES)
+            .read_to_string()
+            .map_err(|e| match e {
+                ureq::Error::Timeout(_) => MailError::Timeout,
+                _ => MailError::Malformed,
+            })?;
         match serde_json::from_str(&text) {
             Ok(v) => Ok((status, v)),
             Err(_) if status == 200 && text.is_empty() => Ok((status, Value::Null)),
@@ -182,8 +258,16 @@ impl Gmail {
     /// browser comes back; a second call replaces the first.
     pub fn connect(self: &Arc<Self>) -> Result<String, MailError> {
         let listener = TcpListener::bind("127.0.0.1:0").map_err(|_| MailError::Unavailable)?;
-        listener.set_nonblocking(true).map_err(|_| MailError::Unavailable)?;
-        let redirect = format!("http://127.0.0.1:{}", listener.local_addr().map_err(|_| MailError::Unavailable)?.port());
+        listener
+            .set_nonblocking(true)
+            .map_err(|_| MailError::Unavailable)?;
+        let redirect = format!(
+            "http://127.0.0.1:{}",
+            listener
+                .local_addr()
+                .map_err(|_| MailError::Unavailable)?
+                .port()
+        );
         let (state, verifier) = (random_token()?, random_token()?);
         let mut url = format!("{}?client_id={}&redirect_uri={}&response_type=code&scope={}&code_challenge={}&code_challenge_method=S256&state={}",
                               self.cfg.auth_url, encode(&self.cfg.client_id), encode(&redirect), encode(SCOPE), challenge(&verifier), state);
@@ -197,7 +281,9 @@ impl Gmail {
         *lock(&self.last_error) = None;
         let me = self.clone();
         std::thread::spawn(move || {
-            let outcome = me.await_callback(&listener, &state, &cancel).and_then(|code| me.exchange(&code, &verifier, &redirect, &cancel));
+            let outcome = me
+                .await_callback(&listener, &state, &cancel)
+                .and_then(|code| me.exchange(&code, &verifier, &redirect, &cancel));
             let mut pending = lock(&me.pending);
             if pending.as_ref().is_some_and(|p| Arc::ptr_eq(p, &cancel)) {
                 *pending = None;
@@ -210,7 +296,12 @@ impl Gmail {
     }
 
     /// Only a request carrying this attempt's state is listened to.
-    fn await_callback(&self, listener: &TcpListener, state: &str, cancel: &AtomicBool) -> Result<String, String> {
+    fn await_callback(
+        &self,
+        listener: &TcpListener,
+        state: &str,
+        cancel: &AtomicBool,
+    ) -> Result<String, String> {
         let deadline = Instant::now() + self.cfg.consent_wait;
         let mut strays = 0;
         while Instant::now() < deadline && strays < 20 {
@@ -225,49 +316,103 @@ impl Gmail {
                 continue;
             }
             let query = request_query(&mut s);
-            let field = |k: &str| query.split('&').find_map(|p| p.strip_prefix(k).and_then(|p| p.strip_prefix('='))).map(decode);
+            let field = |k: &str| {
+                query
+                    .split('&')
+                    .find_map(|p| p.strip_prefix(k).and_then(|p| p.strip_prefix('=')))
+                    .map(decode)
+            };
             if field("state").as_deref() != Some(state) {
                 strays += 1;
-                reply(&mut s, "400 Bad Request", "This is not the sign-in Docket is waiting for.");
+                reply(
+                    &mut s,
+                    "400 Bad Request",
+                    "This is not the sign-in Docket is waiting for.",
+                );
                 continue;
             }
             if let Some(e) = field("error") {
-                reply(&mut s, "200 OK", "Access was not granted. You can close this window.");
-                return Err(if e == "access_denied" { "access was not granted".into() } else { "the sign-in failed".into() });
+                reply(
+                    &mut s,
+                    "200 OK",
+                    "Access was not granted. You can close this window.",
+                );
+                return Err(if e == "access_denied" {
+                    "access was not granted".into()
+                } else {
+                    "the sign-in failed".into()
+                });
             }
             let Some(code) = field("code") else {
                 strays += 1;
                 reply(&mut s, "400 Bad Request", "The reply was incomplete.");
                 continue;
             };
-            reply(&mut s, "200 OK", "Docket has the reply. You can close this window and return to Docket.");
+            reply(
+                &mut s,
+                "200 OK",
+                "Docket has the reply. You can close this window and return to Docket.",
+            );
             return Ok(code);
         }
         Err("no reply from the browser in time".into())
     }
 
-    fn exchange(&self, code: &str, verifier: &str, redirect: &str, cancel: &AtomicBool) -> Result<(), String> {
-        let mut fields = vec![("client_id", self.cfg.client_id.as_str()), ("code", code), ("code_verifier", verifier),
-                              ("grant_type", "authorization_code"), ("redirect_uri", redirect)];
+    fn exchange(
+        &self,
+        code: &str,
+        verifier: &str,
+        redirect: &str,
+        cancel: &AtomicBool,
+    ) -> Result<(), String> {
+        let mut fields = vec![
+            ("client_id", self.cfg.client_id.as_str()),
+            ("code", code),
+            ("code_verifier", verifier),
+            ("grant_type", "authorization_code"),
+            ("redirect_uri", redirect),
+        ];
         if let Some(s) = &self.cfg.client_secret {
             fields.push(("client_secret", s));
         }
-        let (status, v) = self.form(&self.cfg.token_url, &fields).map_err(|e| e.say().to_string())?;
-        let (Some(access), 200) = (v["access_token"].as_str(), status) else { return Err("the sign-in code was refused".into()) };
+        let (status, v) = self
+            .form(&self.cfg.token_url, &fields)
+            .map_err(|e| e.say().to_string())?;
+        let (Some(access), 200) = (v["access_token"].as_str(), status) else {
+            return Err("the sign-in code was refused".into());
+        };
         let refresh = v["refresh_token"].as_str().map(String::from);
-        let give_back = || { self.revoke(refresh.as_deref().unwrap_or(access)); };
+        let give_back = || {
+            self.revoke(refresh.as_deref().unwrap_or(access));
+        };
         // Exactly read-only mail: more than that is handed back, not kept.
-        let scopes: Vec<&str> = v["scope"].as_str().unwrap_or("").split_whitespace().collect();
+        let scopes: Vec<&str> = v["scope"]
+            .as_str()
+            .unwrap_or("")
+            .split_whitespace()
+            .collect();
         if scopes != [SCOPE] {
             give_back();
             return Err("the permission granted was not read-only mail access".into());
         }
-        let (status, profile) = self.get_with(access, "/profile", &[]).map_err(|e| e.say().to_string())?;
-        let Some(address) = profile["emailAddress"].as_str().filter(|_| status == 200).map(str::to_lowercase) else {
+        let (status, profile) = self
+            .get_with(access, "/profile", &[])
+            .map_err(|e| e.say().to_string())?;
+        let Some(address) = profile["emailAddress"]
+            .as_str()
+            .filter(|_| status == 200)
+            .map(str::to_lowercase)
+        else {
             give_back();
             return Err("the account could not be identified".into());
         };
-        if address.contains(':') || self.cfg.expected_account.as_ref().is_some_and(|a| !a.eq_ignore_ascii_case(&address)) {
+        if address.contains(':')
+            || self
+                .cfg
+                .expected_account
+                .as_ref()
+                .is_some_and(|a| !a.eq_ignore_ascii_case(&address))
+        {
             give_back();
             return Err("a different account was signed in than the one expected".into());
         }
@@ -275,15 +420,22 @@ impl Gmail {
             give_back();
             return Err("sign-in was cancelled".into());
         }
-        let expires = Instant::now() + Duration::from_secs(v["expires_in"].as_u64().unwrap_or(3000));
-        *lock(&self.session) = Some(Session { access: access.into(), refresh, expires, address });
+        let expires =
+            Instant::now() + Duration::from_secs(v["expires_in"].as_u64().unwrap_or(3000));
+        *lock(&self.session) = Some(Session {
+            access: access.into(),
+            refresh,
+            expires,
+            address,
+        });
         self.epoch.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
 
     /// Whether the service confirmed that the grant is withdrawn.
     fn revoke(&self, token: &str) -> bool {
-        self.form(&self.cfg.revoke_url, &[("token", token)]).is_ok_and(|(status, _)| status == 200)
+        self.form(&self.cfg.revoke_url, &[("token", token)])
+            .is_ok_and(|(status, _)| status == 200)
     }
 
     /// Forget the account first, then ask the service to withdraw the grant.
@@ -302,10 +454,28 @@ impl Gmail {
 
     // ---- calls ------------------------------------------------------------------------------------------------------
 
-    fn get_with(&self, access: &str, path: &str, query: &[(&str, &str)]) -> Result<(u16, Value), MailError> {
-        let tail: Vec<String> = query.iter().map(|(k, v)| format!("{k}={}", encode(v))).collect();
-        let url = format!("{}{path}{}{}", self.cfg.api, if tail.is_empty() { "" } else { "?" }, tail.join("&"));
-        Self::read(self.agent.get(&url).header("Authorization", &format!("Bearer {access}")).call())
+    fn get_with(
+        &self,
+        access: &str,
+        path: &str,
+        query: &[(&str, &str)],
+    ) -> Result<(u16, Value), MailError> {
+        let tail: Vec<String> = query
+            .iter()
+            .map(|(k, v)| format!("{k}={}", encode(v)))
+            .collect();
+        let url = format!(
+            "{}{path}{}{}",
+            self.cfg.api,
+            if tail.is_empty() { "" } else { "?" },
+            tail.join("&")
+        );
+        Self::read(
+            self.agent
+                .get(&url)
+                .header("Authorization", &format!("Bearer {access}"))
+                .call(),
+        )
     }
 
     /// The access token for this account, refreshed when it has run out.
@@ -319,7 +489,11 @@ impl Gmail {
             return Ok(s.access.clone());
         }
         let refresh = s.refresh.clone().ok_or(MailError::Expired)?;
-        let mut fields = vec![("client_id", self.cfg.client_id.as_str()), ("refresh_token", refresh.as_str()), ("grant_type", "refresh_token")];
+        let mut fields = vec![
+            ("client_id", self.cfg.client_id.as_str()),
+            ("refresh_token", refresh.as_str()),
+            ("grant_type", "refresh_token"),
+        ];
         if let Some(c) = &self.cfg.client_secret {
             fields.push(("client_secret", c));
         }
@@ -327,7 +501,8 @@ impl Gmail {
         match (status, v["access_token"].as_str()) {
             (200, Some(a)) => {
                 s.access = a.into();
-                s.expires = Instant::now() + Duration::from_secs(v["expires_in"].as_u64().unwrap_or(3000));
+                s.expires =
+                    Instant::now() + Duration::from_secs(v["expires_in"].as_u64().unwrap_or(3000));
                 Ok(s.access.clone())
             }
             (400 | 401, _) => {
@@ -340,7 +515,13 @@ impl Gmail {
     }
 
     /// One GET for the connected account: one refresh on 401, one backed-off retry when limited or failing.
-    fn get(&self, account: &str, path: &str, query: &[(&str, &str)], cancel: &AtomicBool) -> Result<Value, MailError> {
+    fn get(
+        &self,
+        account: &str,
+        path: &str,
+        query: &[(&str, &str)],
+        cancel: &AtomicBool,
+    ) -> Result<Value, MailError> {
         let (mut refreshed, mut retried) = (false, false);
         let mut access = self.access(account, false)?;
         loop {
@@ -357,7 +538,11 @@ impl Gmail {
                     continue;
                 }
                 401 => MailError::Expired,
-                403 if reason.to_lowercase().contains("ratelimit") || reason == "dailyLimitExceeded" => MailError::RateLimited,
+                403 if reason.to_lowercase().contains("ratelimit")
+                    || reason == "dailyLimitExceeded" =>
+                {
+                    MailError::RateLimited
+                }
                 403 => MailError::Denied,
                 404 => MailError::NotFound,
                 429 => MailError::RateLimited,
@@ -385,8 +570,15 @@ fn request_query(s: &mut TcpStream) -> String {
             Ok(got) => n += got,
         }
     }
-    let line = String::from_utf8_lossy(&buf[..n]).lines().next().unwrap_or("").to_string();
-    let target = line.strip_prefix("GET ").and_then(|l| l.split(' ').next()).unwrap_or("");
+    let line = String::from_utf8_lossy(&buf[..n])
+        .lines()
+        .next()
+        .unwrap_or("")
+        .to_string();
+    let target = line
+        .strip_prefix("GET ")
+        .and_then(|l| l.split(' ').next())
+        .unwrap_or("");
     target.strip_prefix("/?").unwrap_or("").to_string()
 }
 
@@ -408,9 +600,13 @@ fn header_text(raw: &str) -> String {
         let decoded = match (charset, kind, tail.and_then(|t| t.split_once("?="))) {
             (Some(c), Some(k), Some((data, _))) if c.eq_ignore_ascii_case("utf-8") => match k {
                 "B" | "b" => STANDARD.decode(data).ok(),
-                "Q" | "q" => Some(decode(&data.replace('_', " ").replace('+', "%2B").replace('=', "%")).into_bytes()),
+                "Q" | "q" => Some(
+                    decode(&data.replace('_', " ").replace('+', "%2B").replace('=', "%"))
+                        .into_bytes(),
+                ),
                 _ => None,
-            }.map(|b| (String::from_utf8_lossy(&b).into_owned(), data.len())),
+            }
+            .map(|b| (String::from_utf8_lossy(&b).into_owned(), data.len())),
             _ => None,
         };
         match decoded {
@@ -420,7 +616,14 @@ fn header_text(raw: &str) -> String {
                     out.push_str(before);
                 }
                 out.push_str(&text);
-                let used = start + 2 + charset.map_or(0, str::len) + 1 + kind.map_or(0, str::len) + 1 + len + 2;
+                let used = start
+                    + 2
+                    + charset.map_or(0, str::len)
+                    + 1
+                    + kind.map_or(0, str::len)
+                    + 1
+                    + len
+                    + 2;
                 rest = &rest[used..];
             }
             None => {
@@ -439,14 +642,19 @@ fn plain_from_html(html: &str) -> String {
     let (mut out, mut i) = (String::new(), 0);
     while i < html.len() {
         if lower[i..].starts_with('<') {
-            let skip = ["script", "style", "head"].iter().find(|t| lower[i + 1..].starts_with(**t));
+            let skip = ["script", "style", "head"]
+                .iter()
+                .find(|t| lower[i + 1..].starts_with(**t));
             let end = match skip {
                 Some(t) => lower[i..].find(&format!("</{t}")).map(|e| i + e),
                 None => Some(i),
             };
             let Some(end) = end else { break };
             let tag = &lower[i + 1..];
-            if ["br", "p", "/p", "div", "/div", "li", "tr"].iter().any(|t| tag.starts_with(*t)) {
+            if ["br", "p", "/p", "div", "/div", "li", "tr"]
+                .iter()
+                .any(|t| tag.starts_with(*t))
+            {
                 out.push('\n');
             }
             i = lower[end..].find('>').map_or(html.len(), |e| end + e + 1);
@@ -456,8 +664,18 @@ fn plain_from_html(html: &str) -> String {
             i = next;
         }
     }
-    let out = out.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&");
-    out.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n")
+    let out = out
+        .replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&");
+    out.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The words this message adds: quoted history is dropped, so an earlier requirement is not read as a new one.
@@ -465,7 +683,8 @@ fn unquoted(text: &str) -> String {
     let mut out = vec![];
     for line in text.lines() {
         let t = line.trim();
-        if (t.starts_with("On ") && t.ends_with("wrote:")) || t.starts_with("-----Original Message") {
+        if (t.starts_with("On ") && t.ends_with("wrote:")) || t.starts_with("-----Original Message")
+        {
             break;
         }
         if !t.starts_with('>') {
@@ -494,10 +713,17 @@ fn walk(part: &Value, out: &mut Parts, depth: usize) {
     }
     let mime = part["mimeType"].as_str().unwrap_or("").to_ascii_lowercase();
     if mime.starts_with("text/") {
-        match part["body"]["data"].as_str().map(|d| URL_SAFE_NO_PAD.decode(d.trim_end_matches('='))) {
+        match part["body"]["data"]
+            .as_str()
+            .map(|d| URL_SAFE_NO_PAD.decode(d.trim_end_matches('=')))
+        {
             Some(Ok(bytes)) => {
                 let text = String::from_utf8_lossy(&bytes).into_owned();
-                if mime == "text/html" { out.html.push(text) } else { out.plain.push(text) }
+                if mime == "text/html" {
+                    out.html.push(text)
+                } else {
+                    out.plain.push(text)
+                }
             }
             // Held apart from the message, or not decodable: said, not fetched.
             Some(Err(_)) => out.cut = true,
@@ -518,7 +744,14 @@ fn local_date(ms: i64) -> String {
         libc::localtime_r(&secs, &mut tm);
         tm
     };
-    format!("{:04}-{:02}-{:02}T{:02}:{:02}", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min)
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}",
+        tm.tm_year + 1900,
+        tm.tm_mon + 1,
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min
+    )
 }
 
 /// One API message, and whether anything in it was left out. `None` when a field it cannot do without is missing.
@@ -528,12 +761,26 @@ fn message(v: &Value) -> Option<(Message, bool)> {
     if !valid_id(id) || !valid_id(thread) || !v["payload"].is_object() {
         return None;
     }
-    let header = |name: &str| v["payload"]["headers"].as_array().into_iter().flatten()
-        .find(|h| h["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(name)))
-        .and_then(|h| h["value"].as_str()).map(header_text);
+    let header = |name: &str| {
+        v["payload"]["headers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|h| {
+                h["name"]
+                    .as_str()
+                    .is_some_and(|n| n.eq_ignore_ascii_case(name))
+            })
+            .and_then(|h| h["value"].as_str())
+            .map(header_text)
+    };
     let mut parts = Parts::default();
     walk(&v["payload"], &mut parts, 0);
-    let text = if parts.plain.is_empty() { plain_from_html(&parts.html.join("\n")) } else { parts.plain.join("\n") };
+    let text = if parts.plain.is_empty() {
+        plain_from_html(&parts.html.join("\n"))
+    } else {
+        parts.plain.join("\n")
+    };
     let mut body = unquoted(&text.replace("\r\n", "\n"));
     let mut cut = parts.cut;
     if body.chars().count() > MAX_TEXT {
@@ -541,13 +788,34 @@ fn message(v: &Value) -> Option<(Message, bool)> {
         cut = true;
     }
     let list = header("List-Unsubscribe").is_some()
-        || v["labelIds"].as_array().into_iter().flatten().any(|l| l == "CATEGORY_PROMOTIONS");
-    let from = header("From").unwrap_or_else(|| "(unknown sender)".into()).replace('"', "");
-    Some((Message {
-        id: id.into(), thread: thread.into(), from, date: local_date(ms),
-        subject: header("Subject").unwrap_or_else(|| "(no subject)".into()), body, list,
-        attachments: parts.files.into_iter().map(|name| Attachment { name, text: String::new() }).collect(),
-    }, cut))
+        || v["labelIds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|l| l == "CATEGORY_PROMOTIONS");
+    let from = header("From")
+        .unwrap_or_else(|| "(unknown sender)".into())
+        .replace('"', "");
+    Some((
+        Message {
+            id: id.into(),
+            thread: thread.into(),
+            from,
+            date: local_date(ms),
+            subject: header("Subject").unwrap_or_else(|| "(no subject)".into()),
+            body,
+            list,
+            attachments: parts
+                .files
+                .into_iter()
+                .map(|name| Attachment {
+                    name,
+                    text: String::new(),
+                })
+                .collect(),
+        },
+        cut,
+    ))
 }
 
 impl MailProvider for Gmail {
@@ -557,13 +825,33 @@ impl MailProvider for Gmail {
 
     fn identities(&self) -> Result<Vec<Identity>, MailError> {
         let address = self.address().ok_or(MailError::NotConnected)?;
-        Ok(vec![Identity { account: address.clone(), address, granted: true }])
+        Ok(vec![Identity {
+            account: address.clone(),
+            address,
+            granted: true,
+        }])
     }
 
-    fn search(&self, account: &str, query: &Query, page: Option<&str>, limit: usize, cancel: &AtomicBool) -> Result<Page, MailError> {
+    fn search(
+        &self,
+        account: &str,
+        query: &Query,
+        page: Option<&str>,
+        limit: usize,
+        cancel: &AtomicBool,
+    ) -> Result<Page, MailError> {
         let max = limit.clamp(1, 100).to_string();
-        let words: Vec<String> = query.words.iter().map(|w| w.chars().filter(|c| c.is_alphanumeric()).collect::<String>())
-            .filter(|w| w.len() > 1).take(6).collect();
+        let words: Vec<String> = query
+            .words
+            .iter()
+            .map(|w| {
+                w.chars()
+                    .filter(|c| c.is_alphanumeric())
+                    .collect::<String>()
+            })
+            .filter(|w| w.len() > 1)
+            .take(6)
+            .collect();
         // Braces are the service's "any of these".
         let q = format!("{{{}}}", words.join(" "));
         let mut params = vec![("maxResults", max.as_str())];
@@ -579,16 +867,36 @@ impl MailProvider for Gmail {
             Value::Array(a) => a.clone(),
             _ => return Err(MailError::Malformed),
         };
-        let threads = listed.iter().map(|t| t["id"].as_str().filter(|i| valid_id(i)).map(String::from).ok_or(MailError::Malformed)).collect::<Result<_, _>>()?;
-        Ok(Page { threads, next: v["nextPageToken"].as_str().map(String::from) })
+        let threads = listed
+            .iter()
+            .map(|t| {
+                t["id"]
+                    .as_str()
+                    .filter(|i| valid_id(i))
+                    .map(String::from)
+                    .ok_or(MailError::Malformed)
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Page {
+            threads,
+            next: v["nextPageToken"].as_str().map(String::from),
+        })
     }
 
     fn thread(&self, account: &str, id: &str, cancel: &AtomicBool) -> Result<Fetched, MailError> {
         if !valid_id(id) {
             return Err(MailError::NotFound);
         }
-        let v = self.get(account, &format!("/threads/{id}"), &[("format", "full")], cancel)?;
-        let raw = v["messages"].as_array().filter(|a| !a.is_empty()).ok_or(MailError::Malformed)?;
+        let v = self.get(
+            account,
+            &format!("/threads/{id}"),
+            &[("format", "full")],
+            cancel,
+        )?;
+        let raw = v["messages"]
+            .as_array()
+            .filter(|a| !a.is_empty())
+            .ok_or(MailError::Malformed)?;
         let skip = raw.len().saturating_sub(MAX_MESSAGES);
         let mut truncated = skip > 0;
         let mut messages = vec![];
@@ -605,15 +913,30 @@ impl MailProvider for Gmail {
             return Err(MailError::Malformed);
         }
         messages.sort_by(|a, b| a.date.cmp(&b.date));
-        Ok(Fetched { messages, truncated })
+        Ok(Fetched {
+            messages,
+            truncated,
+        })
     }
 
-    fn message(&self, account: &str, id: &str, cancel: &AtomicBool) -> Result<Option<Message>, MailError> {
+    fn message(
+        &self,
+        account: &str,
+        id: &str,
+        cancel: &AtomicBool,
+    ) -> Result<Option<Message>, MailError> {
         if !valid_id(id) {
             return Ok(None);
         }
-        match self.get(account, &format!("/messages/{id}"), &[("format", "full")], cancel) {
-            Ok(v) => message(&v).map(|(m, _)| Some(m)).ok_or(MailError::Malformed),
+        match self.get(
+            account,
+            &format!("/messages/{id}"),
+            &[("format", "full")],
+            cancel,
+        ) {
+            Ok(v) => message(&v)
+                .map(|(m, _)| Some(m))
+                .ok_or(MailError::Malformed),
             Err(MailError::NotFound) => Ok(None),
             Err(e) => Err(e),
         }
@@ -627,7 +950,10 @@ mod tests {
     #[test]
     fn pkce_follows_the_published_example() {
         // RFC 7636, appendix B.
-        assert_eq!(challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+        assert_eq!(
+            challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+        );
         let (a, b) = (random_token().unwrap(), random_token().unwrap());
         assert!(a != b && a.len() == 43);
     }
@@ -635,9 +961,18 @@ mod tests {
     #[test]
     fn text_is_taken_from_the_message_and_nothing_in_it_is_followed() {
         assert_eq!(plain_from_html("<style>p{x}</style><p>Ship by <b>Friday</b></p><script>steal()</script><img src=http://x/y>"), "Ship by Friday");
-        assert_eq!(unquoted("Move it to Tuesday.\n> Deploy Thursday.\nOn Mon, Dana wrote:\nDeploy Thursday."), "Move it to Tuesday.");
+        assert_eq!(
+            unquoted(
+                "Move it to Tuesday.\n> Deploy Thursday.\nOn Mon, Dana wrote:\nDeploy Thursday."
+            ),
+            "Move it to Tuesday."
+        );
         assert_eq!(header_text("=?UTF-8?B?UmVsZWFzZQ==?= plan"), "Release plan");
         assert_eq!(header_text("=?utf-8?Q?Caf=C3=A9_menu?="), "Café menu");
-        assert!(GmailConfig::local("http://example.com:80").is_err() && !valid_id("../x") && !valid_id("a?b"));
+        assert!(
+            GmailConfig::local("http://example.com:80").is_err()
+                && !valid_id("../x")
+                && !valid_id("a?b")
+        );
     }
 }

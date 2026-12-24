@@ -20,18 +20,48 @@ pub struct InputRecord {
 
 #[derive(Debug, Clone)]
 pub enum Mutation {
-    Rename { id: String, name: String },
-    Remove { id: String },
-    SetEnabled { id: String, on: bool },
-    SetVisible { id: String, on: bool },
-    SetRole { id: String, role: Role },
+    Rename {
+        id: String,
+        name: String,
+    },
+    Remove {
+        id: String,
+    },
+    SetEnabled {
+        id: String,
+        on: bool,
+    },
+    SetVisible {
+        id: String,
+        on: bool,
+    },
+    SetRole {
+        id: String,
+        role: Role,
+    },
     /// Move the node (same id, same name) out of its window into a new top-level window of another app.
-    MoveToForeignApp { id: String, app_id: String, window_id: String },
+    MoveToForeignApp {
+        id: String,
+        app_id: String,
+        window_id: String,
+    },
     /// A dialog appears over the app (modal if asked), with an OK button whose id is `<window_id>-ok`.
-    ShowDialog { app_id: String, window_id: String, name: String, modal: bool, covers: Rect },
-    CloseWindow { window_id: String },
+    ShowDialog {
+        app_id: String,
+        window_id: String,
+        name: String,
+        modal: bool,
+        covers: Rect,
+    },
+    CloseWindow {
+        window_id: String,
+    },
     /// Replace the node's id-holder with a same-name node in another app (the original disappears).
-    ReplaceWithForeignTwin { id: String, app_id: String, window_id: String },
+    ReplaceWithForeignTwin {
+        id: String,
+        app_id: String,
+        window_id: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,7 +126,19 @@ fn set_ctx(n: &mut UiNode, app: &str, win: &str) {
 
 impl MockBackend {
     pub fn new(roots: Vec<UiNode>) -> Self {
-        MockBackend { roots, clock_ms: 0, observes: 0, input_log: vec![], perform_calls: 0, scheduled: vec![], on_click: BTreeMap::new(), fail_perform_at_call: None, fail_observe_at: None, cancel_after_inputs: None, snap_n: 0 }
+        MockBackend {
+            roots,
+            clock_ms: 0,
+            observes: 0,
+            input_log: vec![],
+            perform_calls: 0,
+            scheduled: vec![],
+            on_click: BTreeMap::new(),
+            fail_perform_at_call: None,
+            fail_observe_at: None,
+            cancel_after_inputs: None,
+            snap_n: 0,
+        }
     }
     pub fn schedule(&mut self, t: Trigger, m: Mutation) {
         self.scheduled.push((t, m, false));
@@ -137,18 +179,47 @@ impl MockBackend {
                     n.role = *role;
                 }
             }
-            Mutation::MoveToForeignApp { id, app_id, window_id } | Mutation::ReplaceWithForeignTwin { id, app_id, window_id } => {
+            Mutation::MoveToForeignApp {
+                id,
+                app_id,
+                window_id,
+            }
+            | Mutation::ReplaceWithForeignTwin {
+                id,
+                app_id,
+                window_id,
+            } => {
                 if let Some(mut n) = take(&mut self.roots, id) {
                     set_ctx(&mut n, app_id, window_id);
-                    let mut w = UiNode::new(window_id, Role::Window, "Other", app_id, window_id).at(900, 0, 400, 400);
-                    n.bounds = Rect { x: 910, y: 10, w: 80, h: 30 };
+                    let mut w = UiNode::new(window_id, Role::Window, "Other", app_id, window_id)
+                        .at(900, 0, 400, 400);
+                    n.bounds = Rect {
+                        x: 910,
+                        y: 10,
+                        w: 80,
+                        h: 30,
+                    };
                     w.children.push(n);
                     self.roots.push(w);
                 }
             }
-            Mutation::ShowDialog { app_id, window_id, name, modal, covers } => {
-                let ok = UiNode::new(&format!("{window_id}-ok"), Role::Button, "OK", app_id, window_id).at(covers.x + 5, covers.y + 5, 40, 20);
-                let mut d = UiNode::new(window_id, Role::Dialog, name, app_id, window_id).with(vec![ok]);
+            Mutation::ShowDialog {
+                app_id,
+                window_id,
+                name,
+                modal,
+                covers,
+            } => {
+                let ok = UiNode::new(
+                    &format!("{window_id}-ok"),
+                    Role::Button,
+                    "OK",
+                    app_id,
+                    window_id,
+                )
+                .at(covers.x + 5, covers.y + 5, 40, 20);
+                let mut d =
+                    UiNode::new(window_id, Role::Dialog, name, app_id, window_id).with(vec![ok]);
                 d.modal = *modal;
                 d.bounds = *covers;
                 self.roots.push(d);
@@ -210,9 +281,23 @@ impl Backend for MockBackend {
             }
             _ => target.node_id.clone(),
         };
-        let Some(node) = find_mut(&mut self.roots, &recv_id) else { return Err(BackendError(format!("no such node {recv_id}"))) };
+        let Some(node) = find_mut(&mut self.roots, &recv_id) else {
+            return Err(BackendError(format!("no such node {recv_id}")));
+        };
         let live0 = node.enabled && node.visible;
-        let rec = InputRecord { live: live0, kind: action.kind(), node_id: node.id.clone(), role: node.role, name: node.name.clone(), app_id: node.app_id.clone(), text: if let Action::TypeText { text, .. } = action { Some(text.clone()) } else { None } };
+        let rec = InputRecord {
+            live: live0,
+            kind: action.kind(),
+            node_id: node.id.clone(),
+            role: node.role,
+            name: node.name.clone(),
+            app_id: node.app_id.clone(),
+            text: if let Action::TypeText { text, .. } = action {
+                Some(text.clone())
+            } else {
+                None
+            },
+        };
         let live = node.enabled && node.visible;
         let mut followups = vec![];
         if live {
@@ -274,26 +359,56 @@ pub const OTHER_APP: &str = "org.test.other";
 /// The standard simulated app: a profile form plus a second unrelated application window.
 pub fn form_world() -> Vec<UiNode> {
     let (a, w) = (FORM_APP, "win-form");
-    let form = UiNode::new("win-form", Role::Window, "Profile", a, w).at(0, 0, 800, 600).with(vec![
-        UiNode::new("f-name", Role::TextField, "Name", a, w).at(20, 20, 200, 30),
-        UiNode::new("f-pass", Role::PasswordField, "Password", a, w).at(20, 60, 200, 30),
-        UiNode::new("f-agree", Role::Checkbox, "I agree", a, w).at(20, 100, 100, 30),
-        UiNode::new("b-save", Role::Button, "Save", a, w).at(20, 140, 80, 30),
-        UiNode::new("b-delete", Role::Button, "Delete", a, w).at(120, 140, 80, 30),
-        UiNode::new("l-items", Role::List, "Items", a, w).at(300, 20, 200, 200).with(vec![
-            UiNode::new("li-1", Role::ListItem, "Alpha", a, w).at(300, 20, 200, 30),
-            UiNode::new("li-2", Role::ListItem, "Beta", a, w).at(300, 50, 200, 30),
-        ]),
-    ]);
-    let other = UiNode::new("win-other", Role::Window, "Other", OTHER_APP, "win-other").at(900, 0, 400, 400).with(vec![
-        UiNode::new("o-save", Role::Button, "Save", OTHER_APP, "win-other").at(910, 10, 80, 30),
-    ]);
+    let form = UiNode::new("win-form", Role::Window, "Profile", a, w)
+        .at(0, 0, 800, 600)
+        .with(vec![
+            UiNode::new("f-name", Role::TextField, "Name", a, w).at(20, 20, 200, 30),
+            UiNode::new("f-pass", Role::PasswordField, "Password", a, w).at(20, 60, 200, 30),
+            UiNode::new("f-agree", Role::Checkbox, "I agree", a, w).at(20, 100, 100, 30),
+            UiNode::new("b-save", Role::Button, "Save", a, w).at(20, 140, 80, 30),
+            UiNode::new("b-delete", Role::Button, "Delete", a, w).at(120, 140, 80, 30),
+            UiNode::new("l-items", Role::List, "Items", a, w)
+                .at(300, 20, 200, 200)
+                .with(vec![
+                    UiNode::new("li-1", Role::ListItem, "Alpha", a, w).at(300, 20, 200, 30),
+                    UiNode::new("li-2", Role::ListItem, "Beta", a, w).at(300, 50, 200, 30),
+                ]),
+        ]);
+    let other = UiNode::new("win-other", Role::Window, "Other", OTHER_APP, "win-other")
+        .at(900, 0, 400, 400)
+        .with(vec![UiNode::new(
+            "o-save",
+            Role::Button,
+            "Save",
+            OTHER_APP,
+            "win-other",
+        )
+        .at(910, 10, 80, 30)]);
     vec![form, other]
 }
 
 pub fn form_backend() -> MockBackend {
     let mut b = MockBackend::new(form_world());
-    b.on_click("b-save", Mutation::ShowDialog { app_id: FORM_APP.into(), window_id: "dlg-saved".into(), name: "Saved".into(), modal: true, covers: Rect { x: 200, y: 200, w: 300, h: 150 } });
-    b.on_click("dlg-saved-ok", Mutation::CloseWindow { window_id: "dlg-saved".into() });
+    b.on_click(
+        "b-save",
+        Mutation::ShowDialog {
+            app_id: FORM_APP.into(),
+            window_id: "dlg-saved".into(),
+            name: "Saved".into(),
+            modal: true,
+            covers: Rect {
+                x: 200,
+                y: 200,
+                w: 300,
+                h: 150,
+            },
+        },
+    );
+    b.on_click(
+        "dlg-saved-ok",
+        Mutation::CloseWindow {
+            window_id: "dlg-saved".into(),
+        },
+    );
     b
 }

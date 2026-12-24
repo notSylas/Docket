@@ -232,14 +232,23 @@ mod tests {
     #[test]
     fn roundtrip_and_closed_outcome_names() {
         let mut e = TurnEnvelope::new("t", "q");
-        e.context = Some(ConversationRef { store: "kernel".into(), conversation_id: "c1".into() });
+        e.context = Some(ConversationRef {
+            store: "kernel".into(),
+            conversation_id: "c1".into(),
+        });
         e.finish(AnswerOutcome::InsufficientEvidence);
         let s = serde_json::to_string(&e).unwrap();
         assert!(s.contains("\"insufficient_evidence\""));
         assert_eq!(serde_json::from_str::<TurnEnvelope>(&s).unwrap(), e);
         for name in [
-            "complete", "partial", "clarification_required", "insufficient_evidence",
-            "unsupported_operation", "authorization_failure", "cancelled", "infrastructure_failure",
+            "complete",
+            "partial",
+            "clarification_required",
+            "insufficient_evidence",
+            "unsupported_operation",
+            "authorization_failure",
+            "cancelled",
+            "infrastructure_failure",
         ] {
             let o = AnswerOutcome::parse(name).unwrap();
             assert_eq!(o.as_str(), name);
@@ -250,7 +259,11 @@ mod tests {
 
     #[test]
     fn fallback_and_answered_rules_match_the_worker() {
-        for o in [AnswerOutcome::Cancelled, AnswerOutcome::InfrastructureFailure, AnswerOutcome::AuthorizationFailure] {
+        for o in [
+            AnswerOutcome::Cancelled,
+            AnswerOutcome::InfrastructureFailure,
+            AnswerOutcome::AuthorizationFailure,
+        ] {
             assert!(!o.allows_fallback() && !o.is_answered());
         }
         assert!(AnswerOutcome::InsufficientEvidence.allows_fallback());

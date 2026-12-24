@@ -211,7 +211,17 @@ impl Shell {
                 self.open(ui.ctx(), true);
             }
             ui.add_space(16.0);
-            if self.home && row_button(ui, "Home", "", self.destination == Destination::Home, Icon::Check, t).clicked() {
+            if self.home
+                && row_button(
+                    ui,
+                    "Home",
+                    "",
+                    self.destination == Destination::Home,
+                    Icon::Check,
+                    t,
+                )
+                .clicked()
+            {
                 command = Some(Command::Home);
             }
             for (dest, glyph, cmd) in [
@@ -225,14 +235,40 @@ impl Shell {
                 }
             }
             if let Some(waiting) = self.tasks {
-                let note = if waiting > 0 { format!("{waiting} waiting") } else { String::new() };
-                if row_button(ui, "Tasks", &note, self.destination == Destination::Tasks, Icon::Tasks, t).clicked() {
+                let note = if waiting > 0 {
+                    format!("{waiting} waiting")
+                } else {
+                    String::new()
+                };
+                if row_button(
+                    ui,
+                    "Tasks",
+                    &note,
+                    self.destination == Destination::Tasks,
+                    Icon::Tasks,
+                    t,
+                )
+                .clicked()
+                {
                     command = Some(Command::Tasks);
                 }
             }
             if let Some(waiting) = self.memory {
-                let note = if waiting > 0 { format!("{waiting} waiting") } else { String::new() };
-                if row_button(ui, "Memory", &note, self.destination == Destination::Memory, Icon::Library, t).clicked() {
+                let note = if waiting > 0 {
+                    format!("{waiting} waiting")
+                } else {
+                    String::new()
+                };
+                if row_button(
+                    ui,
+                    "Memory",
+                    &note,
+                    self.destination == Destination::Memory,
+                    Icon::Library,
+                    t,
+                )
+                .clicked()
+                {
                     command = Some(Command::Memory);
                 }
             }
@@ -249,7 +285,11 @@ impl Shell {
         let mut command = None;
         ui.horizontal_wrapped(|ui| {
             if compact {
-                if self.home && ui.selectable_label(self.destination == Destination::Home, "Home").clicked() {
+                if self.home
+                    && ui
+                        .selectable_label(self.destination == Destination::Home, "Home")
+                        .clicked()
+                {
                     command = Some(Command::Home);
                 }
                 for (dest, cmd) in [
@@ -266,14 +306,28 @@ impl Shell {
                     }
                 }
                 if let Some(waiting) = self.tasks {
-                    let label = if waiting > 0 { format!("Tasks ({waiting} waiting)") } else { "Tasks".to_string() };
-                    if ui.selectable_label(self.destination == Destination::Tasks, label).clicked() {
+                    let label = if waiting > 0 {
+                        format!("Tasks ({waiting} waiting)")
+                    } else {
+                        "Tasks".to_string()
+                    };
+                    if ui
+                        .selectable_label(self.destination == Destination::Tasks, label)
+                        .clicked()
+                    {
                         command = Some(Command::Tasks);
                     }
                 }
                 if let Some(waiting) = self.memory {
-                    let label = if waiting > 0 { format!("Memory ({waiting} waiting)") } else { "Memory".to_string() };
-                    if ui.selectable_label(self.destination == Destination::Memory, label).clicked() {
+                    let label = if waiting > 0 {
+                        format!("Memory ({waiting} waiting)")
+                    } else {
+                        "Memory".to_string()
+                    };
+                    if ui
+                        .selectable_label(self.destination == Destination::Memory, label)
+                        .clicked()
+                    {
                         command = Some(Command::Memory);
                     }
                 }
@@ -671,7 +725,10 @@ mod tests {
     fn commands_only_offer_stop_when_supported_and_filter_locally() {
         assert!(!Shell::commands(false, false, "").contains(&Command::Stop));
         assert_eq!(Shell::commands(true, false, "stop"), vec![Command::Stop]);
-        assert_eq!(Shell::commands(false, false, " THEME "), vec![Command::Theme]);
+        assert_eq!(
+            Shell::commands(false, false, " THEME "),
+            vec![Command::Theme]
+        );
         assert!(Shell::commands(true, false, "demo").is_empty());
         assert!(Shell::compact(640.0) && Shell::compact(800.0));
         assert!(!Shell::compact(900.0) && !Shell::compact(1440.0));

@@ -37,9 +37,15 @@ pub struct ToolSpec {
 macro_rules! write_tool {
     ($id:literal, $effect:ident, $permission:literal, $input:expr, $verification:literal) => {
         ToolSpec {
-            id: $id, version: 1, effect: Effect::$effect, permission: $permission, input: $input,
-            output: "{proposal: Preview}; nothing happens until the user approves it", timeout_s: 60,
-            cancellation: "honoured until the commit point", verification: $verification,
+            id: $id,
+            version: 1,
+            effect: Effect::$effect,
+            permission: $permission,
+            input: $input,
+            output: "{proposal: Preview}; nothing happens until the user approves it",
+            timeout_s: 60,
+            cancellation: "honoured until the commit point",
+            verification: $verification,
             provenance: "see actions::CONTRACTS",
         }
     };
@@ -215,7 +221,11 @@ pub fn spec(id: &str) -> Option<&'static ToolSpec> {
 /// permission: it can only be proposed.
 pub fn enabled(id: &str, mail: bool, web: bool, actions: bool) -> bool {
     let changes = spec(id).is_some_and(|t| !permitted(t.effect));
-    !workspace_tool(id) && !computer_tool(id) && (mail || !id.starts_with("mail.")) && (web || !id.starts_with("browser.") && !id.starts_with("portal.")) && (actions || !changes)
+    !workspace_tool(id)
+        && !computer_tool(id)
+        && (mail || !id.starts_with("mail."))
+        && (web || !id.starts_with("browser.") && !id.starts_with("portal."))
+        && (actions || !changes)
 }
 
 /// The workspace and its applications. They exist only when a workspace is named, and only for the resolver.
@@ -232,7 +242,15 @@ pub fn computer_tool(id: &str) -> bool {
 pub fn choices(tool: &str, arg: &str) -> &'static [&'static str] {
     match (tool, arg) {
         ("documents.observe", "objective") => &["observations", "possibilities", "recommendation"],
-        ("mail.read", "show") => &["latest", "history", "expectation", "changes", "deadlines", "attachment", "view"],
+        ("mail.read", "show") => &[
+            "latest",
+            "history",
+            "expectation",
+            "changes",
+            "deadlines",
+            "attachment",
+            "view",
+        ],
         ("mail.attention", "show") => &["attention", "most_important", "deadlines"],
         _ => &[],
     }
@@ -261,10 +279,14 @@ pub fn validate(tool: &str, args: &Value) -> Result<BTreeMap<String, String>, St
     for (name, required) in spec.input {
         match obj.get(*name) {
             Some(Value::String(s)) if s.trim().is_empty() && !required => {}
-            Some(Value::String(s)) if !choices(tool, name).is_empty() && !choices(tool, name).contains(&s.trim()) => {
+            Some(Value::String(s))
+                if !choices(tool, name).is_empty() && !choices(tool, name).contains(&s.trim()) =>
+            {
                 return Err(format!("argument {name} is not one of the allowed values"));
             }
-            Some(Value::String(s)) if !s.trim().is_empty() && s.chars().count() <= MAX_ARG_CHARS => {
+            Some(Value::String(s))
+                if !s.trim().is_empty() && s.chars().count() <= MAX_ARG_CHARS =>
+            {
                 out.insert((*name).to_string(), s.trim().to_string());
             }
             Some(_) => return Err(format!("argument {name} must be non-empty text")),
@@ -277,7 +299,8 @@ pub fn validate(tool: &str, args: &Value) -> Result<BTreeMap<String, String>, St
 
 /// The schema the planner's answer is constrained to. Constraining the shape says nothing about whether it is right.
 pub fn proposal_schema(mail: bool, web: bool, actions: bool) -> Value {
-    let relation = json!({"enum": ["new", "continue", "return", "correct", "answer_clarification"]});
+    let relation =
+        json!({"enum": ["new", "continue", "return", "correct", "answer_clarification"]});
     let text = json!({"type": "string"});
     let option = |action: &str, extra: Vec<(&str, Value, bool)>| {
         let mut props = Map::new();
@@ -294,17 +317,53 @@ pub fn proposal_schema(mail: bool, web: bool, actions: bool) -> Value {
     };
     let mut options = vec![
         // One generation carries the whole reply. `uses` names a recorded result the request is about, or "none".
-        option("reply", vec![("text", text.clone(), true), ("uses", text.clone(), true)]),
+        option(
+            "reply",
+            vec![("text", text.clone(), true), ("uses", text.clone(), true)],
+        ),
         option("recall", vec![("uses", text.clone(), true)]),
-        option("ask_user", vec![("arguments", json!({"type": "object", "properties": {"question": text}, "required": ["question"]}), true)]),
+        option(
+            "ask_user",
+            vec![(
+                "arguments",
+                json!({"type": "object", "properties": {"question": text}, "required": ["question"]}),
+                true,
+            )],
+        ),
     ];
-    for t in REGISTRY.iter().filter(|t| enabled(t.id, mail, web, actions)) {
-        let props: Map<String, Value> = t.input.iter().map(|(n, _)| {
-            let allowed = choices(t.id, n);
-            (n.to_string(), if allowed.is_empty() { text.clone() } else { json!({"enum": allowed}) })
-        }).collect();
-        let required: Vec<&str> = t.input.iter().filter(|(_, r)| *r).map(|(n, _)| *n).collect();
-        options.push(option(t.id, vec![("arguments", json!({"type": "object", "properties": props, "required": required}), !required.is_empty())]));
+    for t in REGISTRY
+        .iter()
+        .filter(|t| enabled(t.id, mail, web, actions))
+    {
+        let props: Map<String, Value> = t
+            .input
+            .iter()
+            .map(|(n, _)| {
+                let allowed = choices(t.id, n);
+                (
+                    n.to_string(),
+                    if allowed.is_empty() {
+                        text.clone()
+                    } else {
+                        json!({"enum": allowed})
+                    },
+                )
+            })
+            .collect();
+        let required: Vec<&str> = t
+            .input
+            .iter()
+            .filter(|(_, r)| *r)
+            .map(|(n, _)| *n)
+            .collect();
+        options.push(option(
+            t.id,
+            vec![(
+                "arguments",
+                json!({"type": "object", "properties": props, "required": required}),
+                !required.is_empty(),
+            )],
+        ));
     }
     json!({"anyOf": options})
 }
@@ -322,7 +381,11 @@ impl Decimal {
     pub fn parse(s: &str) -> Option<Decimal> {
         let s = s.replace(',', "");
         let (int, frac) = s.split_once('.').unwrap_or((&s, ""));
-        if int.is_empty() || int.len() > 13 || frac.len() > 8 || !int.bytes().chain(frac.bytes()).all(|b| b.is_ascii_digit()) {
+        if int.is_empty()
+            || int.len() > 13
+            || frac.len() > 8
+            || !int.bytes().chain(frac.bytes()).all(|b| b.is_ascii_digit())
+        {
             return None;
         }
         let whole: i128 = int.parse().ok()?;
@@ -331,10 +394,18 @@ impl Decimal {
     }
 
     pub fn show(self) -> String {
-        let (sign, v) = if self.0 < 0 { ("-", -self.0) } else { ("", self.0) };
+        let (sign, v) = if self.0 < 0 {
+            ("-", -self.0)
+        } else {
+            ("", self.0)
+        };
         let frac = format!("{:08}", v % SCALE);
         let frac = frac.trim_end_matches('0');
-        format!("{sign}{}{}{frac}", v / SCALE, if frac.is_empty() { "" } else { "." })
+        format!(
+            "{sign}{}{}{frac}",
+            v / SCALE,
+            if frac.is_empty() { "" } else { "." }
+        )
     }
 }
 
@@ -345,7 +416,11 @@ fn bounded(v: i128) -> Option<Decimal> {
 /// Rounds half away from zero.
 fn ratio(n: i128, d: i128) -> i128 {
     let (q, r) = (n / d, n % d);
-    if r.abs() * 2 >= d.abs() { q + (n.signum() * d.signum()) } else { q }
+    if r.abs() * 2 >= d.abs() {
+        q + (n.signum() * d.signum())
+    } else {
+        q
+    }
 }
 
 const TOO_BIG: &str = "the numbers are outside what the calculator handles";
@@ -411,7 +486,10 @@ fn atom(c: &[char], i: &mut usize, depth: u8) -> Result<Decimal, String> {
         }
         Some(d) if d.is_ascii_digit() => {
             let start = *i;
-            while c.get(*i).is_some_and(|c| c.is_ascii_digit() || *c == '.' || *c == ',') {
+            while c
+                .get(*i)
+                .is_some_and(|c| c.is_ascii_digit() || *c == '.' || *c == ',')
+            {
                 *i += 1;
             }
             Decimal::parse(&c[start..*i].iter().collect::<String>()).ok_or_else(|| TOO_BIG.into())
@@ -437,7 +515,14 @@ mod tests {
         assert_eq!(eval("-7/2"), "-3.5");
         assert!(eval("1/0").contains("zero"));
         assert!(eval("1000000000000 * 1000000000000").contains("outside"));
-        for bad in ["__import__('os')", "2**8", "abs(1)", "1;2", "", "((((((((((((((((((1))))))))))))))))))"] {
+        for bad in [
+            "__import__('os')",
+            "2**8",
+            "abs(1)",
+            "1;2",
+            "",
+            "((((((((((((((((((1))))))))))))))))))",
+        ] {
             assert!(evaluate(bad).is_err(), "{bad}");
         }
     }
@@ -452,9 +537,17 @@ mod tests {
         assert!(validate("documents.list", &Value::Null).is_ok());
         for t in &REGISTRY {
             let contract = crate::kernel::actions::contract(t.id);
-            assert_eq!(!permitted(t.effect), contract.is_some(), "{}: every change needs a contract", t.id);
+            assert_eq!(
+                !permitted(t.effect),
+                contract.is_some(),
+                "{}: every change needs a contract",
+                t.id
+            );
             assert!(contract.is_none_or(|c| c.effect == t.effect && c.effect != Effect::Unknown));
-            assert!(permitted(t.effect) || !enabled(t.id, true, true, false), "changes are off unless switched on");
+            assert!(
+                permitted(t.effect) || !enabled(t.id, true, true, false),
+                "changes are off unless switched on"
+            );
         }
         assert!(!permitted(Effect::Unknown));
     }

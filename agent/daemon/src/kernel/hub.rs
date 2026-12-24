@@ -24,7 +24,11 @@ impl MailHub {
         let simulated = mailbox.map(|p| Arc::new(Simulated(p)));
         let gmail = gmail.map(|c| Arc::new(Gmail::new(c)));
         let live = Mutex::new(simulated.is_none() && gmail.is_some());
-        MailHub { simulated, gmail, live }
+        MailHub {
+            simulated,
+            gmail,
+            live,
+        }
     }
 
     pub fn configured(&self) -> bool {
@@ -37,24 +41,39 @@ impl MailHub {
 
     /// Changes whenever the connected account does.
     pub fn epoch(&self) -> u64 {
-        if self.live() { self.gmail.as_ref().map_or(0, |g| g.epoch()) } else { 0 }
+        if self.live() {
+            self.gmail.as_ref().map_or(0, |g| g.epoch())
+        } else {
+            0
+        }
     }
 
     /// The selected provider. A selected but unconnected account is an error, never a quiet fall back to the other.
     pub fn active(&self) -> Result<(Arc<dyn MailProvider>, Limits, u64), MailError> {
         let epoch = self.epoch();
         if self.live() {
-            let g = self.gmail.clone().filter(|g| g.address().is_some()).ok_or(MailError::NotConnected)?;
+            let g = self
+                .gmail
+                .clone()
+                .filter(|g| g.address().is_some())
+                .ok_or(MailError::NotConnected)?;
             Ok((g, Limits::LIVE, epoch))
         } else {
-            Ok((self.simulated.clone().ok_or(MailError::NotConnected)?, Limits::SIMULATED, epoch))
+            Ok((
+                self.simulated.clone().ok_or(MailError::NotConnected)?,
+                Limits::SIMULATED,
+                epoch,
+            ))
         }
     }
 
     /// The provider that holds this account's evidence, if it may still be read.
     fn holder(&self, account: &str) -> Option<Arc<dyn MailProvider>> {
         if account.contains('@') {
-            self.gmail.clone().filter(|g| g.address().as_deref() == Some(account)).map(|g| g as Arc<dyn MailProvider>)
+            self.gmail
+                .clone()
+                .filter(|g| g.address().as_deref() == Some(account))
+                .map(|g| g as Arc<dyn MailProvider>)
         } else {
             self.simulated.clone().map(|s| s as Arc<dyn MailProvider>)
         }
@@ -63,23 +82,38 @@ impl MailHub {
     /// Whether a message an answer rested on is still there and unchanged. `None`: it cannot be checked just now.
     pub async fn unchanged(&self, e: &Evidence) -> Option<bool> {
         let (account, print) = e.version_id.strip_prefix("mail:")?.split_once(':')?;
-        let Some(p) = self.holder(account) else { return Some(false) };
+        let Some(p) = self.holder(account) else {
+            return Some(false);
+        };
         let (account, print, id) = (account.to_string(), print.to_string(), e.chunk_id.clone());
-        tokio::task::spawn_blocking(move || match p.message(&account, &id, &AtomicBool::new(false)) {
-            Ok(m) => Some(m.is_some_and(|m| mail::fingerprint(&m) == print)),
-            Err(MailError::NotConnected | MailError::Denied) => Some(false),
-            Err(_) => None,
-        }).await.ok().flatten()
+        tokio::task::spawn_blocking(move || {
+            match p.message(&account, &id, &AtomicBool::new(false)) {
+                Ok(m) => Some(m.is_some_and(|m| mail::fingerprint(&m) == print)),
+                Err(MailError::NotConnected | MailError::Denied) => Some(false),
+                Err(_) => None,
+            }
+        })
+        .await
+        .ok()
+        .flatten()
     }
 
     /// Whether any of these threads holds a message the answer did not see.
     pub async fn newer(&self, keys: &[String], seen: &[String]) -> bool {
-        let wanted: Vec<(Arc<dyn MailProvider>, String, String)> = keys.iter().filter_map(|k| k.strip_prefix("mail:")?.split_once(':'))
-            .filter_map(|(a, t)| Some((self.holder(a)?, a.to_string(), t.to_string()))).collect();
+        let wanted: Vec<(Arc<dyn MailProvider>, String, String)> = keys
+            .iter()
+            .filter_map(|k| k.strip_prefix("mail:")?.split_once(':'))
+            .filter_map(|(a, t)| Some((self.holder(a)?, a.to_string(), t.to_string())))
+            .collect();
         let seen = seen.to_vec();
-        tokio::task::spawn_blocking(move || wanted.iter().any(|(p, a, t)| {
-            p.thread(a, t, &AtomicBool::new(false)).is_ok_and(|f| f.messages.iter().any(|m| !seen.contains(&m.id)))
-        })).await.unwrap_or(false)
+        tokio::task::spawn_blocking(move || {
+            wanted.iter().any(|(p, a, t)| {
+                p.thread(a, t, &AtomicBool::new(false))
+                    .is_ok_and(|f| f.messages.iter().any(|m| !seen.contains(&m.id)))
+            })
+        })
+        .await
+        .unwrap_or(false)
     }
 
     /// How often the user has disconnected, so that work which spans a disconnect can be recognised.
@@ -123,16 +157,27 @@ pub async fn select(State(k): State<Arc<Kernel>>, Json(req): Json<Value>) -> Res
     let live = match req["provider"].as_str() {
         Some("gmail") if k.mail.gmail.is_some() => true,
         Some("simulated") if k.mail.simulated.is_some() => false,
-        _ => return fail(StatusCode::BAD_REQUEST, "that mail provider is not available"),
+        _ => {
+            return fail(
+                StatusCode::BAD_REQUEST,
+                "that mail provider is not available",
+            )
+        }
     };
     *k.mail.live.lock().unwrap_or_else(PoisonError::into_inner) = live;
-    k.store.journal("mail_selected", json!({"provider": req["provider"]}));
+    k.store
+        .journal("mail_selected", json!({"provider": req["provider"]}));
     Json(k.mail.describe()).into_response()
 }
 
 /// Gives the address to open in the system browser. Nothing is read until consent comes back.
 pub async fn connect(State(k): State<Arc<Kernel>>) -> Response {
-    let Some(g) = k.mail.gmail.clone() else { return fail(StatusCode::FORBIDDEN, "Gmail is not enabled in this installation") };
+    let Some(g) = k.mail.gmail.clone() else {
+        return fail(
+            StatusCode::FORBIDDEN,
+            "Gmail is not enabled in this installation",
+        );
+    };
     if g.address().is_some() {
         return fail(StatusCode::CONFLICT, "disconnect the current account first");
     }
@@ -146,13 +191,22 @@ pub async fn connect(State(k): State<Arc<Kernel>>) -> Response {
 }
 
 pub async fn disconnect(State(k): State<Arc<Kernel>>) -> Response {
-    let Some(g) = k.mail.gmail.clone() else { return fail(StatusCode::FORBIDDEN, "Gmail is not enabled in this installation") };
+    let Some(g) = k.mail.gmail.clone() else {
+        return fail(
+            StatusCode::FORBIDDEN,
+            "Gmail is not enabled in this installation",
+        );
+    };
     let account = g.address();
     let done = tokio::task::spawn_blocking(move || g.disconnect()).await;
     let erased = k.store.erase_account(account.as_deref());
-    k.store.journal("mail_disconnected", json!({"answers_erased": erased}));
+    k.store
+        .journal("mail_disconnected", json!({"answers_erased": erased}));
     if done.is_err() {
-        return fail(StatusCode::INTERNAL_SERVER_ERROR, "disconnecting did not finish");
+        return fail(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "disconnecting did not finish",
+        );
     }
     Json(k.mail.describe()).into_response()
 }

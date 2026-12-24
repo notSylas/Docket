@@ -6,8 +6,8 @@
 
 use super::clarify::Clarification;
 use super::store::{now_ms, Evidence};
-use serde::{Deserialize, Serialize};
 use super::vault::Vault;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -57,9 +57,23 @@ impl State {
         match self {
             Created => matches!(next, Queued | Cancelled | Failed),
             Queued => matches!(next, Running | Paused | Cancelled | Failed | Interrupted),
-            Running => matches!(next, WaitingClarification | WaitingApproval | Paused | Verifying | Completed | Failed | Cancelled | Interrupted | OutcomeUnknown),
+            Running => matches!(
+                next,
+                WaitingClarification
+                    | WaitingApproval
+                    | Paused
+                    | Verifying
+                    | Completed
+                    | Failed
+                    | Cancelled
+                    | Interrupted
+                    | OutcomeUnknown
+            ),
             WaitingClarification => matches!(next, Queued | Cancelled | Failed),
-            WaitingApproval => matches!(next, Verifying | Completed | Failed | Cancelled | Interrupted | OutcomeUnknown),
+            WaitingApproval => matches!(
+                next,
+                Verifying | Completed | Failed | Cancelled | Interrupted | OutcomeUnknown
+            ),
             Paused => matches!(next, Queued | Cancelled),
             Verifying => matches!(next, Completed | Failed | OutcomeUnknown | Interrupted),
             Interrupted => matches!(next, Queued | Cancelled),
@@ -159,7 +173,9 @@ impl Task {
         self.outputs.clear();
         self.evidence.clear();
         self.clarification = None;
-        self.result = "Its results were removed because a source they came from is no longer available.".into();
+        self.result =
+            "Its results were removed because a source they came from is no longer available."
+                .into();
         for s in &mut self.steps {
             s.note.clear();
         }
@@ -178,7 +194,11 @@ impl Tasks {
     pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
-        Ok(Self { dir, vault, lock: Mutex::new(()) })
+        Ok(Self {
+            dir,
+            vault,
+            lock: Mutex::new(()),
+        })
     }
 
     fn path(&self, id: &str) -> PathBuf {
@@ -190,7 +210,10 @@ impl Tasks {
     }
 
     fn write(&self, t: &Task) -> std::io::Result<()> {
-        self.vault.write(&self.path(&t.id), &serde_json::to_vec(t).map_err(std::io::Error::other)?)
+        self.vault.write(
+            &self.path(&t.id),
+            &serde_json::to_vec(t).map_err(std::io::Error::other)?,
+        )
     }
 
     /// Oldest first. A damaged file is left where it is and not listed.
@@ -200,9 +223,15 @@ impl Tasks {
     }
 
     fn list_locked(&self) -> Vec<Task> {
-        let Ok(dir) = std::fs::read_dir(&self.dir) else { return vec![] };
-        let mut out: Vec<Task> = dir.flatten().map(|e| e.path()).filter(|p| p.to_string_lossy().ends_with(".task.json"))
-            .filter_map(|p| serde_json::from_slice(&self.vault.read(&p).ok()?).ok()).collect();
+        let Ok(dir) = std::fs::read_dir(&self.dir) else {
+            return vec![];
+        };
+        let mut out: Vec<Task> = dir
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.to_string_lossy().ends_with(".task.json"))
+            .filter_map(|p| serde_json::from_slice(&self.vault.read(&p).ok()?).ok())
+            .collect();
         out.sort_by_key(|t| t.number);
         out
     }
@@ -217,7 +246,10 @@ impl Tasks {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let all = self.list_locked();
         if !t.request_key.is_empty() {
-            if let Some(same) = all.iter().find(|x| x.request_key == t.request_key && x.session == t.session) {
+            if let Some(same) = all
+                .iter()
+                .find(|x| x.request_key == t.request_key && x.session == t.session)
+            {
                 return Ok(Some((same.clone(), false)));
             }
         }
@@ -227,7 +259,10 @@ impl Tasks {
         t.number = all.iter().map(|x| x.number).max().unwrap_or(0) + 1;
         self.write(&t)?;
         let finished: Vec<&Task> = all.iter().filter(|x| x.state.terminal()).collect();
-        for old in finished.iter().take(finished.len().saturating_sub(FINISHED_KEPT)) {
+        for old in finished
+            .iter()
+            .take(finished.len().saturating_sub(FINISHED_KEPT))
+        {
             let _ = std::fs::remove_file(self.path(&old.id));
         }
         Ok(Some((t, true)))
@@ -249,7 +284,8 @@ impl Tasks {
     }
 
     pub fn move_to(&self, id: &str, next: State) -> Option<Task> {
-        self.update(id, |t| t.state = next).filter(|t| t.state == next)
+        self.update(id, |t| t.state = next)
+            .filter(|t| t.state == next)
     }
 }
 
@@ -258,9 +294,32 @@ mod tests {
     use super::*;
 
     fn task(key: &str) -> Task {
-        Task { id: format!("t{key}"), number: 0, session: "local".into(), origin: "c1".into(), request_key: key.into(), template: "x".into(), title: "x".into(), goal: "g".into(),
-            params: BTreeMap::new(), state: State::Created, steps: vec![], outputs: BTreeMap::new(), evidence: vec![], clarification: None, action: None, result: String::new(),
-            error: String::new(), created_ms: 0, updated_ms: 0, generations: 0, active_ms: 0, pause_requested: false, announced: false, used_workspace: false }
+        Task {
+            id: format!("t{key}"),
+            number: 0,
+            session: "local".into(),
+            origin: "c1".into(),
+            request_key: key.into(),
+            template: "x".into(),
+            title: "x".into(),
+            goal: "g".into(),
+            params: BTreeMap::new(),
+            state: State::Created,
+            steps: vec![],
+            outputs: BTreeMap::new(),
+            evidence: vec![],
+            clarification: None,
+            action: None,
+            result: String::new(),
+            error: String::new(),
+            created_ms: 0,
+            updated_ms: 0,
+            generations: 0,
+            active_ms: 0,
+            pause_requested: false,
+            announced: false,
+            used_workspace: false,
+        }
     }
 
     #[test]
@@ -270,16 +329,27 @@ mod tests {
         let (a, fresh) = s.add(task("1"), 2).unwrap().unwrap();
         assert!(fresh && a.number == 1);
         assert!(!s.add(task("1"), 2).unwrap().unwrap().1);
-        assert!(s.move_to(&a.id, State::Running).is_none(), "created tasks are queued first");
+        assert!(
+            s.move_to(&a.id, State::Running).is_none(),
+            "created tasks are queued first"
+        );
         for next in [State::Queued, State::Running, State::Cancelled] {
             assert!(s.move_to(&a.id, next).is_some());
         }
-        for next in [State::Queued, State::Running, State::Completed, State::Interrupted] {
+        for next in [
+            State::Queued,
+            State::Running,
+            State::Completed,
+            State::Interrupted,
+        ] {
             assert!(s.move_to(&a.id, next).is_none(), "{next:?}");
         }
         assert_eq!(s.get(&a.id).unwrap().state, State::Cancelled);
         s.add(task("2"), 2).unwrap().unwrap();
         s.add(task("3"), 2).unwrap().unwrap();
-        assert!(s.add(task("4"), 2).unwrap().is_none(), "two are open already");
+        assert!(
+            s.add(task("4"), 2).unwrap().is_none(),
+            "two are open already"
+        );
     }
 }

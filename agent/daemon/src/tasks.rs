@@ -613,10 +613,13 @@ impl Tasks {
             .registry
             .create(deadline, permit.is_none())
             .map_err(|Busy| SubmitError::Busy)?;
-        tokio::spawn(
-            self.clone()
-                .run_ask(id.0.clone(), cancel.clone(), req, tokio::time::Instant::now() + deadline, permit),
-        );
+        tokio::spawn(self.clone().run_ask(
+            id.0.clone(),
+            cancel.clone(),
+            req,
+            tokio::time::Instant::now() + deadline,
+            permit,
+        ));
         Ok((id, cancel))
     }
 
@@ -751,14 +754,21 @@ fn cancelled(worker: Option<docket_proto::task::WorkerExit>) -> (TaskState, Vec<
 }
 
 /// Turn the end of a worker call into the task's final state and events.
-fn outcome(out: Result<Value, CallError>, cancel: &CancelToken, diag_trace: bool) -> (TaskState, Vec<TaskEventBody>) {
+fn outcome(
+    out: Result<Value, CallError>,
+    cancel: &CancelToken,
+    diag_trace: bool,
+) -> (TaskState, Vec<TaskEventBody>) {
     match out {
         Ok(_) if cancel.is_cancelled() => {
             // The user's cancel won the race: the answer is discarded and
             // never published. The worker finished on its own.
             cancelled(None)
         }
-        Ok(v) => match serde_json::from_value::<AskResult>(v.clone()).map(|mut r| { r.adopt_documents(&v); r }) {
+        Ok(v) => match serde_json::from_value::<AskResult>(v.clone()).map(|mut r| {
+            r.adopt_documents(&v);
+            r
+        }) {
             // A worker that reports its own answer as cancelled is a cancelled task, never a published success.
             Ok(r) if r.answer_outcome.as_deref() == Some("cancelled") => cancelled(None),
             // Verification is authoritative here too: an answer that still carries a figure the worker's audit called unsupported
@@ -770,7 +780,9 @@ fn outcome(out: Result<Value, CallError>, cancel: &CancelToken, diag_trace: bool
                     TaskState::Succeeded,
                     vec![
                         TaskEventBody::Phase { phase: Phase::Done },
-                        TaskEventBody::Result { result: Box::new(r) },
+                        TaskEventBody::Result {
+                            result: Box::new(r),
+                        },
                     ],
                 )
             }
@@ -831,11 +843,31 @@ mod tests {
         let registry = Registry::new(64, 8, 1);
         let slot = Arc::new(Semaphore::new(1));
         let held = slot.clone().acquire_owned().await.unwrap();
-        let (worker, calls) = WorkerHandle::scripted(json!({"answer":"safe", "abstained":false}), Duration::ZERO);
-        let tasks = Tasks::new(registry.clone(), worker, slot, Duration::from_secs(1), false);
-        let (id, _) = tasks.submit(AskRequest { question: "scratch".into(), scope: None, stream: false, history: vec![] }, Some(10), true).unwrap_or_else(|_| panic!("submit"));
+        let (worker, calls) =
+            WorkerHandle::scripted(json!({"answer":"safe", "abstained":false}), Duration::ZERO);
+        let tasks = Tasks::new(
+            registry.clone(),
+            worker,
+            slot,
+            Duration::from_secs(1),
+            false,
+        );
+        let (id, _) = tasks
+            .submit(
+                AskRequest {
+                    question: "scratch".into(),
+                    scope: None,
+                    stream: false,
+                    history: vec![],
+                },
+                Some(10),
+                true,
+            )
+            .unwrap_or_else(|_| panic!("submit"));
         let mut sub = registry.subscribe(&id.0, 0).unwrap();
-        let _events = tokio::time::timeout(Duration::from_millis(500), drain(&mut sub)).await.unwrap();
+        let _events = tokio::time::timeout(Duration::from_millis(500), drain(&mut sub))
+            .await
+            .unwrap();
         assert_eq!(registry.state(&id.0), Some(TaskState::TimedOut));
         drop(held);
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -844,19 +876,51 @@ mod tests {
 
     #[tokio::test]
     async fn a_failed_check_closes_every_surface_of_the_published_result() {
-        for code in ["citation_unauthorized", "audit_unavailable", "claim_unverified", "uncited_answer"] {
+        for code in [
+            "citation_unauthorized",
+            "audit_unavailable",
+            "claim_unverified",
+            "uncited_answer",
+        ] {
             let registry = Registry::new(64, 8, 1);
-            let (worker, _) = WorkerHandle::scripted(json!({
-                "answer": "SYNTHETIC-UNCHECKED-DRAFT", "abstained": false, "answer_outcome": "partial",
-                "citation_violations": [code], "citations": [{"label":"[private #c]", "source_display_name":"SYNTHETIC-PRIVATE", "chunk_id":"c"}],
-                "diagnostic_trace":{"private":"SYNTHETIC-PRIVATE"}, "resolved_value":{"number":"991"}
-            }), Duration::from_millis(1));
-            let tasks = Tasks::new(registry.clone(), worker, Arc::new(Semaphore::new(1)), Duration::from_secs(1), true);
-            let (id, _) = tasks.submit(AskRequest { question: "scratch".into(), scope: None, stream: false, history: vec![] }, Some(500), true).unwrap_or_else(|_| panic!("submit"));
+            let (worker, _) = WorkerHandle::scripted(
+                json!({
+                    "answer": "SYNTHETIC-UNCHECKED-DRAFT", "abstained": false, "answer_outcome": "partial",
+                    "citation_violations": [code], "citations": [{"label":"[private #c]", "source_display_name":"SYNTHETIC-PRIVATE", "chunk_id":"c"}],
+                    "diagnostic_trace":{"private":"SYNTHETIC-PRIVATE"}, "resolved_value":{"number":"991"}
+                }),
+                Duration::from_millis(1),
+            );
+            let tasks = Tasks::new(
+                registry.clone(),
+                worker,
+                Arc::new(Semaphore::new(1)),
+                Duration::from_secs(1),
+                true,
+            );
+            let (id, _) = tasks
+                .submit(
+                    AskRequest {
+                        question: "scratch".into(),
+                        scope: None,
+                        stream: false,
+                        history: vec![],
+                    },
+                    Some(500),
+                    true,
+                )
+                .unwrap_or_else(|_| panic!("submit"));
             let mut sub = registry.subscribe(&id.0, 0).unwrap();
-            let events = tokio::time::timeout(Duration::from_secs(1), drain(&mut sub)).await.unwrap();
+            let events = tokio::time::timeout(Duration::from_secs(1), drain(&mut sub))
+                .await
+                .unwrap();
             let text = serde_json::to_string(&events).unwrap();
-            assert!(!text.contains("SYNTHETIC-UNCHECKED-DRAFT") && !text.contains("SYNTHETIC-PRIVATE") && !text.contains("991"), "{code}: {text}");
+            assert!(
+                !text.contains("SYNTHETIC-UNCHECKED-DRAFT")
+                    && !text.contains("SYNTHETIC-PRIVATE")
+                    && !text.contains("991"),
+                "{code}: {text}"
+            );
             assert!(events.iter().any(|e| matches!(&e.body, TaskEventBody::Result { result } if result.abstained && result.citations.is_empty())), "{text}");
             assert_eq!(registry.grant_lookup(&id.0, "c"), GrantLookup::NotCited);
         }
@@ -1099,7 +1163,12 @@ mod tests {
         let publish = |v: serde_json::Value| {
             let (st, ev) = outcome(Ok(v), &CancelToken::new(), true);
             assert_eq!(st, TaskState::Succeeded);
-            ev.into_iter().find_map(|e| match e { TaskEventBody::Result { result } => Some(*result), _ => None }).expect("result published")
+            ev.into_iter()
+                .find_map(|e| match e {
+                    TaskEventBody::Result { result } => Some(*result),
+                    _ => None,
+                })
+                .expect("result published")
         };
         // MT07/MT08: the worker's audit called a figure unsupported, left it in the text and reported the answer as partial.
         let out = publish(serde_json::json!({
@@ -1108,15 +1177,28 @@ mod tests {
             "citation_violations": ["citation_irrelevant", "numeric_unsupported"], "resolved_value": {"number": "211"}
         }));
         assert!(out.abstained && out.citations.is_empty() && out.resolved_value.is_none());
-        assert!(!out.answer.chars().any(|c| c.is_ascii_digit()), "{}", out.answer);
+        assert!(
+            !out.answer.chars().any(|c| c.is_ascii_digit()),
+            "{}",
+            out.answer
+        );
         assert_eq!(out.answer_outcome.as_deref(), Some("insufficient_evidence"));
         // an answer the worker already cleaned (or one with a violation that is not about a figure) is published as it is
         let clean = publish(serde_json::json!({
             "answer": "Only the supported part. [a.pdf #c1]", "abstained": false, "answer_outcome": "partial", "citation_violations": ["figure_withheld"]
         }));
-        assert!(!clean.abstained && clean.answer.starts_with("Only the supported part") && clean.answer_outcome.as_deref() == Some("partial"));
-        let other = publish(serde_json::json!({"answer": "42 [a.pdf #c1]", "abstained": false, "answer_outcome": "complete"}));
-        assert_eq!((other.abstained, other.answer.as_str()), (false, "42 [a.pdf #c1]"));
+        assert!(
+            !clean.abstained
+                && clean.answer.starts_with("Only the supported part")
+                && clean.answer_outcome.as_deref() == Some("partial")
+        );
+        let other = publish(
+            serde_json::json!({"answer": "42 [a.pdf #c1]", "abstained": false, "answer_outcome": "complete"}),
+        );
+        assert_eq!(
+            (other.abstained, other.answer.as_str()),
+            (false, "42 [a.pdf #c1]")
+        );
     }
 
     #[test]
@@ -1136,7 +1218,12 @@ mod tests {
         assert_eq!(sent.answer_outcome.as_deref(), Some("partial"));
         assert_eq!(sent.unmet_requirements, vec!["units".to_string()]);
         // a worker result that says "cancelled" is not published either, even if the daemon never asked
-        let said = serde_json::to_value(AskResult { answer: "a".into(), answer_outcome: Some("cancelled".into()), ..Default::default() }).unwrap();
+        let said = serde_json::to_value(AskResult {
+            answer: "a".into(),
+            answer_outcome: Some("cancelled".into()),
+            ..Default::default()
+        })
+        .unwrap();
         let (st, ev) = outcome(Ok(said), &CancelToken::new(), true);
         assert_eq!(st, TaskState::Cancelled);
         assert!(!ev.iter().any(|e| matches!(e, TaskEventBody::Result { .. })));

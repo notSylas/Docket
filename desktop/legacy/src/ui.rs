@@ -12,13 +12,13 @@ use docket_proto::api::Phase;
 use docket_proto::api::{AskResult, Citation, WorkerState};
 mod answer;
 mod documents;
+mod home;
 mod import;
 mod inspector;
 mod library;
+mod memory;
 mod script;
 mod setup;
-mod home;
-mod memory;
 mod tasks;
 use eframe::egui::{self, Color32, RichText};
 use inspector::{Inspector, Load};
@@ -56,7 +56,8 @@ struct AutoImport {
 }
 
 /// Set by the debug screenshot hook once its last frame is written; `render` then closes the window normally.
-static QUIT_AFTER_CAPTURE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static QUIT_AFTER_CAPTURE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 impl AutoImport {
     #[cfg(debug_assertions)]
@@ -378,7 +379,9 @@ impl DocketApp {
         }
         let mut backend = Backend::new(socket, cc.egui_ctx.clone());
         backend.start();
-        let loaded_settings = crate::settings::path().map(|f| crate::settings::load(&f)).unwrap_or_default();
+        let loaded_settings = crate::settings::path()
+            .map(|f| crate::settings::load(&f))
+            .unwrap_or_default();
         Self {
             shell,
             library: library::LibraryState::default(),
@@ -531,7 +534,9 @@ impl DocketApp {
                 }
             }
             Event::Status(s) => {
-                crate::kernel_client::note_advertised(s.as_ref().ok().map(|s| s.has_capability("kernel.v1")));
+                crate::kernel_client::note_advertised(
+                    s.as_ref().ok().map(|s| s.has_capability("kernel.v1")),
+                );
                 let available = s.as_ref().is_ok_and(|s| s.has_capability("evidence.v1"));
                 if self.evidence_available && !available {
                     self.backend.invalidate_evidence();
@@ -552,7 +557,9 @@ impl DocketApp {
                     self.docs.refresh_due = true;
                 }
                 self.documents_available = docs_cap;
-                self.docs.can_remove = s.as_ref().is_ok_and(|s| s.has_capability("documents.remove.v1"));
+                self.docs.can_remove = s
+                    .as_ref()
+                    .is_ok_and(|s| s.has_capability("documents.remove.v1"));
                 self.evidence_available = available;
                 self.conn.apply_status(s.clone().map_err(|e| e.to_string()));
                 self.status.apply(s, now);
@@ -596,7 +603,10 @@ impl DocketApp {
             Event::Workspace(Ok(view)) => self.workspace = view.enabled.then_some(view),
             Event::Workspace(Err(_)) => self.workspace = None,
             Event::Actions(Ok((list, refused))) => {
-                let had = self.actions.as_ref().map_or(0, |a| a.iter().filter(|a| a.waiting()).count());
+                let had = self
+                    .actions
+                    .as_ref()
+                    .map_or(0, |a| a.iter().filter(|a| a.waiting()).count());
                 if let Some(list) = &list {
                     // A new proposal opens the panel; nothing is ever approved by opening it.
                     if list.iter().filter(|a| a.waiting()).count() > had {
@@ -651,7 +661,9 @@ impl DocketApp {
             Event::ImportStatus(Err(message)) => self.import.note_poll_failure(message),
             Event::KernelStep(event, data) => {
                 if event == "request" {
-                    self.task_view = Some(crate::kernel_client::TaskView::new(data["question"].as_str().unwrap_or("")));
+                    self.task_view = Some(crate::kernel_client::TaskView::new(
+                        data["question"].as_str().unwrap_or(""),
+                    ));
                 } else if let Some(v) = &mut self.task_view {
                     v.apply(&event, &data);
                 }
@@ -790,9 +802,14 @@ impl DocketApp {
         for m in earlier {
             match m {
                 Message::User(q) => question = Some(q),
-                Message::Answer { result, .. } if !result.abstained && status_view::outcome_view(result).is_answer => {
+                Message::Answer { result, .. }
+                    if !result.abstained && status_view::outcome_view(result).is_answer =>
+                {
                     if let Some(q) = question.take() {
-                        turns.push(docket_proto::api::Turn { question: q.clone(), answer: result.answer.chars().take(4000).collect() });
+                        turns.push(docket_proto::api::Turn {
+                            question: q.clone(),
+                            answer: result.answer.chars().take(4000).collect(),
+                        });
                     }
                 }
                 _ => question = None,
@@ -805,7 +822,9 @@ impl DocketApp {
     /// The gateway's reply to a conversation command. A different current conversation replaces what is on screen: its stored
     /// turns, nothing from the old one, and nothing the voice companion logged before this moment.
     fn apply_conversations(&mut self, r: Result<serde_json::Value, String>) {
-        let Ok(mut state) = r.and_then(|v| crate::alpha::parse_conversations(&v)) else { return };
+        let Ok(mut state) = r.and_then(|v| crate::alpha::parse_conversations(&v)) else {
+            return;
+        };
         let kernel = crate::kernel_client::enabled();
         if kernel && !state.has_turns {
             // A cheap poll: something was said elsewhere (voice, terminal) if the stamp moved. Never while asking here,
@@ -827,8 +846,12 @@ impl DocketApp {
             }
         }
         // The kernel's record is what is shown, so any difference in it replaces the screen.
-        let changed = state.has_turns && if kernel { state.stamp != self.convs.stamp }
-            else { state.current != self.convs.current || !self.conv_requested_done() };
+        let changed = state.has_turns
+            && if kernel {
+                state.stamp != self.convs.stamp
+            } else {
+                state.current != self.convs.current || !self.conv_requested_done()
+            };
         if changed {
             // An open source passage stays open when the same citation is still in the rebuilt record.
             let open = self.inspector.take();
@@ -848,10 +871,14 @@ impl DocketApp {
                     }
                     self.voice_spoken.insert(self.messages.len(), said);
                 }
-                self.messages.push(Message::Answer { result: result.clone(), wall_s: 0.0 });
+                self.messages.push(Message::Answer {
+                    result: result.clone(),
+                    wall_s: 0.0,
+                });
                 // The rebuilt answer can still open its citations against the daemon.
                 if let Some(Some(task)) = state.tasks.get(n) {
-                    self.answer_tasks.insert(self.messages.len() - 1, task.clone());
+                    self.answer_tasks
+                        .insert(self.messages.len() - 1, task.clone());
                 }
             }
             if let Some(mut i) = open {
@@ -875,16 +902,21 @@ impl DocketApp {
         self.convs.current.is_some()
     }
 
-
     /// Voice exchanges the companion has finished become ordinary messages: one conversation, typed and spoken.
     fn take_voice_exchanges(&mut self) {
         if crate::kernel_client::enabled() {
             // The voice log drives the live state and captions only. The exchange itself is read from the kernel.
             let spoke = !self.alpha.poll_voice().is_empty();
-            let due = self.kernel_poll.is_none_or(|at| at.elapsed() > std::time::Duration::from_millis(1500));
+            let due = self
+                .kernel_poll
+                .is_none_or(|at| at.elapsed() > std::time::Duration::from_millis(1500));
             if spoke || (due && self.asking.is_none()) {
                 self.kernel_poll = Some(std::time::Instant::now());
-                let command = if spoke { None } else { Some(serde_json::json!({"action": "list"})) };
+                let command = if spoke {
+                    None
+                } else {
+                    Some(serde_json::json!({"action": "list"}))
+                };
                 self.backend.conversations(command);
             }
             return;
@@ -895,7 +927,10 @@ impl DocketApp {
             let wall = item.result.timings.total_s;
             self.last_latency = Some(wall);
             self.voice_spoken.insert(i, item.spoken);
-            self.messages.push(Message::Answer { result: item.result, wall_s: wall });
+            self.messages.push(Message::Answer {
+                result: item.result,
+                wall_s: wall,
+            });
         }
     }
 
@@ -1084,9 +1119,21 @@ impl DocketApp {
     /// Conversation switcher (alpha: the gateway stores conversations). Changing is disabled while a question runs, so a late
     /// answer can never land in a conversation it was not asked in.
     fn conversation_menu(&self, ui: &mut egui::Ui, t: Tokens) {
-        let (list, current, busy) = (self.convs.list.clone(), self.convs.current.clone(), self.asking.is_some());
-        let title = list.iter().find(|c| Some(&c.id) == current.as_ref()).map(|c| c.title.clone()).unwrap_or_else(|| "Conversation".into());
-        let short: String = if title.chars().count() > 28 { title.chars().take(27).collect::<String>() + "…" } else { title };
+        let (list, current, busy) = (
+            self.convs.list.clone(),
+            self.convs.current.clone(),
+            self.asking.is_some(),
+        );
+        let title = list
+            .iter()
+            .find(|c| Some(&c.id) == current.as_ref())
+            .map(|c| c.title.clone())
+            .unwrap_or_else(|| "Conversation".into());
+        let short: String = if title.chars().count() > 28 {
+            title.chars().take(27).collect::<String>() + "…"
+        } else {
+            title
+        };
         let mut cmd: Option<serde_json::Value> = None;
         ui.menu_button(format!("Conversation: {short}  (switch)"), |ui| {
             ui.set_min_width(280.0);
@@ -1159,7 +1206,13 @@ impl DocketApp {
     /// Choose the simulated mailbox or Gmail, and connect or disconnect. Changing either reloads the conversation, so
     /// that nothing erased stays on screen.
     fn mail_menu(&mut self, ui: &mut egui::Ui, t: Tokens) {
-        let Some(view) = self.mail.clone().filter(|v| v.simulated || !v.state.is_empty()) else { return };
+        let Some(view) = self
+            .mail
+            .clone()
+            .filter(|v| v.simulated || !v.state.is_empty())
+        else {
+            return;
+        };
         let mut action: Option<(&'static str, serde_json::Value)> = None;
         let menu = ui.menu_button(view.label(), |ui| {
             ui.set_min_width(340.0);
@@ -1207,13 +1260,25 @@ impl DocketApp {
     fn web_menu(&mut self, ui: &mut egui::Ui, t: Tokens) {
         let Some(view) = self.web.clone() else { return };
         // The picture is uploaded once for each new look.
-        let texture = view.look.as_ref().map(|look| {
-            if self.look_texture.as_ref().is_none_or(|(id, _)| *id != look.id) {
-                let image = egui::ColorImage::from_rgba_unmultiplied(look.size, &look.rgba);
-                self.look_texture = Some((look.id.clone(), ui.ctx().load_texture("look", image, egui::TextureOptions::LINEAR)));
-            }
-            self.look_texture.as_ref().map(|(_, t)| t.clone())
-        }).flatten();
+        let texture = view
+            .look
+            .as_ref()
+            .map(|look| {
+                if self
+                    .look_texture
+                    .as_ref()
+                    .is_none_or(|(id, _)| *id != look.id)
+                {
+                    let image = egui::ColorImage::from_rgba_unmultiplied(look.size, &look.rgba);
+                    self.look_texture = Some((
+                        look.id.clone(),
+                        ui.ctx()
+                            .load_texture("look", image, egui::TextureOptions::LINEAR),
+                    ));
+                }
+                self.look_texture.as_ref().map(|(_, t)| t.clone())
+            })
+            .flatten();
         let mut ask: Option<&str> = None;
         let can = self.can_ask();
         let menu = ui.menu_button(view.label(), |ui| {
@@ -1276,39 +1341,64 @@ impl DocketApp {
     /// The synthetic workspace: what is permitted, the files, the registered applications and what is open. Changes are
     /// asked for in the conversation and approved in the Actions panel; here permission can only be taken away.
     fn workspace_menu(&mut self, ui: &mut egui::Ui, t: Tokens) {
-        let Some(view) = self.workspace.clone() else { return };
+        let Some(view) = self.workspace.clone() else {
+            return;
+        };
         let mut action: Option<(&'static str, serde_json::Value)> = None;
         let mut refresh = false;
-        let label = if view.revoked { "Workspace: off" } else { "Workspace" };
+        let label = if view.revoked {
+            "Workspace: off"
+        } else {
+            "Workspace"
+        };
         let menu = ui.menu_button(label, |ui| {
             ui.set_min_width(380.0);
             ui.set_max_width(440.0);
-            shell::caption(ui, "Made-up scratch files for trying this out. Not your own folders.".to_string(), t);
+            shell::caption(
+                ui,
+                "Made-up scratch files for trying this out. Not your own folders.".to_string(),
+                t,
+            );
             // Menus justify text, which spreads a path with no spaces letter by letter across the panel.
-            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| shell::caption(ui, view.root.clone(), t));
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                shell::caption(ui, view.root.clone(), t)
+            });
             ui.horizontal(|ui| {
                 ui.label(view.permission());
-                if ui.add_enabled(!view.revoked, egui::Button::new("Revoke")).clicked() {
+                if ui
+                    .add_enabled(!view.revoked, egui::Button::new("Revoke"))
+                    .clicked()
+                {
                     action = Some(("revoke", serde_json::json!({})));
                 }
                 refresh = ui.button("Refresh").clicked();
             });
             if !view.files.is_empty() {
                 ui.separator();
-                egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-                    for (path, size, dir) in &view.files {
-                        ui.horizontal(|ui| {
-                            ui.label(if *dir { format!("{path}/") } else { path.clone() });
-                            if !*dir {
-                                shell::caption(ui, format!("{size} bytes"), t);
-                            }
-                        });
-                    }
-                });
+                egui::ScrollArea::vertical()
+                    .max_height(260.0)
+                    .show(ui, |ui| {
+                        for (path, size, dir) in &view.files {
+                            ui.horizontal(|ui| {
+                                ui.label(if *dir {
+                                    format!("{path}/")
+                                } else {
+                                    path.clone()
+                                });
+                                if !*dir {
+                                    shell::caption(ui, format!("{size} bytes"), t);
+                                }
+                            });
+                        }
+                    });
             }
             if !view.apps.is_empty() {
                 ui.separator();
-                ui.label(RichText::new("Registered test applications").size(13.0).strong());
+                ui.label(
+                    RichText::new("Registered test applications")
+                        .size(13.0)
+                        .strong(),
+                );
                 for (name, types) in &view.apps {
                     shell::caption(ui, format!("{name}: {types}"), t);
                 }
@@ -1346,9 +1436,15 @@ impl DocketApp {
 
     /// The review panel for changes. The only place an approval can be given.
     fn actions_panel(&mut self, ui: &mut egui::Ui, t: Tokens) {
-        let Some(list) = self.actions.clone() else { return };
+        let Some(list) = self.actions.clone() else {
+            return;
+        };
         let waiting = list.iter().filter(|a| a.waiting()).count();
-        let label = if waiting > 0 { format!("Actions: {waiting} waiting") } else { "Actions".to_string() };
+        let label = if waiting > 0 {
+            format!("Actions: {waiting} waiting")
+        } else {
+            "Actions".to_string()
+        };
         if ui.selectable_label(self.actions_open, label).clicked() {
             self.actions_open = !self.actions_open;
             self.backend.actions(None);
@@ -1357,12 +1453,18 @@ impl DocketApp {
             return;
         }
         // Kept current while it is open, for the countdown and for work in progress.
-        if self.actions_read.is_none_or(|at| at.elapsed() > std::time::Duration::from_secs(2)) {
+        if self
+            .actions_read
+            .is_none_or(|at| at.elapsed() > std::time::Duration::from_secs(2))
+        {
             self.actions_read = Some(Instant::now());
             self.backend.actions(None);
         }
-        ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
-        let since = self.actions_read.map_or(0, |at| at.elapsed().as_millis() as u64);
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs(1));
+        let since = self
+            .actions_read
+            .map_or(0, |at| at.elapsed().as_millis() as u64);
         let mut open = true;
         let mut decision: Option<(String, &'static str, String)> = None;
         // As tall as the app window allows, so the buttons under a preview are not cut off.
@@ -1568,26 +1670,52 @@ impl DocketApp {
                 ui.label("Last answer: -");
             }
             if self.alpha.voice_enabled() {
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(500));
                 if let Some((label, tone)) = self.alpha.voice_state() {
                     ui.add_space(6.0);
-                    dot(ui, match tone {
-                        VoiceTone::Active => t.info,
-                        VoiceTone::Warn => t.warning,
-                        VoiceTone::Bad => t.danger,
-                        VoiceTone::Idle => t.secondary,
-                    });
+                    dot(
+                        ui,
+                        match tone {
+                            VoiceTone::Active => t.info,
+                            VoiceTone::Warn => t.warning,
+                            VoiceTone::Bad => t.danger,
+                            VoiceTone::Idle => t.secondary,
+                        },
+                    );
                     shell::caption(ui, format!("Voice: {label}"), t);
                 }
                 let (awake, muted, running) = self.alpha.voice_flags();
                 if running {
                     ui.add_space(6.0);
-                    shell::caption(ui, if muted { "Mic muted" } else if awake { "Awake" } else { "Standby (say the wake phrase)" }, t);
+                    shell::caption(
+                        ui,
+                        if muted {
+                            "Mic muted"
+                        } else if awake {
+                            "Awake"
+                        } else {
+                            "Standby (say the wake phrase)"
+                        },
+                        t,
+                    );
                     if self.alpha.can_control_voice() {
-                        if ui.small_button(if muted { "Unmute" } else { "Mute" }).on_hover_text("Stops or resumes listening. A muted microphone is never used.").clicked() {
+                        if ui
+                            .small_button(if muted { "Unmute" } else { "Mute" })
+                            .on_hover_text(
+                                "Stops or resumes listening. A muted microphone is never used.",
+                            )
+                            .clicked()
+                        {
                             self.alpha.voice_command("m");
                         }
-                        if ui.small_button("Stop speaking").on_hover_text("Interrupts KIVON now and discards the rest of its reply.").clicked() {
+                        if ui
+                            .small_button("Stop speaking")
+                            .on_hover_text(
+                                "Interrupts KIVON now and discards the rest of its reply.",
+                            )
+                            .clicked()
+                        {
                             self.alpha.voice_command("x");
                         }
                     }
@@ -1786,7 +1914,11 @@ impl DocketApp {
         shell::response_heading(ui, status.heading, t);
         if let Some(note) = &status.note {
             ui.add_space(4.0);
-            let colour = if status.tone == status_view::OutcomeTone::Problem { t.danger } else { t.warning };
+            let colour = if status.tone == status_view::OutcomeTone::Problem {
+                t.danger
+            } else {
+                t.warning
+            };
             ui.add(egui::Label::new(RichText::new(note.as_str()).small().color(colour)).wrap());
         }
         ui.add_space(18.0);
@@ -2058,32 +2190,62 @@ impl DocketApp {
             egui::Panel::bottom("task-view")
                 .exact_size(48.0)
                 .resizable(false)
-                .frame(egui::Frame::new().fill(t.canvas).inner_margin(egui::Margin::symmetric(16, 4)))
+                .frame(
+                    egui::Frame::new()
+                        .fill(t.canvas)
+                        .inner_margin(egui::Margin::symmetric(16, 4)),
+                )
                 .show(ui, |ui| {
                     let status = task.outcome.as_deref().unwrap_or("Running");
                     let request: String = task.request.chars().take(80).collect();
-                    ui.label(RichText::new(format!("Task: {request} — {status}")).size(13.0).color(t.text));
-                    ui.add(egui::Label::new(RichText::new(task.line()).size(12.0).color(t.secondary)).truncate());
+                    ui.label(
+                        RichText::new(format!("Task: {request} — {status}"))
+                            .size(13.0)
+                            .color(t.text),
+                    );
+                    ui.add(
+                        egui::Label::new(RichText::new(task.line()).size(12.0).color(t.secondary))
+                            .truncate(),
+                    );
                 });
         }
         if let Some(problem) = self.alpha.voice_problem() {
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(500));
             egui::Panel::bottom("audio-problem")
                 .exact_size(30.0)
                 .resizable(false)
-                .frame(egui::Frame::new().fill(t.canvas).inner_margin(egui::Margin::symmetric(16, 4)))
+                .frame(
+                    egui::Frame::new()
+                        .fill(t.canvas)
+                        .inner_margin(egui::Margin::symmetric(16, 4)),
+                )
                 .show(ui, |ui| {
-                    ui.label(RichText::new(format!("Microphone: {problem}")).size(13.0).color(t.danger));
+                    ui.label(
+                        RichText::new(format!("Microphone: {problem}"))
+                            .size(13.0)
+                            .color(t.danger),
+                    );
                 });
         }
         if let Some(text) = self.alpha.voice_partial() {
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(250));
             egui::Panel::bottom("hearing")
                 .exact_size(26.0)
                 .resizable(false)
-                .frame(egui::Frame::new().fill(t.canvas).inner_margin(egui::Margin::symmetric(16, 2)))
+                .frame(
+                    egui::Frame::new()
+                        .fill(t.canvas)
+                        .inner_margin(egui::Margin::symmetric(16, 2)),
+                )
                 .show(ui, |ui| {
-                    ui.label(RichText::new(format!("Hearing (provisional): {text} …")).italics().size(13.0).color(t.secondary));
+                    ui.label(
+                        RichText::new(format!("Hearing (provisional): {text} …"))
+                            .italics()
+                            .size(13.0)
+                            .color(t.secondary),
+                    );
                 });
         }
         if self.alpha.is_alpha() {
@@ -2270,7 +2432,10 @@ impl DocketApp {
             self.close_inspector();
         }
         // Escape with nothing else to close silences a reply that is being spoken.
-        if !self.shell.modal_open() && self.alpha.owns_voice() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+        if !self.shell.modal_open()
+            && self.alpha.owns_voice()
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+        {
             self.alpha.voice_command("x");
         }
         if let Some(capture) = &mut self.shot {
@@ -2784,10 +2949,10 @@ mod orb_tests;
 mod voice_tests;
 
 #[cfg(test)]
-mod memory_tests;
-#[cfg(test)]
 mod home_tests;
 #[cfg(test)]
-mod tasks_tests;
+mod memory_tests;
 #[cfg(test)]
 mod q8_tests;
+#[cfg(test)]
+mod tasks_tests;

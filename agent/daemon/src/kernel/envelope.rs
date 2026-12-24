@@ -22,7 +22,10 @@ pub fn resolve_followup(turns: &[Turn], scope: &ScopeVersions) -> FollowUp {
     let in_scope: HashSet<&str> = scope.values().map(String::as_str).collect();
     let mut out = FollowUp::default();
     let mut gone: HashSet<String> = HashSet::new();
-    for t in turns.iter().filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running) {
+    for t in turns
+        .iter()
+        .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
+    {
         let Some(a) = &t.action else { continue };
         if a.evidence.is_empty() && a.derived_from.is_empty() {
             continue;
@@ -38,7 +41,11 @@ pub fn resolve_followup(turns: &[Turn], scope: &ScopeVersions) -> FollowUp {
                 action_id: a.id.clone(),
                 version_id: e.version_id.clone(),
                 name: e.name.clone(),
-                reason: if replaced_by.is_some() { DropReason::SupersededByNewVersion } else { DropReason::VersionNotInScope },
+                reason: if replaced_by.is_some() {
+                    DropReason::SupersededByNewVersion
+                } else {
+                    DropReason::VersionNotInScope
+                },
                 replaced_by,
             });
         }
@@ -46,8 +53,16 @@ pub fn resolve_followup(turns: &[Turn], scope: &ScopeVersions) -> FollowUp {
             dropped_here = true;
             out.dropped.push(DroppedRef {
                 action_id: a.id.clone(),
-                version_id: a.evidence.first().map(|e| e.version_id.clone()).unwrap_or_default(),
-                name: a.evidence.first().map(|e| e.name.clone()).unwrap_or_default(),
+                version_id: a
+                    .evidence
+                    .first()
+                    .map(|e| e.version_id.clone())
+                    .unwrap_or_default(),
+                name: a
+                    .evidence
+                    .first()
+                    .map(|e| e.name.clone())
+                    .unwrap_or_default(),
                 reason: DropReason::DerivedFromDropped,
                 replaced_by: None,
             });
@@ -56,7 +71,11 @@ pub fn resolve_followup(turns: &[Turn], scope: &ScopeVersions) -> FollowUp {
             gone.insert(a.id.clone());
         } else {
             for e in &a.evidence {
-                out.bound.push(BoundRef { action_id: a.id.clone(), version_id: e.version_id.clone(), name: e.name.clone() });
+                out.bound.push(BoundRef {
+                    action_id: a.id.clone(),
+                    version_id: e.version_id.clone(),
+                    name: e.name.clone(),
+                });
             }
         }
     }
@@ -65,9 +84,13 @@ pub fn resolve_followup(turns: &[Turn], scope: &ScopeVersions) -> FollowUp {
 
 /// The earlier turns that `by` replaced through a scope switch, oldest first.
 pub fn superseded_by(turns: &[Turn], by: &str) -> Vec<docket_proto::turn::SupersededRef> {
-    turns.iter()
+    turns
+        .iter()
         .filter(|t| t.thread.as_ref().and_then(|x| x.superseded_by.as_deref()) == Some(by))
-        .map(|t| docket_proto::turn::SupersededRef { turn_id: t.id.clone(), action_id: t.action.as_ref().map(|a| a.id.clone()) })
+        .map(|t| docket_proto::turn::SupersededRef {
+            turn_id: t.id.clone(),
+            action_id: t.action.as_ref().map(|a| a.id.clone()),
+        })
         .collect()
 }
 
@@ -80,9 +103,13 @@ pub fn outcome_of(status: Status, stored: Option<&str>) -> Option<AnswerOutcome>
         Status::Running => return None,
         Status::Cancelled | Status::Superseded => AnswerOutcome::Cancelled,
         Status::Denied => AnswerOutcome::AuthorizationFailure,
-        Status::Failed | Status::Busy | Status::BudgetExhausted => AnswerOutcome::InfrastructureFailure,
+        Status::Failed | Status::Busy | Status::BudgetExhausted => {
+            AnswerOutcome::InfrastructureFailure
+        }
         Status::NeedsClarification => AnswerOutcome::ClarificationRequired,
-        Status::Abstained => stored.filter(|o| !o.is_answered()).unwrap_or(AnswerOutcome::InsufficientEvidence),
+        Status::Abstained => stored
+            .filter(|o| !o.is_answered())
+            .unwrap_or(AnswerOutcome::InsufficientEvidence),
         Status::Answered => match stored {
             Some(o) if !o.is_answered() => o,
             Some(o) => o,
@@ -102,7 +129,13 @@ pub fn final_outcome(turn: &Turn) -> Option<AnswerOutcome> {
         "model" => turn.answer.chars().any(|c| c.is_ascii_digit()),
         _ => false,
     };
-    Some(if o == AnswerOutcome::Complete && turn.status == Status::Answered && asks && uncomputed { AnswerOutcome::Partial } else { o })
+    Some(
+        if o == AnswerOutcome::Complete && turn.status == Status::Answered && asks && uncomputed {
+            AnswerOutcome::Partial
+        } else {
+            o
+        },
+    )
 }
 
 /// The turn status an outcome allows. A turn recorded as answered whose outcome says it was not (insufficient evidence,
@@ -114,7 +147,9 @@ pub fn reconcile(status: Status, outcome: Option<&str>) -> Status {
     }
     match outcome.and_then(AnswerOutcome::parse) {
         None | Some(AnswerOutcome::Complete | AnswerOutcome::Partial) => status,
-        Some(AnswerOutcome::InsufficientEvidence | AnswerOutcome::UnsupportedOperation) => Status::Abstained,
+        Some(AnswerOutcome::InsufficientEvidence | AnswerOutcome::UnsupportedOperation) => {
+            Status::Abstained
+        }
         Some(AnswerOutcome::ClarificationRequired) => Status::NeedsClarification,
         Some(AnswerOutcome::AuthorizationFailure) => Status::Denied,
         Some(AnswerOutcome::Cancelled) => Status::Cancelled,
@@ -124,10 +159,24 @@ pub fn reconcile(status: Status, outcome: Option<&str>) -> Status {
 
 /// After the turn: a dropped version of a document that this turn's own evidence now cites at another version was
 /// replaced by it, not merely lost.
-pub fn note_replacements(f: &mut FollowUp, held: &[super::store::Evidence], fresh: &[super::store::Evidence]) {
-    for d in f.dropped.iter_mut().filter(|d| d.reason == DropReason::VersionNotInScope && !d.name.is_empty()) {
-        let identity = held.iter().find(|e| e.version_id == d.version_id && !e.document_id.is_empty()).map(|e| e.document_id.as_str());
-        if let Some(e) = fresh.iter().find(|e| identity == Some(e.document_id.as_str()) && e.version_id != d.version_id) {
+pub fn note_replacements(
+    f: &mut FollowUp,
+    held: &[super::store::Evidence],
+    fresh: &[super::store::Evidence],
+) {
+    for d in f
+        .dropped
+        .iter_mut()
+        .filter(|d| d.reason == DropReason::VersionNotInScope && !d.name.is_empty())
+    {
+        let identity = held
+            .iter()
+            .find(|e| e.version_id == d.version_id && !e.document_id.is_empty())
+            .map(|e| e.document_id.as_str());
+        if let Some(e) = fresh
+            .iter()
+            .find(|e| identity == Some(e.document_id.as_str()) && e.version_id != d.version_id)
+        {
             d.reason = DropReason::SupersededByNewVersion;
             d.replaced_by = Some(e.version_id.clone());
         }
@@ -137,7 +186,11 @@ pub fn note_replacements(f: &mut FollowUp, held: &[super::store::Evidence], fres
 /// A reference dropped because its document is outside the client's selection keeps its action and reason, and loses the
 /// document's name and version: those identify a document the client was not given.
 pub fn redact_out_of_scope(f: &mut FollowUp) {
-    for d in f.dropped.iter_mut().filter(|d| d.reason == DropReason::VersionNotInScope) {
+    for d in f
+        .dropped
+        .iter_mut()
+        .filter(|d| d.reason == DropReason::VersionNotInScope)
+    {
         d.name.clear();
         d.version_id.clear();
     }
@@ -151,10 +204,27 @@ mod tests {
 
     fn turn(id: &str, q: &str, doc: &str, ver: &str, derived: &[&str]) -> Turn {
         let action = Action {
-            id: format!("a-{id}"), tool: "documents.ask".into(), version: 1, args: Default::default(), status: Status::Answered,
-            task_id: None, values: vec![],
-            evidence: if ver.is_empty() { vec![] } else { vec![Evidence { chunk_id: format!("ch-{id}"), version_id: ver.into(), document_id: doc.into(), name: doc.into() }] },
-            derived_from: derived.iter().map(|d| format!("a-{d}")).collect(), cancellation: None, entities: vec![], brief: String::new(),
+            id: format!("a-{id}"),
+            tool: "documents.ask".into(),
+            version: 1,
+            args: Default::default(),
+            status: Status::Answered,
+            task_id: None,
+            values: vec![],
+            evidence: if ver.is_empty() {
+                vec![]
+            } else {
+                vec![Evidence {
+                    chunk_id: format!("ch-{id}"),
+                    version_id: ver.into(),
+                    document_id: doc.into(),
+                    name: doc.into(),
+                }]
+            },
+            derived_from: derived.iter().map(|d| format!("a-{d}")).collect(),
+            cancellation: None,
+            entities: vec![],
+            brief: String::new(),
         };
         serde_json::from_value(json!({
             "id": id, "request_id": format!("r-{id}"), "original": q, "normalized": q, "channel": "typed", "status": "answered",
@@ -163,7 +233,10 @@ mod tests {
     }
 
     fn scope(pairs: &[(&str, &str)]) -> ScopeVersions {
-        pairs.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+        pairs
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect()
     }
 
     #[test]
@@ -178,7 +251,11 @@ mod tests {
         assert_eq!(out.bound.len(), 1);
         assert_eq!(out.bound[0].version_id, "allowed-v");
         assert_eq!(out.dropped[0].reason, DropReason::VersionNotInScope);
-        let held: Vec<_> = prior.iter().filter_map(|t| t.action.as_ref()).flat_map(|a| a.evidence.clone()).collect();
+        let held: Vec<_> = prior
+            .iter()
+            .filter_map(|t| t.action.as_ref())
+            .flat_map(|a| a.evidence.clone())
+            .collect();
         note_replacements(&mut out, &held, &allowed.action.unwrap().evidence);
         assert_eq!(out.dropped[0].reason, DropReason::VersionNotInScope);
         redact_out_of_scope(&mut out);
@@ -192,29 +269,61 @@ mod tests {
         let f = resolve_followup(&turns, &scope(&[("Report", "v1")]));
         assert_eq!((f.bound.len(), f.dropped.len()), (1, 0));
         turns.push(turn("2", "And April?", "Report", "v1", &[]));
-        turns.push(turn("3", "What is the difference?", "Report", "v1", &["1", "2"]));
+        turns.push(turn(
+            "3",
+            "What is the difference?",
+            "Report",
+            "v1",
+            &["1", "2"],
+        ));
         let f = resolve_followup(&turns, &scope(&[("Report", "v1")]));
-        assert_eq!(f.bound.iter().map(|b| b.action_id.as_str()).collect::<Vec<_>>(), ["a-1", "a-2", "a-3"]);
+        assert_eq!(
+            f.bound
+                .iter()
+                .map(|b| b.action_id.as_str())
+                .collect::<Vec<_>>(),
+            ["a-1", "a-2", "a-3"]
+        );
 
         // "Use the revised report instead": v2 replaces v1. Nothing from v1 is carried; each drop is recorded.
         let f = resolve_followup(&turns, &scope(&[("Report", "v2")]));
         assert!(f.bound.is_empty());
         assert_eq!(f.dropped.len(), 3);
-        assert!(f.dropped.iter().take(2).all(|d| d.reason == DropReason::SupersededByNewVersion && d.replaced_by.as_deref() == Some("v2")));
+        assert!(f
+            .dropped
+            .iter()
+            .take(2)
+            .all(|d| d.reason == DropReason::SupersededByNewVersion
+                && d.replaced_by.as_deref() == Some("v2")));
         // The difference was computed from the dropped figures, and its own evidence is stale too.
         assert_eq!(f.dropped[2].action_id, "a-3");
 
         // Answered against v2, then "Compare it with last year": only the v2 answer is usable; last year's document
         // is in scope but nothing earlier cites it.
-        turns.push(turn("4", "Use the revised report instead", "Report", "v2", &[]));
+        turns.push(turn(
+            "4",
+            "Use the revised report instead",
+            "Report",
+            "v2",
+            &[],
+        ));
         let f = resolve_followup(&turns, &scope(&[("Report", "v2"), ("Report 2025", "w1")]));
-        assert_eq!(f.bound.iter().map(|b| b.action_id.as_str()).collect::<Vec<_>>(), ["a-4"]);
+        assert_eq!(
+            f.bound
+                .iter()
+                .map(|b| b.action_id.as_str())
+                .collect::<Vec<_>>(),
+            ["a-4"]
+        );
         assert_eq!(f.dropped.len(), 3);
     }
 
     #[test]
     fn derived_answer_is_dropped_even_when_its_own_version_is_in_scope() {
-        let turns = vec![turn("1", "q1", "A", "a1", &[]), turn("2", "diff", "B", "b1", &["1"])];
+        let turns = vec![
+            turn("1", "q1", "A", "a1", &[]),
+            turn("2", "diff", "B", "b1", &["1"]),
+        ];
         let f = resolve_followup(&turns, &scope(&[("B", "b1")]));
         assert!(f.bound.is_empty());
         assert_eq!(f.dropped[1].reason, DropReason::DerivedFromDropped);
@@ -231,7 +340,10 @@ mod tests {
         let f = resolve_followup(&[t1, t2, t3], &scope(&[("A", "a1")]));
         assert!(f.bound.is_empty() && f.dropped.is_empty());
         // A version outside the authorised scope with no replacement is not superseded, just out of scope.
-        let f = resolve_followup(&[turn("4", "q", "Secret", "s1", &[])], &scope(&[("A", "a1")]));
+        let f = resolve_followup(
+            &[turn("4", "q", "Secret", "s1", &[])],
+            &scope(&[("A", "a1")]),
+        );
         assert_eq!(f.dropped[0].reason, DropReason::VersionNotInScope);
         assert!(f.dropped[0].replaced_by.is_none());
     }
@@ -239,8 +351,28 @@ mod tests {
     #[test]
     fn a_status_is_never_more_favourable_than_the_outcome() {
         use Status::*;
-        let all = [Running, Answered, Abstained, NeedsClarification, Denied, Failed, Cancelled, Superseded, Busy, BudgetExhausted];
-        let outcomes = ["complete", "partial", "clarification_required", "insufficient_evidence", "unsupported_operation", "authorization_failure", "cancelled", "infrastructure_failure"];
+        let all = [
+            Running,
+            Answered,
+            Abstained,
+            NeedsClarification,
+            Denied,
+            Failed,
+            Cancelled,
+            Superseded,
+            Busy,
+            BudgetExhausted,
+        ];
+        let outcomes = [
+            "complete",
+            "partial",
+            "clarification_required",
+            "insufficient_evidence",
+            "unsupported_operation",
+            "authorization_failure",
+            "cancelled",
+            "infrastructure_failure",
+        ];
         for s in all {
             for o in outcomes {
                 let st = reconcile(s, Some(o));
@@ -250,13 +382,19 @@ mod tests {
                 }
                 // The recorded outcome of the reconciled status is the outcome itself, or one the status already forces.
                 if let Some(rec) = outcome_of(st, Some(o)) {
-                    assert!(!(st != Answered && rec.is_answered()), "{s:?} {o} -> {st:?} {rec:?}");
+                    assert!(
+                        !(st != Answered && rec.is_answered()),
+                        "{s:?} {o} -> {st:?} {rec:?}"
+                    );
                 }
                 // Reconciling twice changes nothing.
                 assert_eq!(reconcile(st, Some(o)), st);
             }
         }
-        assert_eq!(reconcile(Answered, Some("insufficient_evidence")), Abstained);
+        assert_eq!(
+            reconcile(Answered, Some("insufficient_evidence")),
+            Abstained
+        );
         assert_eq!(reconcile(Answered, Some("partial")), Answered);
         assert_eq!(reconcile(Answered, None), Answered);
     }
@@ -266,16 +404,46 @@ mod tests {
         use Status::*;
         assert_eq!(outcome_of(Running, None), None);
         assert_eq!(outcome_of(Answered, None), Some(AnswerOutcome::Complete));
-        assert_eq!(outcome_of(Answered, Some("partial")), Some(AnswerOutcome::Partial));
-        assert_eq!(outcome_of(Answered, Some("cancelled")), Some(AnswerOutcome::Cancelled));
-        assert_eq!(outcome_of(Abstained, None), Some(AnswerOutcome::InsufficientEvidence));
-        assert_eq!(outcome_of(Abstained, Some("unsupported_operation")), Some(AnswerOutcome::UnsupportedOperation));
-        assert_eq!(outcome_of(Abstained, Some("complete")), Some(AnswerOutcome::InsufficientEvidence));
-        assert_eq!(outcome_of(Cancelled, Some("complete")), Some(AnswerOutcome::Cancelled));
+        assert_eq!(
+            outcome_of(Answered, Some("partial")),
+            Some(AnswerOutcome::Partial)
+        );
+        assert_eq!(
+            outcome_of(Answered, Some("cancelled")),
+            Some(AnswerOutcome::Cancelled)
+        );
+        assert_eq!(
+            outcome_of(Abstained, None),
+            Some(AnswerOutcome::InsufficientEvidence)
+        );
+        assert_eq!(
+            outcome_of(Abstained, Some("unsupported_operation")),
+            Some(AnswerOutcome::UnsupportedOperation)
+        );
+        assert_eq!(
+            outcome_of(Abstained, Some("complete")),
+            Some(AnswerOutcome::InsufficientEvidence)
+        );
+        assert_eq!(
+            outcome_of(Cancelled, Some("complete")),
+            Some(AnswerOutcome::Cancelled)
+        );
         assert_eq!(outcome_of(Superseded, None), Some(AnswerOutcome::Cancelled));
-        assert_eq!(outcome_of(Denied, None), Some(AnswerOutcome::AuthorizationFailure));
-        assert_eq!(outcome_of(Failed, None), Some(AnswerOutcome::InfrastructureFailure));
-        assert_eq!(outcome_of(BudgetExhausted, None), Some(AnswerOutcome::InfrastructureFailure));
-        assert_eq!(outcome_of(NeedsClarification, None), Some(AnswerOutcome::ClarificationRequired));
+        assert_eq!(
+            outcome_of(Denied, None),
+            Some(AnswerOutcome::AuthorizationFailure)
+        );
+        assert_eq!(
+            outcome_of(Failed, None),
+            Some(AnswerOutcome::InfrastructureFailure)
+        );
+        assert_eq!(
+            outcome_of(BudgetExhausted, None),
+            Some(AnswerOutcome::InfrastructureFailure)
+        );
+        assert_eq!(
+            outcome_of(NeedsClarification, None),
+            Some(AnswerOutcome::ClarificationRequired)
+        );
     }
 }

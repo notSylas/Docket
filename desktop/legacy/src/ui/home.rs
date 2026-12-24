@@ -32,7 +32,11 @@ impl DocketApp {
             return;
         }
         self.shell.home = true;
-        let every = if self.shell.destination == Destination::Home { Duration::from_secs(1) } else { EVERY };
+        let every = if self.shell.destination == Destination::Home {
+            Duration::from_secs(1)
+        } else {
+            EVERY
+        };
         if !self.home.reading && self.home.read.is_none_or(|at| at.elapsed() >= every) {
             self.home.read = Some(Instant::now());
             self.home.reading = true;
@@ -45,7 +49,10 @@ impl DocketApp {
         let Ok(data) = result else { return };
         // The first time against this data folder, the window opens here.
         if !std::mem::replace(&mut self.home.welcomed, true) {
-            if let Some(mark) = data["data_dir"].as_str().map(|d| std::path::Path::new(d).join("home-seen")) {
+            if let Some(mark) = data["data_dir"]
+                .as_str()
+                .map(|d| std::path::Path::new(d).join("home-seen"))
+            {
                 if !mark.exists() && std::fs::write(&mark, b"").is_ok() {
                     self.shell.destination = Destination::Home;
                 }

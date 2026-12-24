@@ -302,7 +302,9 @@ impl DocketApp {
 
     pub(super) fn save_endpoint(&mut self) {
         let text = self.endpoint_edit.trim().to_string();
-        let candidate = crate::settings::Settings { model_endpoint: (!text.is_empty()).then(|| text.clone()) };
+        let candidate = crate::settings::Settings {
+            model_endpoint: (!text.is_empty()).then(|| text.clone()),
+        };
         if !text.is_empty() {
             if let Err(e) = crate::settings::parse_endpoint(&text) {
                 self.settings_note = Some((false, e));
@@ -314,7 +316,10 @@ impl DocketApp {
             Some(file) => match crate::settings::save(&file, &candidate) {
                 Ok(()) => {
                     self.settings = candidate;
-                    (true, "Saved. It applies the next time Docket starts its own service.".into())
+                    (
+                        true,
+                        "Saved. It applies the next time Docket starts its own service.".into(),
+                    )
                 }
                 Err(e) => (false, e),
             },

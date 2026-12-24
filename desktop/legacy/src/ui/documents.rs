@@ -479,7 +479,11 @@ impl DocketApp {
             match note {
                 Ok(text) => shell::caption(ui, text.clone(), t),
                 Err(text) => {
-                    ui.label(RichText::new(format!("Not removed: {text}")).color(t.danger).size(13.0));
+                    ui.label(
+                        RichText::new(format!("Not removed: {text}"))
+                            .color(t.danger)
+                            .size(13.0),
+                    );
                 }
             }
             ui.add_space(components::space::XS);
@@ -650,9 +654,13 @@ impl DocketApp {
 
     /// Stop showing anything that might quote the document before the service is even asked.
     pub(super) fn confirm_removal(&mut self) {
-        let Some(id) = self.docs.confirm_remove.clone() else { return };
+        let Some(id) = self.docs.confirm_remove.clone() else {
+            return;
+        };
         if self.asking.is_some() {
-            self.docs.remove_note = Some(Err("a question is being answered; stop it or wait, then try again".into()));
+            self.docs.remove_note = Some(Err(
+                "a question is being answered; stop it or wait, then try again".into(),
+            ));
             return;
         }
         self.docs.removing = true;

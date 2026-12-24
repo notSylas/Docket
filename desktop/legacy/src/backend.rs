@@ -44,7 +44,10 @@ pub enum Event {
         result: Result<serde_json::Value, String>,
         commanded: bool,
     },
-    Work { result: Result<(Vec<kernel_client::WorkTask>, Option<String>), String>, commanded: bool },
+    Work {
+        result: Result<(Vec<kernel_client::WorkTask>, Option<String>), String>,
+        commanded: bool,
+    },
     /// A piece of the streamed answer: shown as unverified until `Answer`.
     Delta(String),
     Answer(Box<AskResult>, f64),
@@ -219,7 +222,10 @@ impl Backend {
             if let Some(file) = crate::settings::path() {
                 crate::settings::apply(&crate::settings::load(&file), &mut command);
             }
-            match docket_proto::lifecycle::spawn_command(command, docket_proto::lifecycle::shared_requested()) {
+            match docket_proto::lifecycle::spawn_command(
+                command,
+                docket_proto::lifecycle::shared_requested(),
+            ) {
                 Ok(docket_proto::lifecycle::Started::Owned(_)) => self.started_daemon = true,
                 Ok(_) => {}
                 Err(e) => {
@@ -451,14 +457,23 @@ impl Backend {
                 return;
             }
             let r = match body {
-                Some(b) => client::post_json(&socket, "/v1/kivon/conversations", &b.to_string(), None, SHORT),
+                Some(b) => client::post_json(
+                    &socket,
+                    "/v1/kivon/conversations",
+                    &b.to_string(),
+                    None,
+                    SHORT,
+                ),
                 None => client::get(&socket, "/v1/kivon/conversations", SHORT),
             };
-            let res = r.map_err(|_| "Could not reach the assistant.".to_string()).and_then(|r| {
-                let code = r.status;
-                let text = r.text().unwrap_or_default();
-                serde_json::from_str::<serde_json::Value>(&text).map_err(|_| http_error(&text, code))
-            });
+            let res = r
+                .map_err(|_| "Could not reach the assistant.".to_string())
+                .and_then(|r| {
+                    let code = r.status;
+                    let text = r.text().unwrap_or_default();
+                    serde_json::from_str::<serde_json::Value>(&text)
+                        .map_err(|_| http_error(&text, code))
+                });
             send(&tx, &ctx, Event::Conversations(res));
         });
     }
@@ -472,32 +487,63 @@ impl Backend {
     /// The workspace after an optional revoke or close.
     pub fn workspace(&self, action: Option<(&'static str, serde_json::Value)>) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
-        std::thread::spawn(move || send(&tx, &ctx, Event::Workspace(kernel_client::workspace(&socket, action, SHORT))));
+        std::thread::spawn(move || {
+            send(
+                &tx,
+                &ctx,
+                Event::Workspace(kernel_client::workspace(&socket, action, SHORT)),
+            )
+        });
     }
 
     /// Approval can take as long as the action does, so it is given longer than a status read.
     pub fn actions(&self, decision: Option<(String, &'static str, String)>) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
-            let d = decision.as_ref().map(|(id, what, digest)| (id.as_str(), *what, digest.as_str()));
-            let limit = if d.is_some() { Duration::from_secs(90) } else { SHORT };
-            send(&tx, &ctx, Event::Actions(kernel_client::actions(&socket, d, limit)));
+            let d = decision
+                .as_ref()
+                .map(|(id, what, digest)| (id.as_str(), *what, digest.as_str()));
+            let limit = if d.is_some() {
+                Duration::from_secs(90)
+            } else {
+                SHORT
+            };
+            send(
+                &tx,
+                &ctx,
+                Event::Actions(kernel_client::actions(&socket, d, limit)),
+            );
         });
     }
 
     /// What the running service can do and where it keeps things.
     pub fn about(&self) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
-        std::thread::spawn(move || send(&tx, &ctx, Event::About(kernel_client::about(&socket, SHORT))));
+        std::thread::spawn(move || {
+            send(
+                &tx,
+                &ctx,
+                Event::About(kernel_client::about(&socket, SHORT)),
+            )
+        });
     }
 
     /// Memory, schedule and notifications after an optional command.
     pub fn memory(&self, command: Option<(String, String, Option<String>)>) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
-            let c = command.as_ref().map(|(verb, id, value)| (verb.as_str(), id.as_str(), value.as_deref()));
+            let c = command
+                .as_ref()
+                .map(|(verb, id, value)| (verb.as_str(), id.as_str(), value.as_deref()));
             let result = kernel_client::memory(&socket, c, SHORT);
-            send(&tx, &ctx, Event::Memory { result, commanded: c.is_some() });
+            send(
+                &tx,
+                &ctx,
+                Event::Memory {
+                    result,
+                    commanded: c.is_some(),
+                },
+            );
         });
     }
 
@@ -505,9 +551,18 @@ impl Backend {
     pub fn work(&self, command: Option<(String, String)>) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
-            let c = command.as_ref().map(|(id, verb)| (id.as_str(), verb.as_str()));
+            let c = command
+                .as_ref()
+                .map(|(id, verb)| (id.as_str(), verb.as_str()));
             let result = kernel_client::work(&socket, c, SHORT);
-            send(&tx, &ctx, Event::Work { result, commanded: c.is_some() });
+            send(
+                &tx,
+                &ctx,
+                Event::Work {
+                    result,
+                    commanded: c.is_some(),
+                },
+            );
         });
     }
 
@@ -518,9 +573,17 @@ impl Backend {
             let got = kernel_client::mail(&socket, action, SHORT).and_then(|(view, open)| {
                 match open {
                     Some(url) if kernel_client::openable(&url) => {
-                        std::process::Command::new("xdg-open").arg(&url).spawn().map_err(|_| "The system browser could not be opened.".to_string())?;
+                        std::process::Command::new("xdg-open")
+                            .arg(&url)
+                            .spawn()
+                            .map_err(|_| "The system browser could not be opened.".to_string())?;
                     }
-                    Some(_) => return Err("The sign-in address was not Google's, so it was not opened.".to_string()),
+                    Some(_) => {
+                        return Err(
+                            "The sign-in address was not Google's, so it was not opened."
+                                .to_string(),
+                        )
+                    }
                     None => {}
                 }
                 Ok(view)
@@ -535,20 +598,31 @@ impl Backend {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
             let res = match task_id.strip_prefix(kernel_client::TASK_PREFIX) {
-                Some(request) => client::post_json(&socket, "/v1/kernel/cancel", &kernel_client::cancel_body(request), None, SHORT),
-                None => client::request(&socket, "POST", &format!("/v1/tasks/{task_id}/cancel"), &[], None, Some(SHORT)),
+                Some(request) => client::post_json(
+                    &socket,
+                    "/v1/kernel/cancel",
+                    &kernel_client::cancel_body(request),
+                    None,
+                    SHORT,
+                ),
+                None => client::request(
+                    &socket,
+                    "POST",
+                    &format!("/v1/tasks/{task_id}/cancel"),
+                    &[],
+                    None,
+                    Some(SHORT),
+                ),
             };
-            let res = res
-                .map_err(|e| e.to_string())
-                .and_then(|r| {
-                    let code = r.status;
-                    let body = r.text().unwrap_or_default();
-                    if code == 200 {
-                        Ok(())
-                    } else {
-                        Err(http_error(&body, code))
-                    }
-                });
+            let res = res.map_err(|e| e.to_string()).and_then(|r| {
+                let code = r.status;
+                let body = r.text().unwrap_or_default();
+                if code == 200 {
+                    Ok(())
+                } else {
+                    Err(http_error(&body, code))
+                }
+            });
             if let Err(e) = res {
                 send(
                     &tx,
@@ -587,14 +661,39 @@ impl Backend {
         std::thread::spawn(move || {
             let t0 = Instant::now();
             let request = kernel_client::request_id();
-            let body = kernel_client::turn_body(&question, kernel_client::shown().as_deref(), &request, source_id, documents);
-            send(&tx, &ctx, Event::TaskStarted(format!("{}{request}", kernel_client::TASK_PREFIX)));
-            send(&tx, &ctx, Event::KernelStep("request".into(), serde_json::json!({"question": question})));
+            let body = kernel_client::turn_body(
+                &question,
+                kernel_client::shown().as_deref(),
+                &request,
+                source_id,
+                documents,
+            );
+            send(
+                &tx,
+                &ctx,
+                Event::TaskStarted(format!("{}{request}", kernel_client::TASK_PREFIX)),
+            );
+            send(
+                &tx,
+                &ctx,
+                Event::KernelStep("request".into(), serde_json::json!({"question": question})),
+            );
             let fail = |m: String| {
-                send(&tx, &ctx, Event::KernelStep("error".into(), serde_json::Value::Null));
+                send(
+                    &tx,
+                    &ctx,
+                    Event::KernelStep("error".into(), serde_json::Value::Null),
+                );
                 send(&tx, &ctx, Event::AskFailed(m));
             };
-            let resp = match client::request(&socket, "POST", "/v1/kernel/turns", &[("Content-Type", "application/json")], Some(body.as_bytes()), Some(ASK_READ)) {
+            let resp = match client::request(
+                &socket,
+                "POST",
+                "/v1/kernel/turns",
+                &[("Content-Type", "application/json")],
+                Some(body.as_bytes()),
+                Some(ASK_READ),
+            ) {
                 Ok(r) => r,
                 Err(e) => return fail(format!("cannot reach the service: {e}")),
             };
@@ -604,10 +703,20 @@ impl Backend {
             }
             // The kernel's own lifecycle: phases as they happen, then the recorded result.
             for ev in sse_events(resp.body) {
-                let Ok(ev) = ev else { return fail("connection to the service was lost".into()) };
-                send(&tx, &ctx, Event::KernelStep(ev.event.clone(), serde_json::from_str(&ev.data).unwrap_or_default()));
+                let Ok(ev) = ev else {
+                    return fail("connection to the service was lost".into());
+                };
+                send(
+                    &tx,
+                    &ctx,
+                    Event::KernelStep(
+                        ev.event.clone(),
+                        serde_json::from_str(&ev.data).unwrap_or_default(),
+                    ),
+                );
                 if ev.event == "phase" {
-                    let data: serde_json::Value = serde_json::from_str(&ev.data).unwrap_or_default();
+                    let data: serde_json::Value =
+                        serde_json::from_str(&ev.data).unwrap_or_default();
                     if let Some(p) = data["phase"].as_str().and_then(Phase::parse) {
                         send(&tx, &ctx, Event::Phase(p));
                     }
@@ -633,7 +742,13 @@ impl Backend {
         });
     }
 
-    fn ask_task(&self, question: String, source_id: Option<String>, documents: Vec<String>, history: Vec<docket_proto::api::Turn>) {
+    fn ask_task(
+        &self,
+        question: String,
+        source_id: Option<String>,
+        documents: Vec<String>,
+        history: Vec<docket_proto::api::Turn>,
+    ) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
             let t0 = Instant::now();
@@ -704,7 +819,13 @@ impl Backend {
         });
     }
 
-    fn ask_legacy(&self, question: String, source_id: Option<String>, documents: Vec<String>, history: Vec<docket_proto::api::Turn>) {
+    fn ask_legacy(
+        &self,
+        question: String,
+        source_id: Option<String>,
+        documents: Vec<String>,
+        history: Vec<docket_proto::api::Turn>,
+    ) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
             let t0 = Instant::now();

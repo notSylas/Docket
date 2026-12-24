@@ -7,9 +7,30 @@ use std::collections::BTreeMap;
 pub const TTL_MS: u64 = 120_000;
 
 /// SHA-256 over a canonical serialisation: maps are ordered, so equal operations give equal digests.
-pub fn digest(tool: &str, version: u32, principal: &str, account: &str, resource: &str, args: &BTreeMap<String, String>, precondition: &str) -> String {
-    let canonical = serde_json::json!([tool, version, principal, account, resource, args, precondition]).to_string();
-    ring::digest::digest(&ring::digest::SHA256, canonical.as_bytes()).as_ref().iter().map(|b| format!("{b:02x}")).collect()
+pub fn digest(
+    tool: &str,
+    version: u32,
+    principal: &str,
+    account: &str,
+    resource: &str,
+    args: &BTreeMap<String, String>,
+    precondition: &str,
+) -> String {
+    let canonical = serde_json::json!([
+        tool,
+        version,
+        principal,
+        account,
+        resource,
+        args,
+        precondition
+    ])
+    .to_string();
+    ring::digest::digest(&ring::digest::SHA256, canonical.as_bytes())
+        .as_ref()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -46,7 +67,15 @@ impl Refusal {
 
 impl Approval {
     pub fn issue(action_id: &str, bound: &str, session: &str, now_ms: u64, ttl_ms: u64) -> Self {
-        Approval { action_id: action_id.into(), bound: bound.into(), session: session.into(), issued_ms: now_ms, expires_ms: now_ms + ttl_ms, used_ms: None, granted_by: String::new() }
+        Approval {
+            action_id: action_id.into(),
+            bound: bound.into(),
+            session: session.into(),
+            issued_ms: now_ms,
+            expires_ms: now_ms + ttl_ms,
+            used_ms: None,
+            granted_by: String::new(),
+        }
     }
 
     /// Single use, this operation, unexpired, unchanged.
@@ -77,7 +106,10 @@ mod tests {
         let fresh = || Approval::issue("a1", "h", "s", 0, TTL_MS);
         assert_eq!(fresh().consume("a2", "h", 1), Err(Refusal::OtherOperation));
         assert_eq!(fresh().consume("a1", "changed", 1), Err(Refusal::Changed));
-        assert_eq!(fresh().consume("a1", "h", TTL_MS + 1), Err(Refusal::Expired));
+        assert_eq!(
+            fresh().consume("a1", "h", TTL_MS + 1),
+            Err(Refusal::Expired)
+        );
         let mut a = fresh();
         assert_eq!(a.consume("a1", "h", 1), Ok(()));
         assert_eq!(a.consume("a1", "h", 2), Err(Refusal::Used));
@@ -87,10 +119,25 @@ mod tests {
     fn any_material_change_changes_the_digest() {
         let args = |to: &str| BTreeMap::from([("to".to_string(), to.to_string())]);
         let base = digest("mail.send", 1, "local", "work", "t1", &args("a@x"), "v1");
-        assert_eq!(base, digest("mail.send", 1, "local", "work", "t1", &args("a@x"), "v1"));
-        for other in [digest("mail.send", 2, "local", "work", "t1", &args("a@x"), "v1"), digest("mail.send", 1, "local", "personal", "t1", &args("a@x"), "v1"),
-                      digest("mail.send", 1, "local", "work", "t2", &args("a@x"), "v1"), digest("mail.send", 1, "local", "work", "t1", &args("b@x"), "v1"),
-                      digest("mail.send", 1, "local", "work", "t1", &args("a@x"), "v2")] {
+        assert_eq!(
+            base,
+            digest("mail.send", 1, "local", "work", "t1", &args("a@x"), "v1")
+        );
+        for other in [
+            digest("mail.send", 2, "local", "work", "t1", &args("a@x"), "v1"),
+            digest(
+                "mail.send",
+                1,
+                "local",
+                "personal",
+                "t1",
+                &args("a@x"),
+                "v1",
+            ),
+            digest("mail.send", 1, "local", "work", "t2", &args("a@x"), "v1"),
+            digest("mail.send", 1, "local", "work", "t1", &args("b@x"), "v1"),
+            digest("mail.send", 1, "local", "work", "t1", &args("a@x"), "v2"),
+        ] {
             assert_ne!(base, other);
         }
     }

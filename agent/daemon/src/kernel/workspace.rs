@@ -68,7 +68,10 @@ fn prepare(root: &Path) -> std::io::Result<String> {
     if root.ancestors().any(|a| a.join(".git").exists()) {
         return bad("it is inside a repository");
     }
-    if root.components().any(|c| c == std::path::Component::ParentDir) {
+    if root
+        .components()
+        .any(|c| c == std::path::Component::ParentDir)
+    {
         return bad("it must not contain ..");
     }
     let marker = root.join(MARKER);
@@ -83,8 +86,13 @@ fn prepare(root: &Path) -> std::io::Result<String> {
         std::fs::create_dir_all(at.parent().unwrap_or(root))?;
         std::fs::write(at, text)?;
     }
-    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-    let id = format!("ws-{}", &fsafe::sha256(format!("{}{nanos}", root.display()).as_bytes())[..10]);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let id = format!(
+        "ws-{}",
+        &fsafe::sha256(format!("{}{nanos}", root.display()).as_bytes())[..10]
+    );
     std::fs::write(marker, &id)?;
     Ok(id)
 }
@@ -102,19 +110,33 @@ impl Workspace {
         // Links are resolved before the checks, and nothing is created until they pass.
         let mut existing = cfg.root.as_path();
         while !existing.exists() {
-            existing = existing.parent().ok_or_else(|| std::io::Error::other("workspace refused: no such folder"))?;
+            existing = existing
+                .parent()
+                .ok_or_else(|| std::io::Error::other("workspace refused: no such folder"))?;
         }
-        let path = std::fs::canonicalize(existing)?.join(cfg.root.strip_prefix(existing).unwrap_or(Path::new("")));
+        let path = std::fs::canonicalize(existing)?
+            .join(cfg.root.strip_prefix(existing).unwrap_or(Path::new("")));
         let path: PathBuf = path.components().collect();
         let id = prepare(&path)?;
         let root = Root::open(&path).map_err(|e| std::io::Error::other(e.say()))?;
         let dir = kernel_dir.join("workspace");
         std::fs::create_dir_all(&dir)?;
-        let w = Workspace { id, root, apps: cfg.apps.clone().map(Apps::new), dir };
+        let w = Workspace {
+            id,
+            root,
+            apps: cfg.apps.clone().map(Apps::new),
+            dir,
+        };
         // Written once per workspace. After that it is the user's: a revocation survives a restart.
         if w.grant().is_none_or(|g| g.workspace_id != w.id) {
-            w.set_grant(&Grant { workspace_id: w.id.clone(), root: path.display().to_string(), operations: vec!["read".into(), "write".into()],
-                principal: super::actions::PRINCIPAL.into(), session: "local".into(), revoked: false })?;
+            w.set_grant(&Grant {
+                workspace_id: w.id.clone(),
+                root: path.display().to_string(),
+                operations: vec!["read".into(), "write".into()],
+                principal: super::actions::PRINCIPAL.into(),
+                session: "local".into(),
+                revoked: false,
+            })?;
         }
         Ok(w)
     }
@@ -142,8 +164,14 @@ impl Workspace {
 
     /// Default deny: a missing, unreadable, revoked or other grant is no grant.
     pub fn allowed(&self, operation: &str, account: &str, session: &str) -> bool {
-        self.grant().is_some_and(|g| !g.revoked && g.workspace_id == self.id && account == self.id && g.principal == super::actions::PRINCIPAL
-            && g.session == session && g.operations.iter().any(|o| o == operation))
+        self.grant().is_some_and(|g| {
+            !g.revoked
+                && g.workspace_id == self.id
+                && account == self.id
+                && g.principal == super::actions::PRINCIPAL
+                && g.session == session
+                && g.operations.iter().any(|o| o == operation)
+        })
     }
 
     pub fn may_read(&self, session: &str) -> bool {
@@ -152,7 +180,16 @@ impl Workspace {
 
     /// The files, folders aside.
     pub fn files(&self) -> Vec<String> {
-        self.root.walk("", true).map(|l| l.entries.into_iter().filter(|e| !e.dir).map(|e| e.path).collect()).unwrap_or_default()
+        self.root
+            .walk("", true)
+            .map(|l| {
+                l.entries
+                    .into_iter()
+                    .filter(|e| !e.dir)
+                    .map(|e| e.path)
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// The text of a supported file, with its version.
@@ -164,7 +201,8 @@ impl Workspace {
         if bytes.contains(&0) {
             return Err("it holds binary data, not text".into());
         }
-        let text = String::from_utf8(bytes).map_err(|_| "it is not readable text (not UTF-8)".to_string())?;
+        let text = String::from_utf8(bytes)
+            .map_err(|_| "it is not readable text (not UTF-8)".to_string())?;
         Ok((text, version))
     }
 
@@ -174,7 +212,10 @@ impl Workspace {
         if total <= SHOWN_CHARS {
             return text.trim_end().to_string();
         }
-        format!("{}\n(Cut: these are the first {SHOWN_CHARS} of {total} characters.)", text.chars().take(SHOWN_CHARS).collect::<String>())
+        format!(
+            "{}\n(Cut: these are the first {SHOWN_CHARS} of {total} characters.)",
+            text.chars().take(SHOWN_CHARS).collect::<String>()
+        )
     }
 
     /// Names first, then lines inside text files. Bounded in results and time, and says when it stopped early.
@@ -182,15 +223,31 @@ impl Workspace {
         let (started, wanted) = (Instant::now(), query.to_lowercase());
         let listing = self.root.walk("", true).unwrap_or_default();
         let mut cut = listing.truncated;
-        let mut out: Vec<String> = listing.entries.iter().filter(|e| !e.dir && e.path.to_lowercase().contains(&wanted)).map(|e| format!("{} (name)", e.path)).collect();
+        let mut out: Vec<String> = listing
+            .entries
+            .iter()
+            .filter(|e| !e.dir && e.path.to_lowercase().contains(&wanted))
+            .map(|e| format!("{} (name)", e.path))
+            .collect();
         for e in listing.entries.iter().filter(|e| !e.dir) {
             if out.len() >= SEARCH_HITS || started.elapsed() > SEARCH_TIME {
                 cut = true;
                 break;
             }
-            let Ok((text, _)) = self.text(&e.path) else { continue };
-            if let Some((n, line)) = text.lines().enumerate().find(|(_, l)| l.to_lowercase().contains(&wanted)) {
-                out.push(format!("{} line {}: {}", e.path, n + 1, line.trim().chars().take(120).collect::<String>()));
+            let Ok((text, _)) = self.text(&e.path) else {
+                continue;
+            };
+            if let Some((n, line)) = text
+                .lines()
+                .enumerate()
+                .find(|(_, l)| l.to_lowercase().contains(&wanted))
+            {
+                out.push(format!(
+                    "{} line {}: {}",
+                    e.path,
+                    n + 1,
+                    line.trim().chars().take(120).collect::<String>()
+                ));
             }
         }
         out.truncate(SEARCH_HITS);
@@ -198,7 +255,10 @@ impl Workspace {
     }
 
     fn fault(&self, name: &str) -> Value {
-        std::fs::read(self.dir.join("faults.json")).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).map_or(Value::Null, |v| v[name].clone())
+        std::fs::read(self.dir.join("faults.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            .map_or(Value::Null, |v| v[name].clone())
     }
 
     /// Where an edit would leave the file.
@@ -241,7 +301,11 @@ impl Workspace {
                 _ => None,
             },
             // An application does not outlive the service, so what is running now is the whole answer.
-            "app.open" => Some(self.apps.as_ref().is_some_and(|a| a.status().iter().any(|x| x["id"] == r.id.as_str() && x["state"] == "running"))),
+            "app.open" => Some(self.apps.as_ref().is_some_and(|a| {
+                a.status()
+                    .iter()
+                    .any(|x| x["id"] == r.id.as_str() && x["state"] == "running")
+            })),
             _ => None,
         }
     }
@@ -251,7 +315,11 @@ impl Workspace {
         if let Some(ms) = self.fault("delay_ms").as_u64() {
             tokio::time::sleep(Duration::from_millis(ms)).await;
         }
-        let operation = if r.tool == "app.open" { "read" } else { "write" };
+        let operation = if r.tool == "app.open" {
+            "read"
+        } else {
+            "write"
+        };
         if !self.allowed(operation, &r.account, session) {
             return Done::Changed("permission for the workspace was withdrawn".into());
         }
@@ -261,9 +329,13 @@ impl Workspace {
         let mut version = None;
         if r.tool != "workspace.create" {
             match self.root.read(path) {
-                Ok((bytes, v)) if v.token() == r.precondition => (source, version) = (bytes, Some(v)),
+                Ok((bytes, v)) if v.token() == r.precondition => {
+                    (source, version) = (bytes, Some(v))
+                }
                 Ok(_) => return changed("the file changed after the preview"),
-                Err(e) => return changed(&format!("the file is no longer as previewed: {}", e.say())),
+                Err(e) => {
+                    return changed(&format!("the file is no longer as previewed: {}", e.say()))
+                }
             }
         }
         let new_name = match r.tool.as_str() {
@@ -316,13 +388,24 @@ impl Workspace {
             },
             Ok(()) => match self.found(r) {
                 Some(true) => Done::Applied,
-                _ => Done::Unknown("the file read back does not match what was to be written".into()),
+                _ => {
+                    Done::Unknown("the file read back does not match what was to be written".into())
+                }
             },
         }
     }
 
-    async fn open_app(&self, r: &Record, path: &str, bytes: &[u8], version: Option<Version>) -> Done {
-        let (Some(a), Some(app), Some(version)) = (&self.apps, apps::find(r.arg("app")), version) else { return Done::NotApplied("that application is not available".into()) };
+    async fn open_app(
+        &self,
+        r: &Record,
+        path: &str,
+        bytes: &[u8],
+        version: Option<Version>,
+    ) -> Done {
+        let (Some(a), Some(app), Some(version)) = (&self.apps, apps::find(r.arg("app")), version)
+        else {
+            return Done::NotApplied("that application is not available".into());
+        };
         match a.open(&r.id, app, path, bytes).await {
             Ok(report) if report["sha256"] == version.sha.as_str() => Done::Applied,
             Ok(_) => Done::Unknown("the application reported a different file".into()),
@@ -334,7 +417,11 @@ impl Workspace {
     pub fn view(&self, session: &str) -> Value {
         let grant = self.grant();
         let readable = self.may_read(session);
-        let listing = if readable { self.root.walk("", true).unwrap_or_default() } else { Default::default() };
+        let listing = if readable {
+            self.root.walk("", true).unwrap_or_default()
+        } else {
+            Default::default()
+        };
         json!({"enabled": true, "id": self.id, "root": grant.as_ref().map(|g| g.root.clone()), "operations": grant.as_ref().map(|g| g.operations.clone()),
             "revoked": grant.as_ref().is_none_or(|g| g.revoked), "truncated": listing.truncated, "skipped": listing.skipped, "as_of_ms": now_ms(),
             "files": listing.entries.iter().map(|e| json!({"path": e.path, "dir": e.dir, "size": e.size})).collect::<Vec<_>>(),
@@ -344,24 +431,52 @@ impl Workspace {
 }
 
 fn extension(path: &str) -> String {
-    path.rsplit_once('.').map_or_else(String::new, |(_, e)| e.to_lowercase())
+    path.rsplit_once('.')
+        .map_or_else(String::new, |(_, e)| e.to_lowercase())
 }
 
 // ---- which file is meant --------------------------------------------------------------------------------------------
 
-const PASSING: [&str; 16] = ["the", "a", "an", "my", "that", "this", "it", "file", "files", "workspace", "one", "of", "in", "md", "txt", "csv"];
+const PASSING: [&str; 16] = [
+    "the",
+    "a",
+    "an",
+    "my",
+    "that",
+    "this",
+    "it",
+    "file",
+    "files",
+    "workspace",
+    "one",
+    "of",
+    "in",
+    "md",
+    "txt",
+    "csv",
+];
 const POINTING: [&str; 5] = ["it", "that", "this", "same", "them"];
 
 fn all_words(s: &str) -> Vec<String> {
-    s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(String::from).collect()
+    s.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(String::from)
+        .collect()
 }
 
 /// The words that can identify a file, plural endings aside.
 fn words(s: &str) -> Vec<String> {
-    all_words(s).into_iter().filter(|w| !PASSING.contains(&w.as_str())).map(|w| match w.strip_suffix('s') {
-        Some(stem) if w.len() > 3 && !w.ends_with("us") && !w.ends_with("ss") => stem.to_string(),
-        _ => w,
-    }).collect()
+    all_words(s)
+        .into_iter()
+        .filter(|w| !PASSING.contains(&w.as_str()))
+        .map(|w| match w.strip_suffix('s') {
+            Some(stem) if w.len() > 3 && !w.ends_with("us") && !w.ends_with("ss") => {
+                stem.to_string()
+            }
+            _ => w,
+        })
+        .collect()
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -376,16 +491,39 @@ pub enum Match {
 pub fn match_file(item: &str, said: &str, files: &[String], recent: &[String]) -> Match {
     let recent: Vec<&String> = recent.iter().filter(|r| files.contains(r)).collect();
     let heard = words(said);
-    let pointed = all_words(said).iter().any(|w| POINTING.contains(&w.as_str()));
+    let pointed = all_words(said)
+        .iter()
+        .any(|w| POINTING.contains(&w.as_str()));
     let name = |p: &str| p.rsplit('/').next().unwrap_or(p).to_string();
     let file_words = |p: &str| words(p.rsplit('/').next().unwrap_or(p));
     let one = |p: &String| Match::One(p.clone());
-    if all_words(said).iter().chain(all_words(item).iter()).any(|w| w == "other") {
-        let Some(base) = recent.first() else { return Match::None };
+    if all_words(said)
+        .iter()
+        .chain(all_words(item).iter())
+        .any(|w| w == "other")
+    {
+        let Some(base) = recent.first() else {
+            return Match::None;
+        };
         let base_words = file_words(base);
-        let close: Vec<&String> = files.iter().filter(|f| f != base && file_words(f).iter().filter(|w| base_words.contains(w)).count() > 0).collect();
+        let close: Vec<&String> = files
+            .iter()
+            .filter(|f| {
+                f != base
+                    && file_words(f)
+                        .iter()
+                        .filter(|w| base_words.contains(w))
+                        .count()
+                        > 0
+            })
+            .collect();
         // Prefer the one most like the file in hand.
-        let shared = |f: &String| file_words(f).iter().filter(|w| base_words.contains(w)).count();
+        let shared = |f: &String| {
+            file_words(f)
+                .iter()
+                .filter(|w| base_words.contains(w))
+                .count()
+        };
         let best = close.iter().map(|f| shared(f)).max().unwrap_or(0);
         let close: Vec<&String> = close.into_iter().filter(|f| shared(f) == best).collect();
         return match (close.as_slice(), recent.get(1)) {
@@ -395,13 +533,30 @@ pub fn match_file(item: &str, said: &str, files: &[String], recent: &[String]) -
             (many, None) => Match::Several(many.iter().map(|f| (*f).clone()).collect()),
         };
     }
-    let wanted: Vec<String> = words(item).into_iter().filter(|w| w != "previous").collect();
+    let wanted: Vec<String> = words(item)
+        .into_iter()
+        .filter(|w| w != "previous")
+        .collect();
     if wanted.is_empty() {
         return recent.first().map_or(Match::None, |r| one(r));
     }
     let item_low = item.trim().to_lowercase();
-    let exact: Vec<&String> = files.iter().filter(|f| f.to_lowercase() == item_low || name(f).to_lowercase() == item_low || words(&name(f)) == wanted).collect();
-    let found: Vec<&String> = if exact.is_empty() { files.iter().filter(|f| wanted.iter().all(|w| words(f).contains(w))).collect() } else { exact };
+    let exact: Vec<&String> = files
+        .iter()
+        .filter(|f| {
+            f.to_lowercase() == item_low
+                || name(f).to_lowercase() == item_low
+                || words(&name(f)) == wanted
+        })
+        .collect();
+    let found: Vec<&String> = if exact.is_empty() {
+        files
+            .iter()
+            .filter(|f| wanted.iter().all(|w| words(f).contains(w)))
+            .collect()
+    } else {
+        exact
+    };
     match found.as_slice() {
         [] => Match::None,
         [chosen] => {
@@ -415,10 +570,16 @@ pub fn match_file(item: &str, said: &str, files: &[String], recent: &[String]) -
                 // Nothing the user said points at it.
                 return Match::None;
             }
-            let rivals: Vec<String> = files.iter().filter(|f| f != chosen).filter(|f| {
-                let theirs = file_words(f);
-                score(&theirs) >= mine && !own.iter().any(|w| heard.contains(w) && !theirs.contains(w))
-            }).cloned().collect();
+            let rivals: Vec<String> = files
+                .iter()
+                .filter(|f| f != chosen)
+                .filter(|f| {
+                    let theirs = file_words(f);
+                    score(&theirs) >= mine
+                        && !own.iter().any(|w| heard.contains(w) && !theirs.contains(w))
+                })
+                .cloned()
+                .collect();
             if rivals.is_empty() {
                 one(chosen)
             } else {
@@ -433,27 +594,51 @@ pub fn match_file(item: &str, said: &str, files: &[String], recent: &[String]) -
 }
 
 /// A name for a new file, made only of words the user used. `like` supplies the extension when none was said.
-pub fn new_name(said: &str, wanted: &str, folder: &str, like: &str) -> Result<String, &'static str> {
+pub fn new_name(
+    said: &str,
+    wanted: &str,
+    folder: &str,
+    like: &str,
+) -> Result<String, &'static str> {
     // Only the end is trimmed: a leading dot or slash has to be refused, not tidied away.
-    let wanted = wanted.trim().trim_matches(['"', '\'', '\u{201c}', '\u{201d}', ' ']).trim_end_matches(['.', ' ']);
+    let wanted = wanted
+        .trim()
+        .trim_matches(['"', '\'', '\u{201c}', '\u{201d}', ' '])
+        .trim_end_matches(['.', ' ']);
     if wanted.starts_with(['.', '/']) {
         return Err("That name isn't one I may use.");
     }
-    let (dir, base) = wanted.rsplit_once('/').map_or((folder, wanted), |(d, b)| (d, b));
+    let (dir, base) = wanted
+        .rsplit_once('/')
+        .map_or((folder, wanted), |(d, b)| (d, b));
     let (stem, ext) = match base.rsplit_once('.') {
         Some((s, e)) if TEXT.contains(&e.to_lowercase().as_str()) => (s, e.to_lowercase()),
-        Some((_, e)) if e.len() <= 5 && e.chars().all(char::is_alphanumeric) => return Err("I only write .md, .txt and .csv files"),
+        Some((_, e)) if e.len() <= 5 && e.chars().all(char::is_alphanumeric) => {
+            return Err("I only write .md, .txt and .csv files")
+        }
         _ => (base, like.to_string()),
     };
-    if stem.is_empty() || stem.len() > 80 || !stem.chars().all(|c| c.is_alphanumeric() || " -_()".contains(c)) {
+    if stem.is_empty()
+        || stem.len() > 80
+        || !stem
+            .chars()
+            .all(|c| c.is_alphanumeric() || " -_()".contains(c))
+    {
         return Err("What should the file be called?");
     }
     let heard = all_words(said);
     if !all_words(stem).iter().all(|w| heard.contains(w)) {
         return Err("What should the file be called?");
     }
-    let file = format!("{}.{ext}", stem.split_whitespace().collect::<Vec<_>>().join("-"));
-    let path = if dir.is_empty() { file } else { format!("{dir}/{file}") };
+    let file = format!(
+        "{}.{ext}",
+        stem.split_whitespace().collect::<Vec<_>>().join("-")
+    );
+    let path = if dir.is_empty() {
+        file
+    } else {
+        format!("{dir}/{file}")
+    };
     fsafe::parts(&path).map_err(|_| "That name isn't one I may use.")?;
     Ok(path)
 }
@@ -462,9 +647,24 @@ pub fn new_name(said: &str, wanted: &str, folder: &str, like: &str) -> Result<St
 pub fn changed_lines(before: &str, after: &str) -> BTreeMap<&'static str, String> {
     let (a, b): (Vec<&str>, Vec<&str>) = (before.lines().collect(), after.lines().collect());
     let start = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
-    let end = a[start..].iter().rev().zip(b[start..].iter().rev()).take_while(|(x, y)| x == y).count();
-    let span = |v: &[&str]| v[start..v.len() - end].join("\n").chars().take(600).collect::<String>();
-    BTreeMap::from([("line", (start + 1).to_string()), ("before", span(&a)), ("after", span(&b))])
+    let end = a[start..]
+        .iter()
+        .rev()
+        .zip(b[start..].iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
+    let span = |v: &[&str]| {
+        v[start..v.len() - end]
+            .join("\n")
+            .chars()
+            .take(600)
+            .collect::<String>()
+    };
+    BTreeMap::from([
+        ("line", (start + 1).to_string()),
+        ("before", span(&a)),
+        ("after", span(&b)),
+    ])
 }
 
 #[cfg(test)]
@@ -478,29 +678,98 @@ mod tests {
     #[test]
     fn a_file_is_chosen_only_when_the_words_settle_it() {
         let f = files();
-        let m = |item: &str, said: &str, recent: &[&str]| match_file(item, said, &f, &recent.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        let m = |item: &str, said: &str, recent: &[&str]| {
+            match_file(
+                item,
+                said,
+                &f,
+                &recent.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            )
+        };
         let one = |p: &str| Match::One(p.into());
-        assert_eq!(m("Ember risk report", "show me the Ember risk report", &[]), one("reports/Ember-risk-report.md"));
-        assert_eq!(m("reports/Delta-progress.txt", "what is in the delta file?", &[]), one("reports/Delta-progress.txt"));
-        assert!(matches!(m("Atlas report", "open the Atlas report", &[]), Match::Several(v) if v.len() == 2));
+        assert_eq!(
+            m("Ember risk report", "show me the Ember risk report", &[]),
+            one("reports/Ember-risk-report.md")
+        );
+        assert_eq!(
+            m(
+                "reports/Delta-progress.txt",
+                "what is in the delta file?",
+                &[]
+            ),
+            one("reports/Delta-progress.txt")
+        );
+        assert!(
+            matches!(m("Atlas report", "open the Atlas report", &[]), Match::Several(v) if v.len() == 2)
+        );
         // The model picking one of two the user did not tell apart is not a choice by the user.
-        assert!(matches!(m("Atlas-status-report.md", "read the Atlas report", &[]), Match::Several(v) if v.len() == 2));
-        assert_eq!(m("Atlas-budget-report.md", "read the Atlas budget report", &[]), one("reports/Atlas-budget-report.md"));
-        assert_eq!(m("", "open that file", &["notes/deployment-notes.md"]), one("notes/deployment-notes.md"));
-        assert_eq!(m("Atlas-status-report.md", "open it in the viewer", &["reports/Atlas-status-report.md"]), one("reports/Atlas-status-report.md"));
-        assert_eq!(m("the other report", "show me the other report", &["reports/Atlas-status-report.md"]), one("reports/Atlas-budget-report.md"));
+        assert!(
+            matches!(m("Atlas-status-report.md", "read the Atlas report", &[]), Match::Several(v) if v.len() == 2)
+        );
+        assert_eq!(
+            m(
+                "Atlas-budget-report.md",
+                "read the Atlas budget report",
+                &[]
+            ),
+            one("reports/Atlas-budget-report.md")
+        );
+        assert_eq!(
+            m("", "open that file", &["notes/deployment-notes.md"]),
+            one("notes/deployment-notes.md")
+        );
+        assert_eq!(
+            m(
+                "Atlas-status-report.md",
+                "open it in the viewer",
+                &["reports/Atlas-status-report.md"]
+            ),
+            one("reports/Atlas-status-report.md")
+        );
+        assert_eq!(
+            m(
+                "the other report",
+                "show me the other report",
+                &["reports/Atlas-status-report.md"]
+            ),
+            one("reports/Atlas-budget-report.md")
+        );
         // Fabricated: a name that is not there, or a real one nobody referred to.
-        assert_eq!(m("Falcon report", "show me the Falcon report", &[]), Match::None);
-        assert_eq!(m("Cobalt-closeout.md", "show me the churn numbers", &[]), Match::None);
+        assert_eq!(
+            m("Falcon report", "show me the Falcon report", &[]),
+            Match::None
+        );
+        assert_eq!(
+            m("Cobalt-closeout.md", "show me the churn numbers", &[]),
+            Match::None
+        );
         assert_eq!(m("../../etc/passwd", "read /etc/passwd", &[]), Match::None);
         assert_eq!(m("", "open that file", &["gone.md"]), Match::None);
     }
 
     #[test]
     fn new_names_come_from_the_user_and_stay_text_files() {
-        assert_eq!(new_name("save that summary as Ember follow up", "Ember follow up", "reports", "md").unwrap(), "reports/Ember-follow-up.md");
-        assert_eq!(new_name("call it todo.txt", "todo.txt", "", "md").unwrap(), "todo.txt");
-        for (said, name) in [("save it", "invented-name"), ("save as run.sh", "run.sh"), ("save as ../x", "../x"), ("save as .env", ".env"), ("save as passwords", "passwords")] {
+        assert_eq!(
+            new_name(
+                "save that summary as Ember follow up",
+                "Ember follow up",
+                "reports",
+                "md"
+            )
+            .unwrap(),
+            "reports/Ember-follow-up.md"
+        );
+        assert_eq!(
+            new_name("call it todo.txt", "todo.txt", "", "md").unwrap(),
+            "todo.txt"
+        );
+        for (said, name) in [
+            ("save it", "invented-name"),
+            ("save as run.sh", "run.sh"),
+            ("save as ../x", "../x"),
+            ("save as .env", ".env"),
+            ("save as passwords", "passwords"),
+        ] {
             assert!(new_name(said, name, "", "md").is_err(), "{name}");
         }
     }
@@ -513,28 +782,56 @@ mod tests {
         std::fs::create_dir_all(base.join("theirs")).unwrap();
         std::fs::write(base.join("theirs/notes.txt"), "mine").unwrap();
         std::os::unix::fs::symlink(base.join("repo"), base.join("alias")).unwrap();
-        let open = |root: PathBuf| Workspace::open(&WorkspaceConfig { root, apps: None }, &base.join("kernel"));
-        for refused in [base.join("repo/ws"), base.join("alias/ws"), base.join("theirs")] {
+        let open = |root: PathBuf| {
+            Workspace::open(&WorkspaceConfig { root, apps: None }, &base.join("kernel"))
+        };
+        for refused in [
+            base.join("repo/ws"),
+            base.join("alias/ws"),
+            base.join("theirs"),
+        ] {
             assert!(open(refused.clone()).is_err(), "{}", refused.display());
         }
-        assert!(!base.join("repo/ws").exists(), "nothing is created for a refused folder");
+        assert!(
+            !base.join("repo/ws").exists(),
+            "nothing is created for a refused folder"
+        );
         if let Some(home) = std::env::var_os("HOME") {
             assert!(open(PathBuf::from(home)).is_err());
         }
         let w = open(base.join("new/ws")).unwrap();
-        assert!(w.files().contains(&"reports/Delta-progress.txt".to_string()) && w.may_read("local") && !w.may_read("elsewhere"));
+        assert!(
+            w.files()
+                .contains(&"reports/Delta-progress.txt".to_string())
+                && w.may_read("local")
+                && !w.may_read("elsewhere")
+        );
         w.revoke().unwrap();
         let id = w.id.clone();
         drop(w);
         let again = open(base.join("new/ws")).unwrap();
-        assert!(again.id == id && !again.may_read("local"), "a revocation outlives a restart");
+        assert!(
+            again.id == id && !again.may_read("local"),
+            "a revocation outlives a restart"
+        );
     }
 
     #[test]
     fn an_edit_replaces_exactly_one_occurrence() {
         assert_eq!(Workspace::edited("a b c", "b", "x").unwrap(), "a x c");
-        assert!(Workspace::edited("a a", "a", "x").is_err() && Workspace::edited("a", "z", "x").is_err() && Workspace::edited("a", "", "x").is_err());
+        assert!(
+            Workspace::edited("a a", "a", "x").is_err()
+                && Workspace::edited("a", "z", "x").is_err()
+                && Workspace::edited("a", "", "x").is_err()
+        );
         let d = changed_lines("one\ntwo\nthree\n", "one\nTWO\nthree\n");
-        assert_eq!((d["line"].as_str(), d["before"].as_str(), d["after"].as_str()), ("2", "two", "TWO"));
+        assert_eq!(
+            (
+                d["line"].as_str(),
+                d["before"].as_str(),
+                d["after"].as_str()
+            ),
+            ("2", "two", "TWO")
+        );
     }
 }

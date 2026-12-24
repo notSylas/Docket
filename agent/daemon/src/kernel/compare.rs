@@ -22,17 +22,57 @@ pub enum Op {
     Change,
 }
 
-const MONTHS: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-const MONTH_ABBR: [&str; 11] = ["jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov"];
-const ORDINALS: [&str; 12] = ["first", "second", "third", "fourth", "1st", "2nd", "3rd", "4th", "last", "previous", "next", "same"];
-const PERIOD_NOUNS: [&str; 8] = ["quarter", "quarters", "half", "month", "year", "period", "week", "ytd"];
-const FILLER: [&str; 47] = ["what", "which", "when", "where", "who", "how", "much", "many", "is", "are", "was", "were", "did", "does", "do", "the", "a", "an",
-    "of", "in", "on", "for", "to", "at", "by", "and", "from", "me", "show", "tell", "give", "please", "there", "total", "amount", "figure", "number",
-    "report", "reports", "document", "file", "pdf", "docx", "xlsx", "csv", "it", "that"];
-const VERSION_WORDS: [&str; 14] = ["original", "revised", "updated", "amended", "corrected", "final", "latest", "newest", "newer", "older", "old", "earlier", "version", "revision"];
+const MONTHS: [&str; 12] = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+];
+const MONTH_ABBR: [&str; 11] = [
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov",
+];
+const ORDINALS: [&str; 12] = [
+    "first", "second", "third", "fourth", "1st", "2nd", "3rd", "4th", "last", "previous", "next",
+    "same",
+];
+const PERIOD_NOUNS: [&str; 8] = [
+    "quarter", "quarters", "half", "month", "year", "period", "week", "ytd",
+];
+const FILLER: [&str; 47] = [
+    "what", "which", "when", "where", "who", "how", "much", "many", "is", "are", "was", "were",
+    "did", "does", "do", "the", "a", "an", "of", "in", "on", "for", "to", "at", "by", "and",
+    "from", "me", "show", "tell", "give", "please", "there", "total", "amount", "figure", "number",
+    "report", "reports", "document", "file", "pdf", "docx", "xlsx", "csv", "it", "that",
+];
+const VERSION_WORDS: [&str; 14] = [
+    "original",
+    "revised",
+    "updated",
+    "amended",
+    "corrected",
+    "final",
+    "latest",
+    "newest",
+    "newer",
+    "older",
+    "old",
+    "earlier",
+    "version",
+    "revision",
+];
 
 fn is_year(w: &str) -> bool {
-    w.len() == 4 && w.bytes().all(|b| b.is_ascii_digit()) && matches!(w.parse::<u32>(), Ok(1900..=2100))
+    w.len() == 4
+        && w.bytes().all(|b| b.is_ascii_digit())
+        && matches!(w.parse::<u32>(), Ok(1900..=2100))
 }
 
 fn is_quarter(w: &str) -> bool {
@@ -49,7 +89,12 @@ fn is_month(w: &str) -> bool {
 
 /// A word that names a point in time or a version rather than what is measured.
 fn temporal(w: &str, _prev: Option<&str>, next: Option<&str>) -> bool {
-    is_year(w) || is_quarter(w) || is_fiscal(w) || is_month(w) || matches!(w, "h1" | "h2" | "ytd") || PERIOD_NOUNS.contains(&w)
+    is_year(w)
+        || is_quarter(w)
+        || is_fiscal(w)
+        || is_month(w)
+        || matches!(w, "h1" | "h2" | "ytd")
+        || PERIOD_NOUNS.contains(&w)
         || (ORDINALS.contains(&w) && next.is_some_and(|n| PERIOD_NOUNS.contains(&n)))
 }
 
@@ -60,24 +105,45 @@ fn effective(question: &str) -> String {
         Some((_, rest)) => rest.trim().trim_end_matches(')').to_string(),
         None => question.to_string(),
     };
-    base.split_whitespace().filter(|t| {
-        let t = t.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
-        !t.rsplit_once('.').is_some_and(|(stem, ext)| !stem.is_empty() && matches!(ext, "csv" | "xlsx" | "xls" | "pdf" | "docx" | "doc" | "txt" | "md" | "eml"))
-    }).collect::<Vec<_>>().join(" ")
+    base.split_whitespace()
+        .filter(|t| {
+            let t = t
+                .trim_matches(|c: char| !c.is_alphanumeric())
+                .to_lowercase();
+            !t.rsplit_once('.').is_some_and(|(stem, ext)| {
+                !stem.is_empty()
+                    && matches!(
+                        ext,
+                        "csv" | "xlsx" | "xls" | "pdf" | "docx" | "doc" | "txt" | "md" | "eml"
+                    )
+            })
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn words(text: &str) -> Vec<String> {
-    text.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(String::from).collect()
+    text.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(String::from)
+        .collect()
 }
 
 /// The period words of a question in the order they were written: "March 2025", "second quarter", "Q3 2024".
 pub fn period_label(question: &str) -> String {
     let question = &effective(question);
     let w = words(question);
-    let originals: Vec<&str> = question.split(|c: char| !c.is_alphanumeric()).filter(|x| !x.is_empty()).collect();
+    let originals: Vec<&str> = question
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|x| !x.is_empty())
+        .collect();
     let mut out = vec![];
     for (i, word) in w.iter().enumerate() {
-        let (prev, next) = (i.checked_sub(1).map(|p| w[p].as_str()), w.get(i + 1).map(String::as_str));
+        let (prev, next) = (
+            i.checked_sub(1).map(|p| w[p].as_str()),
+            w.get(i + 1).map(String::as_str),
+        );
         let noun = PERIOD_NOUNS.contains(&word.as_str());
         // A bare noun ("in the year") is not a period; it only completes an ordinal ("second quarter").
         let completes = noun && prev.is_some_and(|p| ORDINALS.contains(&p));
@@ -127,10 +193,18 @@ pub fn stem(w: &str) -> String {
 /// so that "generate" and "generated" match. Equal keys mean the same measure of the same entity.
 pub fn measure_key(question: &str) -> Vec<String> {
     let w = words(&effective(question));
-    let mut key: Vec<String> = w.iter().enumerate()
+    let mut key: Vec<String> = w
+        .iter()
+        .enumerate()
         .filter(|(i, x)| {
-            let (prev, next) = (i.checked_sub(1).map(|p| w[p].as_str()), w.get(i + 1).map(String::as_str));
-            !FILLER.contains(&x.as_str()) && !VERSION_WORDS.contains(&x.as_str()) && !temporal(x, prev, next) && !ORDINALS.contains(&x.as_str())
+            let (prev, next) = (
+                i.checked_sub(1).map(|p| w[p].as_str()),
+                w.get(i + 1).map(String::as_str),
+            );
+            !FILLER.contains(&x.as_str())
+                && !VERSION_WORDS.contains(&x.as_str())
+                && !temporal(x, prev, next)
+                && !ORDINALS.contains(&x.as_str())
         })
         .map(|(_, x)| stem(x))
         .collect();
@@ -140,10 +214,46 @@ pub fn measure_key(question: &str) -> Vec<String> {
 }
 
 /// Words that ask how much something moved ("changed", "increase", "grew"), as opposed to a bare "difference".
-const CHANGE: [&str; 33] = ["change", "changed", "changes", "increase", "increased", "decrease", "decreased", "grow", "grew", "grown", "rise", "rose", "fall", "fell", "drop", "dropped", "move",
-    "delta", "gain", "gained", "decline", "declined", "climb", "climbed", "jump", "jumped", "shrink", "shrank", "improve", "improved", "worsen", "worsened", "growth"];
+const CHANGE: [&str; 33] = [
+    "change",
+    "changed",
+    "changes",
+    "increase",
+    "increased",
+    "decrease",
+    "decreased",
+    "grow",
+    "grew",
+    "grown",
+    "rise",
+    "rose",
+    "fall",
+    "fell",
+    "drop",
+    "dropped",
+    "move",
+    "delta",
+    "gain",
+    "gained",
+    "decline",
+    "declined",
+    "climb",
+    "climbed",
+    "jump",
+    "jumped",
+    "shrink",
+    "shrank",
+    "improve",
+    "improved",
+    "worsen",
+    "worsened",
+    "growth",
+];
 /// Comparatives that, with "percent", ask for a change ("By what percentage is it higher?").
-const COMPARATIVE: [&str; 12] = ["higher", "lower", "more", "less", "bigger", "smaller", "greater", "larger", "up", "down", "above", "below"];
+const COMPARATIVE: [&str; 12] = [
+    "higher", "lower", "more", "less", "bigger", "smaller", "greater", "larger", "up", "down",
+    "above", "below",
+];
 
 /// "By how much did it change?", "What is the percentage change?": a change question that names no subject, month, figure or file
 /// of its own, so that it leans on the two figures the conversation resolved.
@@ -152,24 +262,83 @@ pub fn is_change(said: &str) -> bool {
     if w.is_empty() || w.len() > 11 || !super::provenance::anchors(said).is_empty() {
         return false;
     }
-    let percent = w.iter().any(|x| matches!(x.as_str(), "percent" | "percentage"));
-    let went = w.iter().any(|x| matches!(x.as_str(), "go" | "went" | "gone" | "goes")) && w.iter().any(|x| matches!(x.as_str(), "up" | "down"));
-    if !w.iter().any(|x| CHANGE.contains(&x.as_str())) && !went && !(percent && w.iter().any(|x| COMPARATIVE.contains(&x.as_str()))) {
+    let percent = w
+        .iter()
+        .any(|x| matches!(x.as_str(), "percent" | "percentage"));
+    let went = w
+        .iter()
+        .any(|x| matches!(x.as_str(), "go" | "went" | "gone" | "goes"))
+        && w.iter().any(|x| matches!(x.as_str(), "up" | "down"));
+    if !w.iter().any(|x| CHANGE.contains(&x.as_str()))
+        && !went
+        && !(percent && w.iter().any(|x| COMPARATIVE.contains(&x.as_str())))
+    {
         return false;
     }
-    const OPEN: [&str; 26] = ["one", "ones", "percent", "percentage", "it", "that", "this", "they", "them", "overall", "total", "then", "now", "be", "go", "went", "gone", "goes",
-        "relative", "compared", "than", "previous", "earlier", "what", "whats", "s"];
+    const OPEN: [&str; 26] = [
+        "one",
+        "ones",
+        "percent",
+        "percentage",
+        "it",
+        "that",
+        "this",
+        "they",
+        "them",
+        "overall",
+        "total",
+        "then",
+        "now",
+        "be",
+        "go",
+        "went",
+        "gone",
+        "goes",
+        "relative",
+        "compared",
+        "than",
+        "previous",
+        "earlier",
+        "what",
+        "whats",
+        "s",
+    ];
     !w.iter().enumerate().any(|(i, x)| {
-        let (prev, next) = (i.checked_sub(1).map(|p| w[p].as_str()), w.get(i + 1).map(String::as_str));
-        !(FILLER.contains(&x.as_str()) || CHANGE.contains(&x.as_str()) || OPEN.contains(&x.as_str()) || temporal(x, prev, next)
+        let (prev, next) = (
+            i.checked_sub(1).map(|p| w[p].as_str()),
+            w.get(i + 1).map(String::as_str),
+        );
+        !(FILLER.contains(&x.as_str())
+            || CHANGE.contains(&x.as_str())
+            || OPEN.contains(&x.as_str())
+            || temporal(x, prev, next)
             || (percent && COMPARATIVE.contains(&x.as_str()))
-            || matches!(x.as_str(), "between" | "them" | "two" | "figures" | "numbers" | "values" | "by" | "did" | "has" | "have" | "had" | "will" | "up" | "down"))
+            || matches!(
+                x.as_str(),
+                "between"
+                    | "them"
+                    | "two"
+                    | "figures"
+                    | "numbers"
+                    | "values"
+                    | "by"
+                    | "did"
+                    | "has"
+                    | "have"
+                    | "had"
+                    | "will"
+                    | "up"
+                    | "down"
+            ))
     })
 }
 
 /// A percentage was asked for.
 pub fn wants_percent(said: &str) -> bool {
-    said.contains('%') || words(said).iter().any(|w| matches!(w.as_str(), "percent" | "percentage"))
+    said.contains('%')
+        || words(said)
+            .iter()
+            .any(|w| matches!(w.as_str(), "percent" | "percentage"))
 }
 
 /// Why two facts are not compared.
@@ -196,7 +365,12 @@ fn versions(f: &Fact) -> Vec<String> {
 
 /// The names of the documents a fact's citations come from.
 pub fn sources(f: &Fact) -> Vec<String> {
-    let mut v: Vec<String> = f.cites.iter().map(|c| c.source_display_name.clone()).filter(|n| !n.is_empty()).collect();
+    let mut v: Vec<String> = f
+        .cites
+        .iter()
+        .map(|c| c.source_display_name.clone())
+        .filter(|n| !n.is_empty())
+        .collect();
     v.sort();
     v.dedup();
     v
@@ -205,7 +379,9 @@ pub fn sources(f: &Fact) -> Vec<String> {
 /// Whether `a` (resolved first) and `b` may be compared. Different versions are accepted only for a change of one and the
 /// same measure and period (`across_versions`); a difference between versions is asked about, as before.
 pub fn comparable(a: &Fact, b: &Fact, across_versions: bool) -> Result<(), Why> {
-    let (Some(x), Some(y)) = (&a.value, &b.value) else { return Err(Why::NoSource) };
+    let (Some(x), Some(y)) = (&a.value, &b.value) else {
+        return Err(Why::NoSource);
+    };
     if a.cites.is_empty() || b.cites.is_empty() {
         return Err(Why::NoSource);
     }
@@ -230,7 +406,8 @@ pub fn comparable(a: &Fact, b: &Fact, across_versions: bool) -> Result<(), Why> 
 /// How an operand is named in the answer: its period, or its document when the versions differ.
 pub fn label(f: &Fact, other: &Fact) -> String {
     let period = period_label(&f.question);
-    let by_version = !versions(f).is_empty() && !versions(other).is_empty() && versions(f) != versions(other);
+    let by_version =
+        !versions(f).is_empty() && !versions(other).is_empty() && versions(f) != versions(other);
     let doc = sources(f).join(", ");
     match (period.is_empty(), by_version, doc.is_empty()) {
         (_, true, false) if period.is_empty() => doc,
@@ -268,40 +445,83 @@ pub fn render(op: Op, percent: bool, first: &Fact, second: &Fact) -> Option<Said
     let signed = evaluate(&signed_expr)?;
     let (x, y) = (evaluate(&a.number)?, evaluate(&b.number)?);
     let zero = evaluate("0")?;
-    let operands = format!("{la}: {}; {lb}: {}", with_unit(&a.number, &unit), with_unit(&b.number, &unit));
+    let operands = format!(
+        "{la}: {}; {lb}: {}",
+        with_unit(&a.number, &unit),
+        with_unit(&b.number, &unit)
+    );
     let mut docs: Vec<String> = sources(first).into_iter().chain(sources(second)).collect();
     docs.sort();
     docs.dedup();
-    let src = if docs.is_empty() { String::new() } else { format!(" Sources: {}.", docs.join(", ")) };
+    let src = if docs.is_empty() {
+        String::new()
+    } else {
+        format!(" Sources: {}.", docs.join(", "))
+    };
     match op {
         Op::Change => {
-            let words = if y > x { "an increase" } else if y < x { "a decrease" } else { "no change" };
+            let words = if y > x {
+                "an increase"
+            } else if y < x {
+                "a decrease"
+            } else {
+                "no change"
+            };
             let mut text = format!("Change from {la} to {lb}: {signed_expr} = {} ({words}). Direction: {lb} minus {la}. {operands}.", with_unit(&signed.show(), &unit));
-            let mut values = vec![Figure { number: signed.show(), unit: unit.clone() }];
+            let mut values = vec![Figure {
+                number: signed.show(),
+                unit: unit.clone(),
+            }];
             if percent {
                 if x == zero {
-                    text.push_str(&format!(" The percentage change is not defined because {la} is zero."));
+                    text.push_str(&format!(
+                        " The percentage change is not defined because {la} is zero."
+                    ));
                 } else if x < zero {
                     text.push_str(&format!(" The percentage change is not given because {la} is negative, so a percentage of it would point the wrong way."));
                 } else if let Some(p) = evaluate(&format!("({signed_expr}) / {} * 100", a.number)) {
-                    text.push_str(&format!(" Percentage change relative to {la}: {}.", super::percent(&p.show())));
-                    values.push(Figure { number: p.show(), unit: Some("percent".into()) });
+                    text.push_str(&format!(
+                        " Percentage change relative to {la}: {}.",
+                        super::percent(&p.show())
+                    ));
+                    values.push(Figure {
+                        number: p.show(),
+                        unit: Some("percent".into()),
+                    });
                 }
             }
             text.push_str(&src);
-            Some(Said { expression: signed_expr, text, values })
+            Some(Said {
+                expression: signed_expr,
+                text,
+                values,
+            })
         }
         Op::Difference => {
-            let (hi, lo, big, small) = if y >= x { (&lb, &la, b, a) } else { (&la, &lb, a, b) };
+            let (hi, lo, big, small) = if y >= x {
+                (&lb, &la, b, a)
+            } else {
+                (&la, &lb, a, b)
+            };
             let expression = format!("{} - {}", big.number, small.number);
             let gap = evaluate(&expression)?;
             let text = if x == y {
-                format!("There is no difference between {la} and {lb}: both are {}.{src}", with_unit(&a.number, &unit))
+                format!(
+                    "There is no difference between {la} and {lb}: both are {}.{src}",
+                    with_unit(&a.number, &unit)
+                )
             } else {
                 format!("The difference between {la} and {lb} is {expression} = {}: {hi} is higher than {lo}. No direction was stated, so this is the size of the gap; counted as {lb} minus {la} it is {}. {operands}.{src}",
                         with_unit(&gap.show(), &unit), with_unit(&signed.show(), &unit))
             };
-            Some(Said { expression, text, values: vec![Figure { number: gap.show(), unit }] })
+            Some(Said {
+                expression,
+                text,
+                values: vec![Figure {
+                    number: gap.show(),
+                    unit,
+                }],
+            })
         }
     }
 }
@@ -320,17 +540,34 @@ pub enum Period {
 /// The kind of period a deictic phrase names ("that quarter" -> "quarter"), when the question has one.
 pub fn deictic_period(said: &str) -> Option<&'static str> {
     let w = words(said);
-    const KINDS: [(&str, &str); 4] = [("quarter", "quarter"), ("month", "month"), ("year", "year"), ("half", "half")];
+    const KINDS: [(&str, &str); 4] = [
+        ("quarter", "quarter"),
+        ("month", "month"),
+        ("year", "year"),
+        ("half", "half"),
+    ];
     w.windows(2).find_map(|p| {
-        let deictic = matches!(p[0].as_str(), "that" | "this" | "the same" | "said" | "same");
-        deictic.then(|| KINDS.iter().find(|(n, _)| p[1] == *n).map(|(_, k)| *k)).flatten()
+        let deictic = matches!(
+            p[0].as_str(),
+            "that" | "this" | "the same" | "said" | "same"
+        );
+        deictic
+            .then(|| KINDS.iter().find(|(n, _)| p[1] == *n).map(|(_, k)| *k))
+            .flatten()
     })
 }
 
 fn kind_label(question: &str, kind: &str) -> Option<String> {
     // Years last: "Q3 2024", "second quarter FY2023".
-    let all: Vec<String> = period_label(question).split(' ').filter(|x| !x.is_empty()).map(String::from).collect();
-    let (years, rest): (Vec<String>, Vec<String>) = all.into_iter().partition(|x| { let l = x.to_lowercase(); is_year(&l) || is_fiscal(&l) });
+    let all: Vec<String> = period_label(question)
+        .split(' ')
+        .filter(|x| !x.is_empty())
+        .map(String::from)
+        .collect();
+    let (years, rest): (Vec<String>, Vec<String>) = all.into_iter().partition(|x| {
+        let l = x.to_lowercase();
+        is_year(&l) || is_fiscal(&l)
+    });
     let label = rest.into_iter().chain(years).collect::<Vec<_>>().join(" ");
     let w = words(&label);
     let has = match kind {
@@ -347,7 +584,11 @@ pub fn period_of(questions: &[String], kind: &str) -> Period {
     let mut seen: Vec<(Vec<String>, String)> = vec![];
     for q in questions {
         if let Some(l) = kind_label(q, kind) {
-            let key = { let mut k = words(&l); k.sort(); k };
+            let key = {
+                let mut k = words(&l);
+                k.sort();
+                k
+            };
             if !seen.iter().any(|(k, _)| *k == key) {
                 seen.push((key, l));
             }
@@ -382,18 +623,42 @@ mod tests {
     use docket_proto::api::Citation;
 
     fn cite(name: &str) -> Vec<Citation> {
-        vec![Citation { label: "[x]".into(), source_display_name: name.into(), chunk_id: "c".into(), evidence_version_id: Some("v".into()), ..Default::default() }]
+        vec![Citation {
+            label: "[x]".into(),
+            source_display_name: name.into(),
+            chunk_id: "c".into(),
+            evidence_version_id: Some("v".into()),
+            ..Default::default()
+        }]
     }
 
     fn fact(q: &str, n: &str, unit: Option<&str>, version: &str) -> Fact {
-        Fact { question: q.into(), value: Some(Figure { number: n.into(), unit: unit.map(String::from) }), versions: vec![version.into()], cites: cite("R.pdf") }
+        Fact {
+            question: q.into(),
+            value: Some(Figure {
+                number: n.into(),
+                unit: unit.map(String::from),
+            }),
+            versions: vec![version.into()],
+            cites: cite("R.pdf"),
+        }
     }
 
     #[test]
     fn exact_decimals_drive_both_comparison_narration_and_values() {
         for (a, b, word, gap) in [
-            ("100000000000.00000001", "100000000000.00000002", "an increase", "0.00000001"),
-            ("100000000000.00000002", "100000000000.00000001", "a decrease", "-0.00000001"),
+            (
+                "100000000000.00000001",
+                "100000000000.00000002",
+                "an increase",
+                "0.00000001",
+            ),
+            (
+                "100000000000.00000002",
+                "100000000000.00000001",
+                "a decrease",
+                "-0.00000001",
+            ),
             ("-2.00000001", "-2.00000002", "a decrease", "-0.00000001"),
             ("0", "0", "no change", "0"),
         ] {
@@ -404,30 +669,89 @@ mod tests {
             assert_eq!(change.values[0].number, gap);
             let difference = render(Op::Difference, false, &first, &second).unwrap();
             assert_eq!(difference.values[0].number, gap.trim_start_matches('-'));
-            assert_eq!(difference.text.contains("no difference"), gap == "0", "{}", difference.text);
+            assert_eq!(
+                difference.text.contains("no difference"),
+                gap == "0",
+                "{}",
+                difference.text
+            );
         }
     }
 
     #[test]
     fn change_questions_are_told_from_questions_that_name_their_own_subject() {
-        for said in ["By how much did it change?", "What is the percentage change?", "How much did it increase?", "What was the change?", "How much did they change by?"] {
+        for said in [
+            "By how much did it change?",
+            "What is the percentage change?",
+            "How much did it increase?",
+            "What was the change?",
+            "How much did they change by?",
+        ] {
             assert!(is_change(said), "{said}");
         }
-        for said in ["How much did revenue change?", "By how much did revenue change in May?", "Did the lease change?", "What changed in the contract?", "How did it change from 2023 to 2024?"] {
+        for said in [
+            "How much did revenue change?",
+            "By how much did revenue change in May?",
+            "Did the lease change?",
+            "What changed in the contract?",
+            "How did it change from 2023 to 2024?",
+        ] {
             assert!(!is_change(said), "{said}");
         }
     }
 
     #[test]
     fn two_figures_compare_only_as_the_same_measure_of_the_same_thing_in_one_unit() {
-        let (a, b) = (fact("How much did turbine K-05 generate in March 2025?", "1090", Some("mwh"), "v1"), fact("How much did turbine K-05 generate in April 2025?", "951", Some("mwh"), "v1"));
+        let (a, b) = (
+            fact(
+                "How much did turbine K-05 generate in March 2025?",
+                "1090",
+                Some("mwh"),
+                "v1",
+            ),
+            fact(
+                "How much did turbine K-05 generate in April 2025?",
+                "951",
+                Some("mwh"),
+                "v1",
+            ),
+        );
         assert_eq!(comparable(&a, &b, false), Ok(()));
         // mutation: another entity
-        let other = fact("How much did turbine K-06 generate in April 2025?", "951", Some("mwh"), "v1");
+        let other = fact(
+            "How much did turbine K-06 generate in April 2025?",
+            "951",
+            Some("mwh"),
+            "v1",
+        );
         assert_eq!(comparable(&a, &other, false), Err(Why::Measure));
         // mutation: another unit or scale
-        assert_eq!(comparable(&a, &fact("How much did turbine K-05 generate in April 2025?", "951", Some("kwh"), "v1"), false), Err(Why::Unit("mwh".into(), "kwh".into())));
-        assert!(matches!(comparable(&a, &fact("How much did turbine K-05 generate in April 2025?", "951", None, "v1"), false), Err(Why::Unit(..))));
+        assert_eq!(
+            comparable(
+                &a,
+                &fact(
+                    "How much did turbine K-05 generate in April 2025?",
+                    "951",
+                    Some("kwh"),
+                    "v1"
+                ),
+                false
+            ),
+            Err(Why::Unit("mwh".into(), "kwh".into()))
+        );
+        assert!(matches!(
+            comparable(
+                &a,
+                &fact(
+                    "How much did turbine K-05 generate in April 2025?",
+                    "951",
+                    None,
+                    "v1"
+                ),
+                false
+            ),
+            Err(Why::Unit(..))
+        ));
         // mutation: a missing citation, a missing value
         let mut uncited = b.clone();
         uncited.cites.clear();
@@ -442,7 +766,10 @@ mod tests {
     #[test]
     fn versions_compare_for_a_change_of_one_period_only() {
         let q = "In the original FY2023 report, what was Customs brokerage revenue in the second quarter?";
-        let (a, b) = (fact(q, "5018", Some("USD"), "v1"), fact(q, "3015", Some("USD"), "v2"));
+        let (a, b) = (
+            fact(q, "5018", Some("USD"), "v1"),
+            fact(q, "3015", Some("USD"), "v2"),
+        );
         assert_eq!(comparable(&a, &b, true), Ok(()));
         assert_eq!(comparable(&a, &b, false), Err(Why::Versions));
         // a different period AND a different version mixes two things
@@ -452,46 +779,111 @@ mod tests {
 
     #[test]
     fn the_direction_is_stated_and_a_zero_base_has_no_percentage() {
-        let (a, b) = (fact("What was expenditure in March?", "8000", Some("INR"), "v"), fact("What was expenditure in April?", "6500", Some("INR"), "v"));
+        let (a, b) = (
+            fact("What was expenditure in March?", "8000", Some("INR"), "v"),
+            fact("What was expenditure in April?", "6500", Some("INR"), "v"),
+        );
         let c = render(Op::Change, true, &a, &b).unwrap();
-        assert!(c.text.contains("April minus March") && c.text.contains("-1500 INR") && c.text.contains("a decrease") && c.text.contains("-18.75%"), "{}", c.text);
+        assert!(
+            c.text.contains("April minus March")
+                && c.text.contains("-1500 INR")
+                && c.text.contains("a decrease")
+                && c.text.contains("-18.75%"),
+            "{}",
+            c.text
+        );
         assert_eq!(c.expression, "6500 - 8000");
         let d = render(Op::Difference, false, &a, &b).unwrap();
-        assert!(d.text.contains("March is higher than April") && d.text.contains("April minus March it is -1500 INR") && d.text.contains("R.pdf"), "{}", d.text);
+        assert!(
+            d.text.contains("March is higher than April")
+                && d.text.contains("April minus March it is -1500 INR")
+                && d.text.contains("R.pdf"),
+            "{}",
+            d.text
+        );
         // reversing the order reverses the sign and the named direction, never the labels' meaning
         let r = render(Op::Change, false, &b, &a).unwrap();
-        assert!(r.text.contains("Change from April to March: 8000 - 6500 = 1500 INR (an increase)"), "{}", r.text);
+        assert!(
+            r.text
+                .contains("Change from April to March: 8000 - 6500 = 1500 INR (an increase)"),
+            "{}",
+            r.text
+        );
         let zero = fact("What was expenditure in May?", "0", Some("INR"), "v");
         let p = render(Op::Change, true, &zero, &a).unwrap();
-        assert!(p.text.contains("not defined") && !p.text.contains('%'), "{}", p.text);
-        let same = render(Op::Difference, false, &a, &fact("What was expenditure in June?", "8000", Some("INR"), "v")).unwrap();
+        assert!(
+            p.text.contains("not defined") && !p.text.contains('%'),
+            "{}",
+            p.text
+        );
+        let same = render(
+            Op::Difference,
+            false,
+            &a,
+            &fact("What was expenditure in June?", "8000", Some("INR"), "v"),
+        )
+        .unwrap();
         assert!(same.text.contains("no difference"), "{}", same.text);
     }
 
     #[test]
     fn a_deictic_period_resolves_to_one_period_or_is_asked_about() {
-        assert_eq!(deictic_period("What share of the group net sales in that quarter does that represent?"), Some("quarter"));
+        assert_eq!(
+            deictic_period(
+                "What share of the group net sales in that quarter does that represent?"
+            ),
+            Some("quarter")
+        );
         assert_eq!(deictic_period("And in this year?"), Some("year"));
-        assert_eq!(deictic_period("What was revenue in the last quarter?"), None);
+        assert_eq!(
+            deictic_period("What was revenue in the last quarter?"),
+            None
+        );
         let q3 = "In Tessellate Foods' 2024 results, what were Beverages net sales in Central Europe in Q3?".to_string();
-        assert_eq!(period_of(std::slice::from_ref(&q3), "quarter"), Period::One("Q3 2024".into()));
+        assert_eq!(
+            period_of(std::slice::from_ref(&q3), "quarter"),
+            Period::One("Q3 2024".into())
+        );
         // the same quarter asked about twice is one candidate; two quarters are two
         let again = "And the group net sales in Q3 2024?".to_string();
-        assert_eq!(period_of(&[q3.clone(), again], "quarter"), Period::One("Q3 2024".into()));
-        assert!(matches!(period_of(&[q3.clone(), "And Q4 2024?".to_string()], "quarter"), Period::Several(l) if l.len() == 2));
+        assert_eq!(
+            period_of(&[q3.clone(), again], "quarter"),
+            Period::One("Q3 2024".into())
+        );
+        assert!(
+            matches!(period_of(&[q3.clone(), "And Q4 2024?".to_string()], "quarter"), Period::Several(l) if l.len() == 2)
+        );
         assert_eq!(period_of(&[q3], "month"), Period::None);
-        assert_eq!(substitute("What share in that quarter?", "quarter", "Q3 2024"), "What share in Q3 2024?");
-        assert!(substitute("What share?", "quarter", "Q3 2024").contains("the quarter meant is Q3 2024"));
+        assert_eq!(
+            substitute("What share in that quarter?", "quarter", "Q3 2024"),
+            "What share in Q3 2024?"
+        );
+        assert!(substitute("What share?", "quarter", "Q3 2024")
+            .contains("the quarter meant is Q3 2024"));
     }
 
     #[test]
     fn change_paraphrases_are_recognised_and_questions_with_a_subject_are_not() {
-        for said in ["What's the delta?", "How much did it go up?", "How much did it go down?", "What was the increase?", "By what percentage is it higher?",
-                     "By what percent did it increase?", "How much did it change compared to the previous?", "What is the percentage growth?", "How much did it drop relative to the earlier one?"] {
+        for said in [
+            "What's the delta?",
+            "How much did it go up?",
+            "How much did it go down?",
+            "What was the increase?",
+            "By what percentage is it higher?",
+            "By what percent did it increase?",
+            "How much did it change compared to the previous?",
+            "What is the percentage growth?",
+            "How much did it drop relative to the earlier one?",
+        ] {
             assert!(is_change(said), "{said}");
         }
-        for said in ["What is the delta in headcount?", "How much did the budget go up in the lease?", "By what percentage is revenue higher?", "Is it higher in Q3?",
-                     "How much higher is the Libraries figure?"] {
+        for said in [
+            "What is the delta in headcount?",
+            "How much did the budget go up in the lease?",
+            "By what percentage is revenue higher?",
+            "Is it higher in Q3?",
+            "How much higher is the Libraries figure?",
+        ] {
             assert!(!is_change(said), "{said}");
         }
     }
@@ -499,27 +891,77 @@ mod tests {
     #[test]
     fn the_measure_key_compares_words_not_five_letter_prefixes() {
         // inflections of one word match
-        assert_eq!(measure_key("How much did Libraries generate?"), measure_key("How much did the library generated?"));
-        assert_eq!(measure_key("What were the revenues in March?"), measure_key("What was revenue in April?"));
+        assert_eq!(
+            measure_key("How much did Libraries generate?"),
+            measure_key("How much did the library generated?")
+        );
+        assert_eq!(
+            measure_key("What were the revenues in March?"),
+            measure_key("What was revenue in April?")
+        );
         // different words that share a prefix, and different identifiers, never match
-        assert_ne!(measure_key("What was the energy cost?"), measure_key("What was the energetic cost?"));
-        assert_ne!(measure_key("What was the maintenance cost?"), measure_key("What was the maintain cost?"));
-        assert_ne!(measure_key("What did turbine K-05 generate?"), measure_key("What did turbine K-06 generate?"));
-        assert_ne!(measure_key("What was net sales?"), measure_key("What was gross sales?"));
-        assert_ne!(measure_key("What was revenue per customer?"), measure_key("What was revenue?"));
+        assert_ne!(
+            measure_key("What was the energy cost?"),
+            measure_key("What was the energetic cost?")
+        );
+        assert_ne!(
+            measure_key("What was the maintenance cost?"),
+            measure_key("What was the maintain cost?")
+        );
+        assert_ne!(
+            measure_key("What did turbine K-05 generate?"),
+            measure_key("What did turbine K-06 generate?")
+        );
+        assert_ne!(
+            measure_key("What was net sales?"),
+            measure_key("What was gross sales?")
+        );
+        assert_ne!(
+            measure_key("What was revenue per customer?"),
+            measure_key("What was revenue?")
+        );
         // a filler word does not make two questions different
-        assert_eq!(measure_key("What was the total revenue of Libraries in March?"), measure_key("What was the revenue for Libraries in April?"));
+        assert_eq!(
+            measure_key("What was the total revenue of Libraries in March?"),
+            measure_key("What was the revenue for Libraries in April?")
+        );
     }
 
     #[test]
     fn negative_bases_and_zero_bases_never_give_a_percentage_pointing_the_wrong_way() {
-        let (a, b) = (fact("What was the net result in March?", "-200", Some("USD"), "v"), fact("What was the net result in April?", "100", Some("USD"), "v"));
+        let (a, b) = (
+            fact(
+                "What was the net result in March?",
+                "-200",
+                Some("USD"),
+                "v",
+            ),
+            fact("What was the net result in April?", "100", Some("USD"), "v"),
+        );
         let c = render(Op::Change, true, &a, &b).unwrap();
-        assert!(c.text.contains("100 - -200 = 300 USD (an increase)") && c.text.contains("negative") && !c.text.contains('%'), "{}", c.text);
+        assert!(
+            c.text.contains("100 - -200 = 300 USD (an increase)")
+                && c.text.contains("negative")
+                && !c.text.contains('%'),
+            "{}",
+            c.text
+        );
         let d = render(Op::Difference, false, &b, &a).unwrap();
-        assert!(d.text.contains("April is higher than March") || d.text.contains("higher"), "{}", d.text);
+        assert!(
+            d.text.contains("April is higher than March") || d.text.contains("higher"),
+            "{}",
+            d.text
+        );
         // a unit written in different scale words is a different unit, never silently equal
-        let thousand = fact("What was the net result in May?", "1", Some("USD thousand"), "v");
-        assert!(matches!(comparable(&a, &thousand, false), Err(Why::Unit(..))));
+        let thousand = fact(
+            "What was the net result in May?",
+            "1",
+            Some("USD thousand"),
+            "v",
+        );
+        assert!(matches!(
+            comparable(&a, &thousand, false),
+            Err(Why::Unit(..))
+        ));
     }
 }

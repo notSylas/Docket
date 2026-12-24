@@ -35,7 +35,15 @@ fn display_number(d: &str) -> Option<u32> {
 }
 
 impl LinuxConfig {
-    pub fn validate(display: &str, dbus: &str, disposable: bool, ambient_display: Option<&str>, ambient_dbus: Option<&str>, python: &str, apps: &str) -> Result<Self, String> {
+    pub fn validate(
+        display: &str,
+        dbus: &str,
+        disposable: bool,
+        ambient_display: Option<&str>,
+        ambient_dbus: Option<&str>,
+        python: &str,
+        apps: &str,
+    ) -> Result<Self, String> {
         if !disposable {
             return Err("linux-atspi needs DOCKET_COMPUTER_DISPOSABLE=1: it may only run against a disposable display and session bus".into());
         }
@@ -55,14 +63,25 @@ impl LinuxConfig {
         if dbus.contains('\n') || display.contains('\n') {
             return Err("control character in display or bus".into());
         }
-        Ok(LinuxConfig { display: display.into(), dbus: dbus.into(), python: python.into(), apps: apps.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect() })
+        Ok(LinuxConfig {
+            display: display.into(),
+            dbus: dbus.into(),
+            python: python.into(),
+            apps: apps
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect(),
+        })
     }
 
     pub fn from_env() -> Result<Self, String> {
         let get = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
         Self::validate(
-            &get("DOCKET_COMPUTER_DISPLAY").ok_or("DOCKET_COMPUTER_DISPLAY is required for linux-atspi")?,
-            &get("DOCKET_COMPUTER_DBUS").ok_or("DOCKET_COMPUTER_DBUS is required for linux-atspi")?,
+            &get("DOCKET_COMPUTER_DISPLAY")
+                .ok_or("DOCKET_COMPUTER_DISPLAY is required for linux-atspi")?,
+            &get("DOCKET_COMPUTER_DBUS")
+                .ok_or("DOCKET_COMPUTER_DBUS is required for linux-atspi")?,
             get("DOCKET_COMPUTER_DISPOSABLE").as_deref() == Some("1"),
             get("DISPLAY").as_deref(),
             get("DBUS_SESSION_BUS_ADDRESS").as_deref(),
@@ -112,7 +131,12 @@ pub struct LinuxAtspi {
 
 impl LinuxAtspi {
     pub fn new(cfg: LinuxConfig, revocation: Revocation) -> Self {
-        LinuxAtspi { cfg, start: Instant::now(), n: AtomicU64::new(0), revocation }
+        LinuxAtspi {
+            cfg,
+            start: Instant::now(),
+            n: AtomicU64::new(0),
+            revocation,
+        }
     }
 
     fn call(&self, mode: &str, req: &Value) -> Result<Value, BackendError> {
@@ -128,8 +152,16 @@ impl LinuxAtspi {
             .stderr(Stdio::null())
             .spawn()
             .map_err(|e| BackendError(format!("helper did not start: {e}")))?;
-        child.stdin.take().ok_or_else(|| BackendError("no stdin".into()))?.write_all(req.to_string().as_bytes()).map_err(|e| BackendError(e.to_string()))?;
-        let mut out = child.stdout.take().ok_or_else(|| BackendError("no stdout".into()))?;
+        child
+            .stdin
+            .take()
+            .ok_or_else(|| BackendError("no stdin".into()))?
+            .write_all(req.to_string().as_bytes())
+            .map_err(|e| BackendError(e.to_string()))?;
+        let mut out = child
+            .stdout
+            .take()
+            .ok_or_else(|| BackendError("no stdout".into()))?;
         let reader = std::thread::spawn(move || {
             let mut buf = Vec::new();
             let _ = (&mut out).take(MAX_OUT as u64).read_to_end(&mut buf);
@@ -148,14 +180,19 @@ impl LinuxAtspi {
                 Err(e) => return Err(BackendError(e.to_string())),
             }
         }
-        let buf = reader.join().map_err(|_| BackendError("reader failed".into()))?;
-        serde_json::from_slice(&buf).map_err(|e| BackendError(format!("helper output unreadable: {e}")))
+        let buf = reader
+            .join()
+            .map_err(|_| BackendError("reader failed".into()))?;
+        serde_json::from_slice(&buf)
+            .map_err(|e| BackendError(format!("helper output unreadable: {e}")))
     }
 }
 
 pub fn snapshot_from_helper(id: &str, v: &Value) -> Result<Snapshot, BackendError> {
     if v["ok"] != json!(true) {
-        return Err(BackendError(v["error"].as_str().unwrap_or("observe failed").to_string()));
+        return Err(BackendError(
+            v["error"].as_str().unwrap_or("observe failed").to_string(),
+        ));
     }
     let mut roots = Vec::new();
     for app in v["apps"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
@@ -187,8 +224,16 @@ impl Backend for LinuxAtspi {
             Action::SelectItem { target } => ("select_item", target, json!({})),
             Action::TypeText { target, text } => ("type_text", target, json!({"text": text})),
             Action::Scroll { target, dy } => ("scroll", target, json!({"dy": dy})),
-            Action::DoubleClick { .. } => return Err(BackendError("double_click is not supported by the accessibility backend".into())),
-            Action::Key { .. } => return Err(BackendError("key input would be synthetic keyboard injection: not supported".into())),
+            Action::DoubleClick { .. } => {
+                return Err(BackendError(
+                    "double_click is not supported by the accessibility backend".into(),
+                ))
+            }
+            Action::Key { .. } => {
+                return Err(BackendError(
+                    "key input would be synthetic keyboard injection: not supported".into(),
+                ))
+            }
         };
         let names = role_names(t.role);
         if names.is_empty() {
@@ -202,7 +247,9 @@ impl Backend for LinuxAtspi {
         if v["ok"] == json!(true) {
             Ok(())
         } else {
-            Err(BackendError(v["error"].as_str().unwrap_or("perform failed").to_string()))
+            Err(BackendError(
+                v["error"].as_str().unwrap_or("perform failed").to_string(),
+            ))
         }
     }
 
@@ -218,18 +265,38 @@ impl Backend for LinuxAtspi {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn v(display: &str, dbus: &str, disp: bool, ad: Option<&str>, ab: Option<&str>) -> Result<LinuxConfig, String> {
+    fn v(
+        display: &str,
+        dbus: &str,
+        disp: bool,
+        ad: Option<&str>,
+        ab: Option<&str>,
+    ) -> Result<LinuxConfig, String> {
         LinuxConfig::validate(display, dbus, disp, ad, ab, "/usr/bin/python3", "")
     }
     #[test]
     fn config_gates_fail_closed() {
-        assert!(v(":77", "unix:path=/tmp/x", true, Some(":0"), Some("unix:path=/run/user/1000/bus")).is_ok());
+        assert!(v(
+            ":77",
+            "unix:path=/tmp/x",
+            true,
+            Some(":0"),
+            Some("unix:path=/run/user/1000/bus")
+        )
+        .is_ok());
         assert!(v(":77", "unix:path=/tmp/x", false, None, None).is_err());
         assert!(v(":0", "unix:path=/tmp/x", true, None, None).is_err());
         assert!(v(":1", "unix:path=/tmp/x", true, None, None).is_err());
         assert!(v("wayland-0", "unix:path=/tmp/x", true, None, None).is_err());
         assert!(v(":77", "", true, None, None).is_err());
-        assert!(v(":77", "unix:path=/run/user/1000/bus", true, None, Some("unix:path=/run/user/1000/bus")).is_err());
+        assert!(v(
+            ":77",
+            "unix:path=/run/user/1000/bus",
+            true,
+            None,
+            Some("unix:path=/run/user/1000/bus")
+        )
+        .is_err());
         assert!(v(":77", "unix:path=/tmp/x", true, Some(":77"), None).is_err());
     }
     #[test]
@@ -247,12 +314,38 @@ mod tests {
     fn unsupported_and_revoked_never_reach_the_helper() {
         let rev = Revocation::default();
         let cfg = v(":77", "unix:path=/nonexistent", true, None, None).unwrap();
-        let mut b = LinuxAtspi::new(LinuxConfig { python: "/nonexistent/python".into(), ..cfg }, rev.clone());
-        let t = Target { node_id: "0/0".into(), role: Role::Button, name: "x".into(), snapshot_hash: "h".into() };
-        assert!(b.perform(&Action::Key { target: t.clone(), key: "enter".into() }).unwrap_err().0.contains("synthetic"));
-        assert!(b.perform(&Action::DoubleClick { target: t.clone() }).is_err());
+        let mut b = LinuxAtspi::new(
+            LinuxConfig {
+                python: "/nonexistent/python".into(),
+                ..cfg
+            },
+            rev.clone(),
+        );
+        let t = Target {
+            node_id: "0/0".into(),
+            role: Role::Button,
+            name: "x".into(),
+            snapshot_hash: "h".into(),
+        };
+        assert!(b
+            .perform(&Action::Key {
+                target: t.clone(),
+                key: "enter".into()
+            })
+            .unwrap_err()
+            .0
+            .contains("synthetic"));
+        assert!(b
+            .perform(&Action::DoubleClick { target: t.clone() })
+            .is_err());
         rev.revoke();
-        assert_eq!(b.perform(&Action::Click { target: t }).unwrap_err().0, "session revoked");
-        assert_eq!(b.perform(&Action::Wait { ms: 0 }).unwrap_err().0, "session revoked");
+        assert_eq!(
+            b.perform(&Action::Click { target: t }).unwrap_err().0,
+            "session revoked"
+        );
+        assert_eq!(
+            b.perform(&Action::Wait { ms: 0 }).unwrap_err().0,
+            "session revoked"
+        );
     }
 }

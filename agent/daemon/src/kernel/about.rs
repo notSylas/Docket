@@ -14,9 +14,19 @@ impl Kernel {
         let item = |name: &str, state: &str, note: &str| json!({"name": name, "state": state, "note": note});
         let on = |yes: bool| if yes { "on" } else { "off" };
         let mail = match () {
-            _ if !self.mail.configured() => item("Email", "off", "No mailbox. Docket never sends real email."),
-            _ if self.mail.active().is_ok_and(|(p, ..)| p.kind() == "gmail") => item("Email", "on", "Gmail, read only. Docket cannot send or change anything there."),
-            _ => item("Email", "simulated", "A made-up mailbox. Nothing is sent to anyone."),
+            _ if !self.mail.configured() => {
+                item("Email", "off", "No mailbox. Docket never sends real email.")
+            }
+            _ if self.mail.active().is_ok_and(|(p, ..)| p.kind() == "gmail") => item(
+                "Email",
+                "on",
+                "Gmail, read only. Docket cannot send or change anything there.",
+            ),
+            _ => item(
+                "Email",
+                "simulated",
+                "A made-up mailbox. Nothing is sent to anyone.",
+            ),
         };
         let workspace = self.workspace.as_ref().is_some_and(|w| w.may_read(session));
         let vision = self.web.as_ref().is_some_and(|w| w.vision().is_some());
@@ -48,7 +58,11 @@ impl Kernel {
     }
 }
 
-pub(super) async fn get_about(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
+pub(super) async fn get_about(
+    State(k): State<Arc<Kernel>>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+) -> Response {
     match k.caller(q, &headers) {
         Ok(session) => Json(k.about(&session)).into_response(),
         Err(r) => r,

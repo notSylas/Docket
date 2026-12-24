@@ -52,7 +52,10 @@ impl DocketApp {
     pub(super) fn request_inspector(&mut self) {
         let Some(i) = &mut self.inspector else { return };
         // Mail is not a library passage: what is shown is what was recorded with the answer.
-        if !self.evidence_available || i.task.is_none() || i.citation.source_id.as_deref() == Some("mail") {
+        if !self.evidence_available
+            || i.task.is_none()
+            || i.citation.source_id.as_deref() == Some("mail")
+        {
             i.state = Load::Cached;
             return;
         }

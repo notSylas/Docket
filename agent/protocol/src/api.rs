@@ -159,21 +159,32 @@ impl AskResult {
     /// The worker states each citation's document identity inside the citation; read it from the raw reply.
     pub fn adopt_documents(&mut self, raw: &serde_json::Value) {
         for c in raw["citations"].as_array().into_iter().flatten() {
-            if let (Some(chunk), Some(document)) = (c["chunk_id"].as_str(), c["document_id"].as_str()) {
-                self.citation_documents.insert(chunk.into(), document.into());
+            if let (Some(chunk), Some(document)) =
+                (c["chunk_id"].as_str(), c["document_id"].as_str())
+            {
+                self.citation_documents
+                    .insert(chunk.into(), document.into());
             }
         }
     }
 
     /// The identity of the document a citation was read from, or empty when the worker stated none.
     pub fn document_of(&self, chunk_id: &str) -> String {
-        self.citation_documents.get(chunk_id).cloned().unwrap_or_default()
+        self.citation_documents
+            .get(chunk_id)
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// Closed codes of the worker's citation checks that mean "a figure stated in the answer is not supported for what was asked".
     /// A worker that withheld such a figure reports `figure_withheld` instead, so any of these on an answer means the worker's own
     /// enforcement did not run.
-    pub const SUPPORT_CODES: [&'static str; 4] = ["numeric_unsupported", "figure_unbound", "cell_unbound", "figure_off_topic"];
+    pub const SUPPORT_CODES: [&'static str; 4] = [
+        "numeric_unsupported",
+        "figure_unbound",
+        "cell_unbound",
+        "figure_off_topic",
+    ];
 
     /// The text that stands in for an answer whose unsupported figure could not be removed: no figure, no citation.
     pub const WITHHELD: &'static str = "I don't know based on the available evidence.\nNot established: a figure for this question could not be confirmed from the cited passages, so none is given.";
@@ -182,8 +193,14 @@ impl AskResult {
     /// reported as unsupported.
     pub fn carries_unsupported_figure(&self) -> bool {
         !self.abstained
-            && self.citation_violations.iter().any(|c| Self::SUPPORT_CODES.contains(&c.as_str()))
-            && self.answer_outcome.as_deref().is_none_or(|o| matches!(o, "complete" | "partial"))
+            && self
+                .citation_violations
+                .iter()
+                .any(|c| Self::SUPPORT_CODES.contains(&c.as_str()))
+            && self
+                .answer_outcome
+                .as_deref()
+                .is_none_or(|o| matches!(o, "complete" | "partial"))
     }
 
     /// Largest serialized diagnostic trace a client is sent.
@@ -191,7 +208,14 @@ impl AskResult {
 
     /// Whether the development trace is switched on (`DOCKET_DIAG_TRACE=1`), the only way to opt in.
     pub fn trace_enabled() -> bool {
-        matches!(std::env::var("DOCKET_DIAG_TRACE").ok().as_deref().map(|v| v.trim().to_ascii_lowercase()).as_deref(), Some("1" | "true" | "yes" | "on"))
+        matches!(
+            std::env::var("DOCKET_DIAG_TRACE")
+                .ok()
+                .as_deref()
+                .map(|v| v.trim().to_ascii_lowercase())
+                .as_deref(),
+            Some("1" | "true" | "yes" | "on")
+        )
     }
 
     /// The daemon's own bounds on the worker's opt-in trace, applied before it goes anywhere: dropped unless `enabled`; every
@@ -199,11 +223,17 @@ impl AskResult {
     /// replaced by `[withheld]`, as is any key that does; and one larger than `TRACE_MAX_BYTES` is replaced by a stub that says
     /// it was cut. Idempotent. The worker already scopes its own trace; this does not rely on it.
     pub fn guard_trace(&mut self, enabled: bool, withheld: &[String]) {
-        let Some(mut trace) = self.diagnostic_trace.take() else { return };
+        let Some(mut trace) = self.diagnostic_trace.take() else {
+            return;
+        };
         if !enabled {
             return;
         }
-        let needles: Vec<String> = withheld.iter().filter(|w| w.trim().len() >= 3).map(|w| w.to_lowercase()).collect();
+        let needles: Vec<String> = withheld
+            .iter()
+            .filter(|w| w.trim().len() >= 3)
+            .map(|w| w.to_lowercase())
+            .collect();
         fn hit(s: &str, needles: &[String]) -> bool {
             let low = s.to_lowercase();
             needles.iter().any(|n| low.contains(n.as_str()))
@@ -217,7 +247,14 @@ impl AskResult {
                     for k in keys {
                         if let Some(mut x) = o.remove(&k) {
                             scrub(&mut x, needles);
-                            o.insert(if hit(&k, needles) { "[withheld]".to_string() } else { k }, x);
+                            o.insert(
+                                if hit(&k, needles) {
+                                    "[withheld]".to_string()
+                                } else {
+                                    k
+                                },
+                                x,
+                            );
                         }
                     }
                 }
@@ -239,16 +276,42 @@ impl AskResult {
     /// withdrawal that states no figure and cites nothing (the typed value, the citations and the unmet requirements of the draft go
     /// with it). It does not rely on the worker having done this. Returns whether it acted. Idempotent.
     pub fn enforce_verification(&mut self) -> bool {
-        let authorization = self.citation_violations.iter().any(|c| c == "citation_unauthorized")
+        let authorization = self
+            .citation_violations
+            .iter()
+            .any(|c| c == "citation_unauthorized")
             || self.answer_outcome.as_deref() == Some("authorization_failure");
-        let unavailable = self.citation_violations.iter().any(|c| c == "audit_unavailable")
+        let unavailable = self
+            .citation_violations
+            .iter()
+            .any(|c| c == "audit_unavailable")
             || self.answer_outcome.as_deref() == Some("infrastructure_failure");
-        let unsupported_claim = self.citation_violations.iter().any(|c| matches!(c.as_str(), "claim_unsupported" | "claim_unverified" | "uncited_answer"));
+        let unsupported_claim = self.citation_violations.iter().any(|c| {
+            matches!(
+                c.as_str(),
+                "claim_unsupported" | "claim_unverified" | "uncited_answer"
+            )
+        });
         if authorization || unavailable || unsupported_claim {
-            let outcome = if authorization { "authorization_failure" } else if unavailable { "infrastructure_failure" } else { "insufficient_evidence" };
-            let reason = if authorization { "PERMISSION_CHANGED" } else if unavailable { "VERIFIER_UNAVAILABLE" } else { "INSUFFICIENT_SUPPORT" };
-            let changed = self.answer != "I don't know based on the available evidence." || !self.abstained
-                || !self.citations.is_empty() || self.diagnostic_trace.is_some() || self.resolved_value.is_some();
+            let outcome = if authorization {
+                "authorization_failure"
+            } else if unavailable {
+                "infrastructure_failure"
+            } else {
+                "insufficient_evidence"
+            };
+            let reason = if authorization {
+                "PERMISSION_CHANGED"
+            } else if unavailable {
+                "VERIFIER_UNAVAILABLE"
+            } else {
+                "INSUFFICIENT_SUPPORT"
+            };
+            let changed = self.answer != "I don't know based on the available evidence."
+                || !self.abstained
+                || !self.citations.is_empty()
+                || self.diagnostic_trace.is_some()
+                || self.resolved_value.is_some();
             self.answer = "I don't know based on the available evidence.".into();
             self.abstained = true;
             self.citations.clear();
@@ -274,7 +337,11 @@ impl AskResult {
         if self.abstention_reason.is_none() {
             self.abstention_reason = Some("INSUFFICIENT_SUPPORT".into());
         }
-        if !self.citation_violations.iter().any(|c| c == "figure_withheld") {
+        if !self
+            .citation_violations
+            .iter()
+            .any(|c| c == "figure_withheld")
+        {
             self.citation_violations.push("figure_withheld".into());
         }
         true
@@ -508,45 +575,90 @@ mod tests {
 
     #[test]
     fn resolved_value_passes_through_and_is_omitted_when_absent() {
-        let none: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false})).unwrap();
-        assert!(none.resolved_value.is_none() && !serde_json::to_string(&none).unwrap().contains("resolved_value"));
-        let with: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false,"resolved_value":{"number":"1090","unit":"mwh"}})).unwrap();
-        assert_eq!(with.resolved_value, Some(ResolvedValue { number: "1090".into(), unit: Some("mwh".into()) }));
+        let none: AskResult =
+            serde_json::from_value(json!({"answer":"a","abstained":false})).unwrap();
+        assert!(
+            none.resolved_value.is_none()
+                && !serde_json::to_string(&none)
+                    .unwrap()
+                    .contains("resolved_value")
+        );
+        let with: AskResult = serde_json::from_value(
+            json!({"answer":"a","abstained":false,"resolved_value":{"number":"1090","unit":"mwh"}}),
+        )
+        .unwrap();
+        assert_eq!(
+            with.resolved_value,
+            Some(ResolvedValue {
+                number: "1090".into(),
+                unit: Some("mwh".into())
+            })
+        );
     }
 
     fn with_trace(trace: serde_json::Value) -> AskResult {
-        serde_json::from_value(json!({"answer": "a", "abstained": false, "diagnostic_trace": trace})).unwrap()
+        serde_json::from_value(
+            json!({"answer": "a", "abstained": false, "diagnostic_trace": trace}),
+        )
+        .unwrap()
     }
 
     #[test]
     fn guard_trace_is_opt_in_scoped_and_bounded() {
         let mut r = with_trace(json!({"schema": 1}));
         r.guard_trace(false, &[]);
-        assert!(r.diagnostic_trace.is_none(), "dropped unless the daemon opted in");
+        assert!(
+            r.diagnostic_trace.is_none(),
+            "dropped unless the daemon opted in"
+        );
 
-        let mut r = with_trace(json!({"schema": 1, "docs": ["Orchard.pdf", "SECRET-ledger.xlsx", {"id": "doc_secret", "note": "see Secret-Ledger.xlsx p2"}],
-                                      "by": {"secret-LEDGER.xlsx": 2, "ok": 1}}));
-        r.guard_trace(true, &["SECRET-ledger.xlsx".into(), "doc_secret".into(), "ab".into()]);
+        let mut r = with_trace(
+            json!({"schema": 1, "docs": ["Orchard.pdf", "SECRET-ledger.xlsx", {"id": "doc_secret", "note": "see Secret-Ledger.xlsx p2"}],
+                                      "by": {"secret-LEDGER.xlsx": 2, "ok": 1}}),
+        );
+        r.guard_trace(
+            true,
+            &[
+                "SECRET-ledger.xlsx".into(),
+                "doc_secret".into(),
+                "ab".into(),
+            ],
+        );
         let t = r.diagnostic_trace.clone().unwrap().to_string();
-        assert!(!t.to_lowercase().contains("secret") && t.contains("Orchard.pdf") && t.contains("\"ok\":1"), "{t}");
+        assert!(
+            !t.to_lowercase().contains("secret")
+                && t.contains("Orchard.pdf")
+                && t.contains("\"ok\":1"),
+            "{t}"
+        );
         // idempotent
         let before = r.diagnostic_trace.clone();
         r.guard_trace(true, &["SECRET-ledger.xlsx".into()]);
         assert_eq!(r.diagnostic_trace, before);
 
-        let mut r = with_trace(json!({"schema": 1, "filler": "x".repeat(AskResult::TRACE_MAX_BYTES + 1)}));
+        let mut r =
+            with_trace(json!({"schema": 1, "filler": "x".repeat(AskResult::TRACE_MAX_BYTES + 1)}));
         r.guard_trace(true, &[]);
         let t = r.diagnostic_trace.unwrap();
-        assert_eq!((t["truncated"].clone(), t["schema"].clone()), (json!(true), json!(1)));
+        assert_eq!(
+            (t["truncated"].clone(), t["schema"].clone()),
+            (json!(true), json!(1))
+        );
         assert!(t.to_string().len() < 200);
     }
 
     #[test]
     fn diagnostic_trace_passes_through_and_is_omitted_when_absent() {
-        let none: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false})).unwrap();
+        let none: AskResult =
+            serde_json::from_value(json!({"answer":"a","abstained":false})).unwrap();
         assert!(none.diagnostic_trace.is_none());
-        assert!(!serde_json::to_string(&none).unwrap().contains("diagnostic_trace"));
-        let with: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false,"diagnostic_trace":{"v":1,"x":[1,2]}})).unwrap();
+        assert!(!serde_json::to_string(&none)
+            .unwrap()
+            .contains("diagnostic_trace"));
+        let with: AskResult = serde_json::from_value(
+            json!({"answer":"a","abstained":false,"diagnostic_trace":{"v":1,"x":[1,2]}}),
+        )
+        .unwrap();
         assert_eq!(with.diagnostic_trace, Some(json!({"v":1,"x":[1,2]})));
         let back: AskResult = serde_json::from_str(&serde_json::to_string(&with).unwrap()).unwrap();
         assert_eq!(back, with);
@@ -658,18 +770,33 @@ mod tests {
                 let mut r = draft(outcome, &["citation_irrelevant", code]);
                 assert!(r.carries_unsupported_figure());
                 assert!(r.enforce_verification());
-                assert!(r.abstained && r.citations.is_empty() && r.resolved_value.is_none(), "{code} {outcome}");
-                assert!(!r.answer.chars().any(|c| c.is_ascii_digit()), "{}", r.answer);
+                assert!(
+                    r.abstained && r.citations.is_empty() && r.resolved_value.is_none(),
+                    "{code} {outcome}"
+                );
+                assert!(
+                    !r.answer.chars().any(|c| c.is_ascii_digit()),
+                    "{}",
+                    r.answer
+                );
                 assert_eq!(r.answer_outcome.as_deref(), Some("insufficient_evidence"));
                 assert!(r.citation_violations.iter().any(|c| c == "figure_withheld"));
                 assert!(!r.enforce_verification(), "idempotent");
             }
         }
         // what is not a support violation, an abstention, a refusal outcome or an already-withheld answer is left alone
-        for (outcome, codes) in [("partial", vec!["citation_irrelevant"]), ("partial", vec!["figure_withheld"]), ("partial", vec![]), ("complete", vec![])] {
+        for (outcome, codes) in [
+            ("partial", vec!["citation_irrelevant"]),
+            ("partial", vec!["figure_withheld"]),
+            ("partial", vec![]),
+            ("complete", vec![]),
+        ] {
             let mut r = draft(outcome, &codes);
             let before = r.clone();
-            assert!(!r.enforce_verification() && r == before, "{outcome} {codes:?}");
+            assert!(
+                !r.enforce_verification() && r == before,
+                "{outcome} {codes:?}"
+            );
         }
         let mut abst = draft("insufficient_evidence", &["numeric_unsupported"]);
         abst.abstained = true;
@@ -687,10 +814,19 @@ mod tests {
             }))
             .unwrap()
         };
-        for code in ["citation_unauthorized", "audit_unavailable", "claim_unsupported", "claim_unverified", "uncited_answer"] {
+        for code in [
+            "citation_unauthorized",
+            "audit_unavailable",
+            "claim_unsupported",
+            "claim_unverified",
+            "uncited_answer",
+        ] {
             let mut r = wire(code, "partial");
             assert!(r.enforce_verification(), "{code}");
-            assert!(r.abstained && r.citations.is_empty() && !r.answer.contains("SYNTHETIC"), "{code}: {r:?}");
+            assert!(
+                r.abstained && r.citations.is_empty() && !r.answer.contains("SYNTHETIC"),
+                "{code}: {r:?}"
+            );
         }
         let mut quoted = wire("prose_limited", "partial");
         let before = quoted.clone();

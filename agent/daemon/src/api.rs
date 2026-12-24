@@ -78,7 +78,13 @@ impl AppState {
         let ask_slot = Arc::new(Semaphore::new(1));
         let registry = Registry::new(cfg.task_tail, cfg.retained_tasks, cfg.max_queued);
         Self {
-            tasks: Tasks::new(registry, worker.clone(), ask_slot.clone(), cfg.ask_timeout, cfg.diag_trace),
+            tasks: Tasks::new(
+                registry,
+                worker.clone(),
+                ask_slot.clone(),
+                cfg.ask_timeout,
+                cfg.diag_trace,
+            ),
             worker,
             ask_slot,
             tasks_enabled: cfg.tasks_enabled,
@@ -96,7 +102,13 @@ impl AppState {
     /// Serve `/v1/kernel/...` as well. Existing routes are unchanged.
     pub fn with_kernel(mut self, cfg: KernelConfig) -> std::io::Result<Self> {
         let timeouts = (self.call_timeout, self.cfg.ask_timeout);
-        self.kernel = Some(Kernel::new(cfg, self.tasks.clone(), self.worker.clone(), timeouts.0, timeouts.1)?);
+        self.kernel = Some(Kernel::new(
+            cfg,
+            self.tasks.clone(),
+            self.worker.clone(),
+            timeouts.0,
+            timeouts.1,
+        )?);
         Ok(self)
     }
 
@@ -923,7 +935,13 @@ async fn remove_document(
             &rid.0,
         );
     };
-    if !st.worker.meta().features.iter().any(|f| f == REMOVE_FEATURE) {
+    if !st
+        .worker
+        .meta()
+        .features
+        .iter()
+        .any(|f| f == REMOVE_FEATURE)
+    {
         return api_error(
             StatusCode::NOT_FOUND,
             "unsupported",
@@ -956,7 +974,11 @@ async fn remove_document(
         Some("removed") => {
             if let Some(k) = &st.kernel {
                 let versions = value["version_ids"].as_array().into_iter().flatten();
-                k.revoke(&versions.filter_map(|v| v.as_str().map(String::from)).collect::<Vec<_>>());
+                k.revoke(
+                    &versions
+                        .filter_map(|v| v.as_str().map(String::from))
+                        .collect::<Vec<_>>(),
+                );
             }
             Json(value).into_response()
         }
@@ -1032,11 +1054,33 @@ async fn documents(
 
 const CONFIG_FEATURE: &str = "config.v1";
 
-async fn config_effective(State(st): State<AppState>, Extension(rid): Extension<RequestId>) -> Response {
-    if !st.worker.meta().features.iter().any(|f| f == CONFIG_FEATURE) {
-        return api_error(StatusCode::NOT_FOUND, "unsupported", "this worker does not report its configuration", &rid.0);
+async fn config_effective(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+) -> Response {
+    if !st
+        .worker
+        .meta()
+        .features
+        .iter()
+        .any(|f| f == CONFIG_FEATURE)
+    {
+        return api_error(
+            StatusCode::NOT_FOUND,
+            "unsupported",
+            "this worker does not report its configuration",
+            &rid.0,
+        );
     }
-    match st.worker.call("config.effective", serde_json::json!({}), CallOpts::timeout(st.call_timeout)).await {
+    match st
+        .worker
+        .call(
+            "config.effective",
+            serde_json::json!({}),
+            CallOpts::timeout(st.call_timeout),
+        )
+        .await
+    {
         Ok(v) => Json(v).into_response(),
         Err(e) => {
             let (status, body) = call_error(e, &rid.0);

@@ -7,7 +7,8 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 /// qwen3-embedding is trained to have the question, and only the question, introduced like this.
-const ASK: &str = "Instruct: Given a question or remark, retrieve the saved note that answers it\nQuery: ";
+const ASK: &str =
+    "Instruct: Given a question or remark, retrieve the saved note that answers it\nQuery: ";
 
 #[derive(Debug, Clone)]
 pub struct Embedder {
@@ -22,7 +23,8 @@ impl Embedder {
 
     /// Unit vectors, one per text. `None` when the model is not there: the caller carries on with words alone.
     pub async fn embed(&self, texts: &[String]) -> Option<Vec<Vec<f32>>> {
-        let body = serde_json::json!({"model": self.name, "input": texts, "keep_alive": "10m"}).to_string();
+        let body = serde_json::json!({"model": self.name, "input": texts, "keep_alive": "10m"})
+            .to_string();
         let head = format!("POST /api/embed HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", self.addr, body.len());
         let call = async {
             let mut s = tokio::net::TcpStream::connect(self.addr).await.ok()?;
@@ -30,13 +32,25 @@ impl Embedder {
             s.write_all(body.as_bytes()).await.ok()?;
             let mut raw = Vec::new();
             s.take(64 << 20).read_to_end(&mut raw).await.ok()?;
-            let v: serde_json::Value = serde_json::from_slice(&super::model::body_of(&raw)?).ok()?;
-            v["embeddings"].as_array()?.iter().map(|e| {
-                let v: Vec<f32> = e.as_array()?.iter().map(|x| x.as_f64().map(|x| x as f32)).collect::<Option<_>>()?;
-                let n = v.iter().map(|x| x * x).sum::<f32>().sqrt();
-                (n > 0.0).then(|| v.iter().map(|x| x / n).collect())
-            }).collect::<Option<Vec<Vec<f32>>>>()
+            let v: serde_json::Value =
+                serde_json::from_slice(&super::model::body_of(&raw)?).ok()?;
+            v["embeddings"]
+                .as_array()?
+                .iter()
+                .map(|e| {
+                    let v: Vec<f32> = e
+                        .as_array()?
+                        .iter()
+                        .map(|x| x.as_f64().map(|x| x as f32))
+                        .collect::<Option<_>>()?;
+                    let n = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+                    (n > 0.0).then(|| v.iter().map(|x| x / n).collect())
+                })
+                .collect::<Option<Vec<Vec<f32>>>>()
         };
-        tokio::time::timeout(Duration::from_secs(20), call).await.ok()?.filter(|v| v.len() == texts.len())
+        tokio::time::timeout(Duration::from_secs(20), call)
+            .await
+            .ok()?
+            .filter(|v| v.len() == texts.len())
     }
 }

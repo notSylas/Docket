@@ -2,9 +2,9 @@
 //! holds lifecycle events only (ids, tool names and closed codes, never text).
 
 use super::provenance::{Arg, Value as Figure};
+use super::vault::Vault;
 use docket_proto::api::Citation;
 use serde::{Deserialize, Serialize};
-use super::vault::Vault;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -180,7 +180,10 @@ pub const MAX_CONVERSATIONS: usize = 200;
 const JOURNAL_BYTES: u64 = 1 << 20;
 
 pub fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 #[derive(Debug, Serialize)]
@@ -201,14 +204,20 @@ pub struct Store {
 }
 
 pub fn valid_id(s: &str) -> bool {
-    (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    (1..=64).contains(&s.len())
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 impl Store {
     pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(dir.join("conversations"))?;
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
-        let store = Self { dir, lock: Mutex::new(()), vault };
+        let store = Self {
+            dir,
+            lock: Mutex::new(()),
+            vault,
+        };
         store.close_interrupted();
         Ok(store)
     }
@@ -218,15 +227,22 @@ impl Store {
     }
 
     fn ids(&self) -> Vec<String> {
-        let Ok(dir) = std::fs::read_dir(self.dir.join("conversations")) else { return vec![] };
-        dir.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json"))
-            .filter_map(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned())).collect()
+        let Ok(dir) = std::fs::read_dir(self.dir.join("conversations")) else {
+            return vec![];
+        };
+        dir.flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == "json"))
+            .filter_map(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .collect()
     }
 
     /// A turn still marked running belongs to a daemon that is gone. It never finished, and is recorded as such.
     fn close_interrupted(&self) {
         for id in self.ids() {
-            let Ok(Some(mut c)) = self.read(&id) else { continue };
+            let Ok(Some(mut c)) = self.read(&id) else {
+                continue;
+            };
             let mut changed = false;
             for t in c.turns.iter_mut().filter(|t| t.status == Status::Running) {
                 t.status = Status::Failed;
@@ -238,7 +254,10 @@ impl Store {
                 changed = true;
             }
             if changed && self.write(&c).is_ok() {
-                self.journal("interrupted_turns_closed", serde_json::json!({"conversation": id}));
+                self.journal(
+                    "interrupted_turns_closed",
+                    serde_json::json!({"conversation": id}),
+                );
             }
         }
     }
@@ -247,7 +266,9 @@ impl Store {
     /// is ever rebuilt over a damaged file.
     fn read(&self, id: &str) -> std::io::Result<Option<Conversation>> {
         match self.vault.read(&self.path(id)) {
-            Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(std::io::Error::other),
+            Ok(bytes) => serde_json::from_slice(&bytes)
+                .map(Some)
+                .map_err(std::io::Error::other),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e),
         }
@@ -263,7 +284,10 @@ impl Store {
                 }
             }
         }
-        self.vault.write(&self.path(&c.id), &serde_json::to_vec(&record).map_err(std::io::Error::other)?)
+        self.vault.write(
+            &self.path(&c.id),
+            &serde_json::to_vec(&record).map_err(std::io::Error::other)?,
+        )
     }
 
     /// Erase what every turn took from a connected mail account (`None`: from any). Returns how many were erased.
@@ -271,10 +295,15 @@ impl Store {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let mut n = 0;
         for id in self.ids() {
-            let Ok(Some(mut c)) = self.read(&id) else { continue };
+            let Ok(Some(mut c)) = self.read(&id) else {
+                continue;
+            };
             let mut changed = false;
             for t in &mut c.turns {
-                let from = t.source_account.as_deref().is_some_and(|s| account.map_or(s.contains('@'), |a| a == s));
+                let from = t
+                    .source_account
+                    .as_deref()
+                    .is_some_and(|s| account.map_or(s.contains('@'), |a| a == s));
                 if from && !t.revoked {
                     t.revoked = true;
                     erase(t);
@@ -295,15 +324,22 @@ impl Store {
     /// any other reply that used them may have reworded them, so it goes whole.
     pub fn erase_memories(&self, ids: &[String], said: &[String]) {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
-        let quotes = |text: &str| said.iter().any(|s| !s.is_empty() && text.to_lowercase().contains(&s.to_lowercase()));
+        let quotes = |text: &str| {
+            said.iter()
+                .any(|s| !s.is_empty() && text.to_lowercase().contains(&s.to_lowercase()))
+        };
         for conv in self.ids() {
-            let Ok(Some(mut c)) = self.read(&conv) else { continue };
+            let Ok(Some(mut c)) = self.read(&conv) else {
+                continue;
+            };
             let mut changed = false;
             for t in &mut c.turns {
                 if t.revoked || !t.memories.iter().any(|m| ids.contains(m)) {
                     continue;
                 }
-                let listing = t.grounding == "memory" && said.iter().all(|s| !s.is_empty()) && quotes(&t.answer);
+                let listing = t.grounding == "memory"
+                    && said.iter().all(|s| !s.is_empty())
+                    && quotes(&t.answer);
                 let kept: Vec<&str> = t.answer.lines().filter(|l| !quotes(l)).collect();
                 if listing && kept.iter().any(|l| l.starts_with('\u{2022}')) {
                     t.answer = format!("{}\n[a forgotten entry was removed]", kept.join("\n"));
@@ -313,7 +349,8 @@ impl Store {
                         t.normalized = t.original.clone();
                         t.heard = None;
                     }
-                    t.notes.retain(|n| !ids.iter().any(|id| n.contains(id.as_str())));
+                    t.notes
+                        .retain(|n| !ids.iter().any(|id| n.contains(id.as_str())));
                 } else {
                     t.revoked = true;
                     erase(t);
@@ -342,9 +379,18 @@ impl Store {
     }
 
     /// Read, change and write one conversation under the store lock. The lock is never held across model or tool work.
-    pub fn update<R>(&self, id: &str, session: &str, f: impl FnOnce(&mut Conversation) -> R) -> std::io::Result<R> {
+    pub fn update<R>(
+        &self,
+        id: &str,
+        session: &str,
+        f: impl FnOnce(&mut Conversation) -> R,
+    ) -> std::io::Result<R> {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut c = self.read(id)?.unwrap_or_else(|| Conversation { id: id.into(), session: session.into(), turns: vec![] });
+        let mut c = self.read(id)?.unwrap_or_else(|| Conversation {
+            id: id.into(),
+            session: session.into(),
+            turns: vec![],
+        });
         let r = f(&mut c);
         self.write(&c)?;
         Ok(r)
@@ -354,7 +400,9 @@ impl Store {
     /// bring it back.
     pub fn amend(&self, id: &str, f: impl FnOnce(&mut Conversation)) -> std::io::Result<bool> {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some(mut c) = self.read(id)? else { return Ok(false) };
+        let Some(mut c) = self.read(id)? else {
+            return Ok(false);
+        };
         f(&mut c);
         self.write(&c)?;
         Ok(true)
@@ -367,19 +415,52 @@ impl Store {
     }
 
     pub fn count(&self) -> usize {
-        self.ids().iter().filter(|id| !id.starts_with("task-")).count()
+        self.ids()
+            .iter()
+            .filter(|id| !id.starts_with("task-"))
+            .count()
     }
 
     pub fn list(&self, session: &str) -> Vec<Summary> {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut out: Vec<Summary> = self.ids().into_iter().filter_map(|id| match self.read(&id) {
-            Ok(Some(c)) if c.session == session && !c.id.starts_with("task-") => Some(Summary {
-                title: c.turns.first().map(|t| t.original.chars().take(60).collect()).unwrap_or_else(|| "New conversation".into()),
-                turns: c.turns.len(), finished: c.turns.iter().filter(|t| t.status != Status::Running).count(), updated_ms: c.turns.last().map_or(0, |t| t.at_ms), damaged: false, id }),
-            Ok(_) => None,
-            Err(_) => Some(Summary { id, title: "Damaged record".into(), turns: 0, finished: 0, updated_ms: 0, damaged: true }),
-        }).collect();
-        out.sort_by(|a, b| b.updated_ms.cmp(&a.updated_ms).then_with(|| a.id.cmp(&b.id)));
+        let mut out: Vec<Summary> = self
+            .ids()
+            .into_iter()
+            .filter_map(|id| match self.read(&id) {
+                Ok(Some(c)) if c.session == session && !c.id.starts_with("task-") => {
+                    Some(Summary {
+                        title: c
+                            .turns
+                            .first()
+                            .map(|t| t.original.chars().take(60).collect())
+                            .unwrap_or_else(|| "New conversation".into()),
+                        turns: c.turns.len(),
+                        finished: c
+                            .turns
+                            .iter()
+                            .filter(|t| t.status != Status::Running)
+                            .count(),
+                        updated_ms: c.turns.last().map_or(0, |t| t.at_ms),
+                        damaged: false,
+                        id,
+                    })
+                }
+                Ok(_) => None,
+                Err(_) => Some(Summary {
+                    id,
+                    title: "Damaged record".into(),
+                    turns: 0,
+                    finished: 0,
+                    updated_ms: 0,
+                    damaged: true,
+                }),
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            b.updated_ms
+                .cmp(&a.updated_ms)
+                .then_with(|| a.id.cmp(&b.id))
+        });
         out
     }
 
@@ -392,14 +473,21 @@ impl Store {
 
     pub fn set_current(&self, session: &str, id: &str) -> std::io::Result<()> {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
-        std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600)
-            .open(self.dir.join(format!("current-{session}")))?.write_all(id.as_bytes())
+        std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(self.dir.join(format!("current-{session}")))?
+            .write_all(id.as_bytes())
     }
 
     /// Bytes held: conversation records and journal.
     pub fn bytes(&self) -> u64 {
         let size = |p: PathBuf| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
-        self.ids().iter().map(|id| size(self.path(id))).sum::<u64>() + size(self.dir.join("journal.jsonl")) + size(self.dir.join("journal.1.jsonl"))
+        self.ids().iter().map(|id| size(self.path(id))).sum::<u64>()
+            + size(self.dir.join("journal.jsonl"))
+            + size(self.dir.join("journal.1.jsonl"))
     }
 
     /// Remove every stored answer that rests on any of these evidence versions, and everything computed from it.
@@ -407,10 +495,16 @@ impl Store {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let mut n = 0;
         for id in self.ids() {
-            let Ok(Some(mut c)) = self.read(&id) else { continue };
-            let gone: Vec<String> = c.turns.iter().filter_map(|t| t.action.as_ref())
+            let Ok(Some(mut c)) = self.read(&id) else {
+                continue;
+            };
+            let gone: Vec<String> = c
+                .turns
+                .iter()
+                .filter_map(|t| t.action.as_ref())
                 .filter(|a| a.evidence.iter().any(|e| versions.contains(&e.version_id)))
-                .map(|a| a.id.clone()).collect();
+                .map(|a| a.id.clone())
+                .collect();
             let found = revoke_in(&mut c, gone);
             if found > 0 && self.write(&c).is_ok() {
                 n += found;
@@ -429,7 +523,11 @@ impl Store {
         if std::fs::metadata(&path).is_ok_and(|m| m.len() >= JOURNAL_BYTES) {
             let _ = std::fs::rename(&path, self.dir.join("journal.1.jsonl")); // one older file is kept
         }
-        let done = std::fs::OpenOptions::new().create(true).append(true).mode(0o600).open(path)
+        let done = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .mode(0o600)
+            .open(path)
             .and_then(|mut f| writeln!(f, "{rec}"));
         if done.is_err() {
             tracing::warn!(target: "docketd::kernel", "journal write failed");
@@ -489,18 +587,42 @@ mod tests {
         let store = Store::open(dir.path().into(), Vault::default()).unwrap();
         let turn = serde_json::json!({"id": "t1", "request_id": "r1", "original": "q", "normalized": "q", "channel": "typed", "status": "running",
             "proposal": null, "relation": "", "refers_to": [], "path": "model", "action": null, "answer": "", "grounding": "none"});
-        store.update("c1", "local", |c| c.turns.push(serde_json::from_value(turn).unwrap())).unwrap();
+        store
+            .update("c1", "local", |c| {
+                c.turns.push(serde_json::from_value(turn).unwrap())
+            })
+            .unwrap();
         std::fs::write(dir.path().join("conversations/c2.json"), "{half").unwrap();
-        std::fs::write(dir.path().join("journal.jsonl"), vec![b'x'; JOURNAL_BYTES as usize]).unwrap();
+        std::fs::write(
+            dir.path().join("journal.jsonl"),
+            vec![b'x'; JOURNAL_BYTES as usize],
+        )
+        .unwrap();
         drop(store);
 
         let store = Store::open(dir.path().into(), Vault::default()).unwrap();
         let c = store.load("c1").unwrap();
         assert!(c.turns[0].status == Status::Failed && c.turns[0].unpublished);
         assert!(store.damaged("c2") && store.update("c2", "local", |_| ()).is_err());
-        assert_eq!(std::fs::read_to_string(dir.path().join("conversations/c2.json")).unwrap(), "{half");
-        assert!(dir.path().join("journal.1.jsonl").exists() && std::fs::metadata(dir.path().join("journal.jsonl")).unwrap().len() < 1000);
-        assert_eq!(std::fs::metadata(dir.path().join("conversations/c1.json")).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("conversations/c2.json")).unwrap(),
+            "{half"
+        );
+        assert!(
+            dir.path().join("journal.1.jsonl").exists()
+                && std::fs::metadata(dir.path().join("journal.jsonl"))
+                    .unwrap()
+                    .len()
+                    < 1000
+        );
+        assert_eq!(
+            std::fs::metadata(dir.path().join("conversations/c1.json"))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o600
+        );
         assert!(store.list("local").iter().any(|s| s.damaged));
     }
 }
