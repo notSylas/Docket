@@ -9,6 +9,7 @@ pub mod inference;
 pub mod ingest;
 pub mod kernel;
 pub mod library_reads;
+mod library_writes;
 pub mod query;
 pub mod socket;
 pub mod tasks;
