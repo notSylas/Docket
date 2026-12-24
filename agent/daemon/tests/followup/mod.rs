@@ -971,3 +971,18 @@ async fn naming_a_file_once_does_not_hide_the_others_from_the_next_question() {
         [json!(["doc_lease"]), json!(["doc_lease"]), Value::Null]
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_partial_answer_keeps_what_the_engine_said_was_missing() {
+    let w = World::start().await;
+    let q = "How much is the rent? [outcome=partial] [violations=figure_withheld] [coverage]";
+    w.will(ask_doc(q));
+    w.say("c1", q).await;
+    let (_, c) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
+    let t = &c["turns"][0];
+    assert_eq!(t["outcome"], "partial", "{t}");
+    assert_eq!(t["citation_violations"], json!(["figure_withheld"]));
+    assert_eq!(t["warning_codes"], json!(["no_citations"]));
+    assert_eq!(t["abstention_reason"], "INSUFFICIENT_SUPPORT");
+    assert_eq!(t["completeness"]["documents"][0]["status"], "incomplete");
+}

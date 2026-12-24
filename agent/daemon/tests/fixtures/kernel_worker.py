@@ -217,6 +217,10 @@ for line in sys.stdin:
             if "[violations=" in q.lower():
                 # the worker's own audit codes, as it reports them (a worker that failed to withhold a figure leaves the figure in the text)
                 body["citation_violations"] = q.lower().split("[violations=", 1)[1].split("]", 1)[0].split(",")
+            if "[coverage]" in q.lower():
+                body["warning_codes"] = ["no_citations"]
+                body["abstention_reason"] = "INSUFFICIENT_SUPPORT"
+                body["completeness"] = {"status": "incomplete", "documents": [{"name": "Orchard-Lease.pdf", "status": "incomplete"}]}
             if "[withheld]" in q.lower():
                 # a worker that did withhold: no figure in the text, the support codes reported as the one closed code
                 body["answer"] = "The rent is given in the lease. [Orchard-Lease.pdf#1]\nNot established: one or more figures in the draft answer could not be confirmed from the cited passages and were withheld; only what the passages support is shown."

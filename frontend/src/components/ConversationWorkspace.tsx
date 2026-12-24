@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { citationNames, statusLabel, type Turn } from '../state/store.ts';
+import { citationNames, citationNotes, statusLabel, type Turn } from '../state/store.ts';
 import type { ActionView, Proposal } from '../ipc/contract.ts';
 import { ProposalCard } from './ProposalCard.tsx';
 import { ActionPreview } from './ActionPreview.tsx';
@@ -23,8 +23,10 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
                 onClick={() => t.taskId && onEvidence(t.taskId, t.citations[i].chunk_id)}>{name}</button>
             ))}</div>
           )}
+          {citationNotes(t.citations).map(note => <div className="status" key={note}>{note}</div>)}
           {t.done && t.grounding === 'model' && t.status === 'answered' && <div className="status">General answer from the model, not checked against your documents.</div>}
           {statusLabel(t) !== '' && <div className={`status outcome-${t.outcome ?? 'none'}`} role="status" data-outcome={t.outcome ?? ''}>{statusLabel(t)}</div>}
+          {t.details.length > 0 && <ul className="small">{t.details.map(line => <li key={line}>{line}</li>)}</ul>}
         </article>
       ))}
       {actions.length > 0 && <div className="section"><div className="section-title">Actions in this conversation</div>{actions.map(a => <ActionPreview key={a.id} action={a} confirmation={confirmation} />)}</div>}

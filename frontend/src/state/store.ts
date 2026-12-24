@@ -5,6 +5,7 @@ export type Panel = '' | 'conversation' | 'history' | 'library' | 'activity' | '
 export interface Turn {
   requestId: string; question: string; answer: string; status: string; stages: string[];
   citations: Citation[]; taskId: string | null; grounding: string; done: boolean; outcome: string | null;
+  details: string[];
 }
 /** A document the next question is limited to. */
 export interface Chosen { id: string; name: string }
@@ -72,6 +73,37 @@ export function statusLabel(t: Pick<Turn, 'status' | 'outcome' | 'grounding' | '
   return t.grounding === 'documents' || t.grounding === 'computed' ? 'Status not recorded.' : '';
 }
 
+// Codes of the engine in words. A code without words here is not shown.
+const REASON_WORDS: Record<string, string> = {
+  NO_EVIDENCE: 'Nothing relevant was found in the files searched.', SOURCE_UNAVAILABLE: 'A file it needed is not available.',
+  INSUFFICIENT_SUPPORT: 'The passages found do not support an answer.', VERIFIER_UNAVAILABLE: 'The answer could not be checked.',
+  PERMISSION_CHANGED: 'Access to a file changed while answering.', CONTEXT_BUDGET_EXCEEDED: 'There was too much to read in one question.',
+  INVALID_DERIVATION: 'A calculation did not hold up.',
+};
+const CHECK_WORDS: Record<string, string> = {
+  empty_answer: 'The model wrote no answer.', no_citations: 'The answer cited nothing.', unknown_citation: 'The answer cited a passage that was not read.',
+  uncited_answer: 'The answer cited nothing.', citation_unknown: 'The answer cited a passage that was not read.',
+  citation_irrelevant: 'A citation did not bear on its claim.', citation_unauthorized: 'A cited file can no longer be read.',
+  numeric_unsupported: 'A figure was not found in the cited passages.', figure_withheld: 'A figure that could not be checked was left out.',
+  claim_unsupported: 'A statement the passages do not support was left out.', prose_limited: 'Passages are quoted instead of a written answer.',
+  source_conflict: 'The sources disagree.', unit_mismatch: 'A unit did not match the source.', sum_incomplete: 'A total may leave rows out.',
+  ambiguous_referent: 'It is unclear which item was meant.', version_role_mismatch: 'The wrong version of a file may have been used.',
+  audit_unavailable: 'The answer could not be checked.',
+};
+
+export function detailsOf(t: Pick<TurnRecord, 'abstention_reason' | 'warning_codes' | 'citation_violations' | 'completeness'>): string[] {
+  const out = [REASON_WORDS[t.abstention_reason ?? ''], ...[...(t.warning_codes ?? []), ...(t.citation_violations ?? [])].map(c => CHECK_WORDS[c])];
+  for (const [status, lead] of [['incomplete', 'Not fully covered'], ['unverified', 'Coverage could not be confirmed for']]) {
+    const names = (t.completeness?.documents ?? []).filter(d => d.status === status).map(d => d.name);
+    if (names.length) out.push(`${lead}: ${names.join(', ')}.`);
+  }
+  return [...new Set(out.filter((line): line is string => !!line))];
+}
+
+/** Caveats about cited files as they are now, once per file. */
+export const citationNotes = (citations: Citation[]) =>
+  [...new Set(citations.filter(c => c.note).map(c => `${c.source_display_name}: ${c.note}`))];
+
 export function shownTurn(t: TurnRecord): Turn {
   const answer = t.revoked ? 'This answer was removed because its source was removed or changed.' : t.answer;
   return {
@@ -79,6 +111,7 @@ export function shownTurn(t: TurnRecord): Turn {
     citations: t.revoked ? [] : t.citations ?? [], taskId: t.action?.task_id ?? null, done: true,
     // A withdrawn answer keeps no verdict: "partial" or "complete" would describe text that is no longer there.
     grounding: t.revoked ? '' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
+    details: t.revoked ? [] : detailsOf(t),
   };
 }
 
@@ -101,7 +134,7 @@ const update = (state: State, requestId: string, change: (t: Turn) => Turn): Sta
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'asked': {
-      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null };
+      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [] };
       // Whatever panel was open, the question and its answer are what the person wants to see now.
       return { ...state, turns: [...state.turns, turn], busy: action.requestId, panel: 'conversation', interrupted: false };
     }

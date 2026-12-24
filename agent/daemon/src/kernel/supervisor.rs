@@ -332,6 +332,10 @@ impl Kernel {
                 settles: None,
                 memories: vec![],
                 outcome: None,
+                abstention_reason: None,
+                warning_codes: vec![],
+                citation_violations: vec![],
+                completeness: None,
                 thread: None,
                 diagnostic_trace: None,
             };
