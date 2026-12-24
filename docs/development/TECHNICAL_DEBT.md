@@ -34,10 +34,14 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - Boot recovery, when it is needed, is still a Python process of about 800 MiB.
 
 ## Native query path: close before it becomes the default (25 December 2026)
-- Compare, "why" and list-all questions get one retrieval pass; `intent::classify` is ported but nothing acts on it.
-- No period ambiguity note (same sheet, different fiscal years, no year asked); passages carry no sheet or unit context.
-- Missing versus Python: figure re-attribution, range-clause repair, source-check and multi-document notes,
-  named-table-row guard, index coverage warning, adaptive thinking.
+- Compare, "why" and list-all questions run at most three further searches read from the wording
+  (`query/investigate.rs`); nothing follows what those searches find, and there is no model-planned investigation.
+- Missing versus Python: adaptive thinking, the `ambiguity` field of a period answer, and the notes behind the flags that
+  are off by default (source conflict, crossed-out text, coverage guard). An answer listing figures per fiscal year is
+  still held to the prose proof, so it is often quoted instead.
+- A total whose parts the draft does not state stays refused, as the worker refuses it. A statement that rewords who a
+  rule applies to ("you" for "staff") is quoted, not published. A comparison is proven only between two sentences of one
+  make with two named things.
 - Table calculation reads CSV and plain one-table workbooks only (no PDF, DOCX or formatted spreadsheets).
 - Ingestion: `discover` and `specialist::extract` have no production caller; normal import is still Python.
 
@@ -47,9 +51,8 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - `scripts/launch/alpha.sh voice` is expected to fail since the kernel became the default voice answerer.
 
 ## Screening and performance (25 December 2026)
-- The native screen flags long sentences (about 1,400 characters, less for dense text) as instruction-like when a pattern
-  hits the regex backtrack limit. Python does not, so long unpunctuated passages or table-like lines can be dropped. It
-  fails closed; fix it to match Python without loosening any rule.
+- The screen's behind-looking patterns give up past 20 million backtracks (sentences of hundreds of thousands of
+  characters) and then flag; Python has no limit.
 - No end-to-end timing yet for the screening and table-listing changes (`scripts/qa/rust/compare.py`).
 - Compiled screening patterns hold about 96 MiB and take about 0.3 s on first use.
 

@@ -3,11 +3,11 @@
 
 use super::planner::{self, Route};
 use super::publish::citations::ABSTENTION;
-use super::publish::originals;
 use super::publish::showable;
+use super::publish::{notes as answer_notes, originals};
 use super::request::Question;
 use super::respond::{Outcome, Reply};
-use super::{context, prose, retrieve, structured, NativeQuery};
+use super::{context, investigate, prose, retrieve, structured, NativeQuery};
 use crate::worker::CancelToken;
 use docket_core::query::{Boundary, Knowledge, Passage, QueryError, ScopeRequest};
 use docket_proto::api::{AskRequest, Phase, Turn as HistoryTurn};
@@ -159,7 +159,7 @@ impl Turn<'_> {
                 Ok(structured::answer(&planned.0, &planned.1, boundary))
             }
             Route::Text(passages) => {
-                self.prose(&history, &passages, &focus.groups, boundary)
+                self.investigated(&history, passages, standalone.as_deref(), &focus)
                     .await
             }
             Route::Prose => {
@@ -174,7 +174,7 @@ impl Turn<'_> {
                 .await?;
                 match found {
                     Some(passages) => {
-                        self.prose(&history, &passages, &focus.groups, boundary)
+                        self.investigated(&history, passages, standalone.as_deref(), &focus)
                             .await
                     }
                     None => Ok(Reply::abstain(
@@ -187,12 +187,36 @@ impl Turn<'_> {
         }
     }
 
+    /// Prose over the single-pass evidence, after the further searches the wording calls for.
+    async fn investigated(
+        &self,
+        history: &[HistoryTurn],
+        passages: Vec<Passage>,
+        standalone: Option<&str>,
+        focus: &context::Focus,
+    ) -> Result<Reply, QueryError> {
+        let wording = standalone.unwrap_or(&self.question.text);
+        let passages = investigate::extend(
+            self.knowledge,
+            self.native.model.as_ref(),
+            &self.question.scope,
+            wording,
+            focus,
+            passages,
+        )
+        .await?;
+        let mut reply = self.prose(history, &passages, focus).await?;
+        if !reply.abstained && investigate::asks_for_a_list(wording) {
+            reply.answer = format!("{}\n\n{}", reply.answer, investigate::LIST_NOTE);
+        }
+        Ok(reply)
+    }
+
     async fn prose(
         &self,
         history: &[HistoryTurn],
         passages: &[Passage],
-        groups: &[Vec<String>],
-        boundary: &Boundary,
+        focus: &context::Focus,
     ) -> Result<Reply, QueryError> {
         (self.emit)(Event::Phase(Phase::Reading));
         (self.emit)(Event::Phase(Phase::Answering));
@@ -205,8 +229,9 @@ impl Turn<'_> {
             question,
             history,
             passages,
-            groups,
-            boundary,
+            groups: &focus.groups,
+            boundary: &focus.boundary,
+            period_open: focus.documents.is_empty(),
         };
         prose::answer(ask, || {
             self.clock.enter("citation_validation");
@@ -273,8 +298,19 @@ impl Turn<'_> {
             (self.emit)(Event::Delta(reply.answer.clone()));
         }
         let notes = originals::notes(self.knowledge, &reply.citations).await;
+        let cited: Vec<String> = reply.citations.iter().map(|c| c.chunk_id.clone()).collect();
+        // advisory, as in the worker: a failed count never fails an answer
+        let coverage = self.knowledge.index_coverage(&cited).await.ok().flatten();
         let mut out = reply.into_json(files, self.clock.timings());
         originals::annotate(&mut out, &notes);
+        if let Some(coverage) = coverage {
+            out["index_coverage"] = json!({"indexed": coverage.ready,
+                "total": coverage.ready + coverage.keyword_only, "keyword_only": coverage.keyword_only,
+                "indexing": true, "used_provisional": coverage.used_provisional});
+            if coverage.used_provisional {
+                out["validation_warnings"] = json!([answer_notes::coverage_statement(&coverage)]);
+            }
+        }
         Ok(out)
     }
 }

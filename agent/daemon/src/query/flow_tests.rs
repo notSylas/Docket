@@ -1,0 +1,147 @@
+//! Whole turns through `NativeQuery::run` for the guards and the further searches, over an in-memory library and a
+//! scripted model.
+
+use super::fakes::{passage, Library, Script};
+use super::NativeQuery;
+use crate::worker::CancelToken;
+use docket_core::query::*;
+use docket_proto::api::AskRequest;
+use serde_json::Value;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+/// The fake library, recording what was searched for and reporting part of it as keyword-only.
+struct Recording(Library, Mutex<Vec<String>>);
+
+impl Knowledge for Recording {
+    fn boundary<'a>(&'a self, scope: &'a ScopeRequest) -> Pending<'a, Boundary> {
+        self.0.boundary(scope)
+    }
+    fn search<'a>(
+        &'a self,
+        question: &'a str,
+        vector: Option<&'a [f32]>,
+        boundary: &'a Boundary,
+        limit: usize,
+    ) -> Pending<'a, Vec<Passage>> {
+        self.1.lock().unwrap().push(question.to_string());
+        self.0.search(question, vector, boundary, limit)
+    }
+    fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>> {
+        self.0.tables(boundary)
+    }
+    fn table<'a>(&'a self, id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table> {
+        self.0.table(id, boundary)
+    }
+    fn index_coverage<'a>(&'a self, cited: &'a [String]) -> Pending<'a, Option<IndexCoverage>> {
+        Box::pin(async move {
+            Ok(Some(IndexCoverage {
+                ready: 2,
+                keyword_only: 1,
+                used_provisional: !cited.is_empty(),
+            }))
+        })
+    }
+}
+
+async fn turn(
+    name: &str,
+    text: &str,
+    question: &str,
+    replies: &[&str],
+) -> (Value, Vec<String>, usize) {
+    let mut held = passage("c1", "v1", text);
+    held.source_name = name.into();
+    let library = Arc::new(Recording(Library::with(vec![held]), Mutex::default()));
+    let model = Arc::new(Script::saying(replies));
+    let native = NativeQuery {
+        knowledge: Some(library.clone()),
+        model: model.clone(),
+    };
+    let request = AskRequest {
+        question: question.into(),
+        scope: None,
+        stream: false,
+        history: vec![],
+    };
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+    let reply = native
+        .run(&request, &CancelToken::new(), deadline, &|_| {})
+        .await
+        .unwrap();
+    let searched = library.1.lock().unwrap().clone();
+    (reply, searched, model.calls.load(Ordering::SeqCst))
+}
+
+const PARTS: &str =
+    "| Part | Torque | Stock |\n|---|---|---|\n| AX-100 | 12 | 40 |\n| AX-200 | 18 | 55 |";
+
+#[tokio::test]
+async fn a_why_question_searches_again_and_a_lookup_does_not() {
+    let text = "The launch slipped because the supplier was late.";
+    let draft = "The launch slipped because the supplier was late. [policy.txt #c1]";
+    let (reply, searched, _) = turn("policy.txt", text, "Why did the launch slip?", &[draft]).await;
+    assert!(
+        searched.iter().any(|q| q == "the launch slip"),
+        "{searched:?}"
+    );
+    assert_eq!(reply["abstained"], false, "{reply}");
+    let (_, searched, _) = turn("policy.txt", text, "When is the launch?", &[draft]).await;
+    assert!(
+        !searched.iter().any(|q| q.contains("reason for")),
+        "{searched:?}"
+    );
+}
+
+#[tokio::test]
+async fn an_answer_from_the_next_row_is_replaced_by_the_row_asked_about() {
+    let wrong = "The torque of AX-100 is 18. [policy.txt #c1]";
+    let question = "What is the torque of AX-100?";
+    let (reply, _, calls) = turn("parts.pdf", PARTS, question, &[wrong, wrong]).await;
+    let answer = reply["answer"].as_str().unwrap();
+    assert!(!answer.contains("torque of AX-100 is 18"), "{reply}");
+    assert_eq!(calls, 2, "{reply}");
+}
+
+#[tokio::test]
+async fn a_badly_read_row_gives_no_value_and_asks_no_model() {
+    let rows: String = (1..7)
+        .map(|n| format!("| BX-10{n} | {n}0 | 7{n} |\n"))
+        .collect();
+    let text = format!("| Part | Torque | Stock |\n|---|---|---|\n{rows}| BX-200 | 18 21 | 55 |");
+    let (reply, _, calls) = turn("parts.pdf", &text, "What is the torque of BX-200?", &[]).await;
+    assert!(
+        reply["answer"]
+            .as_str()
+            .unwrap()
+            .starts_with("I can't give reliable values"),
+        "{reply}"
+    );
+    assert_eq!(calls, 0);
+    assert_eq!(reply["citations"][0]["chunk_id"], "c1");
+}
+
+#[tokio::test]
+async fn a_range_the_draft_missed_is_quoted_and_keyword_only_text_is_said() {
+    let text = "Employees at Grade 5 and above must give 3 months notice.";
+    let draft = "The context does not specify the notice for Grade 6. [policy.txt #c1]";
+    let (reply, _, _) = turn(
+        "policy.txt",
+        text,
+        "What notice must Grade 6 give?",
+        &[draft],
+    )
+    .await;
+    let answer = reply["answer"].as_str().unwrap();
+    assert!(answer.starts_with(text), "{reply}");
+    assert!(
+        answer.contains("lies in the range \"Grade 5 and above\""),
+        "{reply}"
+    );
+    assert_eq!(reply["index_coverage"]["keyword_only"], 1);
+    assert!(reply["validation_warnings"][0]
+        .as_str()
+        .unwrap()
+        .starts_with("2 of 3 files"));
+}

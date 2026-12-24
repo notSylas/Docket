@@ -624,6 +624,168 @@ fn parallel_total(claim: &str, pool: &[&Support], derivations: &[Derivation]) ->
     })
 }
 
+const MORE: [&str; 4] = ["more", "higher", "larger", "greater"];
+const LESS: [&str; 4] = ["less", "lower", "smaller", "fewer"];
+/// What a comparison may say beyond the two sentences it compares.
+const COMPARING: &str = " than compared had has recorded reported s ";
+
+fn is_figure(token: &str) -> bool {
+    token.starts_with(|c: char| c.is_ascii_digit() || c == '-')
+}
+
+/// The words that tell one sentence from another of the same make.
+fn content_words(text: &str) -> Vec<String> {
+    tokens(text)
+        .into_iter()
+        .filter(|t| !article(t) && !neutral(t) && !is_figure(t))
+        .collect()
+}
+
+fn unit_word(word: &str) -> bool {
+    UNITS.contains(&format!(" {word} ")) || word.starts_with("pound")
+}
+
+/// Which of two sentences' words differ, when they are of the same make and differ only in what they name.
+fn names_apart(first: &[String], second: &[String]) -> Option<Vec<usize>> {
+    if first.len() != second.len() {
+        return None;
+    }
+    let differs: Vec<usize> = (0..first.len())
+        .filter(|&i| first[i] != second[i])
+        .collect();
+    let named = !differs.is_empty()
+        && differs.iter().all(|&i| {
+            !unit_word(&first[i])
+                && !unit_word(&second[i])
+                && !second.contains(&first[i])
+                && !first.contains(&second[i])
+        });
+    named.then_some(differs)
+}
+
+/// A claim that one of two named things has more or less than the other, over two sentences that say the same thing about
+/// each. Either the claim states both figures, each right after its own name ("The South region earned more revenue, with
+/// 2,300 pounds compared to the North region's 1,100 pounds"), or it states none and the sentence after it, proven on its
+/// own, states them ("The South region earned more revenue. The North region revenue was 1,100 and ..."). One comparison
+/// word, the subject named before it, agreement with the figures about which is greater, and no other word. Anything else
+/// proves nothing.
+fn parallel_comparison(claim: &str, following: Option<&str>, pool: &[&Support]) -> bool {
+    let own = figures(claim).len();
+    if qualifies(claim) || (own != 0 && own != 2) {
+        return false;
+    }
+    let source = match following {
+        _ if own == 2 => claim,
+        Some(next) if figures(next).len() == 2 => next,
+        _ => return false,
+    };
+    let said = tokens(claim);
+    let all: Vec<String> = pool.iter().flat_map(|p| sentences(p)).collect();
+    // each figure, its value, and the words of the one sentence that prints it
+    let mut operands: Vec<(Decimal, Vec<String>)> = vec![];
+    for token in tokens(source).iter().filter(|t| is_figure(t)) {
+        let Ok(value) = Decimal::parse(token) else {
+            return false;
+        };
+        let holding: Vec<&String> = all.iter().filter(|s| figures(s).contains(&value)).collect();
+        let [sentence] = holding.as_slice() else {
+            return false;
+        };
+        if figures(sentence).len() != 1 || qualifies(sentence) {
+            return false;
+        }
+        operands.push((value, content_words(sentence)));
+    }
+    let [(a, first), (b, second)] = operands.as_slice() else {
+        return false;
+    };
+    let Some(differs) = names_apart(first, second) else {
+        return false;
+    };
+    let compared: Vec<(usize, bool)> = said
+        .iter()
+        .enumerate()
+        .filter_map(|(n, t)| {
+            let up = MORE.contains(&t.as_str());
+            (up || LESS.contains(&t.as_str())).then_some((n, up))
+        })
+        .collect();
+    let [(at, up)] = compared.as_slice() else {
+        return false;
+    };
+    // where one side is named: every one of its words, or none of them
+    let places = |side: &[String]| -> Option<Vec<usize>> {
+        let found: Vec<Vec<usize>> = differs
+            .iter()
+            .map(|&i| (0..said.len()).filter(|&n| said[n] == side[i]).collect())
+            .collect();
+        let none = found.iter().all(Vec::is_empty);
+        (none || found.iter().all(|f| !f.is_empty())).then(|| found.concat())
+    };
+    let (Some(name_a), Some(name_b)) = (places(first), places(second)) else {
+        return false;
+    };
+    let before = |list: &[usize]| !list.is_empty() && list.iter().all(|n| n < at);
+    let after = |list: &[usize]| list.iter().all(|n| n > at);
+    let (subject_is_first, other) = if before(&name_a) && after(&name_b) {
+        (true, &name_b)
+    } else if before(&name_b) && after(&name_a) {
+        (false, &name_a)
+    } else {
+        return false;
+    };
+    if said[..*at].iter().any(|t| t == "than" || t == "compared") {
+        return false;
+    }
+    if own == 2 {
+        // name, figure, name, figure
+        let figure: Vec<usize> = (0..said.len()).filter(|&n| is_figure(&said[n])).collect();
+        let subject = if subject_is_first { &name_a } else { &name_b };
+        let bound = matches!(figure.as_slice(), [x, y]
+            if subject.iter().all(|n| n < x) && !other.is_empty() && other.iter().all(|n| n > x && n < y));
+        // the figures were read in the claim's order, so the first is the first name's
+        if !bound || !subject_is_first {
+            return false;
+        }
+    } else {
+        // a third thing of the same make would leave "more" open to mean more than it
+        let third = all.iter().any(|s| {
+            let words = content_words(s);
+            words != *first && words != *second && names_apart(first, &words).is_some()
+        });
+        if third {
+            return false;
+        }
+    }
+    let order = if subject_is_first {
+        a.compare(b)
+    } else {
+        b.compare(a)
+    };
+    let ordered = order
+        == if *up {
+            std::cmp::Ordering::Greater
+        } else {
+            std::cmp::Ordering::Less
+        };
+    let earns = first
+        .iter()
+        .any(|w| ["revenue", "income", "profit", "sale", "salary", "wage"].contains(&w.as_str()));
+    ordered
+        && first
+            .iter()
+            .enumerate()
+            .all(|(i, w)| differs.contains(&i) || said.contains(w) || unit_word(w))
+        && content_words(claim).iter().all(|w| {
+            first.contains(w)
+                || second.contains(w)
+                || MORE.contains(&w.as_str())
+                || LESS.contains(&w.as_str())
+                || COMPARING.contains(&format!(" {w} "))
+                || (earns && w == "earned")
+        })
+}
+
 /// The one clause of the claim that states `figure`.
 fn find_clause<'a>(claim: &'a str, figure: &Decimal) -> Option<&'a str> {
     let mut at = 0;
@@ -669,12 +831,13 @@ fn establish(
     );
     let mut used: Vec<String> = vec![];
     let mut claims = 0;
-    for part in segments(answer) {
-        let claim = plain(&part);
+    let parts = segments(answer);
+    for (at, part) in parts.iter().enumerate() {
+        let claim = plain(part);
         if !claim.chars().any(|c| c.is_alphanumeric()) || is_match(lead_in, &claim) {
             continue;
         }
-        let tagged: Vec<&str> = find_all(&CITATION_TAG, &part).collect();
+        let tagged: Vec<&str> = find_all(&CITATION_TAG, part).collect();
         let pool: Vec<&Support> = cited
             .iter()
             .filter(|c| tagged.is_empty() || tagged.contains(&c.label.as_str()))
@@ -689,7 +852,9 @@ fn establish(
             }
             None => {
                 let calculated = derived.iter().any(|(v, _)| contains(&figures(&claim), v));
+                let following = parts.get(at + 1).map(|p| plain(p));
                 if !(calculated && parallel_total(&claim, &pool, derivations))
+                    && !parallel_comparison(&claim, following.as_deref(), &pool)
                     && ((strict && !calculated) || !figure_statement(&claim, &pool, derived))
                 {
                     return None;
@@ -897,6 +1062,45 @@ mod tests {
         ));
         assert!(limited(
             "The North region revenue was 2,300 and the South region revenue was 1,100, so the combined revenue is 3,400. [policy.txt #c1]"
+        ));
+    }
+
+    #[test]
+    fn a_comparison_of_two_parallel_sentences_is_bound_to_each_name() {
+        let text =
+            "The North region revenue was 1,100 pounds. The South region revenue was 2,300 pounds.";
+        let q = "Which region earned more revenue?";
+        let inputs = " The North region revenue was 1,100 pounds [policy.txt #c1], and the South region revenue was 2,300 pounds [policy.txt #c1].";
+        for answer in [
+            "The South region earned more revenue, with 2,300 pounds compared to the North region's 1,100 pounds. [policy.txt #c1]".to_string(),
+            "The North region had lower revenue of 1,100 pounds than the South region's 2,300 pounds. [policy.txt #c1]".to_string(),
+            format!("The South region earned more revenue.{inputs}"),
+            format!("The North region earned less revenue than the South region.{inputs}"),
+        ] {
+            assert!(!limited(q, &answer, text), "{answer}");
+        }
+        // the wrong winner, swapped figures, another measure or name, a figure missing, and the order turned round
+        for answer in [
+            "The North region earned more revenue, with 1,100 pounds compared to the South region's 2,300 pounds. [policy.txt #c1]".to_string(),
+            "The South region earned more revenue, with 1,100 pounds compared to the North region's 2,300 pounds. [policy.txt #c1]".to_string(),
+            "The South region earned more profit, with 2,300 pounds compared to the North region's 1,100 pounds. [policy.txt #c1]".to_string(),
+            "The South region earned more revenue, with 2,300 pounds compared to the East region's 1,100 pounds. [policy.txt #c1]".to_string(),
+            "The South region earned more revenue, with 2,300 dollars compared to the North region's 1,100 dollars. [policy.txt #c1]".to_string(),
+            "Compared to the South region's 2,300 pounds, the North region earned more revenue with 1,100 pounds. [policy.txt #c1]".to_string(),
+            "The South region earned more revenue than the North region, 1,100 and 2,300 pounds. [policy.txt #c1]".to_string(),
+            "The South region did not earn more revenue, with 2,300 pounds compared to the North region's 1,100 pounds. [policy.txt #c1]".to_string(),
+            format!("The North region earned more revenue.{inputs}"),
+            format!("The East region earned more revenue.{inputs}"),
+            format!("The South region earned more profit.{inputs}"),
+            "The South region earned more revenue. [policy.txt #c1]".to_string(),
+        ] {
+            assert!(limited(q, &answer, text), "{answer}");
+        }
+        let third = format!("{text} The East region revenue was 5,000 pounds.");
+        assert!(limited(
+            q,
+            &format!("The South region earned more revenue.{inputs}"),
+            &third
         ));
     }
 
