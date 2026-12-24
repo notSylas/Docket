@@ -6,7 +6,7 @@ use crate::contract::*;
 use crate::decimal::Decimal;
 use crate::query::Table;
 
-use super::text::clean;
+use super::text::{clean, fold};
 use super::view::{cell, View};
 use super::Plan;
 
@@ -149,7 +149,87 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
             };
             line(text, all.clone());
         }
+        Count if plan.listed => {
+            line(format!("{value} rows{where_}:"), all.clone());
+            for c in &plan.cells {
+                let held = table
+                    .rows
+                    .iter()
+                    .find(|r| r.row_id == c.row_id)
+                    .map_or_else(String::new, |r| clean(cell(r, c.column)));
+                line(
+                    format!("- {}: {} {held}", name(&c.row_id), column(c.column)),
+                    of(std::slice::from_ref(&c.row_id)),
+                );
+            }
+        }
         Count => line(format!("Count of rows{where_}: {value}"), all.clone()),
+        Group => {
+            let Some((by, aggregate, pick)) = plan.grouping else {
+                return Phrased {
+                    lines: vec![],
+                    chunk_ids: vec![],
+                };
+            };
+            // a group as the source prints it, from the first row that falls in it
+            let title = |folded: &str| {
+                table
+                    .rows
+                    .iter()
+                    .find(|r| fold(cell(r, by)) == folded)
+                    .map_or_else(|| clean(folded), |r| clean(cell(r, by)))
+            };
+            let measure = match aggregate {
+                Aggregate::Count => "rows".to_string(),
+                Aggregate::Sum => format!("total {}", column(first)),
+                Aggregate::Average => format!("average {}", column(first)),
+                Aggregate::Min => format!("lowest {}", column(first)),
+                Aggregate::Max => format!("highest {}", column(first)),
+            };
+            let shown = |g: &GroupResult| {
+                let approx = if g.rounded.is_some() {
+                    " (rounded)"
+                } else {
+                    ""
+                };
+                format!(
+                    "{}{approx}",
+                    amount(g.rounded.as_ref().unwrap_or(&g.value), &result.unit)
+                )
+            };
+            if pick == Pick::All {
+                line(
+                    format!("By {}{where_}, {measure}:", column(by)),
+                    all.clone(),
+                );
+                for g in &result.groups {
+                    line(
+                        format!("- {}: {}", title(&g.group), shown(g)),
+                        of(&g.members),
+                    );
+                }
+            } else {
+                let word = if pick == Pick::Max {
+                    "highest"
+                } else {
+                    "lowest"
+                };
+                let names: Vec<String> = result.groups.iter().map(|g| title(&g.group)).collect();
+                let best = result.groups.first().map_or_else(String::new, &shown);
+                line(
+                    format!(
+                        "{} has the {word} {measure} by {}{where_}: {best}",
+                        names.join(" and "),
+                        column(by)
+                    ),
+                    of(&result.winners),
+                );
+                line(
+                    format!("Compared across {} rows.", plan.cells.len()),
+                    all.clone(),
+                );
+            }
+        }
         Argmin | Argmax => {
             let word = if plan.operation == Argmax {
                 "highest"

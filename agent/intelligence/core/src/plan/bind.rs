@@ -43,7 +43,8 @@ pub fn bind(
             "the whole table was not read",
         );
     }
-    let counting = plan.operation == Operation::Count;
+    let counting = plan.operation == Operation::Count
+        || matches!(plan.grouping, Some((_, Aggregate::Count, _)));
     let pairwise = matches!(
         plan.operation,
         Operation::Difference | Operation::PercentChange | Operation::Compare
@@ -99,7 +100,16 @@ pub fn bind(
             period: view
                 .operand_period(row, wanted.column)
                 .and_then(|p| p.key()),
-            group: None,
+            group: match plan.grouping {
+                Some((column, ..)) => {
+                    let named = super::text::fold(cell(row, column));
+                    if named.is_empty() {
+                        return Err(missing(format!("a row names no {}", info.columns[column])));
+                    }
+                    Some(named)
+                }
+                None => None,
+            },
             members: vec![],
             total_line: !pairwise && view.total_label(row),
             evidence: vec![EvidenceRef {
@@ -128,8 +138,8 @@ pub fn bind(
             ..Constraints::default()
         },
         operands,
-        aggregate: None,
-        pick: None,
+        aggregate: plan.grouping.map(|g| g.1),
+        pick: plan.grouping.map(|g| g.2),
         places: None,
         precision: None,
     })

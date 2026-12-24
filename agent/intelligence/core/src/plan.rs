@@ -11,17 +11,19 @@
 mod bind;
 mod candidates;
 mod elsewhere;
+mod group;
 mod intent;
 mod period;
 mod phrase;
 mod select;
 mod text;
+mod threshold;
 mod value;
 mod view;
 
 use serde::{Deserialize, Serialize};
 
-use crate::contract::Operation;
+use crate::contract::{Aggregate, Operation, Pick};
 
 pub use bind::bind;
 pub use candidates::{decide, shortlist};
@@ -53,6 +55,15 @@ pub struct Plan {
     pub excluded_totals: Vec<String>,
     /// The periods the question names one by one, when every operand has a period of the same kind.
     pub periods: Vec<String>,
+    /// For `group`: the column whose values make the groups, what is computed per group and whether one is picked.
+    #[serde(default)]
+    pub grouping: Option<(usize, Aggregate, Pick)>,
+    /// The rows that met a condition are listed, not only counted.
+    #[serde(default)]
+    pub listed: bool,
+    /// The passages that print the headings of the columns read, for the answer to cite.
+    #[serde(default)]
+    pub heading_chunk_ids: Vec<(usize, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
