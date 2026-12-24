@@ -1,0 +1,126 @@
+//! Which documents a question searches, and that every required one is in the evidence.
+
+use super::context::{focus, Focus};
+use super::fakes::{passage, Library, Script};
+use super::respond::Reply;
+use super::retrieve::{self, TOP_K};
+use docket_core::query::*;
+
+struct Named {
+    library: Library,
+    names: Vec<DocumentName>,
+    unavailable: Vec<String>,
+}
+
+impl Knowledge for Named {
+    fn boundary<'a>(&'a self, scope: &'a ScopeRequest) -> Pending<'a, Boundary> {
+        self.library.boundary(scope)
+    }
+    fn search<'a>(
+        &'a self,
+        question: &'a str,
+        vector: Option<&'a [f32]>,
+        boundary: &'a Boundary,
+        limit: usize,
+    ) -> Pending<'a, Vec<Passage>> {
+        self.library.search(question, vector, boundary, limit)
+    }
+    fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>> {
+        self.library.tables(boundary)
+    }
+    fn table<'a>(&'a self, id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table> {
+        self.library.table(id, boundary)
+    }
+    fn names<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<DocumentName>> {
+        let found = self
+            .names
+            .iter()
+            .filter(|n| boundary.version_ids.contains(&n.version_id))
+            .cloned()
+            .collect();
+        Box::pin(async { Ok(found) })
+    }
+    fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
+        Box::pin(async { Ok(self.unavailable.clone()) })
+    }
+}
+
+fn name(version: &str, file: &str) -> DocumentName {
+    DocumentName {
+        version_id: version.into(),
+        source_id: version.into(),
+        content_hash: version.into(),
+        name: file.into(),
+    }
+}
+
+/// `long-report.txt` outranks everything else with a full page of passages.
+fn library() -> Named {
+    let mut passages: Vec<Passage> = (0..TOP_K)
+        .map(|i| passage(&format!("a{i}"), "va", "Long report text."))
+        .collect();
+    passages.push(passage("b1", "vb", "Access policy text."));
+    passages.push(passage("c1", "vc", "Archive policy text."));
+    Named {
+        library: Library::with(passages),
+        names: vec![
+            name("va", "long-report.txt"),
+            name("vb", "access-policy.txt"),
+            name("vc", "archive-policy.txt"),
+        ],
+        unavailable: vec!["retired-policy.txt".into()],
+    }
+}
+
+async fn focused(question: &str) -> Result<Focus, Box<Reply>> {
+    let library = library();
+    let boundary = library.boundary(&ScopeRequest::All).await.unwrap();
+    focus(&library, &ScopeRequest::All, question, None, &boundary)
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn named_files_narrow_the_search_and_each_is_represented() {
+    let question = "Compare access-policy.txt with archive-policy.txt and long-report.txt";
+    let focus = focused(question).await.unwrap();
+    assert_eq!(focus.groups.len(), 3);
+    let found = retrieve::search(&library(), &Script::default(), question, None, &focus)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(found.len(), TOP_K);
+    let first: Vec<&str> = found[..3].iter().map(|p| p.version_id.as_str()).collect();
+    for version in ["va", "vb", "vc"] {
+        assert!(first.contains(&version), "{first:?}");
+    }
+
+    let one = focused("What does access-policy.txt say?").await.unwrap();
+    assert_eq!(one.boundary.version_ids, ["vb"]);
+}
+
+#[tokio::test]
+async fn an_unavailable_file_is_never_left_out_silently() {
+    for question in [
+        "What does retired-policy.txt say?",
+        "Compare access-policy.txt with retired-policy.txt",
+    ] {
+        let refused = focused(question).await.unwrap_err();
+        assert!(refused.abstained, "{question}");
+        assert_eq!(refused.abstention_reason, Some("SOURCE_UNAVAILABLE"));
+    }
+}
+
+#[tokio::test]
+async fn a_required_document_with_nothing_to_offer_stops_the_comparison() {
+    let library = library();
+    let focus = Focus {
+        boundary: library.boundary(&ScopeRequest::All).await.unwrap(),
+        groups: vec![vec!["va".into()], vec!["empty".into()]],
+        documents: vec![],
+    };
+    let found = retrieve::search(&library, &Script::default(), "Compare them", None, &focus)
+        .await
+        .unwrap();
+    assert!(found.is_none());
+}

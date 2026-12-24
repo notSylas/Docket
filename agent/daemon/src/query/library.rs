@@ -2,7 +2,9 @@
 //! Python import process writes, so there is no moment at start-up at which to open it once. Until a database exists every
 //! call reports that there is no content.
 
-use docket_core::query::{Boundary, Knowledge, Passage, Pending, ScopeRequest, Table, TableInfo};
+use docket_core::query::{
+    Boundary, DocumentName, Knowledge, Passage, Pending, ScopeRequest, Table, TableInfo,
+};
 use docket_knowledge::Library;
 use std::path::PathBuf;
 
@@ -43,6 +45,31 @@ impl Knowledge for OnDemandLibrary {
         Box::pin(async move {
             Library::open(&self.data_dir)?
                 .table(table_id, boundary)
+                .await
+        })
+    }
+
+    fn names<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<DocumentName>> {
+        Box::pin(async move { Library::open(&self.data_dir)?.names(boundary).await })
+    }
+
+    fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
+        Box::pin(async move { Library::open(&self.data_dir)?.unavailable_names().await })
+    }
+
+    fn openings<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {
+        Box::pin(async move { Library::open(&self.data_dir)?.openings(boundary).await })
+    }
+
+    fn phrase<'a>(
+        &'a self,
+        phrase: &'a str,
+        boundary: &'a Boundary,
+        limit: usize,
+    ) -> Pending<'a, Vec<Passage>> {
+        Box::pin(async move {
+            Library::open(&self.data_dir)?
+                .phrase(phrase, boundary, limit)
                 .await
         })
     }

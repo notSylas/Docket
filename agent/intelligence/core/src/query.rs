@@ -39,6 +39,15 @@ pub struct Passage {
     pub section: Option<String>,
 }
 
+/// The file behind one version, for resolving the names a question uses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DocumentName {
+    pub version_id: String,
+    pub source_id: String,
+    pub content_hash: String,
+    pub name: String,
+}
+
 /// A stored table as the planner sees it: no rows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TableInfo {
@@ -109,6 +118,29 @@ pub trait Knowledge: Send + Sync {
     ) -> Pending<'a, Vec<Passage>>;
     fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>>;
     fn table<'a>(&'a self, table_id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table>;
+
+    // The reads below only add to what a question sees; a library without them answers from search and tables alone.
+
+    fn names<'a>(&'a self, _boundary: &'a Boundary) -> Pending<'a, Vec<DocumentName>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// File names held by versions that may not be searched (removed, superseded, pending or failed).
+    fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// The first passages of every version in the boundary, in position order.
+    fn openings<'a>(&'a self, _boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// Passages holding these words next to each other, best first.
+    fn phrase<'a>(
+        &'a self,
+        _phrase: &'a str,
+        _boundary: &'a Boundary,
+        _limit: usize,
+    ) -> Pending<'a, Vec<Passage>> {
+        Box::pin(async { Ok(vec![]) })
+    }
 }
 
 #[derive(Debug, Clone, Default)]

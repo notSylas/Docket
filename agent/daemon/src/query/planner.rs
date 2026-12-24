@@ -1,12 +1,17 @@
 //! Routing through `docket_core::plan`: which figure the question asks for over the stored tables inside its boundary, if
 //! any. A model may only choose among the readings the planner enumerated.
 
-use docket_core::plan::{accept, decide, shortlist, Decision, Plan};
-use docket_core::query::{Boundary, Knowledge, ModelProvider, QueryError, Table};
+use super::context::Focus;
+use super::retrieve;
+use docket_core::plan::{accept, decide, shortlist, text_need, Decision, Plan};
+use docket_core::query::{Knowledge, ModelProvider, Passage, QueryError, Table};
 
 pub enum Route {
     /// Not a question about figures in these tables: answer from retrieved passages.
     Prose,
+    /// The tables leave part of the question unexplained and retrieved text states it: answer from these passages only,
+    /// so that no table cell reaches the model.
+    Text(Vec<Passage>),
     Table(Box<(Plan, Table)>),
     /// The question has several readings; the text asks which.
     Clarify(String),
@@ -29,8 +34,9 @@ pub async fn route(
     model: &dyn ModelProvider,
     question: &str,
     standalone: Option<&str>,
-    boundary: &Boundary,
+    focus: &Focus,
 ) -> Result<Route, QueryError> {
+    let boundary = &focus.boundary;
     let infos = knowledge.tables(boundary).await?;
     let mut wanted = shortlist(question, &infos);
     for info in standalone.iter().flat_map(|s| shortlist(s, &infos)) {
@@ -47,6 +53,15 @@ pub async fn route(
         tables.push(table);
     }
     let mut decision = decide(question, &tables);
+    // a question the tables cannot fully read may be one the text answers
+    if matches!(decision, Decision::Clarify(_) | Decision::Choose(_)) {
+        if let Some(need) = text_need(question, &tables) {
+            let found = retrieve::search(knowledge, model, question, standalone, focus).await?;
+            if let Some(passages) = found.and_then(|found| need.met_by(&found)) {
+                return Ok(Route::Text(passages));
+            }
+        }
+    }
     if let Some(reworded) = standalone {
         if !agree(&decision, &decide(reworded, &tables)) {
             decision = Decision::Clarify(

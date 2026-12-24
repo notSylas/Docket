@@ -85,7 +85,27 @@ pub(crate) fn search(
     limit: usize,
     scope: Option<&BTreeSet<&str>>,
 ) -> Result<Vec<String>> {
-    let expression = match_expression(question);
+    run(connection, match_expression(question), limit, scope)
+}
+
+/// The words of `text` as one phrase.
+pub(crate) fn phrase(
+    connection: &Connection,
+    text: &str,
+    limit: usize,
+    scope: Option<&BTreeSet<&str>>,
+) -> Result<Vec<String>> {
+    let words = words(text);
+    let expression = (!words.is_empty()).then(|| format!("\"{}\"", words.join(" ")));
+    run(connection, expression.unwrap_or_default(), limit, scope)
+}
+
+fn run(
+    connection: &Connection,
+    expression: String,
+    limit: usize,
+    scope: Option<&BTreeSet<&str>>,
+) -> Result<Vec<String>> {
     if expression.is_empty() || scope.is_some_and(BTreeSet::is_empty) {
         return Ok(Vec::new());
     }

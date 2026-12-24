@@ -7,8 +7,8 @@ use super::request::Question;
 use super::respond::{Outcome, Reply};
 use super::{context, prose, retrieve, structured, NativeQuery};
 use crate::worker::CancelToken;
-use docket_core::query::{Boundary, Knowledge, QueryError, ScopeRequest};
-use docket_proto::api::{AskRequest, Phase};
+use docket_core::query::{Boundary, Knowledge, Passage, QueryError, ScopeRequest};
+use docket_proto::api::{AskRequest, Phase, Turn as HistoryTurn};
 use serde_json::{json, Value};
 use std::sync::Mutex;
 use std::time::Instant;
@@ -113,13 +113,27 @@ impl Turn<'_> {
         let history = context::trim_history(&self.question.history);
         self.clock.enter("rewrite");
         let standalone = context::standalone(model, question, &history).await?;
+        let scope = &self.question.scope;
+        let focused = context::focus(
+            self.knowledge,
+            scope,
+            question,
+            standalone.as_deref(),
+            boundary,
+        )
+        .await?;
+        let focus = match focused {
+            Ok(focus) => focus,
+            Err(reply) => return Ok(*reply),
+        };
+        let boundary = &focus.boundary;
         self.clock.enter("plan");
         let route = planner::route(
             self.knowledge,
             model,
             question,
             standalone.as_deref(),
-            boundary,
+            &focus,
         )
         .await?;
         match route {
@@ -129,21 +143,45 @@ impl Turn<'_> {
                 self.clock.enter("compute");
                 Ok(structured::answer(&planned.0, &planned.1, boundary))
             }
+            Route::Text(passages) => self.prose(&history, &passages, boundary).await,
             Route::Prose => {
                 self.clock.enter("search");
-                let mut queries = vec![question.as_str()];
-                queries.extend(standalone.as_deref());
-                let passages = retrieve::search(self.knowledge, model, &queries, boundary).await?;
-                (self.emit)(Event::Phase(Phase::Reading));
-                (self.emit)(Event::Phase(Phase::Answering));
-                self.clock.enter("generation");
-                prose::answer(model, question, &history, &passages, boundary, || {
-                    self.clock.enter("citation_validation");
-                    (self.emit)(Event::Phase(Phase::Validating));
-                })
-                .await
+                let found = retrieve::search(
+                    self.knowledge,
+                    model,
+                    question,
+                    standalone.as_deref(),
+                    &focus,
+                )
+                .await?;
+                match found {
+                    Some(passages) => self.prose(&history, &passages, boundary).await,
+                    None => Ok(Reply::abstain(
+                        "Not every file asked about has searchable content, so no comparison was made.",
+                        Outcome::InsufficientEvidence,
+                    )
+                    .because("NO_EVIDENCE")),
+                }
             }
         }
+    }
+
+    async fn prose(
+        &self,
+        history: &[HistoryTurn],
+        passages: &[Passage],
+        boundary: &Boundary,
+    ) -> Result<Reply, QueryError> {
+        (self.emit)(Event::Phase(Phase::Reading));
+        (self.emit)(Event::Phase(Phase::Answering));
+        self.clock.enter("generation");
+        let model = self.native.model.as_ref();
+        let question = &self.question.text;
+        prose::answer(model, question, history, passages, boundary, || {
+            self.clock.enter("citation_validation");
+            (self.emit)(Event::Phase(Phase::Validating));
+        })
+        .await
     }
 
     /// Everything read must still be readable when the answer is released.

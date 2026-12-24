@@ -5,10 +5,12 @@
 //! filler). A word that is not is a condition this build would drop, so the result is a clarification or unsupported,
 //! never a figure. A model may only choose among plans enumerated here (`Selection`), never write one.
 //!
+//! When the tables cannot account for a question, [`text_need`] says what retrieved text would have to hold.
 //! Three calls: [`decide`], [`accept`] (only after `Decision::Choose`), [`bind`]; then `execute::execute` and [`phrase`].
 
 mod bind;
 mod candidates;
+mod elsewhere;
 mod intent;
 mod period;
 mod phrase;
@@ -23,6 +25,7 @@ use crate::contract::Operation;
 
 pub use bind::bind;
 pub use candidates::{decide, shortlist};
+pub use elsewhere::{text_need, TextNeed};
 pub use phrase::{phrase, Line, Phrased};
 pub use select::{accept, Selection};
 
