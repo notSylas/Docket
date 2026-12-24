@@ -6,14 +6,8 @@
   "last_commit": "8ae7e91",
   "ledger_lines": 709,
   "generations_used_since_437": 272,
-  "active_agents": [
-    "qa-desktop",
-    "qa-voice",
-    "qa-tools(computer,browser)",
-    "qa-intel(intelligence,security)",
-    "qa-report(doctor,report,performance,engineering)"
-  ],
-  "next_action": "QA harness assignment (tooling/qa). After agents: package suite + final rebuild, run make qa-all into research/automated-qualification/2026-12-24-0900, qa-report. Only qa-intel may generate; ledger cap 725.",
+  "active_agents": [],
+  "next_action": "QA harness delivered; final run research/automated-qualification/2026-12-24-final (FAIL: V4,V7,V14,NC02). Ledger 725/725. Await owner.",
   "blockers": [
     "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
     "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"

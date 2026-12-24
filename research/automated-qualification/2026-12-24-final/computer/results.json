@@ -1,0 +1,295 @@
+{
+  "suite": "computer",
+  "commit": "a0b12ac5b834aac52ac8360b5e451608bb384074",
+  "started": 1798092842.2717392,
+  "seconds": 19.15,
+  "cases": [
+    {
+      "id": "CU01",
+      "title": "element discovery: roles, names, states, bounds; password value hidden",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU02",
+      "title": "window identification: two windows of one app",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log",
+        "test-apps.png"
+      ]
+    },
+    {
+      "id": "CU03",
+      "title": "another application is invisible and cannot be operated",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU04",
+      "title": "approved focus, text entry, click and checkbox, each verified",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU05",
+      "title": "approval required: nothing is sent without it",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU06",
+      "title": "denied kind, role or app; expired or foreign approval",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU07",
+      "title": "password field and unfocused typing refused",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU08",
+      "title": "target verification: wrong name refused",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU09",
+      "title": "GTK3 scrolling: approved, verified, reversible, end reported",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU10",
+      "title": "scroll refusals: wrong identity, no scroll pane",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU11",
+      "title": "modal dialog: blocks the window behind, confirm needs its own approval",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU12",
+      "title": "cancellation between steps",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU13",
+      "title": "keys and double-click refused; revocation stops delivery",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU14",
+      "title": "post-condition not met is a failure",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU15",
+      "title": "unexpected state: control renamed after approval",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU16",
+      "title": "unexpected state: application gone",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU17",
+      "title": "GTK4: approved click, verified",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU18",
+      "title": "GTK4: scrolling",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU19",
+      "title": "GTK4: disabled control refused",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU20",
+      "title": "GTK4 limit: focus/typing not possible, refused out loud",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU21",
+      "title": "web content (WebKitGTK): approved click, verified",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU22",
+      "title": "WebKitGTK limit: typing not possible, refused out loud",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU23",
+      "title": "the whole real run exits cleanly",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "rc=0 unlisted=[]",
+      "seconds": 16.3,
+      "artifacts": [
+        "real.log"
+      ]
+    },
+    {
+      "id": "CU24",
+      "title": "no process of the disposable session is left behind",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "CU25",
+      "title": "contract: validation, revalidation, verification, zero-wrong-action (simulated app)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "68 passed, rc=0",
+      "seconds": 1.7,
+      "artifacts": [
+        "CU25.log"
+      ]
+    },
+    {
+      "id": "CU26",
+      "title": "kernel computer.act: proposal, approval, selected window only, revoke (simulated backend)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "7 passed, rc=0",
+      "seconds": 0.2,
+      "artifacts": [
+        "CU26.log"
+      ]
+    }
+  ],
+  "checklist": [],
+  "metrics": []
+}

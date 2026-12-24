@@ -1,0 +1,460 @@
+{
+  "suite": "doctor",
+  "commit": "a0b12ac5b834aac52ac8360b5e451608bb384074",
+  "started": 1798089847.3317735,
+  "seconds": 0.95,
+  "cases": [
+    {
+      "id": "engineering.worker-venv",
+      "title": "[engineering] Python modules docket, docling, lancedb, pytest",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "engineering.cargo",
+      "title": "[engineering] `cargo` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "engineering.cargo-offline",
+      "title": "[engineering] Cargo dependencies available offline",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "engineering.node",
+      "title": "[engineering] `node` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "engineering.node-modules",
+      "title": "[engineering] Web window dependencies",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket-product/apps/desktop/node_modules",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.xvfb",
+      "title": "[desktop] Private X display (vendored Xvfb)",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket/services/visual-worker/vendor/usr/bin/Xvfb",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.dbus-daemon",
+      "title": "[desktop] `dbus-daemon` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.dbus-run-session",
+      "title": "[desktop] `dbus-run-session` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.xwininfo",
+      "title": "[desktop] `xwininfo` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.gi-atspi",
+      "title": "[desktop] Python modules gi",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.atspi",
+      "title": "[desktop] Accessibility bindings (Atspi, Gtk 3)",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.webkit2gtk",
+      "title": "[desktop] WebKitGTK development files (to build the window)",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.WebKitWebDriver",
+      "title": "[desktop] `WebKitWebDriver` on PATH",
+      "status": "SKIP",
+      "evidence": "static",
+      "detail": "optional, missing: Tauri WebDriver is not usable without it (webkit2gtk-driver); the suite has to use another automation route",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "desktop.tauri-driver",
+      "title": "[desktop] `tauri-driver` on PATH",
+      "status": "SKIP",
+      "evidence": "static",
+      "detail": "optional, missing: `cargo install tauri-driver` (not installed; the suite has to use another route)",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.pactl",
+      "title": "[voice] `pactl` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.pw-cli",
+      "title": "[voice] `pw-cli` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.pw-loopback",
+      "title": "[voice] `pw-loopback` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.ffmpeg",
+      "title": "[voice] `ffmpeg` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.sound-server",
+      "title": "[voice] PipeWire/Pulse server reachable",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.venv-kivon",
+      "title": "[voice] voice tools environment",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket-product/services/voice/.venv-kivon",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.venv-supertonic",
+      "title": "[voice] speech synthesis environment",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket-product/services/voice/.venv-supertonic",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.models",
+      "title": "[voice] Local speech models",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket-product/services/voice/models",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "voice.build",
+      "title": "[voice] Voice runtime development files",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket-product/services/voice/build",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "computer.bwrap",
+      "title": "[computer] `bwrap` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "computer.crate",
+      "title": "[computer] Computer-control crate",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket-product/services/computer-control/Cargo.toml",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "browser.venv",
+      "title": "[browser] Browser worker environment",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket-product/services/browser-worker/.venv/bin/python",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "browser.bwrap",
+      "title": "[browser] `bwrap` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "browser.chrome",
+      "title": "[browser] A Chromium engine",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "browser.obscura",
+      "title": "[browser] `obscura` on PATH",
+      "status": "SKIP",
+      "evidence": "static",
+      "detail": "optional, missing: optional page reader; see packaging/obscura",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "security.cargo-audit",
+      "title": "[security] cargo-audit (advisory scan)",
+      "status": "SKIP",
+      "evidence": "static",
+      "detail": "optional, missing: not installed: no dependency advisory scan is possible offline",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "security.pytest",
+      "title": "[security] Python modules pytest",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "intelligence.ollama",
+      "title": "[intelligence] Ollama answers on 127.0.0.1:11434",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "intelligence.qwen3-14b",
+      "title": "[intelligence] model qwen3:14b present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "performance.qwen3-embedding-0.6b",
+      "title": "[performance] model qwen3-embedding:0.6b present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "intelligence.ledger",
+      "title": "[intelligence] Generation ledger",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket/research/ledgers/docket-generations.jsonl",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "performance.hf-cache",
+      "title": "[performance] Document layout and tokenizer models cached",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "performance.vram-sysfs",
+      "title": "[performance] GPU memory counters",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "package.tar",
+      "title": "[package] `tar` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "package.soffice",
+      "title": "[package] `soffice` on PATH",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "package.builder",
+      "title": "[package] Package build script",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "/home/pc/Desktop/Rajdeep_Dev/Docket-product/packaging/build-dev-preview.sh",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "package.disk",
+      "title": "[package] At least 20 GB free for builds and packages",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "2760 GB free",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.intelligence",
+      "title": "[harness] suite intelligence is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.security",
+      "title": "[harness] suite security is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.desktop",
+      "title": "[harness] suite desktop is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.voice",
+      "title": "[harness] suite voice is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.computer",
+      "title": "[harness] suite computer is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.browser",
+      "title": "[harness] suite browser is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.performance",
+      "title": "[harness] suite performance is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.package",
+      "title": "[harness] suite package is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "harness.engineering",
+      "title": "[harness] suite engineering is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    }
+  ],
+  "checklist": [],
+  "metrics": []
+}

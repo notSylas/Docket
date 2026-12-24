@@ -25,3 +25,5 @@
 - Final regression at 816c229: py 6037/0 failed, Rust pass. QUEUE_COMPLETION_REPORT.md written.
 
 - 08:45 IST: new assignment AUTOMATED PRODUCT QUALIFICATION HARNESS. Core at 436ca8c. Five suite agents launched. Package suite after fixes.
+
+- QA final run complete; QA_FINAL_REPORT.md written.

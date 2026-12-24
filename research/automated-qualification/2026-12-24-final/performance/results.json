@@ -1,0 +1,267 @@
+{
+  "suite": "performance",
+  "commit": "72a69e2a504ab0c1ece37294c947b34e6dda83a2",
+  "started": 1798093411.236177,
+  "seconds": 74.56,
+  "cases": [
+    {
+      "id": "service-start",
+      "title": "Service and worker start (cold: empty library; warm: restart)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "cold 0.94 s (OS file cache not dropped), warm median 0.813 s",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "ingestion",
+      "title": "Import of 4 sample documents through the service (each a new import process)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "Harbor-Menu-Prices.csv: 7.8 s, succeeded, 15 chunk(s)\nHarbor-Sales-2026.xlsx: 5.7 s, succeeded, 4 chunk(s)\nStaff-Handbook.pdf: 10.4 s, succeeded, 1 chunk(s)\nSupplier-Agreement.docx: 8.0 s, succeeded, 1 chunk(s)",
+      "seconds": 31.9,
+      "artifacts": []
+    },
+    {
+      "id": "answer-pipeline",
+      "title": "Questions through the real service and worker with a stand-in model",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "12 answered, 6 refused, 0 without a result; 21 stand-in generations, 25 embedding requests",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "cleanup-service-sigterm",
+      "title": "Stopping the service leaves no worker behind",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "all processes gone after 0.82 s",
+      "seconds": 0.8214122779900208,
+      "artifacts": []
+    },
+    {
+      "id": "cleanup-service-sigkill",
+      "title": "Killing the service (kill -9) leaves no worker behind",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "all processes gone after 3.62 s",
+      "seconds": 3.623722482006997,
+      "artifacts": []
+    },
+    {
+      "id": "embeddings",
+      "title": "Embedding model used for ingestion and retrieval",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "real qwen3-embedding:0.6b on local Ollama",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "window-start",
+      "title": "Window starts on a private display (time until the window is mapped, not until painted)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "cold 0.22 s, warm median 0.187 s",
+      "seconds": null,
+      "artifacts": [
+        "window.png"
+      ]
+    },
+    {
+      "id": "cleanup-window",
+      "title": "Terminating the window leaves no process of its group",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "all processes gone after 0.07 s",
+      "seconds": 0.06686698499834165,
+      "artifacts": []
+    }
+  ],
+  "checklist": [],
+  "metrics": [
+    {
+      "name": "service_start_to_ready",
+      "value": 0.937,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "service_start_to_ready",
+      "value": 0.813,
+      "unit": "s",
+      "state": "warm",
+      "n": 3
+    },
+    {
+      "name": "ingest csv (0 KiB)",
+      "value": 7.75,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "ingest xlsx (4 KiB)",
+      "value": 5.75,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "ingest pdf (1 KiB)",
+      "value": 10.39,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "ingest docx (35 KiB)",
+      "value": 8.03,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "first_answer_after_start (scripted model)",
+      "value": 3.052,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "answer_pipeline answered (scripted model)",
+      "value": 0.107,
+      "unit": "s",
+      "state": "warm",
+      "n": 11
+    },
+    {
+      "name": "answer_pipeline REFUSED (scripted model, not an answer latency)",
+      "value": 0.031,
+      "unit": "s",
+      "state": "warm",
+      "n": 6
+    },
+    {
+      "name": "phase citation_validation",
+      "value": 1.0,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "phase compute",
+      "value": 28.0,
+      "unit": "ms",
+      "state": "warm",
+      "n": 2
+    },
+    {
+      "name": "phase doc_identity",
+      "value": 0.5,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "phase overhead",
+      "value": 57.5,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "phase prompt_assembly",
+      "value": 9.0,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "phase resolve_evidence",
+      "value": 1.0,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "phase rewrite",
+      "value": 0.0,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "phase scope_resolve",
+      "value": 0.0,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "retrieval (search incl. query embedding)",
+      "value": 20.0,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "deterministic planning and prompt assembly (all phases except search, generation, validation)",
+      "value": 67.5,
+      "unit": "ms",
+      "state": "warm",
+      "n": 8
+    },
+    {
+      "name": "peak_rss service+worker+import (RSS sum)",
+      "value": 2938,
+      "unit": "MiB",
+      "state": "",
+      "n": 1
+    },
+    {
+      "name": "cpu_seconds service+worker+import",
+      "value": 72.1,
+      "unit": "cpu-s",
+      "state": "",
+      "n": 1
+    },
+    {
+      "name": "vram_peak_increase while embeddings loaded (whole GPU)",
+      "value": 2640,
+      "unit": "MiB",
+      "state": "",
+      "n": 1
+    },
+    {
+      "name": "window_launch_to_mapped",
+      "value": 0.218,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "window_launch_to_mapped",
+      "value": 0.187,
+      "unit": "s",
+      "state": "warm",
+      "n": 3
+    },
+    {
+      "name": "peak_rss window and web processes (RSS sum, 3 s after mapping)",
+      "value": 395.975,
+      "unit": "MiB",
+      "state": "",
+      "n": 4
+    },
+    {
+      "name": "cpu_seconds window start (3 s)",
+      "value": 1.915,
+      "unit": "cpu-s",
+      "state": "",
+      "n": 4
+    }
+  ]
+}
