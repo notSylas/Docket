@@ -12,6 +12,7 @@ pub mod text;
 mod units;
 
 use crate::decimal::Decimal;
+use crate::query::VersionRecord;
 pub use units::add_stated_units;
 
 /// One passage as the checks read it. `trusted` has no instruction-like sentence, `flagged` holds only those, `directed`
@@ -130,6 +131,8 @@ struct Draft<'a> {
     /// Figures the claim lines state, without citation tags and page locators.
     stated: Vec<Decimal>,
     proofs: &'a [Proof],
+    /// Stored version order of the cited versions, as far as storage records it.
+    versions: &'a [VersionRecord],
 }
 
 impl Draft<'_> {
@@ -169,6 +172,7 @@ pub fn audit(
     offered: &[&Evidence],
     stray: &[Decimal],
     proofs: &[Proof],
+    versions: &[VersionRecord],
 ) -> Audit {
     let lines = text::claim_lines(answer);
     let mut seen: Vec<&Evidence> = cited.to_vec();
@@ -186,6 +190,7 @@ pub fn audit(
         cited,
         seen,
         proofs,
+        versions,
     };
     let mut out = Audit {
         clarification: referents::check(&draft),

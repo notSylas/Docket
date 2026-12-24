@@ -4,7 +4,12 @@
 //! (`docket_core::audit`), withholding, then the proof of the prose.
 
 pub mod citations;
+pub mod completeness;
 pub mod derivation;
+pub mod originals;
+mod paraphrase;
+#[cfg(test)]
+mod paraphrase_tests;
 #[cfg(test)]
 mod parity;
 pub mod screen;
@@ -16,7 +21,7 @@ use citations::ABSTENTION;
 use docket_core::audit::{self, dates, Audit, Evidence, Proof};
 use docket_core::decimal::Decimal;
 use docket_core::derive::DeriveResult;
-use docket_core::query::{Boundary, Passage};
+use docket_core::query::{Boundary, Passage, VersionRecord};
 use screen::Screener;
 use support::{prove_or_quote, Support};
 use withhold::{withhold, Withheld, PARTIAL_NOTE, WITHDRAWN_NOTE};
@@ -161,9 +166,23 @@ fn notes(audit: &Audit, answer: &str) -> Vec<String> {
         .collect()
 }
 
-/// Check a draft against the passages the model was offered. `offered` holds the passages as stored.
-pub fn publish(question: &str, draft: &str, offered: &[Passage], boundary: &Boundary) -> Published {
-    publish_screened(&Screener::default(), question, draft, offered, boundary)
+/// Check a draft against the passages the model was offered. `offered` holds the passages as stored; `versions` is what
+/// storage records about which of them is the newer.
+pub fn publish(
+    question: &str,
+    draft: &str,
+    offered: &[Passage],
+    boundary: &Boundary,
+    versions: &[VersionRecord],
+) -> Published {
+    publish_screened(
+        &Screener::default(),
+        question,
+        draft,
+        offered,
+        boundary,
+        versions,
+    )
 }
 
 /// [`publish`] with the verdicts already reached for this question's passages.
@@ -173,6 +192,7 @@ pub fn publish_screened(
     draft: &str,
     offered: &[Passage],
     boundary: &Boundary,
+    versions: &[VersionRecord],
 ) -> Published {
     let draft = citations::compile(draft, offered);
     let verdict = citations::check(&draft, offered, boundary);
@@ -215,7 +235,15 @@ pub fn publish_screened(
     let Some((stray, derived)) = derive(question, &draft, &read, boundary) else {
         return abstain(ABSTENTION.into(), vec!["audit_unavailable"], vec![]);
     };
-    let found = audit::audit(question, &draft, &read, &all, &stray, &proofs(&derived));
+    let found = audit::audit(
+        question,
+        &draft,
+        &read,
+        &all,
+        &stray,
+        &proofs(&derived),
+        versions,
+    );
     let mut violations: Vec<&'static str> = vec![];
     for v in &found.violations {
         if !violations.contains(&v.code) {
@@ -347,6 +375,7 @@ mod tests {
             "The North region revenue was 1,100 and the South region revenue was 2,300, so the combined revenue is 3,400. [regions.txt #c1]",
             &[passage],
             &boundary,
+            &[],
         );
         assert!(!out.abstained && out.violations.is_empty(), "{out:?}");
         assert!(
@@ -354,5 +383,42 @@ mod tests {
             "{}",
             out.answer
         );
+    }
+
+    #[test]
+    fn the_stored_version_order_decides_which_figure_is_the_earlier_one() {
+        let passage = |chunk: &str, version: &str, days: u32| Passage {
+            chunk_id: chunk.into(),
+            source_id: "s1".into(),
+            version_id: version.into(),
+            document_id: None,
+            source_name: format!("policy {chunk}.txt"),
+            citation_label: format!("[policy.txt #{chunk}]"),
+            text: format!("The notice period is {days} days."),
+            score: 1.0,
+            page: None,
+            section: None,
+        };
+        let passages = [passage("a", "v1", 30), passage("b", "v2", 45)];
+        let boundary = Boundary {
+            version_ids: vec!["v1".into(), "v2".into()],
+        };
+        let versions = [VersionRecord {
+            version_id: "v2".into(),
+            replaces: vec!["v1".into()],
+            ..VersionRecord::default()
+        }];
+        let out = publish(
+            "How did the revised notice period change?",
+            "The notice period fell from 45 days to 30 days. [policy.txt #a] [policy.txt #b]",
+            &passages,
+            &boundary,
+            &versions,
+        );
+        assert!(
+            out.violations.contains(&audit::ROLE) || out.violations.contains(&audit::DIRECTION),
+            "{out:?}"
+        );
+        assert!(!out.answer.contains("fell from 45"), "{out:?}");
     }
 }

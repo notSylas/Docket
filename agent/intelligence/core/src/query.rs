@@ -48,6 +48,17 @@ pub struct DocumentName {
     pub name: String,
 }
 
+/// What storage records about one version that bears on which of two versions is the newer.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VersionRecord {
+    pub version_id: String,
+    pub superseded: bool,
+    /// Versions this one is recorded as replacing or amending.
+    pub replaces: Vec<String>,
+    /// Stored document title and file name.
+    pub titles: String,
+}
+
 /// A stored table as the planner sees it: no rows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TableInfo {
@@ -143,6 +154,20 @@ pub trait Knowledge: Send + Sync {
     }
     /// The first passages of every version in the boundary, in position order.
     fn openings<'a>(&'a self, _boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// Stored version order of these versions, which must already be authorized.
+    fn version_records<'a>(
+        &'a self,
+        _version_ids: &'a [String],
+    ) -> Pending<'a, Vec<VersionRecord>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// `(version id, caveat)` for each of these authorized versions whose original file is no longer the indexed one.
+    fn original_notes<'a>(
+        &'a self,
+        _version_ids: &'a [String],
+    ) -> Pending<'a, Vec<(String, String)>> {
         Box::pin(async { Ok(vec![]) })
     }
     /// Passages holding these words next to each other, best first.

@@ -14,7 +14,12 @@ said. Full regression, packaging and qualification wait for a release milestone.
 ## Native path gaps
 - Python still does: import, document removal, the settings screen, and reads of a library with an old schema or a
   half-finished removal. A table whose passages were re-chunked goes to the worker for observation requests.
-- Publication: original-file change notes, stored version order and answer-level completeness are not ported.
+- Publication: a claim in other words is published only for the rewrites listed in `publish/paraphrase.rs` (voice, "cost of",
+  word order of one adjunct, unit and modal spellings, joined sentences). Synonyms, pronouns and two facts merged into a new
+  sentence are still quoted. Real-model share of quoted answers is not measured.
+- Stricter than Python: a figure restatement may not leave out any word of its source sentence, so "North was 1,100" from
+  "North was 1,100 and South was 2,300" is quoted.
+- Completeness is checked for prose answers only; computed table answers carry the change note but no completeness.
 - No `openai_compatible` provider or HTTP proxy.
 - Table calculation reads CSV and plain one-table workbooks only. PDF tables need Python's row-integrity and
   page-agreement checks; DOCX and formatted workbooks need unit, scale and note reading before either can be computed.
@@ -31,8 +36,8 @@ said. Full regression, packaging and qualification wait for a release milestone.
 ## Native query path: close before it becomes the default (25 December 2026)
 - Compare, "why" and list-all questions get one retrieval pass; `intent::classify` is ported but nothing acts on it.
 - No period ambiguity note (same sheet, different fiscal years, no year asked); passages carry no sheet or unit context.
-- Missing versus Python: completeness check and repair, figure re-attribution, range-clause repair, source-check and
-  multi-document notes, named-table-row guard, index coverage warning, stored version order, adaptive thinking.
+- Missing versus Python: figure re-attribution, range-clause repair, source-check and multi-document notes,
+  named-table-row guard, index coverage warning, adaptive thinking.
 - Table calculation reads CSV and plain one-table workbooks only (no PDF, DOCX or formatted spreadsheets).
 - Ingestion: `discover` and `specialist::extract` have no production caller; normal import is still Python.
 

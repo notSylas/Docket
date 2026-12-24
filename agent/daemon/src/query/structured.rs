@@ -165,5 +165,6 @@ pub fn answer(plan: &Plan, table: &Table, boundary: &Boundary) -> Reply {
         violations: vec![],
         warnings: vec![],
         resolved_value,
+        completeness: None,
     }
 }

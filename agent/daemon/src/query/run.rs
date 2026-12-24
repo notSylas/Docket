@@ -3,6 +3,7 @@
 
 use super::planner::{self, Route};
 use super::publish::citations::ABSTENTION;
+use super::publish::originals;
 use super::publish::showable;
 use super::request::Question;
 use super::respond::{Outcome, Reply};
@@ -157,7 +158,10 @@ impl Turn<'_> {
                 self.clock.enter("compute");
                 Ok(structured::answer(&planned.0, &planned.1, boundary))
             }
-            Route::Text(passages) => self.prose(&history, &passages, boundary).await,
+            Route::Text(passages) => {
+                self.prose(&history, &passages, &focus.groups, boundary)
+                    .await
+            }
             Route::Prose => {
                 self.clock.enter("search");
                 let found = retrieve::search(
@@ -169,7 +173,10 @@ impl Turn<'_> {
                 )
                 .await?;
                 match found {
-                    Some(passages) => self.prose(&history, &passages, boundary).await,
+                    Some(passages) => {
+                        self.prose(&history, &passages, &focus.groups, boundary)
+                            .await
+                    }
                     None => Ok(Reply::abstain(
                         "Not every file asked about has searchable content, so no comparison was made.",
                         Outcome::InsufficientEvidence,
@@ -184,6 +191,7 @@ impl Turn<'_> {
         &self,
         history: &[HistoryTurn],
         passages: &[Passage],
+        groups: &[Vec<String>],
         boundary: &Boundary,
     ) -> Result<Reply, QueryError> {
         (self.emit)(Event::Phase(Phase::Reading));
@@ -191,7 +199,16 @@ impl Turn<'_> {
         self.clock.enter("generation");
         let model = self.native.model.as_ref();
         let question = &self.question.text;
-        prose::answer(model, question, history, passages, boundary, || {
+        let ask = prose::Ask {
+            model,
+            library: self.knowledge,
+            question,
+            history,
+            passages,
+            groups,
+            boundary,
+        };
+        prose::answer(ask, || {
             self.clock.enter("citation_validation");
             (self.emit)(Event::Phase(Phase::Validating));
         })
@@ -255,7 +272,10 @@ impl Turn<'_> {
         if self.question.stream {
             (self.emit)(Event::Delta(reply.answer.clone()));
         }
-        Ok(reply.into_json(files, self.clock.timings()))
+        let notes = originals::notes(self.knowledge, &reply.citations).await;
+        let mut out = reply.into_json(files, self.clock.timings());
+        originals::annotate(&mut out, &notes);
+        Ok(out)
     }
 }
 

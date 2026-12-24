@@ -1,0 +1,252 @@
+//! A claim said in other words. It is established only when one closed set of meaning-preserving rewrites turns it into a
+//! whole sentence of the cited passage: every name, figure, unit, period, qualifier and negation of that sentence is then in
+//! the claim, none is added, and who does what to whom is unchanged. There is no similarity score and no free reordering:
+//! the rewrites are the ones listed here, and anything else stays unproven.
+
+use super::support::{excepted, sentences, tokens, Support};
+use super::text::{is_match, re, regex, replace_all};
+use fancy_regex::Regex;
+use std::collections::BTreeSet;
+use std::sync::LazyLock;
+
+const ARTICLES: [&str; 3] = ["a", "an", "the"];
+/// Words that may introduce an attribution besides the cited file's own name and headings.
+const SOURCE_WORDS: [&str; 9] = [
+    "the", "document", "policy", "report", "file", "passage", "source", "text", "cited",
+];
+
+/// Spellings of one thing made one. Nothing here touches a negation, a figure or a name.
+static SPELLINGS: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
+    [
+        (r"(?i)\bcannot\b", "can not"),
+        (r"(?i)\bcan't\b", "can not"),
+        (r"(?i)\bwon't\b", "will not"),
+        (r"(?i)\b([a-z]+)n't\b", "$1 not"),
+        (r"(?i)\bper cent\b", "percent"),
+        // lower case only: "May" is a month
+        (r"\bmay\b", "can"),
+        (r"(?i)\b(?:is|are) (?:allowed|permitted|able) to\b", "can"),
+        (
+            r"(?i)\b(?:(?:is|are) required to|has to|have to|shall)\b",
+            "must",
+        ),
+        (
+            r"(?i)\b(?:approximately|roughly|around)\b(?= [\d£$€₹])",
+            "about",
+        ),
+        (
+            r"(?i)\b(?:a maximum of|up to|at most|no more than)\b(?= [\d£$€₹])",
+            "upto",
+        ),
+        (
+            r"(?i)\b(?:a minimum of|at least|no less than)\b(?= [\d£$€₹])",
+            "atleast",
+        ),
+        (r"(?i)\bdaily\b", "per day"),
+        (r"(?i)\bweekly\b", "per week"),
+        (r"(?i)\bmonthly\b", "per month"),
+        (r"(?i)\bquarterly\b", "per quarter"),
+        (r"(?i)\b(?:yearly|annually)\b", "per year"),
+        // "5 GBP a day", "each day"
+        (
+            r"(?i)(\d[\d.,%]*(?: [A-Za-z]+)?) (?:a|an) (hour|day|week|month|quarter|year)\b",
+            "$1 per $2",
+        ),
+        (
+            r"(?i)\b(?:each|every) (hour|day|week|month|quarter|year)\b",
+            "per $1",
+        ),
+    ]
+    .into_iter()
+    .map(|(pattern, with)| (regex(pattern), with))
+    .collect()
+});
+
+fn same_words(text: &str) -> String {
+    SPELLINGS
+        .iter()
+        .fold(text.replace('’', "'"), |text, (pattern, with)| {
+            replace_all(pattern, &text, with)
+        })
+}
+
+/// The compared form: words and figures in order, with the punctuation that can move a condition.
+fn canonical(text: &str) -> Vec<String> {
+    let text = text.trim().trim_end_matches(['.', ':']).trim_end();
+    let mut out: Vec<String> = vec![];
+    let mut at = 0;
+    let words = |part: &str, out: &mut Vec<String>| {
+        out.extend(
+            tokens(part)
+                .into_iter()
+                .filter(|t| !ARTICLES.contains(&t.as_str()))
+                .map(|t| match t.as_str() {
+                    "dollar" => "dollarsign".to_string(),
+                    "euro" => "eur".to_string(),
+                    _ => t,
+                }),
+        );
+    };
+    for mark in re!(r"[;:?!()]|,(?!\d)|(?<!\d),")
+        .find_iter(text)
+        .filter_map(Result::ok)
+    {
+        words(&text[at..mark.start()], &mut out);
+        out.push(mark.as_str().to_string());
+        at = mark.end();
+    }
+    words(&text[at..], &mut out);
+    // "GBP 5" and "£5" are "5 GBP"
+    for i in 1..out.len() {
+        if ["gbp", "usd", "eur", "inr", "dollarsign"].contains(&out[i - 1].as_str())
+            && out[i].starts_with(|c: char| c.is_ascii_digit())
+        {
+            out.swap(i - 1, i);
+        }
+    }
+    out
+}
+
+/// A plain noun phrase: a subject holding a clause of its own cannot be moved as one thing.
+fn simple(phrase: &str) -> bool {
+    !is_match(
+        re!(
+            r"(?i)\b(?:if|when|whenever|that|which|who|where|after|before|unless|because|although|while)\b"
+        ),
+        phrase,
+    )
+}
+
+/// One rewrite of a whole sentence. Each keeps the meaning; none applies to what it does not fully match.
+fn rewrites(text: &str) -> Vec<String> {
+    let mut out = vec![];
+    let text = text.trim().trim_end_matches('.');
+    // "In 2024, revenue was 5" = "In 2024 revenue was 5" = "Revenue was 5 in 2024": one clause, nothing qualified
+    if let Ok(Some(m)) =
+        re!(r"(?i)^((?:in|for|during|on|under|as of|from|at|per)\b[^,;:]{1,60}), ([^;:]+)$")
+            .captures(text)
+    {
+        if !is_match(
+            re!(
+                r"(?i)\b(?:no|not|never|only|if|unless|except|but|and|or|nor|which|who|that)\b|,(?!\d)"
+            ),
+            &format!("{} {}", &m[1], &m[2]),
+        ) {
+            out.push(format!("{} {}", &m[1], &m[2]));
+            out.push(format!("{} {}", &m[2], &m[1]));
+        }
+    }
+    // "Loans are approved by Maria Lopez" = "Maria Lopez approves loans"
+    if let Ok(Some(m)) = re!(
+        r"^([A-Za-z][\w '-]*?) (is|are|was|were) ([a-z]+?)(d|ed) by ((?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December)[A-Z][\w.'-]*(?: [A-Z][\w.'-]*)*|[Tt]he (?:[a-z]+ )?(?:manager|officer|team|director|committee|board|lead|head|department|supervisor))((?: (?:in|for|within|on|at|per|before|after|upto) .*)?)$"
+    )
+    .captures(text)
+    {
+        let (what, who, stem, tail) = (&m[1], &m[5], &m[3], &m[6]);
+        if !simple(what) {
+        } else if matches!(&m[2], "was" | "were") {
+            out.push(format!("{who} {stem}{} {what}{tail}", &m[4]));
+        } else {
+            out.push(format!("{who} {stem}s {what}{tail}"));
+            out.push(format!("{who} {stem}es {what}{tail}"));
+            out.push(format!("{who} {stem} {what}{tail}"));
+        }
+    }
+    // "Laptops can be borrowed for 14 days" = "You can borrow laptops for 14 days". Only for what the reader does: "refunds
+    // can be issued" does not say that the reader can issue them.
+    if let Ok(Some(m)) = re!(
+        r"^([A-Za-z][\w '-]*?) (can|must) (not )?be (borrow|return|request|submit|claim|book|cancel|renew)(?:ed)((?: (?:in|for|within|on|at|per|before|after|until|upto) .*)?)$"
+    )
+    .captures(text)
+    .map(|m| m.filter(|m| simple(&m[1])))
+    {
+        let not = m.get(3).map_or("", |g| g.as_str());
+        out.push(format!("you {} {not}{} {}{}", &m[2], &m[4], &m[1], &m[5]));
+    }
+    // "Late returns cost 5 GBP" = "Late returns cost is 5 GBP" (and, with the next rule, "the cost of late returns is")
+    if let Ok(Some(m)) = re!(r"^([A-Za-z][\w '-]*?) costs? ((?:about |upto |atleast )?[\d£$€₹].*)$")
+        .captures(text)
+        .map(|m| m.filter(|m| simple(&m[1])))
+    {
+        out.push(format!("{} cost is {}", &m[1], &m[2]));
+    }
+    // "the borrowing period for laptops is" = "laptop borrowing period is"
+    if let Ok(Some(m)) = re!(
+        r"(?i)^(?:the )?((?!(?:no|not|only|all|some|one|most|each|any)\b)[a-z]+(?: (?!(?:of|for|and|or|not|in|on|to)\b)[a-z]+)?) (?:of|for) (?:an? |the )?((?:(?!(?:of|for|and|or|not|no|in|on|to|per)\b)[\w'-]+ ){0,2}(?!(?:of|for|and|or|not|no|in|on|to|per)\b)[\w'-]+) (is|are|was|were) (.+)$"
+    )
+    .captures(text)
+    {
+        out.push(format!("{} {} {} {}", &m[2], &m[1], &m[3], &m[4]));
+    }
+    // "Maria Lopez is the approver" = "The approver is Maria Lopez"
+    if let Ok(Some(m)) =
+        re!(r"^([A-Z][\w.'-]+(?: [A-Z][\w.'-]+)+) (is|was) ([Tt]he [a-z]+(?: [a-z]+){0,3})$")
+            .captures(text)
+    {
+        out.push(format!("{} {} {}", &m[3], &m[2], &m[1]));
+    }
+    out
+}
+
+/// Every form of one sentence: itself and what two rounds of rewrites make of it. Plurals are folded by `canonical`.
+fn forms(text: &str) -> BTreeSet<Vec<String>> {
+    let mut texts = vec![same_words(text)];
+    let mut from = 0;
+    for _ in 0..2 {
+        let to = texts.len();
+        for i in from..to {
+            let next = rewrites(&texts[i]);
+            texts.extend(next);
+        }
+        from = to;
+    }
+    texts.iter().map(|t| canonical(t)).collect()
+}
+
+/// The claim without an attribution that names only the cited document itself.
+fn unattributed(claim: &str, around: &[String]) -> String {
+    let own = |words: &str| {
+        tokens(words)
+            .iter()
+            .all(|t| SOURCE_WORDS.contains(&t.as_str()) || around.contains(t))
+    };
+    for pattern in [
+        re!(r"(?i)^(?:according to|as stated in|as per|based on) ([^,;:]{1,60}), (.+)$"),
+        re!(r"(?i)^(the [\w' -]{1,50}?) (?:states|says|notes|specifies|confirms) that (.+)$"),
+    ] {
+        if let Ok(Some(m)) = pattern.captures(claim) {
+            if own(&m[1]) {
+                return m[2].to_string();
+            }
+        }
+    }
+    claim.to_string()
+}
+
+/// `claim` is a whole sentence of the passage in other words, and the sentence after it does not take it back.
+pub fn restated(claim: &str, passage: &Support, around: &[String]) -> bool {
+    let want = forms(&unattributed(claim, around));
+    if want.iter().all(|f| f.len() < 3) {
+        return false;
+    }
+    let found = sentences(passage);
+    found.iter().enumerate().any(|(i, sentence)| {
+        !excepted(found.get(i + 1).map_or("", String::as_str))
+            && forms(sentence).iter().any(|f| want.contains(f))
+    })
+}
+
+/// The statements a compound claim joins. Each must then be established whole, so a split never drops a condition.
+pub fn parts(claim: &str) -> Option<Vec<String>> {
+    let mut out = vec![];
+    let mut at = 0;
+    for cut in re!(r"(?:;|,? and\b|, while\b|, whereas\b)\s+")
+        .find_iter(claim)
+        .filter_map(Result::ok)
+    {
+        out.push(claim[at..cut.start()].to_string());
+        at = cut.end();
+    }
+    out.push(claim[at..].to_string());
+    (out.len() > 1 && out.iter().all(|p| p.split_whitespace().count() >= 4)).then_some(out)
+}

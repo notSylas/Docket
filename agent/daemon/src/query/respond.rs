@@ -49,6 +49,8 @@ pub struct Reply {
     pub violations: Vec<&'static str>,
     pub warnings: Vec<&'static str>,
     pub resolved_value: Option<(String, Option<String>)>,
+    /// Which of the required documents the answer used (`publish::completeness`).
+    pub completeness: Option<Value>,
 }
 
 /// Line structure kept, runs of spaces collapsed, blank lines dropped, bounded (as `excerpt_text` in the worker).
@@ -74,6 +76,7 @@ impl Reply {
             violations: vec![],
             warnings: vec![],
             resolved_value: None,
+            completeness: None,
         }
     }
 
@@ -114,6 +117,9 @@ impl Reply {
         }
         if !self.warnings.is_empty() {
             out.insert("warning_codes".into(), json!(self.warnings));
+        }
+        if let Some(completeness) = self.completeness {
+            out.insert("completeness".into(), completeness);
         }
         if let Some(count) = scope_file_count {
             out.insert("scope_file_count".into(), json!(count));
