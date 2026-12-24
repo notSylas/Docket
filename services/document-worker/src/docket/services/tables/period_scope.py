@@ -215,7 +215,11 @@ class Calendar:
     order: dict[int, int] = field(default_factory=dict)   # month -> position among the table's columns
     fy_ends: frozenset[int] = frozenset()  # years the table's own text names as "FY2025" (a single label)
 
+    month_years: dict[int, int] = field(default_factory=dict)  # a caption's "January to June 2025": only these months
+
     def year_of(self, month: int) -> int | None:
+        if self.month_years:
+            return self.month_years.get(month)
         if self.fiscal_start is not None and self.start_year is not None:
             return self.start_year + (1 if month < self.fiscal_start else 0)
         return next(iter(self.years)) if len(self.years) == 1 else None
@@ -296,7 +300,15 @@ def calendar_for(table: dict, record: dict | None = None) -> Calendar | None:
         except Exception:  # noqa: BLE001 -- no fiscal calendar is established, which is the safe reading
             start = None
     years: frozenset[int] = frozenset()
+    month_years: dict[int, int] = {}
     if span is None:
+        try:
+            from docket.services.tables.periods import caption_interval
+
+            month_years = caption_interval(table) or {}
+        except Exception:  # noqa: BLE001
+            month_years = {}
+    if span is None and not month_years:
         try:
             from docket.services.tables.periods import caption_years, coverage_year
 
@@ -305,7 +317,8 @@ def calendar_for(table: dict, record: dict | None = None) -> Calendar | None:
         except Exception:  # noqa: BLE001
             years = frozenset()
     ends = frozenset((int(y) if len(y) == 4 else 2000 + int(y)) for t in texts for y in _FY_SINGLE.findall(t))
-    return Calendar(by_month, fiscal_start=start, start_year=year, years=years, order=order, fy_ends=ends)
+    return Calendar(by_month, fiscal_start=start, start_year=year, years=years, order=order, fy_ends=ends,
+                    month_years=month_years)
 
 
 # ---------------------------------------------------------------------------------------------------------------- resolving
@@ -339,7 +352,7 @@ def resolve(question: str, table: dict, record: dict | None = None) -> Resolutio
             return fail(f"{spec.text!r} follows {base.text!r}, which cannot be resolved: {resolved.problem}", resolved.code or "incomplete_data")
         months = resolved.months
         if spec.same_months_last_year or _SAME_LAST_YEAR.search(spec.text):
-            if cal.year_of(months[0]) is None or not (cal.start_year or cal.years):
+            if cal.year_of(months[0]) is None or not (cal.start_year or cal.years or cal.month_years):
                 return fail(f"{spec.text!r}: the table does not establish which year it covers")
             return fail(f"{spec.text!r}: the table covers one year only, so the same months of another year are not in it")
         size = len(months)
@@ -457,20 +470,30 @@ def touches_months(plan, table: dict) -> bool:
     return bool(names) and all(fold(n) in month_names for n in names)
 
 
-def adjust(plan, resolution: Resolution, table: dict):
+def _named_apart(names: list[str], spec: Spec, question: str) -> bool:
+    """Every month column the plan reads is named in the question outside the period expression itself."""
+    rest = _strip_anchor(question).replace(spec.text, " ")
+    said = {_NUMBER.get(w) for w in re.findall(r"[a-z]+", rest.casefold())}
+    read = {_NUMBER.get(re.sub(rf"\s*(?:{_YEAR})\s*$", "", fold(n).rsplit(" / ", 1)[-1]).strip().rstrip(".")) for n in names}
+    return None not in read and read <= said
+
+
+def adjust(plan, resolution: Resolution, table: dict, question: str = ""):
     """(plan, note, problem). A sum or columns_sum whose columns are month columns but not exactly the period's becomes a
     columns_sum over exactly the period's; any other aggregate over month columns that does not cover the period is
     reported as a problem (never run on a part of the period). Plans that do not read month columns are left alone."""
     from docket.services.tables.plan import Aggregate, ColumnsSum
 
     op = getattr(plan, "operation", None)
-    if op in ("count", "lookup", "filter", "select", "group", "difference", "compare"):
+    if op in ("count", "difference", "compare"):
         return plan, None, None
     names = plan_names(plan)
     if not touches_months(plan, table):
         return plan, None, None
     if same_columns(names, resolution.columns):
         return plan, None, None
+    if op in ("lookup", "filter", "select") and _named_apart(names, resolution.spec, question):
+        return plan, None, None  # the question asks for that month's own figure, apart from the period it mentions
     if op in ("sum", "columns_sum") and len(resolution.columns) >= 2:
         widened = ColumnsSum(table=plan.table, operation="columns_sum", columns=resolution.names, filters=list(getattr(plan, "filters", []) or []))
         return widened, {"action": "sum_set_to_stated_period", "expression": resolution.spec.text, "from": names, "columns": resolution.names}, None

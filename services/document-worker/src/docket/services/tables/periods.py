@@ -207,6 +207,40 @@ def caption_years(table: dict) -> set[str]:
     return years
 
 
+_SHEET_PREFIX = re.compile(r"\s*sheet:\s*(.*?)\s*\|\s*row:\s*\d+\s+(.*)", re.I)
+_CAPTION_INTERVAL = re.compile(
+    r"(?<![a-z])([a-z]{3,9})\.?(?:\s+((?:19|20)\d{2}))?\s*(?:to|through|until|-|\u2013|\u2014)\s*([a-z]{3,9})\.?\s+((?:19|20)\d{2})(?![\d/-])", re.I)
+
+
+def caption_interval(table: dict) -> dict[int, int] | None:
+    """``{month: calendar year}`` for the months the table's own numbered caption says it covers ("Table 1: Units by line,
+    January to June 2025"); None when no caption states such a run of months or two captions disagree. A spreadsheet keeps the
+    caption inside its row text ("Sheet: op | Row: 2 Table 1: ..."): that form is read only for the table's own sheet. The
+    interval is a limit as much as a grant: a month outside it has no established year."""
+    found: set[tuple[int, int]] = set()
+    for line in table.get("caption_lines") or ():
+        text = str(line)
+        sheet = _SHEET_PREFIX.match(text)
+        if sheet:
+            if sheet[1].casefold() != str(table.get("sheet") or "").casefold():
+                continue
+            text = sheet[2]
+        if not re.match(r"\s*table\s+[a-z]?\d", text, re.I) or "|" in text or re.search(r"(?<![a-z])(?:fiscal|financial|fy\s*'?\d)", text, re.I):
+            continue
+        for m in _CAPTION_INTERVAL.finditer(text):
+            first, last = _NUMBER.get(m[1].casefold()), _NUMBER.get(m[3].casefold())
+            if not first or not last:
+                continue
+            end = int(m[4]) * 12 + last - 1
+            start = (int(m[2]) if m[2] else int(m[4])) * 12 + first - 1
+            if 0 <= end - start < 12:
+                found.add((start, end))
+    if len(found) != 1:
+        return None
+    start, end = found.pop()
+    return {i % 12 + 1: i // 12 for i in range(start, end + 1)}
+
+
 def coverage_year(record: dict, table: dict) -> set[str]:
     """The calendar year a file named for exactly one year covers, only when the table proves it: a period column that is
     complete (twelve months or four quarters), names no other year, and no fiscal wording anywhere in the file. A year in a

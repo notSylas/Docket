@@ -388,7 +388,27 @@ class OllamaGateway:
 
     def generate(self, *, system: str, prompt: str, **opts) -> str:
         response = self._generate_response(system=system, prompt=prompt, **opts)
-        return strip_think_block(response["response"])
+        text = strip_think_block(response["response"])
+        if not text.strip() and self._thought_away_the_budget(response, opts):
+            text = strip_think_block(self._generate_response(system=system, prompt=prompt, **{**opts, "think": False})["response"])
+        return text
+
+    @staticmethod
+    def _thought_away_the_budget(response, opts: dict) -> bool:
+        """An empty reply is recorded with the provider's own account of it (termination reason, token counts). True only when
+        thinking was on and the token limit was reached before any answer text: the one case worth asking once more without
+        thinking. The second reply is judged like any other; it is never asked a third time."""
+        def field(name: str):
+            try:
+                return response[name]
+            except (KeyError, TypeError, AttributeError):
+                return None
+
+        thinking = field("thinking")
+        logger.warning("empty reply: done_reason=%s prompt_eval_count=%s eval_count=%s thinking_chars=%s think=%s",
+                       field("done_reason"), field("prompt_eval_count"), field("eval_count"),
+                       len(thinking) if isinstance(thinking, str) else 0, opts.get("think"))
+        return bool(opts.get("think")) and field("done_reason") == "length"
 
     def generate_stream(self, *, system: str, prompt: str, **opts) -> Iterator[str]:
         """Streaming twin of `generate`: same options and `think` handling,
@@ -423,13 +443,21 @@ class OllamaGateway:
                 opts.pop("think")
                 first, it = call_with_retry(lambda: open_stream(opts), **retry)
             chunks: Iterable = ([] if first is None else [first])
+            last, answered = None, False
             for chunk in _chain(chunks, it):
+                last = chunk
                 piece = think_filter.feed(chunk["response"] or "")
                 if piece:
+                    answered = answered or bool(piece.strip())
                     yield piece
             tail = think_filter.flush()
             if tail:
+                answered = answered or bool(tail.strip())
                 yield tail
+            if not answered and last is not None and self._thought_away_the_budget(last, opts):
+                again = strip_think_block(self._generate_response(system=system, prompt=prompt, **{**opts, "model": model, "think": False})["response"])
+                if again:
+                    yield again
         except Exception as exc:
             raise _translate_error(exc, model) from exc
 

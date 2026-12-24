@@ -461,3 +461,39 @@ def test_ollama_generate_stream_yields_pieces_and_translates_midstream_error(mon
     assert "".join(got) == "Hello"
     assert isinstance(gw.OllamaGateway(gen_model="m"), gw.StreamingInferenceGateway)
     assert isinstance(gw.FakeInferenceGateway(), gw.StreamingInferenceGateway)
+
+
+# --- a reply that thought away its whole token budget ------------------------
+
+
+def _replies(mocker, *replies):
+    return mocker.patch("docket.infra.inference.gateway._ollama.generate", side_effect=list(replies))
+
+
+SPENT = {"response": "", "thinking": "hmm " * 50, "done_reason": "length", "eval_count": 4096, "prompt_eval_count": 1281}
+
+
+def test_an_answer_lost_to_thinking_is_asked_once_more_without_thinking(mocker, caplog) -> None:
+    mock = _replies(mocker, ollama.GenerateResponse(**SPENT), {"response": "2,670", "done_reason": "stop"})
+    assert OllamaGateway().generate(system="s", prompt="p", think=True) == "2,670"
+    assert [c.kwargs["think"] for c in mock.call_args_list] == [True, False]
+    assert "done_reason=length" in caplog.text and "eval_count=4096" in caplog.text
+
+
+def test_a_second_empty_reply_is_not_asked_again(mocker) -> None:
+    mock = _replies(mocker, SPENT, SPENT)
+    assert OllamaGateway().generate(system="s", prompt="p", think=True) == ""
+    assert mock.call_count == 2
+
+
+@pytest.mark.parametrize("think,reason", [(False, "length"), (True, "stop"), (None, "length")])
+def test_other_empty_replies_are_recorded_and_left_as_they_are(mocker, caplog, think, reason) -> None:
+    mock = _replies(mocker, {**SPENT, "done_reason": reason})
+    assert OllamaGateway().generate(system="s", prompt="p", think=think) == ""
+    assert mock.call_count == 1 and f"done_reason={reason}" in caplog.text
+
+
+def test_a_streamed_answer_lost_to_thinking_is_asked_once_more(mocker) -> None:
+    mock = _replies(mocker, iter([{"response": "", "done_reason": None}, {**SPENT}]), {"response": "2,670"})
+    assert list(OllamaGateway().generate_stream(system="s", prompt="p", think=True)) == ["2,670"]
+    assert mock.call_args_list[1].kwargs["think"] is False and "stream" not in mock.call_args_list[1].kwargs

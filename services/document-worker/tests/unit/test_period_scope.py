@@ -160,3 +160,52 @@ def test_an_amount_question_over_a_stored_pdf_table_goes_to_the_table_engine_not
     # the route still needs a stored table that holds an entity the question names
     assert _decide("What did Parks and open spaces cost in September 2024?", entity_in_table=False).route != unified.ROUTE_TABLE
     assert _decide("What does the lease say about subletting?", entity_in_table=True).route != unified.ROUTE_TABLE
+
+
+HALF = "Jan Feb Mar Apr May Jun".split()
+ASKED = "units made by the lines in {}"
+
+
+def captioned(line, sheet=None, columns=HALF):
+    return {**table(columns, caption=(line,)), "sheet": sheet}
+
+
+@pytest.mark.parametrize("line,sheet", [
+    ("Table 1: Units by line, January to June 2025", None),
+    # the form a spreadsheet stores: the caption inside its own sheet's row text
+    ("Sheet: op | Row: 2 Table 1: Units by line, January to June 2025: Unit: units", "op"),
+])
+@pytest.mark.parametrize("period,expected", [
+    ("January to March 2025", (1, 2, 3)), ("April to June 2025", (4, 5, 6)), ("January to June 2025", (1, 2, 3, 4, 5, 6)),
+    ("the first quarter of 2025", (1, 2, 3)),
+])
+def test_a_caption_interval_covers_the_periods_inside_it(line, sheet, period, expected):
+    r = months(ASKED.format(period), captioned(line, sheet))
+    assert r.problem is None and r.months == expected
+
+
+@pytest.mark.parametrize("caption,period", [
+    ("January to March 2025", "January to June 2025"),   # narrower than the question, though the columns run to June
+    ("January to March 2025", "February to May 2025"),   # partial overlap
+    ("January to June 2025", "January to March 2024"),   # another year
+    ("January to June 2025", "April to September 2025"),  # runs past the table
+])
+def test_a_caption_interval_never_covers_more_than_it_says(caption, period):
+    r = months(ASKED.format(period), captioned(f"Table 1: Units by line, {caption}"))
+    assert r.problem and not r.columns
+
+
+def test_the_caption_of_another_sheet_establishes_nothing():
+    other = captioned("Sheet: other | Row: 2 Table 1: Units by line, January to June 2025: Unit: units", "op")
+    assert months(ASKED.format("January to March 2025"), other).problem
+
+
+def test_a_partial_period_is_not_answered_by_group_or_listing():
+    from docket.services.tables.plan import GroupBy
+
+    question = ASKED.format("January to March 2025")
+    tbl = captioned("Table 1: Units by line, January to June 2025")
+    r = months(question, tbl)
+    grouped = GroupBy(table="t", operation="group", column="Jan", group_by="Service", aggregate="sum", pick="all", filters=[])
+    plan, note, problem = ps.adjust(grouped, r, tbl, question)
+    assert problem and "1 of the 3 months" in problem and note is None

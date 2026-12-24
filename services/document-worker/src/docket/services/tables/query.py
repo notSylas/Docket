@@ -942,7 +942,7 @@ class TableQuery(_AlternativesMixin):
                 record["period_scope"] = span.record()
                 if span.problem:
                     raise Refusal(span.code or "incomplete_data", span.problem)
-                plan, spanned, short = period_scope.adjust(plan, span, table)
+                plan, spanned, short = period_scope.adjust(plan, span, table, question)
                 if short:
                     raise Refusal("incomplete_data", short)
                 if spanned is not None:
