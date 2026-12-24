@@ -157,3 +157,17 @@ Behaviour:
 - Limits: the OpenAI-compatible adapter drops `num_ctx` and `think` (no equivalent) and passes `num_predict` as `max_tokens`; the agent (LangGraph) path supports `ollama` only; the Rust kernel's `DOCKET_KERNEL_MODEL_ADDR` stays loopback only and is not governed by these settings; the launcher shell probes still test `127.0.0.1:11434`. Real remote servers, TLS certificate handling and a real OpenAI-compatible server were NOT exercised (mock servers only).
 
 Environment couplings are reported as findings by `docket config` and `docket doctor` (`venv_symlink_outside_checkout`, `editable_path_outside_checkout`, `editable_install_outside_checkout`, `ledger_hook_outside_checkout`; `docket/core/portability.py`). `scripts/launch/make-venv.sh --wheelhouse DIR [--cpu]` builds an isolated `.venv-docket` (never touching another environment); `kernel.sh` and `make` prefer it when it exists. Full list: `docs/engineering/PORTABILITY_AUDIT.md`.
+
+## Native questions (answered by `docketd`, no Python worker)
+
+| Setting | Meaning |
+|---|---|
+| `DOCKET_QUERY_EXECUTION` | `python` (default) or `rust`: who answers document questions, lists documents and opens citations. Launcher: `KERNEL_QUERY_EXECUTION`. |
+| `DOCKET_WORKER_LIFECYCLE` | `always` (default) or `on_demand`: start the Python worker only when something needs it; stop it after `DOCKET_WORKER_IDLE_MS` (default 300000; 0 never). Launcher: `KERNEL_WORKER_LIFECYCLE`. |
+| `DOCKET_INFERENCE_HOST`, `DOCKET_ALLOW_REMOTE_INFERENCE` | as for the Python path (above). Launcher: `KERNEL_INFERENCE_HOST`, `KERNEL_ALLOW_REMOTE_INFERENCE`. |
+| `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE` | native path only, in addition to the opt-in: allow plain `http://` to a remote server (document text crosses the network unencrypted; a token is never sent this way). Launcher: `KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE`. |
+| `DOCKET_QUERY_MODEL_ADDR` | a loopback `ip:port` override for the native path. |
+
+A remote server over `https` is verified against the built-in roots, or `SSL_CERT_FILE` for a private authority. Not
+supported natively: the `openai_compatible` provider and HTTP proxies. `scripts/qa/rust/inference_config.py` checks the
+local and remote rules.
