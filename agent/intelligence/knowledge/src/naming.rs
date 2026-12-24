@@ -55,11 +55,21 @@ fn tokens(stem: &str) -> Vec<String> {
         .collect()
 }
 
+/// A cheap test before the patterns are compiled, which is done per file name and question: every pattern of [`explicit`]
+/// needs every part of the stem in the question. Only ASCII is judged, where lower-casing and `(?i)` agree.
+fn may_hold(question: &str, parts: &[String]) -> bool {
+    if !question.is_ascii() || !parts.iter().all(|p| p.is_ascii()) {
+        return true;
+    }
+    let lowered = question.to_ascii_lowercase();
+    parts.iter().all(|p| lowered.contains(p.as_str()))
+}
+
 /// The full name with its extension, the quoted stem, or the stem next to a word such as "file".
 fn explicit(question: &str, name: &str) -> Option<(usize, usize)> {
     let (stem, suffix) = split_name(name);
     let parts = tokens(stem);
-    if parts.len() < MIN_STEM_TOKENS {
+    if parts.len() < MIN_STEM_TOKENS || !may_hold(question, &parts) {
         return None;
     }
     let body = parts
