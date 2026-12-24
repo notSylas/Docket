@@ -82,6 +82,10 @@ docket_kernel_env() {
     case "$h" in localhost*) h="127.0.0.1${h#localhost}" ;; esac
     case "$h" in 127.*) case "$h" in *:*) ;; *) h="$h:11434" ;; esac; export DOCKET_KERNEL_MODEL_ADDR="$h" ;; esac
   fi
+  # Memory embeddings use the same local server as the saved endpoint.
+  if [ -z "${DOCKET_KERNEL_EMBED_ADDR:-}" ] && [ -n "${DOCKET_KERNEL_MODEL_ADDR:-}" ]; then
+    export DOCKET_KERNEL_EMBED_ADDR="$DOCKET_KERNEL_MODEL_ADDR"
+  fi
   docket_apply_kernel_settings
 }
 
