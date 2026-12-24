@@ -589,3 +589,39 @@ async fn a_differing_document_is_quoted_and_cited_beside_the_answer() {
     assert_eq!(r.citations.len(), 2);
     assert_eq!(r.answer_outcome.as_deref(), Some("partial"));
 }
+
+/// A column of numbered things that does not hold the one asked about.
+#[tokio::test]
+async fn a_table_without_the_branch_asked_gives_no_figure_from_another() {
+    let mut table = sales();
+    table.info.columns = ["Branch", "Town", "Loans", "Visits"]
+        .map(String::from)
+        .to_vec();
+    for (row, cells) in table.rows.iter_mut().zip([
+        ["122", "Harbor", "100", "90"],
+        ["130", "Harbor", "150", "120"],
+        ["122", "Hill", "70", "60"],
+        ["130", "Hill", "80", "75"],
+    ]) {
+        row.cells = cells.map(String::from).to_vec();
+    }
+    let mut lib = Library::with(vec![passage("c1", "v1", TEXT)]);
+    lib.tables = vec![table];
+    let lib = Arc::new(lib);
+    for question in [
+        "What is the total loans for branch 17?",
+        "What is the total loans for Harbor branch 17?",
+        "How many loans did branch 17 make?",
+    ] {
+        let model = Arc::new(Script::default());
+        let done = run_with(lib.clone(), model, ask(question), 5000, None).await;
+        let answer = done.result.map(|r| (r.abstained, r.answer));
+        println!("{question} -> {answer:?}");
+        assert!(
+            answer
+                .as_ref()
+                .is_none_or(|a| !["250", "170", "400"].iter().any(|n| a.1.contains(n))),
+            "{question}: {answer:?}"
+        );
+    }
+}

@@ -3,6 +3,7 @@
 //! passage that defines a printed identifier.
 
 use super::context::Focus;
+use super::publish::subject;
 use docket_core::query::{Boundary, Knowledge, ModelProvider, Passage, QueryError};
 use docket_knowledge::references::{asks_document_metadata, front_matter, identifiers, mentions};
 use std::cell::RefCell;
@@ -227,6 +228,43 @@ async fn with_identifiers(
     Ok(passages)
 }
 
+/// Passages naming the numbered thing or code asked about come first. Among many files worded alike, ranking alone
+/// puts the one about another of the kind ahead.
+async fn subjects_first(
+    knowledge: &dyn Knowledge,
+    question: &str,
+    boundary: &Boundary,
+    mut passages: Vec<Passage>,
+) -> Result<Vec<Passage>, QueryError> {
+    let wanted = subject::phrases(question);
+    if wanted.is_empty() {
+        return Ok(passages);
+    }
+    let length = passages.len().max(TOP_K);
+    let mut naming: Vec<Passage> = vec![];
+    for (subject, words) in &wanted {
+        let found = inside(
+            knowledge
+                .phrase(words, boundary, MAX_IDENTIFIER_PASSAGES)
+                .await?,
+            boundary,
+        )?;
+        for passage in found {
+            let held = |p: &Passage| p.chunk_id == passage.chunk_id;
+            if subject::names_it(subject, &passage)
+                && !passages.iter().any(held)
+                && !naming.iter().any(held)
+            {
+                naming.push(passage);
+            }
+        }
+    }
+    naming.append(&mut passages);
+    naming.sort_by_key(|p| !wanted.iter().any(|(s, _)| subject::names_it(s, p)));
+    naming.truncate(length);
+    Ok(naming)
+}
+
 type Found = Option<Vec<Passage>>;
 
 /// Everything a search depends on within one turn.
@@ -298,9 +336,15 @@ async fn fresh(
         return Ok(None);
     };
     let found = with_front_matter(knowledge, question, focus, found).await?;
-    with_identifiers(knowledge, question, &focus.boundary, found)
-        .await
-        .map(Some)
+    let found = with_identifiers(knowledge, question, &focus.boundary, found).await?;
+    subjects_first(
+        knowledge,
+        standalone.unwrap_or(question),
+        &focus.boundary,
+        found,
+    )
+    .await
+    .map(Some)
 }
 
 #[cfg(test)]

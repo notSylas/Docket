@@ -17,6 +17,7 @@ pub mod period;
 pub mod range_clause;
 pub mod reattribution;
 pub mod screen;
+pub mod subject;
 pub mod support;
 pub mod table_rows;
 pub mod text;

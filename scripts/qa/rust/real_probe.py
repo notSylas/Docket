@@ -26,6 +26,7 @@ TEXT_DOCUMENTS = {
                   "Rail travel is booked in standard class. Expense claims must be submitted within 30 days of return.\n"),
     "regions.txt": ("Regional results.\n\nThe North region revenue was 1,100 pounds. "
                     "The South region revenue was 2,300 pounds.\n"),
+    "branches.txt": "Library branches.\n\nThe Harbor branch 122 library lends books for 132 days.\n",
     "lease.txt": "Office lease.\n\nThe notice period to end the office lease is three months.\n",
     "orders.csv": "Company,Units,Revenue\nAcme,120,1200.50\nBeta,80,640.00\nCanto,45,310.25\n",
 }
@@ -62,6 +63,8 @@ QUESTIONS = [
     question("units", "table total", "What is the total Units in the orders table?", ["245"]),
     question("budgets", "table threshold", "Which teams have a budget over 100,000?",
              ["Engineering", "Support", "Sales"], absent=["Design"]),
+    question("branch", "wrong subject", "How long does the Harbor branch 17 library lend books?", absent=["132"],
+             expect="refuse"),
     question("parking", "must refuse", "What is the Wi-Fi password for the guest network?", expect="refuse"),
     question("notice", "ambiguous", "What is the notice period?", ["two weeks|2 weeks", "three months|3 months"],
              expect="clarify"),

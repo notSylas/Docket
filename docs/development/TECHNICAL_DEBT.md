@@ -81,3 +81,11 @@ said. Full regression, packaging and qualification wait for a release milestone.
 
 ## One inference scheduler (25 December 2026)
 Native questions run one at a time but do not use `kernel/gate.rs`, so a question and a kernel task can generate at once.
+
+## Wrong-subject guard (native answers, 25 December 2026)
+- `agent/daemon/src/query/publish/subject.rs` reads subjects from the wording: a numbered thing, code, year or
+  capitalised name. It does not read lower-case names, roles ("contractors"), months, or numbers written as words
+  ("branch seventeen"). A passage that calls a named subject only something else (a nickname) while naming another
+  proper noun is refused.
+- The Python path has no such check: `citation_audit.audit` passes "Harbor branch 122 lends for 132 days" as the answer
+  about branch 17 (no violations).
