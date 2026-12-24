@@ -24,6 +24,7 @@ mod removal;
 mod scope;
 mod source_list;
 mod storage;
+mod table_index;
 mod tables;
 mod vectors;
 mod writer_lock;

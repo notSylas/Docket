@@ -11,7 +11,7 @@ use rusqlite::Connection;
 
 use crate::eligibility::{eligible, Eligible};
 use crate::storage::{connect, storage, Result};
-use crate::{evidence, expand, fts, fusion, names, scope, tables, vectors};
+use crate::{evidence, expand, fts, fusion, names, scope, table_index, tables, vectors};
 
 /// The Python retrieval settings this layer honours, with the Python defaults.
 #[derive(Debug, Clone)]
@@ -290,9 +290,8 @@ impl Library {
         let now = eligible(&connection, &self.data_dir)?;
         let mut found = Vec::new();
         for version in within(boundary, &now.servable()) {
-            if let Some(record) = tables::record(&connection, &self.data_dir, version)? {
-                found.extend(tables::infos(&record, version)?);
-            }
+            let listed = table_index::listed(&connection, &self.data_dir, version)?;
+            found.extend(listed.iter().cloned());
         }
         Ok(found)
     }
@@ -301,6 +300,10 @@ impl Library {
         let connection = self.connect()?;
         let now = eligible(&connection, &self.data_dir)?;
         for version in within(boundary, &now.servable()) {
+            let listed = table_index::listed(&connection, &self.data_dir, version)?;
+            if !listed.iter().any(|t| t.table_id == table_id) {
+                continue;
+            }
             if let Some(record) = tables::record(&connection, &self.data_dir, version)? {
                 if let Some(table) = tables::table(&connection, &record, version, table_id)? {
                     return Ok(table);

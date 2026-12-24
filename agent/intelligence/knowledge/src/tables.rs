@@ -2,7 +2,7 @@
 //! the version must be in the boundary and current, and the record must belong to exactly that content.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use docket_core::query::{QueryError, Row, Table, TableInfo};
 use rusqlite::{Connection, OptionalExtension};
@@ -12,6 +12,12 @@ use crate::storage::{storage, Result};
 
 const SCHEMA: &str = "docket.structure";
 const SCHEMA_VERSION: u32 = 1;
+
+pub(crate) fn record_path(data_dir: &Path, version: &str) -> PathBuf {
+    data_dir.join(format!(
+        "evidence_store/structure/v{SCHEMA_VERSION}/{version}.json"
+    ))
+}
 
 /// The record for one version the caller has already found eligible; `None` when there is none or it does not match.
 pub(crate) fn record(
@@ -38,10 +44,7 @@ pub(crate) fn record(
     let Some((content_hash, source_id)) = stored else {
         return Ok(None);
     };
-    let path = data_dir.join(format!(
-        "evidence_store/structure/v{SCHEMA_VERSION}/{version}.json"
-    ));
-    let Ok(bytes) = std::fs::read(path) else {
+    let Ok(bytes) = std::fs::read(record_path(data_dir, version)) else {
         return Ok(None);
     };
     let Ok(record) = serde_json::from_slice::<Value>(&bytes) else {
