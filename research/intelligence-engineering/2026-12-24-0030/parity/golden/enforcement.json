@@ -1,0 +1,190 @@
+{
+ "cases": [
+  {
+   "expected": null,
+   "input": {
+    "answer": "Revenue was 100.",
+    "question": "",
+    "record": {
+     "checked": {
+      "unsupported_figures": []
+     },
+     "violations": []
+    }
+   },
+   "name": "clean_answer_untouched"
+  },
+  {
+   "expected": {
+    "removed": 1,
+    "text": "Revenue was 100 [S1].\nThe year was 2024.\nNot established: one or more figures in the draft answer could not be confirmed from the cited passages and were withheld; only what the passages support is shown.",
+    "withdrawn": false
+   },
+   "input": {
+    "answer": "Revenue was 100 [S1]. Profit was 999 [S1]. The year was 2024.",
+    "question": "What was revenue?",
+    "record": {
+     "checked": {
+      "unsupported_figures": [
+       "999"
+      ]
+     },
+     "violations": [
+      {
+       "code": "numeric_unsupported",
+       "detail": "x"
+      }
+     ]
+    }
+   },
+   "name": "one_bad_figure_partial"
+  },
+  {
+   "expected": {
+    "removed": 1,
+    "text": "Not established: a figure for this question could not be confirmed from the cited passages, so none is given.",
+    "withdrawn": true
+   },
+   "input": {
+    "answer": "Revenue was 999 [S1].",
+    "question": "What was revenue?",
+    "record": {
+     "checked": {
+      "unsupported_figures": [
+       "999"
+      ]
+     },
+     "violations": [
+      {
+       "code": "numeric_unsupported",
+       "detail": "x"
+      }
+     ]
+    }
+   },
+   "name": "only_figure_bad_withdrawn"
+  },
+  {
+   "expected": {
+    "removed": 1,
+    "text": "Not established: a figure for this question could not be confirmed from the cited passages, so none is given.",
+    "withdrawn": true
+   },
+   "input": {
+    "answer": "Revenue was 100 [S1].",
+    "question": "",
+    "record": {
+     "checked": {
+      "unsupported_figures": []
+     },
+     "violations": [
+      {
+       "code": "figure_unbound",
+       "detail": "x"
+      }
+     ]
+    }
+   },
+   "name": "violation_without_listed_figure_withdraws"
+  },
+  {
+   "expected": null,
+   "input": {
+    "answer": "Revenue was 999 [S1].",
+    "question": "",
+    "record": {
+     "checked": {
+      "unsupported_figures": [
+       "999"
+      ]
+     },
+     "violations": [
+      {
+       "code": "citation_irrelevant",
+       "detail": "x"
+      }
+     ]
+    }
+   },
+   "name": "non_support_code_ignored"
+  },
+  {
+   "expected": {
+    "removed": 1,
+    "text": "Not established: a figure for this question could not be confirmed from the cited passages, so none is given.",
+    "withdrawn": true
+   },
+   "input": {
+    "answer": "Sales rose from 310 to 208 [S1].",
+    "question": "",
+    "record": {
+     "checked": {
+      "unsupported_figures": [
+       "208",
+       "310"
+      ]
+     },
+     "violations": [
+      {
+       "code": "direction_contradicted",
+       "detail": "x"
+      }
+     ]
+    }
+   },
+   "name": "direction_code_counts"
+  },
+  {
+   "expected": {
+    "removed": 1,
+    "text": "Not established: a figure for this question could not be confirmed from the cited passages, so none is given.",
+    "withdrawn": true
+   },
+   "input": {
+    "answer": "In 2024 the figure was 999 [S1].",
+    "question": "",
+    "record": {
+     "checked": {
+      "unsupported_figures": [
+       "999"
+      ]
+     },
+     "violations": [
+      {
+       "code": "numeric_unsupported",
+       "detail": "x"
+      }
+     ]
+    }
+   },
+   "name": "year_not_material"
+  },
+  {
+   "expected": {
+    "removed": 1,
+    "text": "Not established: a figure for this question could not be confirmed from the cited passages, so none is given.",
+    "withdrawn": true
+   },
+   "input": {
+    "answer": "Not established: the cited passages do not state this.",
+    "question": "",
+    "record": {
+     "checked": {
+      "unsupported_figures": [
+       "1"
+      ]
+     },
+     "violations": [
+      {
+       "code": "numeric_unsupported",
+       "detail": "x"
+      }
+     ]
+    }
+   },
+   "name": "meta_note_only_figure_withdrawn"
+  }
+ ],
+ "generator": "dump_golden.py",
+ "suite": "enforcement"
+}

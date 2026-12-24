@@ -1,0 +1,22 @@
+{
+ "$id": "docket/citation.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "properties": {
+  "chunk_id": {
+   "type": "string"
+  },
+  "citation_label": {
+   "description": "e.g. '[report.pdf #a1b2c3d4e5f6]'",
+   "type": "string"
+  },
+  "evidence_version_id": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "chunk_id",
+  "citation_label"
+ ],
+ "title": "Citation tag (source: query/citations.py CITATION_TAG_RE)",
+ "type": "object"
+}

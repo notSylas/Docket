@@ -1,0 +1,31 @@
+{
+ "$id": "docket/withheld.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "oneOf": [
+  {
+   "type": "null"
+  },
+  {
+   "additionalProperties": false,
+   "properties": {
+    "removed": {
+     "minimum": 0,
+     "type": "integer"
+    },
+    "text": {
+     "type": "string"
+    },
+    "withdrawn": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "text",
+    "withdrawn",
+    "removed"
+   ],
+   "type": "object"
+  }
+ ],
+ "title": "Withheld (source: query/enforcement.py Withheld); null when nothing is withheld"
+}

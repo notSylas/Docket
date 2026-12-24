@@ -1,0 +1,609 @@
+{
+ "$defs": {
+  "Aggregate": {
+   "additionalProperties": false,
+   "properties": {
+    "column": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Column",
+     "type": "string"
+    },
+    "filters": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "title": "Filters",
+     "type": "array"
+    },
+    "operation": {
+     "enum": [
+      "sum",
+      "average",
+      "min",
+      "max"
+     ],
+     "title": "Operation",
+     "type": "string"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation",
+    "column"
+   ],
+   "title": "Aggregate",
+   "type": "object"
+  },
+  "ColumnsSum": {
+   "additionalProperties": false,
+   "description": "The sum of every value in two or more columns over the selected rows (the three yearly columns of every line):\nan aggregate across columns AND rows. All the columns must be in one unit; one row of several columns is `row_sum`.",
+   "properties": {
+    "columns": {
+     "items": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 12,
+     "minItems": 2,
+     "title": "Columns",
+     "type": "array"
+    },
+    "filters": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "title": "Filters",
+     "type": "array"
+    },
+    "operation": {
+     "const": "columns_sum",
+     "title": "Operation",
+     "type": "string"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation",
+    "columns"
+   ],
+   "title": "ColumnsSum",
+   "type": "object"
+  },
+  "Count": {
+   "additionalProperties": false,
+   "description": "Matching rows; with ``column``, those of them that have a value in it.",
+   "properties": {
+    "column": {
+     "anyOf": [
+      {
+       "maxLength": 4096,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Column"
+    },
+    "filters": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "title": "Filters",
+     "type": "array"
+    },
+    "operation": {
+     "const": "count",
+     "title": "Operation",
+     "type": "string"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation"
+   ],
+   "title": "Count",
+   "type": "object"
+  },
+  "ExtremumLookup": {
+   "additionalProperties": false,
+   "description": "A dependent two-step: the ONE row holding the highest (``pick`` \"max\") or lowest (\"min\") value of the ``by`` column\n(signed, so -0.9 is lower than 0.4; printed total or subtotal lines are never candidates), then the ``columns`` of that\nrow (\"the full-year sales of the store with the weakest growth\"). ``filters`` (optional) restrict the rows that compete.\nA tie for the extreme is a clarification, never a pick.",
+   "properties": {
+    "by": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "By",
+     "type": "string"
+    },
+    "columns": {
+     "items": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 12,
+     "minItems": 1,
+     "title": "Columns",
+     "type": "array"
+    },
+    "filters": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "title": "Filters",
+     "type": "array"
+    },
+    "operation": {
+     "const": "extremum_lookup",
+     "title": "Operation",
+     "type": "string"
+    },
+    "pick": {
+     "enum": [
+      "max",
+      "min"
+     ],
+     "title": "Pick",
+     "type": "string"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation",
+    "pick",
+    "by",
+    "columns"
+   ],
+   "title": "ExtremumLookup",
+   "type": "object"
+  },
+  "Filter": {
+   "additionalProperties": false,
+   "description": "A condition on one column. ``in`` selects several named rows at once (several months, several names):\nit carries ``values`` (two or more, all different) instead of ``value``, and the engine requires every listed\nvalue to match exactly one row (see `engine._matching`).",
+   "properties": {
+    "column": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Column",
+     "type": "string"
+    },
+    "op": {
+     "default": "eq",
+     "enum": [
+      "eq",
+      "ne",
+      "gt",
+      "gte",
+      "lt",
+      "lte",
+      "in"
+     ],
+     "title": "Op",
+     "type": "string"
+    },
+    "row_ids": {
+     "anyOf": [
+      {
+       "items": {
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 12,
+       "minItems": 1,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Row Ids"
+    },
+    "value": {
+     "anyOf": [
+      {
+       "maxLength": 4096,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Value"
+    },
+    "values": {
+     "anyOf": [
+      {
+       "items": {
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 12,
+       "minItems": 2,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Values"
+    }
+   },
+   "required": [
+    "column"
+   ],
+   "title": "Filter",
+   "type": "object"
+  },
+  "GroupBy": {
+   "additionalProperties": false,
+   "description": "An aggregate of one measure column per value of a group column (the energy of each month, the revenue of each region).\n``pick`` keeps only the group with the largest or the smallest aggregate (the month with the highest total): grouped\naggregation and argmax or argmin are one operation, so the group an answer names is the one the figure belongs to.",
+   "properties": {
+    "aggregate": {
+     "enum": [
+      "sum",
+      "average",
+      "min",
+      "max",
+      "count"
+     ],
+     "title": "Aggregate",
+     "type": "string"
+    },
+    "column": {
+     "anyOf": [
+      {
+       "maxLength": 4096,
+       "minLength": 1,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Column"
+    },
+    "filters": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "title": "Filters",
+     "type": "array"
+    },
+    "group_by": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Group By",
+     "type": "string"
+    },
+    "operation": {
+     "const": "group",
+     "title": "Operation",
+     "type": "string"
+    },
+    "pick": {
+     "default": "all",
+     "enum": [
+      "all",
+      "max",
+      "min"
+     ],
+     "title": "Pick",
+     "type": "string"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation",
+    "group_by",
+    "aggregate"
+   ],
+   "title": "GroupBy",
+   "type": "object"
+  },
+  "Lookup": {
+   "additionalProperties": false,
+   "description": "Columns of exactly one row.",
+   "properties": {
+    "columns": {
+     "items": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 12,
+     "minItems": 1,
+     "title": "Columns",
+     "type": "array"
+    },
+    "filters": {
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "minItems": 1,
+     "title": "Filters",
+     "type": "array"
+    },
+    "operation": {
+     "const": "lookup",
+     "title": "Operation",
+     "type": "string"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation",
+    "filters",
+    "columns"
+   ],
+   "title": "Lookup",
+   "type": "object"
+  },
+  "Pairwise": {
+   "additionalProperties": false,
+   "description": "``difference``: left minus right. ``compare``: which is greater.",
+   "properties": {
+    "left": {
+     "$ref": "#/$defs/Side"
+    },
+    "operation": {
+     "enum": [
+      "difference",
+      "compare"
+     ],
+     "title": "Operation",
+     "type": "string"
+    },
+    "right": {
+     "$ref": "#/$defs/Side"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation",
+    "left",
+    "right"
+   ],
+   "title": "Pairwise",
+   "type": "object"
+  },
+  "RowAggregate": {
+   "additionalProperties": false,
+   "description": "An aggregate ACROSS columns of exactly one row (the three degree columns of one year; the twelve month columns of one\nyear): ``row_sum``, ``row_average``, ``row_min`` or ``row_max``. A minimum or maximum names every column that holds it.",
+   "properties": {
+    "columns": {
+     "items": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 12,
+     "minItems": 2,
+     "title": "Columns",
+     "type": "array"
+    },
+    "filters": {
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "minItems": 1,
+     "title": "Filters",
+     "type": "array"
+    },
+    "operation": {
+     "enum": [
+      "row_sum",
+      "row_average",
+      "row_min",
+      "row_max"
+     ],
+     "title": "Operation",
+     "type": "string"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation",
+    "filters",
+    "columns"
+   ],
+   "title": "RowAggregate",
+   "type": "object"
+  },
+  "Select": {
+   "additionalProperties": false,
+   "description": "Columns of every row matching the filters.",
+   "properties": {
+    "columns": {
+     "items": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 12,
+     "minItems": 1,
+     "title": "Columns",
+     "type": "array"
+    },
+    "filters": {
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "minItems": 1,
+     "title": "Filters",
+     "type": "array"
+    },
+    "operation": {
+     "const": "filter",
+     "title": "Operation",
+     "type": "string"
+    },
+    "table": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Table",
+     "type": "string"
+    }
+   },
+   "required": [
+    "table",
+    "operation",
+    "filters",
+    "columns"
+   ],
+   "title": "Select",
+   "type": "object"
+  },
+  "Side": {
+   "additionalProperties": false,
+   "description": "One value: a column of the single row the filters pick out.",
+   "properties": {
+    "column": {
+     "maxLength": 4096,
+     "minLength": 1,
+     "title": "Column",
+     "type": "string"
+    },
+    "filters": {
+     "items": {
+      "$ref": "#/$defs/Filter"
+     },
+     "maxItems": 6,
+     "minItems": 1,
+     "title": "Filters",
+     "type": "array"
+    }
+   },
+   "required": [
+    "filters",
+    "column"
+   ],
+   "title": "Side",
+   "type": "object"
+  }
+ },
+ "$id": "docket/plan.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "discriminator": {
+  "mapping": {
+   "average": "#/$defs/Aggregate",
+   "columns_sum": "#/$defs/ColumnsSum",
+   "compare": "#/$defs/Pairwise",
+   "count": "#/$defs/Count",
+   "difference": "#/$defs/Pairwise",
+   "extremum_lookup": "#/$defs/ExtremumLookup",
+   "filter": "#/$defs/Select",
+   "group": "#/$defs/GroupBy",
+   "lookup": "#/$defs/Lookup",
+   "max": "#/$defs/Aggregate",
+   "min": "#/$defs/Aggregate",
+   "row_average": "#/$defs/RowAggregate",
+   "row_max": "#/$defs/RowAggregate",
+   "row_min": "#/$defs/RowAggregate",
+   "row_sum": "#/$defs/RowAggregate",
+   "sum": "#/$defs/Aggregate"
+  },
+  "propertyName": "operation"
+ },
+ "oneOf": [
+  {
+   "$ref": "#/$defs/Lookup"
+  },
+  {
+   "$ref": "#/$defs/Select"
+  },
+  {
+   "$ref": "#/$defs/Aggregate"
+  },
+  {
+   "$ref": "#/$defs/RowAggregate"
+  },
+  {
+   "$ref": "#/$defs/Count"
+  },
+  {
+   "$ref": "#/$defs/Pairwise"
+  },
+  {
+   "$ref": "#/$defs/GroupBy"
+  },
+  {
+   "$ref": "#/$defs/ColumnsSum"
+  },
+  {
+   "$ref": "#/$defs/ExtremumLookup"
+  }
+ ],
+ "title": "Plan (source: services/tables/plan.py, generated from pydantic)"
+}

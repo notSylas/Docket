@@ -1,0 +1,122 @@
+{
+ "$id": "docket/operation_result.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "oneOf": [
+  {
+   "properties": {
+    "refusal": {
+     "$ref": "refusal.schema.json"
+    }
+   },
+   "required": [
+    "refusal"
+   ]
+  },
+  {
+   "properties": {
+    "notes": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "operands": {
+     "items": {
+      "properties": {
+       "column": {
+        "type": "string"
+       },
+       "number": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "original": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "role": {
+        "enum": [
+         "value",
+         "left",
+         "right",
+         "listed",
+         "ranked"
+        ]
+       },
+       "unit": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "role",
+       "column",
+       "original"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "operation": {
+     "type": "string"
+    },
+    "refusal": {
+     "type": "null"
+    },
+    "relation": {
+     "enum": [
+      "greater",
+      "less",
+      "equal",
+      null
+     ]
+    },
+    "rendered_text": {
+     "type": "string"
+    },
+    "rounded": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "row_count": {
+     "type": "integer"
+    },
+    "unit": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "value": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "verification": {
+     "enum": [
+      "verified",
+      "inferred",
+      "unchecked"
+     ]
+    }
+   },
+   "required": [
+    "operation",
+    "value",
+    "verification",
+    "operands"
+   ]
+  }
+ ],
+ "title": "Table OperationResult, identity-free projection used by the parity goldens (source: tables/engine.py)",
+ "type": "object"
+}

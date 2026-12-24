@@ -1,0 +1,49 @@
+{
+ "$id": "docket/refusal.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "properties": {
+  "code": {
+   "enum": [
+    "ambiguous_column",
+    "ambiguous_entity",
+    "ambiguous_row",
+    "ambiguous_table",
+    "entity_mismatch",
+    "entity_unresolved",
+    "incompatible_units",
+    "incomplete_data",
+    "incomplete_evidence",
+    "invalid_plan",
+    "invalid_support",
+    "malformed_values",
+    "missing_values",
+    "no_matching_row",
+    "plan_mismatch",
+    "source_changed",
+    "summary_rows",
+    "too_large",
+    "unauthorized",
+    "unknown_column",
+    "unknown_row",
+    "unknown_table",
+    "unresolved_selection",
+    "unsupported",
+    "unsupported_filter",
+    "unverified_data",
+    "unverified_revision"
+   ]
+  },
+  "is_limitation": {
+   "type": "boolean"
+  },
+  "message": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "code",
+  "is_limitation"
+ ],
+ "title": "Refusal (source: services/tables/errors.py)",
+ "type": "object"
+}

@@ -1,0 +1,248 @@
+{
+ "cases": [
+  {
+   "expected": [],
+   "input": {
+    "cited": [
+     {
+      "chunk_id": "c-old",
+      "citation_label": "[c-old]",
+      "evidence_version_id": "v-old",
+      "text": "Original report. Net sales: 208."
+     },
+     {
+      "chunk_id": "c-new",
+      "citation_label": "[c-new]",
+      "evidence_version_id": "v-new",
+      "text": "Revised report. Net sales: 310."
+     }
+    ],
+    "lines": [
+     "Sales rose from 208 to 310."
+    ],
+    "question": "How did sales change?",
+    "roles": {
+     "c-new": "new",
+     "c-old": "old",
+     "v-new": "new",
+     "v-old": "old"
+    }
+   },
+   "name": "rose_correct"
+  },
+  {
+   "expected": [
+    {
+     "code": "direction_contradicted",
+     "detail": "from 310 to 208 is a decrease",
+     "figures": [
+      "102",
+      "208",
+      "310"
+     ]
+    }
+   ],
+   "input": {
+    "cited": [
+     {
+      "chunk_id": "c-old",
+      "citation_label": "[c-old]",
+      "evidence_version_id": "v-old",
+      "text": "Original report. Net sales: 208."
+     },
+     {
+      "chunk_id": "c-new",
+      "citation_label": "[c-new]",
+      "evidence_version_id": "v-new",
+      "text": "Revised report. Net sales: 310."
+     }
+    ],
+    "lines": [
+     "Sales rose from 310 to 208."
+    ],
+    "question": "How did sales change?",
+    "roles": {
+     "c-new": "new",
+     "c-old": "old",
+     "v-new": "new",
+     "v-old": "old"
+    }
+   },
+   "name": "rose_inverted_from_to"
+  },
+  {
+   "expected": [
+    {
+     "code": "direction_contradicted",
+     "detail": "208 is higher 310 is false",
+     "figures": [
+      "102",
+      "208",
+      "310"
+     ]
+    }
+   ],
+   "input": {
+    "cited": [
+     {
+      "chunk_id": "c-old",
+      "citation_label": "[c-old]",
+      "evidence_version_id": "v-old",
+      "text": "Original report. Net sales: 208."
+     },
+     {
+      "chunk_id": "c-new",
+      "citation_label": "[c-new]",
+      "evidence_version_id": "v-new",
+      "text": "Revised report. Net sales: 310."
+     }
+    ],
+    "lines": [
+     "208 is higher than 310."
+    ],
+    "question": "Which is higher?",
+    "roles": {}
+   },
+   "name": "higher_than_wrong"
+  },
+  {
+   "expected": [],
+   "input": {
+    "cited": [
+     {
+      "chunk_id": "c-old",
+      "citation_label": "[c-old]",
+      "evidence_version_id": "v-old",
+      "text": "Original report. Net sales: 208."
+     },
+     {
+      "chunk_id": "c-new",
+      "citation_label": "[c-new]",
+      "evidence_version_id": "v-new",
+      "text": "Revised report. Net sales: 310."
+     }
+    ],
+    "lines": [
+     "310 is higher than 208."
+    ],
+    "question": "Which is higher?",
+    "roles": {}
+   },
+   "name": "higher_than_right"
+  },
+  {
+   "expected": [
+    {
+     "code": "version_role_mismatch",
+     "detail": "310 is labelled old (label) but is printed only in the new version",
+     "figures": [
+      "208",
+      "310"
+     ]
+    },
+    {
+     "code": "direction_contradicted",
+     "detail": "old 208 to new 310 is an increase",
+     "figures": [
+      "102",
+      "208",
+      "310"
+     ]
+    }
+   ],
+   "input": {
+    "cited": [
+     {
+      "chunk_id": "c-old",
+      "citation_label": "[c-old]",
+      "evidence_version_id": "v-old",
+      "text": "Original report. Net sales: 208."
+     },
+     {
+      "chunk_id": "c-new",
+      "citation_label": "[c-new]",
+      "evidence_version_id": "v-new",
+      "text": "Revised report. Net sales: 310."
+     }
+    ],
+    "lines": [
+     "The original figure of 310 was later reduced to 208."
+    ],
+    "question": "What was the original figure?",
+    "roles": {
+     "c-new": "new",
+     "c-old": "old",
+     "v-new": "new",
+     "v-old": "old"
+    }
+   },
+   "name": "role_swapped_original"
+  },
+  {
+   "expected": [],
+   "input": {
+    "cited": [
+     {
+      "chunk_id": "c-old",
+      "citation_label": "[c-old]",
+      "evidence_version_id": "v-old",
+      "text": "Original report. Net sales: 208."
+     },
+     {
+      "chunk_id": "c-new",
+      "citation_label": "[c-new]",
+      "evidence_version_id": "v-new",
+      "text": "Revised report. Net sales: 310."
+     }
+    ],
+    "lines": [
+     "The original figure was 208; the revised figure is 310."
+    ],
+    "question": "What was the original figure?",
+    "roles": {
+     "c-new": "new",
+     "c-old": "old",
+     "v-new": "new",
+     "v-old": "old"
+    }
+   },
+   "name": "role_correct_original"
+  },
+  {
+   "expected": [
+    {
+     "code": "direction_contradicted",
+     "detail": "from 100 to 140 is an increase",
+     "figures": [
+      "40",
+      "100",
+      "140"
+     ]
+    }
+   ],
+   "input": {
+    "cited": [],
+    "lines": [
+     "Costs fell from 100 to 140."
+    ],
+    "question": "How did costs change?",
+    "roles": {}
+   },
+   "name": "fell_wrong_direction"
+  },
+  {
+   "expected": [],
+   "input": {
+    "cited": [],
+    "lines": [
+     "The report is long."
+    ],
+    "question": "Summary?",
+    "roles": {}
+   },
+   "name": "no_figures"
+  }
+ ],
+ "generator": "dump_golden.py",
+ "suite": "direction_role"
+}

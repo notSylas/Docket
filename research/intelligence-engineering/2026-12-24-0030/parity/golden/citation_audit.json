@@ -1,0 +1,189 @@
+{
+ "cases": [
+  {
+   "expected": {
+    "checked": {
+     "attribution": true,
+     "authorized": true,
+     "cited": true,
+     "numeric_support": true
+    },
+    "rejected": [],
+    "unauthorized": false,
+    "violations": []
+   },
+   "input": {
+    "allowed_version_ids": [
+     "v1"
+    ],
+    "answer": "Revenue in 2024 was 1,200 [x #c1].",
+    "cited": [
+     {
+      "chunk_id": "c1",
+      "citation_label": "[x #c1]",
+      "evidence_version_id": "v1",
+      "text": "Annual report. Revenue in 2024 was 1,200. Costs in 2024 were 700."
+     }
+    ],
+    "question": "What was revenue in 2024?"
+   },
+   "name": "supported"
+  },
+  {
+   "expected": {
+    "checked": {
+     "attribution": false,
+     "authorized": true,
+     "cited": true,
+     "numeric_support": false,
+     "unsupported_figures": [
+      "1250"
+     ]
+    },
+    "rejected": [],
+    "unauthorized": false,
+    "violations": [
+     {
+      "code": "numeric_unsupported",
+      "detail": "figure(s) not found in any operand, result or cited passage: 1250"
+     },
+     {
+      "code": "citation_irrelevant",
+      "detail": "cited passage does not contain: 1250"
+     }
+    ]
+   },
+   "input": {
+    "allowed_version_ids": [
+     "v1"
+    ],
+    "answer": "Revenue in 2024 was 1,250 [x #c1].",
+    "cited": [
+     {
+      "chunk_id": "c1",
+      "citation_label": "[x #c1]",
+      "evidence_version_id": "v1",
+      "text": "Annual report. Revenue in 2024 was 1,200. Costs in 2024 were 700."
+     }
+    ],
+    "question": "What was revenue in 2024?"
+   },
+   "name": "invented_figure"
+  },
+  {
+   "expected": {
+    "checked": {
+     "attribution": true,
+     "authorized": true,
+     "cited": true,
+     "derivations": [
+      {
+       "displayed_decimals": 0,
+       "operands": [
+        {
+         "from": "passage",
+         "value": "1200"
+        },
+        {
+         "from": "passage",
+         "value": "700"
+        }
+       ],
+       "operation": "diff",
+       "rounding": "rounded",
+       "tier": 1,
+       "value": "500"
+      }
+     ],
+     "numeric_support": true
+    },
+    "rejected": [],
+    "unauthorized": false,
+    "violations": []
+   },
+   "input": {
+    "allowed_version_ids": [
+     "v1"
+    ],
+    "answer": "Profit was 500 (1,200 - 700) [x #c1].",
+    "cited": [
+     {
+      "chunk_id": "c1",
+      "citation_label": "[x #c1]",
+      "evidence_version_id": "v1",
+      "text": "Annual report. Revenue in 2024 was 1,200. Costs in 2024 were 700."
+     }
+    ],
+    "question": "What was the difference between revenue and costs?"
+   },
+   "name": "derived_figure_ok"
+  },
+  {
+   "expected": {
+    "checked": {
+     "attribution": true,
+     "authorized": false,
+     "cited": true,
+     "numeric_support": true
+    },
+    "rejected": [
+     "c1"
+    ],
+    "unauthorized": true,
+    "violations": [
+     {
+      "code": "citation_unauthorized",
+      "detail": "1 cited passage(s) outside the authorized set or no longer available"
+     }
+    ]
+   },
+   "input": {
+    "allowed_version_ids": [
+     "other"
+    ],
+    "answer": "Revenue in 2024 was 1,200 [x #c1].",
+    "cited": [
+     {
+      "chunk_id": "c1",
+      "citation_label": "[x #c1]",
+      "evidence_version_id": "v1",
+      "text": "Annual report. Revenue in 2024 was 1,200. Costs in 2024 were 700."
+     }
+    ],
+    "question": "What was revenue?"
+   },
+   "name": "unauthorized_version"
+  },
+  {
+   "expected": {
+    "checked": {
+     "attribution": true,
+     "authorized": true,
+     "cited": true,
+     "numeric_support": true
+    },
+    "rejected": [],
+    "unauthorized": false,
+    "violations": []
+   },
+   "input": {
+    "allowed_version_ids": [
+     "v1"
+    ],
+    "answer": "Revenue in 2024 was 1,200.",
+    "cited": [
+     {
+      "chunk_id": "c1",
+      "citation_label": "[x #c1]",
+      "evidence_version_id": "v1",
+      "text": "Annual report. Revenue in 2024 was 1,200. Costs in 2024 were 700."
+     }
+    ],
+    "question": "What was revenue?"
+   },
+   "name": "uncited"
+  }
+ ],
+ "generator": "dump_golden.py",
+ "suite": "citation_audit"
+}

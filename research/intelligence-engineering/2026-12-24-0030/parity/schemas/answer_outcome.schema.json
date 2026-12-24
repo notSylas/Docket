@@ -1,0 +1,15 @@
+{
+ "$id": "docket/answer_outcome.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "enum": [
+  "authorization_failure",
+  "cancelled",
+  "clarification_required",
+  "complete",
+  "infrastructure_failure",
+  "insufficient_evidence",
+  "partial",
+  "unsupported_operation"
+ ],
+ "title": "AnswerOutcome (source: services/outcome.py; Rust: docket-proto turn.rs)"
+}

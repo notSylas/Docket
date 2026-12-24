@@ -1,0 +1,68 @@
+{
+ "$id": "docket/evidence.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "properties": {
+  "chunk_id": {
+   "type": "string"
+  },
+  "citation_label": {
+   "type": "string"
+  },
+  "context": {
+   "items": {
+    "type": "string"
+   },
+   "type": "array"
+  },
+  "evidence_version_id": {
+   "type": "string"
+  },
+  "formula_regions": {
+   "items": {
+    "type": "object"
+   },
+   "type": "array"
+  },
+  "heading": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "location": {
+   "description": "metadata, never evidence",
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "provisional": {
+   "type": "boolean"
+  },
+  "sheet": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "source_display_name": {
+   "type": "string"
+  },
+  "source_id": {
+   "type": "string"
+  },
+  "text": {
+   "type": "string"
+  }
+ },
+ "required": [
+  "chunk_id",
+  "text",
+  "source_display_name",
+  "evidence_version_id",
+  "citation_label"
+ ],
+ "title": "Evidence passage (source: infra/retrieval/resolver.py ResolvedEvidence)",
+ "type": "object"
+}

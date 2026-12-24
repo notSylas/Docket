@@ -1,0 +1,72 @@
+{
+ "$id": "docket/period_spec.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "additionalProperties": false,
+ "properties": {
+  "end": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "fiscal": {
+   "type": [
+    "boolean",
+    "null"
+   ]
+  },
+  "fy_label": {
+   "type": "boolean"
+  },
+  "index": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "kind": {
+   "enum": [
+    "half",
+    "quarter",
+    "range",
+    "ytd",
+    "relative",
+    "firstn",
+    "lastn",
+    "ending"
+   ]
+  },
+  "months": {
+   "items": {
+    "maximum": 12,
+    "minimum": 1,
+    "type": "integer"
+   },
+   "type": [
+    "array",
+    "null"
+   ]
+  },
+  "same_months_last_year": {
+   "type": "boolean"
+  },
+  "shift": {
+   "type": "integer"
+  },
+  "text": {
+   "type": "string"
+  },
+  "year": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  }
+ },
+ "required": [
+  "kind",
+  "text"
+ ],
+ "title": "period_scope.Spec",
+ "type": "object"
+}

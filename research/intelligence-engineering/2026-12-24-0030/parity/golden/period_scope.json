@@ -1,0 +1,1094 @@
+{
+ "cases": [
+  {
+   "expected": {
+    "end": null,
+    "fiscal": null,
+    "fy_label": false,
+    "index": 1,
+    "kind": "half",
+    "months": null,
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "first half",
+    "year": null
+   },
+   "input": {
+    "question": "Total sales for the first half"
+   },
+   "name": "requested:Total sales for the first half"
+  },
+  {
+   "expected": {
+    "end": null,
+    "fiscal": null,
+    "fy_label": false,
+    "index": 3,
+    "kind": "quarter",
+    "months": null,
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "Q3",
+    "year": null
+   },
+   "input": {
+    "question": "revenue in Q3"
+   },
+   "name": "requested:revenue in Q3"
+  },
+  {
+   "expected": {
+    "end": null,
+    "fiscal": null,
+    "fy_label": false,
+    "index": null,
+    "kind": "ytd",
+    "months": null,
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "year to date",
+    "year": null
+   },
+   "input": {
+    "question": "sales year to date"
+   },
+   "name": "requested:sales year to date"
+  },
+  {
+   "expected": {
+    "end": 6,
+    "fiscal": null,
+    "fy_label": false,
+    "index": null,
+    "kind": "range",
+    "months": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "between March and June",
+    "year": null
+   },
+   "input": {
+    "question": "figures between March and June"
+   },
+   "name": "requested:figures between March and June"
+  },
+  {
+   "expected": {
+    "end": null,
+    "fiscal": null,
+    "fy_label": false,
+    "index": null,
+    "kind": "lastn",
+    "months": null,
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "last 3 months",
+    "year": null
+   },
+   "input": {
+    "question": "the last 3 months"
+   },
+   "name": "requested:the last 3 months"
+  },
+  {
+   "expected": {
+    "end": null,
+    "fiscal": true,
+    "fy_label": false,
+    "index": 2,
+    "kind": "quarter",
+    "months": null,
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "Q2",
+    "year": null
+   },
+   "input": {
+    "question": "fiscal Q2 revenue"
+   },
+   "name": "requested:fiscal Q2 revenue"
+  },
+  {
+   "expected": {
+    "end": null,
+    "fiscal": null,
+    "fy_label": false,
+    "index": null,
+    "kind": "relative",
+    "months": null,
+    "same_months_last_year": false,
+    "shift": -1,
+    "text": "the previous quarter",
+    "year": null
+   },
+   "input": {
+    "question": "the previous quarter"
+   },
+   "name": "requested:the previous quarter"
+  },
+  {
+   "expected": {
+    "end": 6,
+    "fiscal": null,
+    "fy_label": false,
+    "index": 12,
+    "kind": "ending",
+    "months": [
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "the 12 months ended June 20",
+    "year": 2025
+   },
+   "input": {
+    "question": "sales in the 12 months ended June 2025"
+   },
+   "name": "requested:sales in the 12 months ended June 2025"
+  },
+  {
+   "expected": null,
+   "input": {
+    "question": "what is the revenue for FY2025"
+   },
+   "name": "requested:what is the revenue for FY2025"
+  },
+  {
+   "expected": {
+    "end": null,
+    "fiscal": true,
+    "fy_label": false,
+    "index": 4,
+    "kind": "quarter",
+    "months": null,
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "final quarter of the fiscal year",
+    "year": null
+   },
+   "input": {
+    "question": "total in the final quarter of the fiscal year"
+   },
+   "name": "requested:total in the final quarter of the fiscal"
+  },
+  {
+   "expected": {
+    "end": null,
+    "fiscal": null,
+    "fy_label": false,
+    "index": 2,
+    "kind": "firstn",
+    "months": null,
+    "same_months_last_year": false,
+    "shift": 0,
+    "text": "first 2 months",
+    "year": null
+   },
+   "input": {
+    "question": "sales for the first 2 months"
+   },
+   "name": "requested:sales for the first 2 months"
+  },
+  {
+   "expected": null,
+   "input": {
+    "question": "who is the CEO"
+   },
+   "name": "requested:who is the CEO"
+  },
+  {
+   "expected": {
+    "code": null,
+    "columns": [
+     "Jan",
+     "Feb",
+     "Mar",
+     "Apr",
+     "May",
+     "Jun"
+    ],
+    "expression": "first half",
+    "fiscal_calendar": false,
+    "kind": "half",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "problem": null
+   },
+   "input": {
+    "question": "total sales for the first half",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      }
+     ]
+    }
+   },
+   "name": "resolve:calendar:total sales for the first half"
+  },
+  {
+   "expected": {
+    "code": null,
+    "columns": [
+     "Apr",
+     "May",
+     "Jun"
+    ],
+    "expression": "Q2",
+    "fiscal_calendar": false,
+    "kind": "quarter",
+    "months": [
+     4,
+     5,
+     6
+    ],
+    "problem": null
+   },
+   "input": {
+    "question": "revenue in Q2",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      }
+     ]
+    }
+   },
+   "name": "resolve:calendar:revenue in Q2"
+  },
+  {
+   "expected": {
+    "code": "incomplete_data",
+    "columns": [],
+    "expression": "last 3 months",
+    "fiscal_calendar": false,
+    "kind": "lastn",
+    "months": [],
+    "problem": "'last 3 months' is counted back from today's date, which nothing here assumes: name the months"
+   },
+   "input": {
+    "question": "sales for the last 3 months",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      }
+     ]
+    }
+   },
+   "name": "resolve:calendar:sales for the last 3 months"
+  },
+  {
+   "expected": {
+    "code": null,
+    "columns": [
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "expression": "year to date",
+    "fiscal_calendar": false,
+    "kind": "ytd",
+    "months": [
+     1,
+     2,
+     3
+    ],
+    "problem": null
+   },
+   "input": {
+    "question": "sales year to date through March",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      }
+     ]
+    }
+   },
+   "name": "resolve:calendar:sales year to date through March"
+  },
+  {
+   "expected": {
+    "code": null,
+    "columns": [
+     "Jan",
+     "Feb"
+    ],
+    "expression": "first 2 months",
+    "fiscal_calendar": false,
+    "kind": "firstn",
+    "months": [
+     1,
+     2
+    ],
+    "problem": null
+   },
+   "input": {
+    "question": "revenue for the first 2 months",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      }
+     ]
+    }
+   },
+   "name": "resolve:calendar:revenue for the first 2 months"
+  },
+  {
+   "expected": {
+    "code": "ambiguous_column",
+    "columns": [],
+    "expression": "first half",
+    "fiscal_calendar": true,
+    "kind": "half",
+    "months": [],
+    "problem": "'first half' could mean the calendar or the financial year (the table's year starts in april); say which"
+   },
+   "input": {
+    "question": "total sales for the first half",
+    "table": {
+     "caption_lines": [
+      "Financial year April 2024 to March 2025"
+     ],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      }
+     ]
+    }
+   },
+   "name": "resolve:fiscal_apr_mar:total sales for the first half"
+  },
+  {
+   "expected": {
+    "code": "ambiguous_column",
+    "columns": [],
+    "expression": "Q2",
+    "fiscal_calendar": true,
+    "kind": "quarter",
+    "months": [],
+    "problem": "'Q2' could mean the calendar or the financial year (the table's year starts in april); say which"
+   },
+   "input": {
+    "question": "revenue in Q2",
+    "table": {
+     "caption_lines": [
+      "Financial year April 2024 to March 2025"
+     ],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      }
+     ]
+    }
+   },
+   "name": "resolve:fiscal_apr_mar:revenue in Q2"
+  },
+  {
+   "expected": {
+    "code": "incomplete_data",
+    "columns": [],
+    "expression": "last 3 months",
+    "fiscal_calendar": true,
+    "kind": "lastn",
+    "months": [],
+    "problem": "'last 3 months' is counted back from today's date, which nothing here assumes: name the months"
+   },
+   "input": {
+    "question": "sales for the last 3 months",
+    "table": {
+     "caption_lines": [
+      "Financial year April 2024 to March 2025"
+     ],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      }
+     ]
+    }
+   },
+   "name": "resolve:fiscal_apr_mar:sales for the last 3 months"
+  },
+  {
+   "expected": {
+    "code": "ambiguous_column",
+    "columns": [],
+    "expression": "year to date",
+    "fiscal_calendar": true,
+    "kind": "ytd",
+    "months": [],
+    "problem": "'year to date' could mean the calendar or the financial year (the table's year starts in april); say which"
+   },
+   "input": {
+    "question": "sales year to date through March",
+    "table": {
+     "caption_lines": [
+      "Financial year April 2024 to March 2025"
+     ],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      }
+     ]
+    }
+   },
+   "name": "resolve:fiscal_apr_mar:sales year to date through March"
+  },
+  {
+   "expected": {
+    "code": "ambiguous_column",
+    "columns": [],
+    "expression": "first 2 months",
+    "fiscal_calendar": true,
+    "kind": "firstn",
+    "months": [],
+    "problem": "'first 2 months' could mean the calendar or the financial year (the table's year starts in april); say which"
+   },
+   "input": {
+    "question": "revenue for the first 2 months",
+    "table": {
+     "caption_lines": [
+      "Financial year April 2024 to March 2025"
+     ],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      },
+      {
+       "name": "Jun"
+      },
+      {
+       "name": "Jul"
+      },
+      {
+       "name": "Aug"
+      },
+      {
+       "name": "Sep"
+      },
+      {
+       "name": "Oct"
+      },
+      {
+       "name": "Nov"
+      },
+      {
+       "name": "Dec"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      }
+     ]
+    }
+   },
+   "name": "resolve:fiscal_apr_mar:revenue for the first 2 months"
+  },
+  {
+   "expected": {
+    "code": "incomplete_data",
+    "columns": [],
+    "expression": "first half",
+    "fiscal_calendar": false,
+    "kind": "half",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "problem": "the table has no column for june, so 'first half' is not fully covered"
+   },
+   "input": {
+    "question": "total sales for the first half",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      }
+     ]
+    }
+   },
+   "name": "resolve:jan_to_may_only:total sales for the first half"
+  },
+  {
+   "expected": {
+    "code": "incomplete_data",
+    "columns": [],
+    "expression": "Q2",
+    "fiscal_calendar": false,
+    "kind": "quarter",
+    "months": [
+     4,
+     5,
+     6
+    ],
+    "problem": "the table has no column for june, so 'Q2' is not fully covered"
+   },
+   "input": {
+    "question": "revenue in Q2",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      }
+     ]
+    }
+   },
+   "name": "resolve:jan_to_may_only:revenue in Q2"
+  },
+  {
+   "expected": {
+    "code": "incomplete_data",
+    "columns": [],
+    "expression": "last 3 months",
+    "fiscal_calendar": false,
+    "kind": "lastn",
+    "months": [],
+    "problem": "'last 3 months' is counted back from today's date, which nothing here assumes: name the months"
+   },
+   "input": {
+    "question": "sales for the last 3 months",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      }
+     ]
+    }
+   },
+   "name": "resolve:jan_to_may_only:sales for the last 3 months"
+  },
+  {
+   "expected": {
+    "code": null,
+    "columns": [
+     "Jan",
+     "Feb",
+     "Mar"
+    ],
+    "expression": "year to date",
+    "fiscal_calendar": false,
+    "kind": "ytd",
+    "months": [
+     1,
+     2,
+     3
+    ],
+    "problem": null
+   },
+   "input": {
+    "question": "sales year to date through March",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      }
+     ]
+    }
+   },
+   "name": "resolve:jan_to_may_only:sales year to date through March"
+  },
+  {
+   "expected": {
+    "code": null,
+    "columns": [
+     "Jan",
+     "Feb"
+    ],
+    "expression": "first 2 months",
+    "fiscal_calendar": false,
+    "kind": "firstn",
+    "months": [
+     1,
+     2
+    ],
+    "problem": null
+   },
+   "input": {
+    "question": "revenue for the first 2 months",
+    "table": {
+     "caption_lines": [],
+     "columns": [
+      {
+       "name": "Item"
+      },
+      {
+       "name": "Jan"
+      },
+      {
+       "name": "Feb"
+      },
+      {
+       "name": "Mar"
+      },
+      {
+       "name": "Apr"
+      },
+      {
+       "name": "May"
+      }
+     ]
+    }
+   },
+   "name": "resolve:jan_to_may_only:revenue for the first 2 months"
+  },
+  {
+   "expected": [
+    [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   ],
+   "input": {
+    "fiscal_start": 4,
+    "question": "first half"
+   },
+   "name": "expected_month_sets"
+  }
+ ],
+ "generator": "dump_golden.py",
+ "suite": "period_scope"
+}

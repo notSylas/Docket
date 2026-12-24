@@ -1,0 +1,49 @@
+{
+ "$id": "docket/audit_record.schema.json",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "properties": {
+  "checked": {
+   "properties": {
+    "derivations": {
+     "items": {
+      "$ref": "derived_result.schema.json"
+     },
+     "type": "array"
+    },
+    "unsupported_figures": {
+     "items": {
+      "description": "Decimal printed with format(x, 'f'): no exponent, no thousands separators.",
+      "pattern": "^-?\\d+(\\.\\d+)?$",
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "rejected": {
+   "description": "chunk ids",
+   "items": {
+    "type": "string"
+   },
+   "type": "array"
+  },
+  "unauthorized": {
+   "type": "boolean"
+  },
+  "violations": {
+   "items": {
+    "$ref": "violation.schema.json"
+   },
+   "type": "array"
+  }
+ },
+ "required": [
+  "violations",
+  "unauthorized",
+  "rejected",
+  "checked"
+ ],
+ "title": "Audit record (source: citation_audit.audit return value)",
+ "type": "object"
+}
