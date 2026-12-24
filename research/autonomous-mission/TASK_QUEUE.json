@@ -51,7 +51,7 @@
         "Q1"
       ],
       "acceptance": "Phases B-C of MISSION.md with measured per-mechanism comparison; no competing engine",
-      "status": "QUEUED",
+      "status": "RUNNING",
       "progress": "",
       "commits": [],
       "tests": "",
@@ -66,12 +66,13 @@
         "Q1"
       ],
       "acceptance": "Default-on only if regression evidence supports; hierarchy/tables/units/provenance preserved",
-      "status": "RUNNING",
+      "status": "IMPLEMENTED",
       "progress": "",
       "commits": [],
       "tests": "",
       "blockers": [],
-      "next_action": ""
+      "next_action": "",
+      "note": "4a33f8d: native Docling chunking vs Markdown compared deterministically, no figure/unit loss, flag stays OFF; merged PDF header only first row"
     },
     {
       "id": "Q4",
@@ -81,12 +82,13 @@
         "Q1"
       ],
       "acceptance": "Measured gains with accuracy and security unchanged",
-      "status": "RUNNING",
+      "status": "IMPLEMENTED",
       "progress": "Evidence: tails are generation time (PI06 54.9 of 55.0 s in generation; MT10 90 s with 2 model calls, MT04 24 s); retrieval/search <0.05 s. Candidate lever: generation length/think budget per call; needs generations to validate",
       "commits": [],
       "tests": "",
       "blockers": [],
-      "next_action": ""
+      "next_action": "",
+      "note": "aba9d21: gen=82.8% wall; parse threads, skip-OCR fix (default off), pool recycle; prompt-affecting items deferred"
     },
     {
       "id": "Q5",
@@ -154,12 +156,13 @@
         "Q8"
       ],
       "acceptance": "Installable preview with diagnostics, removal, configurable Ollama endpoint; no orphans",
-      "status": "RUNNING",
+      "status": "IMPLEMENTED",
       "progress": "",
       "commits": [],
       "tests": "",
       "blockers": [],
-      "next_action": ""
+      "next_action": "",
+      "note": "d62e219..2f2de72: tar 592MB, lifecycle 49/0, orphans 0; final rebuild running"
     },
     {
       "id": "Q10",
