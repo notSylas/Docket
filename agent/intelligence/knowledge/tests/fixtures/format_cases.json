@@ -1,0 +1,418 @@
+[
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue?",
+  "native": "5241.50 USD thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Revenue"
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue for North?",
+  "native": "1840.50 USD thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [
+    {
+     "column": "Region",
+     "op": "eq",
+     "value": "North"
+    }
+   ],
+   "column": "Revenue"
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "Which shop has the highest revenue?",
+  "native": "2100.00 USD thousands",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "machines.docx",
+  "question": "What is the total downtime?",
+  "native": "42 no stated unit",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Downtime"
+  },
+  "agree": true
+ },
+ {
+  "file": "budget.xlsx",
+  "question": "What is the total spent?",
+  "native": "925 INR lakhs",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Spent"
+  },
+  "agree": true
+ },
+ {
+  "file": "budget.xlsx",
+  "question": "What was spent for Roads?",
+  "native": "360 INR lakhs",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "grants.xlsx",
+  "question": "What is the total awarded?",
+  "native": "77000 USD",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Awarded"
+  },
+  "agree": true
+ },
+ {
+  "file": "grants.xlsx",
+  "question": "What is the match rate for Meadow?",
+  "native": "50 %",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "clinics.pdf",
+  "question": "What is the total income?",
+  "native": "450 GBP thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Income"
+  },
+  "agree": true
+ },
+ {
+  "file": "clinics.pdf",
+  "question": "What is the average income for West?",
+  "native": "88.66",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "revised.docx",
+  "question": "What is the total takings?",
+  "native": "no plan: Unsupported",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "mixed.docx",
+  "question": "What is the total volume?",
+  "native": "no plan: Unsupported",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "hidden.xlsx",
+  "question": "What is the total kilometres?",
+  "native": "no plan: Unsupported",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "long.pdf",
+  "question": "What is the total crates?",
+  "native": "",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Crates"
+  },
+  "agree": false
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue for shops with units over 50 and under 160?",
+  "native": "2831.25 USD thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [
+    {
+     "column": "Units",
+     "op": "gt",
+     "value": "50"
+    },
+    {
+     "column": "Units",
+     "op": "lt",
+     "value": "160"
+    }
+   ],
+   "column": "Revenue"
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue for shops with units between 80 and 150?",
+  "native": "2831.25 USD thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [
+    {
+     "column": "Units",
+     "op": "gte",
+     "value": "80"
+    },
+    {
+     "column": "Units",
+     "op": "lte",
+     "value": "150"
+    }
+   ],
+   "column": "Revenue"
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue except North?",
+  "native": "3401.00 USD thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [
+    {
+     "column": "Region",
+     "op": "ne",
+     "value": "North"
+    }
+   ],
+   "column": "Revenue"
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue excluding Alder and Birch?",
+  "native": "3401.00 USD thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [
+    {
+     "column": "Shop",
+     "op": "ne",
+     "value": "Alder"
+    },
+    {
+     "column": "Shop",
+     "op": "ne",
+     "value": "Birch"
+    }
+   ],
+   "column": "Revenue"
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "How many shops are not in North?",
+  "native": "3 ",
+  "python": {
+   "operation": "count",
+   "filters": [
+    {
+     "column": "Region",
+     "op": "ne",
+     "value": "North"
+    }
+   ]
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue by region for shops with revenue over 500?",
+  "native": "north=1840.50,south=2100.00,west=990.75",
+  "python": {
+   "operation": "group",
+   "filters": [
+    {
+     "column": "Revenue",
+     "op": "gt",
+     "value": "500"
+    }
+   ],
+   "column": "Revenue",
+   "group_by": "Region",
+   "aggregate": "sum"
+  },
+  "agree": false
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the sum of revenue and cost for Alder?",
+  "native": "1900.75 USD thousands",
+  "python": {
+   "operation": "row_sum",
+   "columns": [
+    "Revenue",
+    "Cost"
+   ],
+   "filters": [
+    {
+     "column": "Shop",
+     "op": "eq",
+     "value": "Alder"
+    }
+   ]
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue and cost for Alder?",
+  "native": "no plan: Clarify",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "shops.docx",
+  "question": "What percentage of total revenue is North?",
+  "native": "35.11",
+  "python": null,
+  "agree": false,
+  "lines": "35.11% (rounded)"
+ },
+ {
+  "file": "shops.docx",
+  "question": "What share of revenue did Dogwood have?",
+  "native": "40.06",
+  "python": null,
+  "agree": false,
+  "lines": "40.06% (rounded)"
+ },
+ {
+  "file": "shops.docx",
+  "question": "What percentage of units is from shops with revenue over 1,000?",
+  "native": "53.78",
+  "python": null,
+  "agree": false,
+  "lines": "53.78% (rounded)"
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is cost as a percentage of revenue for Dogwood?",
+  "native": "61.9",
+  "python": null,
+  "agree": false,
+  "lines": "61.90%"
+ },
+ {
+  "file": "shops.docx",
+  "question": "Which are the top 3 shops by revenue?",
+  "native": "alder=",
+  "python": null,
+  "agree": false,
+  "lines": "1. Dogwood: 2,100.00 USD thousands\n2. Alder: 1,200.50 USD thousands\n3. Elm: 990.75 USD thousands"
+ },
+ {
+  "file": "shops.docx",
+  "question": "Which shop has the second highest revenue?",
+  "native": "alder=",
+  "python": null,
+  "agree": false,
+  "lines": "2. Alder: 1,200.50"
+ },
+ {
+  "file": "shops.docx",
+  "question": "What are the bottom 2 shops by units?",
+  "native": "alder=",
+  "python": null,
+  "agree": false,
+  "lines": "1. Cedar: 45\n2. Birch: 80"
+ },
+ {
+  "file": "shops.docx",
+  "question": "What are the top 2 regions by total revenue?",
+  "native": "north=1840.50,south=2410.25",
+  "python": null,
+  "agree": false,
+  "lines": "1. South: 2,410.25 USD thousands\n2. North: 1,840.50 USD thousands"
+ },
+ {
+  "file": "clinics.pdf",
+  "question": "Which district has the most total visits?",
+  "native": "1080",
+  "python": null,
+  "agree": false,
+  "lines": "West has the highest total Visits"
+ },
+ {
+  "file": "clinics.pdf",
+  "question": "What is the total income except Corby?",
+  "native": "320 GBP thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [
+    {
+     "column": "Clinic",
+     "op": "ne",
+     "value": "Corby"
+    }
+   ],
+   "column": "Income"
+  },
+  "agree": true
+ },
+ {
+  "file": "clinics.pdf",
+  "question": "What is the total income for clinics with visits over 300 and under 500?",
+  "native": "184 GBP thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [
+    {
+     "column": "Visits",
+     "op": "gt",
+     "value": "300"
+    },
+    {
+     "column": "Visits",
+     "op": "lt",
+     "value": "500"
+    }
+   ],
+   "column": "Income"
+  },
+  "agree": true
+ },
+ {
+  "file": "budget.xlsx",
+  "question": "Which are the top 2 departments by spent?",
+  "native": "water=",
+  "python": null,
+  "agree": false,
+  "lines": "1. Transit: 410 INR lakhs\n2. Roads: 360 INR lakhs"
+ },
+ {
+  "file": "budget.xlsx",
+  "question": "What is the sum of planned and spent for Water?",
+  "native": "220 INR lakhs",
+  "python": {
+   "operation": "row_sum",
+   "columns": [
+    "Planned",
+    "Spent"
+   ],
+   "filters": [
+    {
+     "column": "Department",
+     "op": "eq",
+     "value": "Water"
+    }
+   ]
+  },
+  "agree": true
+ }
+]

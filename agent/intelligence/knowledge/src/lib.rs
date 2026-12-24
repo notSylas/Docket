@@ -18,7 +18,10 @@ mod names;
 pub mod naming;
 mod originals;
 mod paths;
+mod pdf_check;
+mod pdfium;
 mod pyfmt;
+mod reading;
 mod recovery;
 pub mod references;
 mod removal;
@@ -27,6 +30,7 @@ mod source_list;
 mod storage;
 mod table_index;
 mod tables;
+mod unit_notes;
 mod vectors;
 mod writer_lock;
 

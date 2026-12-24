@@ -8,6 +8,7 @@ use docket_core::query::{QueryError, Row, Table, TableInfo};
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::Value;
 
+use crate::reading;
 use crate::storage::{storage, Result};
 
 const SCHEMA: &str = "docket.structure";
@@ -126,6 +127,7 @@ fn chunk_locators(connection: &Connection, version: &str) -> Result<HashMap<Stri
 /// The named table of this record, rows as printed. `None` when the record does not hold it.
 pub(crate) fn table(
     connection: &Connection,
+    data_dir: &Path,
     record: &Value,
     version: &str,
     table_id: &str,
@@ -197,10 +199,19 @@ pub(crate) fn table(
         });
     }
     let plain_spreadsheet = plain(record, table) && !has_context(connection, version)?;
+    let file = reading::read(
+        connection,
+        data_dir,
+        record,
+        version,
+        table,
+        plain_spreadsheet,
+    )?;
     Ok(Some(Table {
         info,
         rows,
         plain_spreadsheet,
+        file,
     }))
 }
 

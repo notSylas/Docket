@@ -15,6 +15,8 @@ mod group;
 mod intent;
 mod period;
 mod phrase;
+mod refine;
+mod reshape;
 mod select;
 mod text;
 mod threshold;
@@ -30,7 +32,10 @@ pub use candidates::{decide, shortlist};
 pub use elsewhere::{text_need, TextNeed};
 pub use phrase::{phrase, Line, Phrased};
 pub use select::{accept, Selection};
-pub use value::{amount, Amount};
+pub use value::{
+    amount, currency_word, heading, is_missing, measure_word, unit_of, Amount, HeadingUnit,
+};
+pub use view::is_unit_column;
 
 /// One figure the plan reads: a row and a column (by position) of its table.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,8 +69,24 @@ pub struct Plan {
     /// The passages that print the headings of the columns read, for the answer to cite.
     #[serde(default)]
     pub heading_chunk_ids: Vec<(usize, String)>,
+    /// The groups are ordered and only these positions are listed.
+    #[serde(default)]
+    pub rank: Option<Rank>,
+    /// For a share of a total: the rows of the part. `cells` hold the whole.
+    #[serde(default)]
+    pub part: Vec<String>,
 }
 
+/// Positions `from` to `to` (both counted from 1) of the groups ordered by their figure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Rank {
+    pub from: usize,
+    pub to: usize,
+    pub descending: bool,
+}
+
+// one decision is made per question and moved once: its size does not matter
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum Decision {
     /// Unambiguous: bind and execute it.

@@ -306,7 +306,9 @@ impl Library {
                 continue;
             }
             if let Some(record) = tables::record(&connection, &self.data_dir, version)? {
-                if let Some(table) = tables::table(&connection, &record, version, table_id)? {
+                if let Some(table) =
+                    tables::table(&connection, &self.data_dir, &record, version, table_id)?
+                {
                     return Ok(table);
                 }
             }

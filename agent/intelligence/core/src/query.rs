@@ -102,6 +102,21 @@ pub struct Table {
     /// figure means: no number format, note, title, merged, hidden or computed cell.
     #[serde(default)]
     pub plain_spreadsheet: bool,
+    /// What the library read from the file beyond the printed cells, for the formats whose figures depend on it (PDF, DOCX,
+    /// formatted spreadsheets). Without it those tables are not computed over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<FileReading>,
+}
+
+/// The library's verdict on one table of a file, and each figure as the file states it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileReading {
+    /// Why nothing may be computed from the table.
+    pub refused: Option<String>,
+    /// By row and column: the number and its unit, or why the cell is not a figure that can be trusted.
+    pub cells: Vec<Vec<Result<(String, crate::contract::Unit), String>>>,
+    /// Rows the file marks as totals in a way the printed words do not show (a sum formula).
+    pub total_rows: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

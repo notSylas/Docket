@@ -123,6 +123,16 @@ pub fn bind(
             }],
         });
     }
+    // a share of a total: the operands of the part are marked, and all of them make the whole
+    let shared = !plan.part.is_empty();
+    if shared {
+        for (operand, wanted) in operands.iter_mut().zip(&plan.cells) {
+            operand.group = plan
+                .part
+                .contains(&wanted.row_id)
+                .then(|| "part".to_string());
+        }
+    }
     let mut measures: Vec<String> = operands.iter().filter_map(|o| o.measure.clone()).collect();
     measures.sort();
     measures.dedup();
@@ -138,7 +148,10 @@ pub fn bind(
             ..Constraints::default()
         },
         operands,
-        aggregate: plan.grouping.map(|g| g.1),
+        aggregate: plan
+            .grouping
+            .map(|g| g.1)
+            .or(shared.then_some(Aggregate::Sum)),
         pick: plan.grouping.map(|g| g.2),
         places: None,
         precision: None,

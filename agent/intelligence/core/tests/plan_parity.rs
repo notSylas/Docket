@@ -30,6 +30,7 @@ fn table(name: &str, rows: &[Vec<String>]) -> Table {
             })
             .collect(),
         plain_spreadsheet: false,
+        file: None,
     }
 }
 
@@ -142,6 +143,8 @@ const KNOWN_DIFFERENCES: &[&str] = &[
     // Python does not read "July 2025" as the stored "2025-07" without its date flag
     "What was the output for North in July 2025? :: native answers Some(\"200.25\"), Python refuses",
     "What is the total loss in June 2025? :: native answers Some(\"4\"), Python refuses",
+    // Python refuses any sum beside the printed Total line; it is left out here, as is March
+    "What are the total sales excluding March? :: native answers Some(\"3140\"), Python refuses",
     // Python counts the printed Total line as a month over 1,000; January and March are the two that are
     "Which months had sales over 1000? :: value: native Some(\"2\"), Python \"3\"",
 ];

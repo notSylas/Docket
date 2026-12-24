@@ -1866,6 +1866,7 @@ dependencies = [
  "futures-util",
  "lance",
  "lance-datafusion",
+ "libloading",
  "rusqlite",
  "serde",
  "serde_json",
