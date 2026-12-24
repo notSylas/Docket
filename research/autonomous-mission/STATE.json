@@ -8,10 +8,11 @@
   "generations_used_since_437": 272,
   "active_agents": [
     "Q3+Q4 worker",
-    "Q5 computer control",
-    "Q7 obscura"
+    "Q7 obscura",
+    "Q6 voice",
+    "Q8 desktop"
   ],
-  "next_action": "Wave 1 running (Q3+Q4, Q5, Q7). Wave 2 after: Q6 voice, Q8 desktop, then Q9 package. Q2 deterministic planning diagnostics; 16 generations reserved. Ledger must stay 709.",
+  "next_action": "Q5 done. Running Q3+Q4, Q7, Q6, Q8. Next: Q9 package after Q8; Q2 deterministic diagnostics. Ledger must stay 709.",
   "blockers": [
     "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
     "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"

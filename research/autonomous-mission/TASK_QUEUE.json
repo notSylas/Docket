@@ -94,12 +94,13 @@
       "title": "Native Linux computer control (AT-SPI), default off",
       "dependencies": [],
       "acceptance": "Approval gates, target verification, emergency cancel verified in disposable environment",
-      "status": "RUNNING",
+      "status": "IMPLEMENTED",
       "progress": "backend exists from earlier work (d9534d8); needs verification only",
       "commits": [],
       "tests": "",
       "blockers": [],
-      "next_action": ""
+      "next_action": "",
+      "note": "de8b8c9: real AT-SPI backend verified 9/9 in disposable Xvfb+private dbus; scroll fails on GTK3 (explicit error); no human verification"
     },
     {
       "id": "Q6",
@@ -107,7 +108,7 @@
       "title": "KIVON voice integration; human acceptance tests prepared",
       "dependencies": [],
       "acceptance": "Pipeline wired with local models; human mic/speaker checklist written",
-      "status": "QUEUED",
+      "status": "RUNNING",
       "progress": "",
       "commits": [],
       "tests": "",
@@ -135,7 +136,7 @@
         "Q1"
       ],
       "acceptance": "Evidence navigation, status presentation, cancel, provider settings, lifecycle verified",
-      "status": "QUEUED",
+      "status": "RUNNING",
       "progress": "",
       "commits": [],
       "tests": "",
