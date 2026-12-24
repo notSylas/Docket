@@ -52,10 +52,16 @@ def normalize_host(raw: str) -> str:
         raise InferenceConfigError("The inference host is empty; no request was sent.")
     if "://" not in text:
         text = "http://" + text
-    parts = urllib.parse.urlsplit(text)
+    if any(c.isspace() for c in text):
+        raise InferenceConfigError("The inference host must not contain whitespace; no request was sent.")
+    try:
+        parts = urllib.parse.urlsplit(text)
+        parts.port  # validate malformed/non-numeric/out-of-range ports before any request
+    except ValueError:
+        raise InferenceConfigError("The inference host is malformed; no request was sent.") from None
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise InferenceConfigError("The inference host must be an http or https address; no request was sent.")
-    if parts.username or parts.password:
+    if parts.username is not None or parts.password is not None:
         raise InferenceConfigError("The inference host must not contain a user name or password; use inference_auth_env or "
                                    "inference_auth_file for a token. No request was sent.")
     if parts.query or parts.fragment:
