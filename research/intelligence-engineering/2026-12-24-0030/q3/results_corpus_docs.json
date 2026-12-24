@@ -1,0 +1,667 @@
+[
+ {
+  "file": "evals/suites/corpus-synthetic-g6/contract.pdf",
+  "bytes": 2848,
+  "parse_s": 2.4,
+  "structure_captured": true,
+  "markdown_chunk_s": 1.5054,
+  "markdown": {
+   "units": 6,
+   "chunks": 6,
+   "max_heading_depth": 1,
+   "units_with_path": 6,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 6,
+   "table_chunks": 0,
+   "unit_tokens": 7,
+   "numbers": 47,
+   "chars": 1790
+  },
+  "blocks": 21,
+  "structure_sections": 19,
+  "table_facts": {
+   "tables": 0,
+   "merged_cells": 0,
+   "header_kinds": {},
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 0,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0008,
+  "native": {
+   "units": 6,
+   "chunks": 6,
+   "max_heading_depth": 2,
+   "units_with_path": 6,
+   "units_with_regions": 6,
+   "regions": 6,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 6,
+   "table_chunks": 0,
+   "unit_tokens": 7,
+   "numbers": 47,
+   "chars": 1787
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "native_heading_paths": [
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "1. Parties and term"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "2. Scope and completion"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "4. Steel fabrication"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "6. Environmental monitoring"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "7. Payment and damages"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit"
+   ],
+   [
+    "1. Parties and term"
+   ],
+   [
+    "2. Scope and completion"
+   ],
+   [
+    "4. Steel fabrication"
+   ],
+   [
+    "6. Environmental monitoring"
+   ],
+   [
+    "7. Payment and damages"
+   ]
+  ]
+ },
+ {
+  "file": "tooling/alpha/sample-docs/Staff-Handbook.pdf",
+  "bytes": 1690,
+  "parse_s": 0.34,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0004,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 0,
+   "units_with_path": 0,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 1,
+   "table_chunks": 0,
+   "unit_tokens": 0,
+   "numbers": 6,
+   "chars": 282
+  },
+  "blocks": 1,
+  "structure_sections": 0,
+  "table_facts": {
+   "tables": 0,
+   "merged_cells": 0,
+   "header_kinds": {},
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 0,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0001,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 0,
+   "units_with_path": 0,
+   "units_with_regions": 1,
+   "regions": 1,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 1,
+   "table_chunks": 0,
+   "unit_tokens": 0,
+   "numbers": 6,
+   "chars": 282
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "native_heading_paths": [
+   null
+  ],
+  "markdown_heading_paths": [
+   null
+  ]
+ },
+ {
+  "file": "tooling/alpha/sample-docs/Supplier-Agreement.docx",
+  "bytes": 36783,
+  "parse_s": 0.01,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0002,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 0,
+   "unit_tokens": 1,
+   "numbers": 5,
+   "chars": 315
+  },
+  "blocks": 5,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 0,
+   "merged_cells": 0,
+   "header_kinds": {},
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 0,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0001,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 0,
+   "unit_tokens": 1,
+   "numbers": 5,
+   "chars": 315
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "native_heading_paths": [
+   [
+    "Harbor Lane Bakery: Supplier Agreement"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Harbor Lane Bakery: Supplier Agreement"
+   ]
+  ]
+ },
+ {
+  "file": "evals/suites/corpus-synthetic-g6/memo.docx",
+  "bytes": 37170,
+  "parse_s": 0.02,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0005,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 0,
+   "unit_tokens": 4,
+   "numbers": 45,
+   "chars": 1411
+  },
+  "blocks": 9,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 0,
+   "merged_cells": 0,
+   "header_kinds": {},
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 0,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0004,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 0,
+   "unit_tokens": 4,
+   "numbers": 45,
+   "chars": 1411
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "native_heading_paths": [
+   [
+    "Approval Memo: Contract KBR-2026-014 amendments"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Approval Memo: Contract KBR-2026-014 amendments"
+   ]
+  ]
+ },
+ {
+  "file": "evals/suites/corpus-synthetic-g4/strategy/Board-Memo-Q3-2025.docx",
+  "bytes": 36958,
+  "parse_s": 0.02,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0003,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 0,
+   "unit_tokens": 2,
+   "numbers": 8,
+   "chars": 490
+  },
+  "blocks": 8,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 0,
+   "merged_cells": 0,
+   "header_kinds": {},
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 0,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0002,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 0,
+   "unit_tokens": 2,
+   "numbers": 8,
+   "chars": 490
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "native_heading_paths": [
+   [
+    "Board Memo: Q3 2025 Results (provisional)"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Board Memo: Q3 2025 Results (provisional)"
+   ]
+  ]
+ },
+ {
+  "file": "evals/suites/corpus-synthetic/people/Compensation-Policy-Note.docx",
+  "bytes": 36791,
+  "parse_s": 0.01,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0003,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 0,
+   "unit_tokens": 2,
+   "numbers": 2,
+   "chars": 252
+  },
+  "blocks": 4,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 0,
+   "merged_cells": 0,
+   "header_kinds": {},
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 0,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0001,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 0,
+   "unit_tokens": 2,
+   "numbers": 2,
+   "chars": 252
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "native_heading_paths": [
+   [
+    "Compensation Policy Note"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Compensation Policy Note"
+   ]
+  ]
+ },
+ {
+  "file": "evals/suites/corpus-design-docs/03_Work_Intelligence_SAD_v1.0.docx",
+  "bytes": 49399,
+  "parse_s": 0.19,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0065,
+  "markdown": {
+   "units": 28,
+   "chunks": 28,
+   "max_heading_depth": 2,
+   "units_with_path": 27,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 14,
+   "unit_tokens": 0,
+   "numbers": 83,
+   "chars": 20128
+  },
+  "blocks": 124,
+  "structure_sections": 41,
+  "table_facts": {
+   "tables": 14,
+   "merged_cells": 0,
+   "header_kinds": {
+    "parser_column_header": 14
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 318,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0047,
+  "native": {
+   "units": 28,
+   "chunks": 28,
+   "max_heading_depth": 2,
+   "units_with_path": 27,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 14,
+   "unit_tokens": 0,
+   "numbers": 83,
+   "chars": 19840
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "native_heading_paths": [
+   null,
+   [
+    "Document Control"
+   ],
+   [
+    "Contents"
+   ],
+   [
+    "1. Architecture Overview"
+   ],
+   [
+    "2. Architecture Principles"
+   ],
+   [
+    "3. Logical Architecture"
+   ],
+   [
+    "4. Data Architecture"
+   ],
+   [
+    "4. Data Architecture",
+    "4.1 Storage Ownership"
+   ],
+   [
+    "4. Data Architecture",
+    "4.2 Core Entity Relationships"
+   ],
+   [
+    "5. Ingestion Architecture"
+   ],
+   [
+    "5. Ingestion Architecture",
+    "5.1 Document Path"
+   ],
+   [
+    "5. Ingestion Architecture",
+    "5.2 Code/Git Path"
+   ]
+  ],
+  "markdown_heading_paths": [
+   null,
+   [
+    "Document Control"
+   ],
+   [
+    "Contents"
+   ],
+   [
+    "1. Architecture Overview"
+   ],
+   [
+    "2. Architecture Principles"
+   ],
+   [
+    "3. Logical Architecture"
+   ],
+   [
+    "4. Data Architecture"
+   ],
+   [
+    "4. Data Architecture",
+    "4.1 Storage Ownership"
+   ],
+   [
+    "4. Data Architecture",
+    "4.2 Core Entity Relationships"
+   ],
+   [
+    "5. Ingestion Architecture"
+   ],
+   [
+    "5. Ingestion Architecture",
+    "5.1 Document Path"
+   ],
+   [
+    "5. Ingestion Architecture",
+    "5.2 Code/Git Path"
+   ]
+  ]
+ },
+ {
+  "file": "evals/suites/corpus-design-docs/06_Work_Intelligence_Database_Design_Document_v1.0.docx",
+  "bytes": 60705,
+  "parse_s": 0.7,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0123,
+  "markdown": {
+   "units": 60,
+   "chunks": 60,
+   "max_heading_depth": 2,
+   "units_with_path": 59,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 36,
+   "unit_tokens": 0,
+   "numbers": 188,
+   "chars": 42492
+  },
+  "blocks": 368,
+  "structure_sections": 92,
+  "table_facts": {
+   "tables": 37,
+   "merged_cells": 0,
+   "header_kinds": {
+    "parser_column_header": 37
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 831,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0101,
+  "native": {
+   "units": 60,
+   "chunks": 60,
+   "max_heading_depth": 2,
+   "units_with_path": 59,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 36,
+   "unit_tokens": 0,
+   "numbers": 188,
+   "chars": 41935
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "native_heading_paths": [
+   null,
+   [
+    "Document Control"
+   ],
+   [
+    "Contents"
+   ],
+   [
+    "1. Data Design Goals and Non-Negotiables"
+   ],
+   [
+    "2. Storage Topology and Ownership"
+   ],
+   [
+    "3. Global Identity and Versioning Model"
+   ],
+   [
+    "3. Global Identity and Versioning Model",
+    "3.1 Identity hierarchy"
+   ],
+   [
+    "3. Global Identity and Versioning Model",
+    "3.2 Version decision rules"
+   ],
+   [
+    "4. Core Relational Schema"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.1 workspaces"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.2 authorized_sources"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.3 sources"
+   ]
+  ],
+  "markdown_heading_paths": [
+   null,
+   [
+    "Document Control"
+   ],
+   [
+    "Contents"
+   ],
+   [
+    "1. Data Design Goals and Non-Negotiables"
+   ],
+   [
+    "2. Storage Topology and Ownership"
+   ],
+   [
+    "3. Global Identity and Versioning Model"
+   ],
+   [
+    "3. Global Identity and Versioning Model",
+    "3.1 Identity hierarchy"
+   ],
+   [
+    "3. Global Identity and Versioning Model",
+    "3.2 Version decision rules"
+   ],
+   [
+    "4. Core Relational Schema"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.1 workspaces"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.2 authorized_sources"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.3 sources"
+   ]
+  ]
+ }
+]

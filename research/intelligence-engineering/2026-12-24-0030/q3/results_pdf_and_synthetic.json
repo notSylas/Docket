@@ -1,0 +1,1112 @@
+[
+ {
+  "file": "/tmp/claude-1000/s/245365216758/scratchpad/q3in/merged_report.docx",
+  "bytes": 37074,
+  "parse_s": 0.04,
+  "structure_captured": true,
+  "markdown_chunk_s": 2.2484,
+  "markdown": {
+   "units": 2,
+   "chunks": 2,
+   "max_heading_depth": 2,
+   "units_with_path": 2,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 0,
+   "table_chunks": 1,
+   "unit_tokens": 6,
+   "numbers": 19,
+   "chars": 471
+  },
+  "blocks": 7,
+  "structure_sections": 4,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "parser_column_header": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 15,
+   "multi_level_headers": 1,
+   "cells_with_derived_value": 12
+  },
+  "native_chunk_s": 0.0004,
+  "native": {
+   "units": 4,
+   "chunks": 4,
+   "max_heading_depth": 3,
+   "units_with_path": 4,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 0,
+   "table_chunks": 1,
+   "unit_tokens": 6,
+   "numbers": 19,
+   "chars": 460
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "### 2. Results\n#### 2.1 Revenue (USD thousand)\nTable 4: Revenue by region and quarter (USD thousand)\n| Region | FY2025 | FY2025 | FY2026 | FY2026 |\n|---|---|---|---|---|\n| Region | H1 | H2 | H1 | H2 |\n| Northern | 1,204.5 | 1,310.0 | 1,402.2 | 1,498.9 |\n| Southern | 980.0 | 1,015.5 | 1,101.0 | 1,150.3 |\n| Total | 2,184.5 | 2,325.5 | 2,503.2 | 2,649.2 |\n#### 2.2 Margins\nOperating margin was 12.5% in FY2026, up 150 bps; headcount rose to 48 FTE.",
+  "native_table_chunk_sample": "#### 2.1 Revenue (USD thousand)\nTable 4: Revenue by region and quarter (USD thousand)\n| Region | FY2025 - H1 | FY2025 - H2 | FY2026 - H1 | FY2026 - H2 |\n|---|---|---|---|---|\n| Northern | 1,204.5 | 1,310.0 | 1,402.2 | 1,498.9 |\n| Southern | 980.0 | 1,015.5 | 1,101.0 | 1,150.3 |\n| Total | 2,184.5 | 2,325.5 | 2,503.2 | 2,649.2 |",
+  "native_heading_paths": [
+   [
+    "Harbor Annual Report"
+   ],
+   [
+    "Harbor Annual Report",
+    "2. Results"
+   ],
+   [
+    "Harbor Annual Report",
+    "2. Results",
+    "2.1 Revenue (USD thousand)"
+   ],
+   [
+    "Harbor Annual Report",
+    "2. Results",
+    "2.2 Margins"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Harbor Annual Report"
+   ],
+   [
+    "Harbor Annual Report",
+    "2. Results"
+   ]
+  ]
+ },
+ {
+  "file": "/tmp/claude-1000/s/245365216758/scratchpad/q3in/merged_report.pdf",
+  "bytes": 29208,
+  "parse_s": 3.05,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0006,
+  "markdown": {
+   "units": 4,
+   "chunks": 4,
+   "max_heading_depth": 1,
+   "units_with_path": 4,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 4,
+   "table_chunks": 1,
+   "unit_tokens": 6,
+   "numbers": 19,
+   "chars": 477
+  },
+  "blocks": 7,
+  "structure_sections": 4,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 2,
+   "header_kinds": {
+    "none": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 22,
+   "cells": 22,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 12
+  },
+  "native_chunk_s": 0.0004,
+  "native": {
+   "units": 4,
+   "chunks": 4,
+   "max_heading_depth": 3,
+   "units_with_path": 4,
+   "units_with_regions": 4,
+   "regions": 5,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 4,
+   "table_chunks": 1,
+   "unit_tokens": 6,
+   "numbers": 19,
+   "chars": 465
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "## 2.1 Revenue (USD thousand)\nTable 4: Revenue by region and quarter (USD thousand)\n|  |  |  |  |  |\n|---|---|---|---|---|\n| Region | FY2025 | FY2025 | FY2026 | FY2026 |\n|  | H1 | H2 | H1 | H2 |\n| Northern | 1,204.5 | 1,310.0 | 1,402.2 | 1,498.9 |\n| Southern | 980.0 | 1,015.5 | 1,101.0 | 1,150.3 |\n| Total | 2,184.5 | 2,325.5 | 2,503.2 | 2,649.2 |",
+  "native_table_chunk_sample": "#### 2.1 Revenue (USD thousand)\nTable 4: Revenue by region and quarter (USD thousand)\n| Region | FY2025 | FY2025 | FY2026 | FY2026 |\n|---|---|---|---|---|\n|  | H1 | H2 | H1 | H2 |\n| Northern | 1,204.5 | 1,310.0 | 1,402.2 | 1,498.9 |\n| Southern | 980.0 | 1,015.5 | 1,101.0 | 1,150.3 |\n| Total | 2,184.5 | 2,325.5 | 2,503.2 | 2,649.2 |",
+  "native_heading_paths": [
+   [
+    "Harbor Annual Report"
+   ],
+   [
+    "Harbor Annual Report",
+    "2. Results"
+   ],
+   [
+    "Harbor Annual Report",
+    "2. Results",
+    "2.1 Revenue (USD thousand)"
+   ],
+   [
+    "Harbor Annual Report",
+    "2. Results",
+    "2.2 Margins"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Harbor Annual Report"
+   ],
+   [
+    "2. Results"
+   ],
+   [
+    "2.1 Revenue (USD thousand)"
+   ],
+   [
+    "2.2 Margins"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/ambiguous.pdf",
+  "bytes": 21608,
+  "parse_s": 1.3,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0003,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 0,
+   "numbers": 6,
+   "chars": 98
+  },
+  "blocks": 3,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "none": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 9,
+   "cells": 9,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 6
+  },
+  "native_chunk_s": 0.0001,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 2,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 0,
+   "numbers": 6,
+   "chars": 98
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "## Hollin Counts\nCounts follow.\n| Alpha | 1 | 2 |\n|---|---|---|\n| Beta | 3 | 4 |\n| Gamma | 5 | 6 |",
+  "native_table_chunk_sample": "## Hollin Counts\nCounts follow.\n| Alpha | 1 | 2 |\n|---|---|---|\n| Beta | 3 | 4 |\n| Gamma | 5 | 6 |",
+  "native_heading_paths": [
+   [
+    "Hollin Counts"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Hollin Counts"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/continued_noheader_repeat.pdf",
+  "bytes": 82122,
+  "parse_s": 5.34,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0014,
+  "markdown": {
+   "units": 1,
+   "chunks": 3,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 3,
+   "table_chunks": 2,
+   "unit_tokens": 0,
+   "numbers": 151,
+   "chars": 1281
+  },
+  "blocks": 3,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "parser_column_header": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 150,
+   "cells": 150,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 100
+  },
+  "native_chunk_s": 0.0083,
+  "native": {
+   "units": 1,
+   "chunks": 3,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 3,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 3,
+   "table_chunks": 2,
+   "unit_tokens": 0,
+   "numbers": 151,
+   "chars": 1281
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "| Entry | Sales | Returns |\n|---|---|---|\n| Entry 01 | 101 | 1 |\n| Entry 02 | 102 | 2 |\n| Entry 03 | 103 | 3 |\n| Entry 04 | 104 | 4 |\n| Entry 05 | 105 | 5 |\n| Entry 06 | 106 | 6 |\n| Entry 07 | 107 | 0 |\n| Entry 08 | 108 | 1 |\n| Entry 09 | 109 | 2 |\n| Entry 10 | 110 | 3 |\n| Entry 11 | 111 | 4 |\n| Entry 12 | 112 | 5 |\n| Entry 13 | 113 | 6 |\n| Entry 14 | 114 | 0 |\n| Entry 15 | 115 | 1 |\n| Entry 16 | 116 | 2 |\n| Entry 17 | 117 | 3 |\n| Entry 18 | 118 | 4 |\n| Entry 19 | 119 | 5 |\n| Entry 20 | 120 | 6 |\n| Entry 21 | 121 | 0 |\n| Entry 22 | 122 | 1 |\n| Entry 23 | 123 | 2 |\n| Entry 24 | 124 | 3 |\n| Entry 25 | 125 | 4 |\n| Entry 26 | 126 | 5 |\n| Entry 27 | 127 | 6 |",
+  "native_table_chunk_sample": "| Entry | Sales | Returns |\n|---|---|---|\n| Entry 01 | 101 | 1 |\n| Entry 02 | 102 | 2 |\n| Entry 03 | 103 | 3 |\n| Entry 04 | 104 | 4 |\n| Entry 05 | 105 | 5 |\n| Entry 06 | 106 | 6 |\n| Entry 07 | 107 | 0 |\n| Entry 08 | 108 | 1 |\n| Entry 09 | 109 | 2 |\n| Entry 10 | 110 | 3 |\n| Entry 11 | 111 | 4 |\n| Entry 12 | 112 | 5 |\n| Entry 13 | 113 | 6 |\n| Entry 14 | 114 | 0 |\n| Entry 15 | 115 | 1 |\n| Entry 16 | 116 | 2 |\n| Entry 17 | 117 | 3 |\n| Entry 18 | 118 | 4 |\n| Entry 19 | 119 | 5 |\n| Entry 20 | 120 | 6 |\n| Entry 21 | 121 | 0 |\n| Entry 22 | 122 | 1 |\n| Entry 23 | 123 | 2 |\n| Entry 24 | 124 | 3 |\n| Entry 25 | 125 | 4 |\n| Entry 26 | 126 | 5 |\n| Entry 27 | 127 | 6 |\n| Entry 28 | 128 | 0 |\n| Entry 29 | 1",
+  "native_heading_paths": [
+   [
+    "Fenwick Ledger"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Fenwick Ledger"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/continued.pdf",
+  "bytes": 82116,
+  "parse_s": 5.29,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0045,
+  "markdown": {
+   "units": 1,
+   "chunks": 3,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 3,
+   "table_chunks": 2,
+   "unit_tokens": 0,
+   "numbers": 151,
+   "chars": 1281
+  },
+  "blocks": 3,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "parser_column_header": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 150,
+   "cells": 150,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 100
+  },
+  "native_chunk_s": 0.0077,
+  "native": {
+   "units": 1,
+   "chunks": 3,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 3,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 3,
+   "table_chunks": 2,
+   "unit_tokens": 0,
+   "numbers": 151,
+   "chars": 1281
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "| Entry | Sales | Returns |\n|---|---|---|\n| Entry 01 | 101 | 1 |\n| Entry 02 | 102 | 2 |\n| Entry 03 | 103 | 3 |\n| Entry 04 | 104 | 4 |\n| Entry 05 | 105 | 5 |\n| Entry 06 | 106 | 6 |\n| Entry 07 | 107 | 0 |\n| Entry 08 | 108 | 1 |\n| Entry 09 | 109 | 2 |\n| Entry 10 | 110 | 3 |\n| Entry 11 | 111 | 4 |\n| Entry 12 | 112 | 5 |\n| Entry 13 | 113 | 6 |\n| Entry 14 | 114 | 0 |\n| Entry 15 | 115 | 1 |\n| Entry 16 | 116 | 2 |\n| Entry 17 | 117 | 3 |\n| Entry 18 | 118 | 4 |\n| Entry 19 | 119 | 5 |\n| Entry 20 | 120 | 6 |\n| Entry 21 | 121 | 0 |\n| Entry 22 | 122 | 1 |\n| Entry 23 | 123 | 2 |\n| Entry 24 | 124 | 3 |\n| Entry 25 | 125 | 4 |\n| Entry 26 | 126 | 5 |\n| Entry 27 | 127 | 6 |",
+  "native_table_chunk_sample": "| Entry | Sales | Returns |\n|---|---|---|\n| Entry 01 | 101 | 1 |\n| Entry 02 | 102 | 2 |\n| Entry 03 | 103 | 3 |\n| Entry 04 | 104 | 4 |\n| Entry 05 | 105 | 5 |\n| Entry 06 | 106 | 6 |\n| Entry 07 | 107 | 0 |\n| Entry 08 | 108 | 1 |\n| Entry 09 | 109 | 2 |\n| Entry 10 | 110 | 3 |\n| Entry 11 | 111 | 4 |\n| Entry 12 | 112 | 5 |\n| Entry 13 | 113 | 6 |\n| Entry 14 | 114 | 0 |\n| Entry 15 | 115 | 1 |\n| Entry 16 | 116 | 2 |\n| Entry 17 | 117 | 3 |\n| Entry 18 | 118 | 4 |\n| Entry 19 | 119 | 5 |\n| Entry 20 | 120 | 6 |\n| Entry 21 | 121 | 0 |\n| Entry 22 | 122 | 1 |\n| Entry 23 | 123 | 2 |\n| Entry 24 | 124 | 3 |\n| Entry 25 | 125 | 4 |\n| Entry 26 | 126 | 5 |\n| Entry 27 | 127 | 6 |\n| Entry 28 | 128 | 0 |\n| Entry 29 | 1",
+  "native_heading_paths": [
+   [
+    "Elmwood Ledger"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Elmwood Ledger"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/grouped_continued.pdf",
+  "bytes": 120913,
+  "parse_s": 8.12,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0141,
+  "markdown": {
+   "units": 1,
+   "chunks": 5,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 5,
+   "table_chunks": 4,
+   "unit_tokens": 16,
+   "numbers": 251,
+   "chars": 2641
+  },
+  "blocks": 3,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "inferred_type_contrast": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 250,
+   "cells": 250,
+   "multi_level_headers": 1,
+   "cells_with_derived_value": 200
+  },
+  "native_chunk_s": 0.0108,
+  "native": {
+   "units": 1,
+   "chunks": 4,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 3,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 4,
+   "table_chunks": 3,
+   "unit_tokens": 12,
+   "numbers": 251,
+   "chars": 2491
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "| Account | Revenue (GBP thousands) | Revenue (GBP thousands) | Revenue (GBP thousands) | Revenue (GBP thousands) |\n|---|---|---|---|---|\n| Account | Q1 | Q2 | Q3 | Q4 |\n| Account 01 | 101 | 111 | 121 | 131 |\n| Account 02 | 102 | 112 | 122 | 132 |\n| Account 03 | 103 | 113 | 123 | 133 |\n| Account 04 | 104 | 114 | 124 | 134 |\n| Account 05 | 105 | 115 | 125 | 135 |\n| Account 06 | 106 | 116 | 126 | 136 |\n| Account 07 | 107 | 117 | 127 | 137 |\n| Account 08 | 108 | 118 | 128 | 138 |\n| Account 09 | 109 | 119 | 129 | 139 |\n| Account 10 | 110 | 120 | 130 | 140 |\n| Account 11 | 111 | 121 | 131 | 141 |\n| Account 12 | 112 | 122 | 132 | 142 |\n| Account 13 | 113 | 123 | 133 | 143 |\n| Account 14 | 114 | 12",
+  "native_table_chunk_sample": "| Account | Revenue (GBP thousands) - Q1 | Revenue (GBP thousands) - Q2 | Revenue (GBP thousands) - Q3 | Revenue (GBP thousands) - Q4 |\n|---|---|---|---|---|\n| Account 01 | 101 | 111 | 121 | 131 |\n| Account 02 | 102 | 112 | 122 | 132 |\n| Account 03 | 103 | 113 | 123 | 133 |\n| Account 04 | 104 | 114 | 124 | 134 |\n| Account 05 | 105 | 115 | 125 | 135 |\n| Account 06 | 106 | 116 | 126 | 136 |\n| Account 07 | 107 | 117 | 127 | 137 |\n| Account 08 | 108 | 118 | 128 | 138 |\n| Account 09 | 109 | 119 | 129 | 139 |\n| Account 10 | 110 | 120 | 130 | 140 |\n| Account 11 | 111 | 121 | 131 | 141 |\n| Account 12 | 112 | 122 | 132 | 142 |\n| Account 13 | 113 | 123 | 133 | 143 |\n| Account 14 | 114 | 124 | 134 | 14",
+  "native_heading_paths": [
+   [
+    "Fairlight Revenue Ledger"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Fairlight Revenue Ledger"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/grouped_header_unflagged.pdf",
+  "bytes": 45498,
+  "parse_s": 3.98,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0022,
+  "markdown": {
+   "units": 7,
+   "chunks": 8,
+   "max_heading_depth": 1,
+   "units_with_path": 7,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 8,
+   "table_chunks": 2,
+   "unit_tokens": 5,
+   "numbers": 31,
+   "chars": 4556
+  },
+  "blocks": 40,
+  "structure_sections": 7,
+  "table_facts": {
+   "tables": 2,
+   "merged_cells": 0,
+   "header_kinds": {
+    "inferred_type_contrast": 2
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 29,
+   "cells": 29,
+   "multi_level_headers": 1,
+   "cells_with_derived_value": 22
+  },
+  "native_chunk_s": 0.0016,
+  "native": {
+   "units": 6,
+   "chunks": 7,
+   "max_heading_depth": 3,
+   "units_with_path": 6,
+   "units_with_regions": 6,
+   "regions": 9,
+   "units_with_caption_context": 2,
+   "chunks_with_page": 7,
+   "table_chunks": 2,
+   "unit_tokens": 5,
+   "numbers": 31,
+   "chars": 4550
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "## 1.1 Revenue by Region\nRevenue grew in every region. See the table below for the quarterly breakdown.\nTable 1: Revenue by region and quarter\n| Region | Revenue (GBP thousands) | Revenue (GBP thousands) | Revenue (GBP thousands) | Revenue (GBP thousands) |\n|---|---|---|---|---|\n| Region | Q1 | Q2 | Q3 | Q4 |\n| Northern | 400 | 409 | 418 | 427 |\n| Southern | 431 | 441 | 451 | 461 |\n| Eastern | 462 | 473 | 484 | 490 |\n| Western | 493 | 505 | 512 | 524 |",
+  "native_table_chunk_sample": "#### 1.1 Revenue by Region\nRevenue grew in every region. See the table below for the quarterly breakdown.\nTable 1: Revenue by region and quarter\n| Region | Revenue (GBP thousands) - Q1 | Revenue (GBP thousands) - Q2 | Revenue (GBP thousands) - Q3 | Revenue (GBP thousands) - Q4 |\n|---|---|---|---|---|\n| Northern | 400 | 409 | 418 | 427 |\n| Southern | 431 | 441 | 451 | 461 |\n| Eastern | 462 | 473 | 484 | 490 |\n| Western | 493 | 505 | 512 | 524 |",
+  "native_heading_paths": [
+   [
+    "Northwind Ltd Annual Operations Report"
+   ],
+   [
+    "Northwind Ltd Annual Operations Report",
+    "1. Regional Performance"
+   ],
+   [
+    "Northwind Ltd Annual Operations Report",
+    "1. Regional Performance",
+    "1.1 Revenue by Region"
+   ],
+   [
+    "Northwind Ltd Annual Operations Report",
+    "1. Regional Performance",
+    "1.2 Staffing"
+   ],
+   [
+    "Northwind Ltd Annual Operations Report",
+    "2. Supply Chain"
+   ],
+   [
+    "Northwind Ltd Annual Operations Report",
+    "2. Supply Chain",
+    "2.1 Supplier Terms"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Northwind Ltd Annual Operations Report"
+   ],
+   [
+    "1. Regional Performance"
+   ],
+   [
+    "1.1 Revenue by Region"
+   ],
+   [
+    "1.2 Staffing"
+   ],
+   [
+    "2. Supply Chain"
+   ],
+   [
+    "2.1 Supplier Terms"
+   ],
+   [
+    "Table 2: Supplier payment terms"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/grouped.pdf",
+  "bytes": 27381,
+  "parse_s": 3.03,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0005,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 4,
+   "numbers": 13,
+   "chars": 331
+  },
+  "blocks": 3,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "parser_column_header": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 15,
+   "cells": 15,
+   "multi_level_headers": 1,
+   "cells_with_derived_value": 12
+  },
+  "native_chunk_s": 0.0002,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 2,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 4,
+   "numbers": 13,
+   "chars": 331
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "## Dunmore Revenue Report\nTable 1: Revenue by region and quarter\n| Region | Revenue (GBP thousands) - Q1 | Revenue (GBP thousands) - Q2 | Revenue (GBP thousands) - Q3 | Revenue (GBP thousands) - Q4 |\n|---|---|---|---|---|\n| Northern | 400 | 410 | 420 | 430 |\n| Southern | 300 | 310 | 320 | 330 |\n| Eastern | 200 | 210 | 220 | 230 |",
+  "native_table_chunk_sample": "## Dunmore Revenue Report\nTable 1: Revenue by region and quarter\n| Region | Revenue (GBP thousands) - Q1 | Revenue (GBP thousands) - Q2 | Revenue (GBP thousands) - Q3 | Revenue (GBP thousands) - Q4 |\n|---|---|---|---|---|\n| Northern | 400 | 410 | 420 | 430 |\n| Southern | 300 | 310 | 320 | 330 |\n| Eastern | 200 | 210 | 220 | 230 |",
+  "native_heading_paths": [
+   [
+    "Dunmore Revenue Report"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Dunmore Revenue Report"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/repeated_totals.pdf",
+  "bytes": 26909,
+  "parse_s": 1.77,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0004,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 0,
+   "numbers": 13,
+   "chars": 201
+  },
+  "blocks": 3,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "inferred_type_contrast": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 18,
+   "cells": 18,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 12
+  },
+  "native_chunk_s": 0.0002,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 2,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 0,
+   "numbers": 13,
+   "chars": 201
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "## Cedar Estates Rent Roll\nTable 1: Rent by block and month\n| Block | Jan | Feb |\n|---|---|---|\n| A1 | 10 | 11 |\n| A2 | 12 | 13 |\n| Total | 22 | 24 |\n| B1 | 20 | 21 |\n| B2 | 5 | 6 |\n| Total | 25 | 27 |",
+  "native_table_chunk_sample": "## Cedar Estates Rent Roll\nTable 1: Rent by block and month\n| Block | Jan | Feb |\n|---|---|---|\n| A1 | 10 | 11 |\n| A2 | 12 | 13 |\n| Total | 22 | 24 |\n| B1 | 20 | 21 |\n| B2 | 5 | 6 |\n| Total | 25 | 27 |",
+  "native_heading_paths": [
+   [
+    "Cedar Estates Rent Roll"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Cedar Estates Rent Roll"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/subtotals.pdf",
+  "bytes": 27213,
+  "parse_s": 1.74,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0004,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 1,
+   "numbers": 8,
+   "chars": 256
+  },
+  "blocks": 3,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "parser_column_header": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 14,
+   "cells": 14,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 7
+  },
+  "native_chunk_s": 0.0002,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 2,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 1,
+   "numbers": 8,
+   "chars": 256
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "## Birchfield Budget\nTable 1: Budget by department (USD)\n| Item | Amount |\n|---|---|\n| Staff - Salaries | 500 |\n| Staff - Benefits | 100 |\n| Staff subtotal | 600 |\n| Plant - Rent | 300 |\n| Plant - Power | 50 |\n| Plant subtotal | 350 |\n| Grand total | 950 |",
+  "native_table_chunk_sample": "## Birchfield Budget\nTable 1: Budget by department (USD)\n| Item | Amount |\n|---|---|\n| Staff - Salaries | 500 |\n| Staff - Benefits | 100 |\n| Staff subtotal | 600 |\n| Plant - Rent | 300 |\n| Plant - Power | 50 |\n| Plant subtotal | 350 |\n| Grand total | 950 |",
+  "native_heading_paths": [
+   [
+    "Birchfield Budget"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Birchfield Budget"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/totals.pdf",
+  "bytes": 26713,
+  "parse_s": 2.11,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0004,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 0,
+   "numbers": 13,
+   "chars": 215
+  },
+  "blocks": 3,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "inferred_type_contrast": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 16,
+   "cells": 16,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 12
+  },
+  "native_chunk_s": 0.0002,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 2,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 0,
+   "numbers": 13,
+   "chars": 215
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "## Alder Works Cost Report\nTable 1: Operating cost by line\n| Line | Q1 | Q2 | Q3 |\n|---|---|---|---|\n| Labour | 120 | 130 | 140 |\n| Materials | 80 | 85 | 90 |\n| Transport | 30 | 35 | 40 |\n| Total | 230 | 250 | 270 |",
+  "native_table_chunk_sample": "## Alder Works Cost Report\nTable 1: Operating cost by line\n| Line | Q1 | Q2 | Q3 |\n|---|---|---|---|\n| Labour | 120 | 130 | 140 |\n| Materials | 80 | 85 | 90 |\n| Transport | 30 | 35 | 40 |\n| Total | 230 | 250 | 270 |",
+  "native_heading_paths": [
+   [
+    "Alder Works Cost Report"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Alder Works Cost Report"
+   ]
+  ]
+ },
+ {
+  "file": "services/document-worker/tests/fixtures/pdf_totals/units_caption.pdf",
+  "bytes": 24550,
+  "parse_s": 2.14,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0004,
+  "markdown": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 0,
+   "numbers": 10,
+   "chars": 225
+  },
+  "blocks": 4,
+  "structure_sections": 1,
+  "table_facts": {
+   "tables": 1,
+   "merged_cells": 0,
+   "header_kinds": {
+    "inferred_type_contrast": 1
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 8,
+   "cells": 8,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 6
+  },
+  "native_chunk_s": 0.0002,
+  "native": {
+   "units": 1,
+   "chunks": 1,
+   "max_heading_depth": 1,
+   "units_with_path": 1,
+   "units_with_regions": 1,
+   "regions": 2,
+   "units_with_caption_context": 1,
+   "chunks_with_page": 1,
+   "table_chunks": 1,
+   "unit_tokens": 0,
+   "numbers": 10,
+   "chars": 225
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "## Garnet Capital Plan\nAll amounts in this section are in millions of yen (JPY).\nTable 1: Project cost by year\n| Category | Year 1 | Year 2 | Year 3 |\n|---|---|---|---|\n| Personnel | 50 | 60 | 70 |\n| Equipment | 20 | 10 | 5 |",
+  "native_table_chunk_sample": "## Garnet Capital Plan\nAll amounts in this section are in millions of yen (JPY).\nTable 1: Project cost by year\n| Category | Year 1 | Year 2 | Year 3 |\n|---|---|---|---|\n| Personnel | 50 | 60 | 70 |\n| Equipment | 20 | 10 | 5 |",
+  "native_heading_paths": [
+   [
+    "Garnet Capital Plan"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Garnet Capital Plan"
+   ]
+  ]
+ },
+ {
+  "file": "evals/suites/corpus-synthetic-g6/contract.pdf",
+  "bytes": 2848,
+  "parse_s": 0.29,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0011,
+  "markdown": {
+   "units": 6,
+   "chunks": 6,
+   "max_heading_depth": 1,
+   "units_with_path": 6,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 6,
+   "table_chunks": 0,
+   "unit_tokens": 7,
+   "numbers": 47,
+   "chars": 1790
+  },
+  "blocks": 21,
+  "structure_sections": 19,
+  "table_facts": {
+   "tables": 0,
+   "merged_cells": 0,
+   "header_kinds": {},
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 0,
+   "multi_level_headers": 0
+  },
+  "native_chunk_s": 0.0006,
+  "native": {
+   "units": 6,
+   "chunks": 6,
+   "max_heading_depth": 2,
+   "units_with_path": 6,
+   "units_with_regions": 6,
+   "regions": 6,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 6,
+   "table_chunks": 0,
+   "unit_tokens": 7,
+   "numbers": 47,
+   "chars": 1787
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": null,
+  "native_table_chunk_sample": null,
+  "native_heading_paths": [
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "1. Parties and term"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "2. Scope and completion"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "4. Steel fabrication"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "6. Environmental monitoring"
+   ],
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit",
+    "7. Payment and damages"
+   ]
+  ],
+  "markdown_heading_paths": [
+   [
+    "Services Contract KBR-2026-014: Kestrel Bridge Retrofit"
+   ],
+   [
+    "1. Parties and term"
+   ],
+   [
+    "2. Scope and completion"
+   ],
+   [
+    "4. Steel fabrication"
+   ],
+   [
+    "6. Environmental monitoring"
+   ],
+   [
+    "7. Payment and damages"
+   ]
+  ]
+ },
+ {
+  "file": "evals/suites/corpus-design-docs/06_Work_Intelligence_Database_Design_Document_v1.0.docx",
+  "bytes": 60705,
+  "parse_s": 0.71,
+  "structure_captured": true,
+  "markdown_chunk_s": 0.0129,
+  "markdown": {
+   "units": 60,
+   "chunks": 60,
+   "max_heading_depth": 2,
+   "units_with_path": 59,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 36,
+   "unit_tokens": 0,
+   "numbers": 188,
+   "chars": 42492
+  },
+  "blocks": 368,
+  "structure_sections": 92,
+  "table_facts": {
+   "tables": 37,
+   "merged_cells": 0,
+   "header_kinds": {
+    "parser_column_header": 37
+   },
+   "with_caption": 0,
+   "cells_with_bbox": 0,
+   "cells": 831,
+   "multi_level_headers": 0,
+   "cells_with_derived_value": 3
+  },
+  "native_chunk_s": 0.0102,
+  "native": {
+   "units": 60,
+   "chunks": 60,
+   "max_heading_depth": 2,
+   "units_with_path": 59,
+   "units_with_regions": 0,
+   "regions": 0,
+   "units_with_caption_context": 0,
+   "chunks_with_page": 0,
+   "table_chunks": 36,
+   "unit_tokens": 0,
+   "numbers": 188,
+   "chars": 41935
+  },
+  "native_deterministic": true,
+  "markdown_deterministic": true,
+  "numbers_only_in_markdown": {},
+  "numbers_only_in_native": {},
+  "markdown_table_chunk_sample": "**DATABASE DESIGN\nDOCUMENT**\n**Local-First Work Intelligence System**\n*Complete Product Data Architecture \u2014 Foundation through Enterprise*\n| **Field** | **Value** |\n|---|---|\n| Document | Database Design Document (DBD / DDD) |\n| Version | 1.0 |\n| Status | Architecture Baseline |\n| Scope | Entire product: documents, code, Git, connectors, semantic/temporal memory, multi-user |\n| Core principle | Authoritative evidence is durable; all search/semantic indexes are derived and rebuildable. |\n| Cost constraint | Core deployment must not require paid software licenses or mandatory public-cloud services. |\n| Date | 2026-09-21 |",
+  "native_table_chunk_sample": "DATABASE DESIGN\nDOCUMENT\nLocal-First Work Intelligence System\nComplete Product Data Architecture \u2014 Foundation through Enterprise\n| Field | Value |\n|---|---|\n| Document | Database Design Document (DBD / DDD) |\n| Version | 1.0 |\n| Status | Architecture Baseline |\n| Scope | Entire product: documents, code, Git, connectors, semantic/temporal memory, multi-user |\n| Core principle | Authoritative evidence is durable; all search/semantic indexes are derived and rebuildable. |\n| Cost constraint | Core deployment must not require paid software licenses or mandatory public-cloud services. |\n| Date | 2026-09-21 |",
+  "native_heading_paths": [
+   null,
+   [
+    "Document Control"
+   ],
+   [
+    "Contents"
+   ],
+   [
+    "1. Data Design Goals and Non-Negotiables"
+   ],
+   [
+    "2. Storage Topology and Ownership"
+   ],
+   [
+    "3. Global Identity and Versioning Model"
+   ],
+   [
+    "3. Global Identity and Versioning Model",
+    "3.1 Identity hierarchy"
+   ],
+   [
+    "3. Global Identity and Versioning Model",
+    "3.2 Version decision rules"
+   ],
+   [
+    "4. Core Relational Schema"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.1 workspaces"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.2 authorized_sources"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.3 sources"
+   ]
+  ],
+  "markdown_heading_paths": [
+   null,
+   [
+    "Document Control"
+   ],
+   [
+    "Contents"
+   ],
+   [
+    "1. Data Design Goals and Non-Negotiables"
+   ],
+   [
+    "2. Storage Topology and Ownership"
+   ],
+   [
+    "3. Global Identity and Versioning Model"
+   ],
+   [
+    "3. Global Identity and Versioning Model",
+    "3.1 Identity hierarchy"
+   ],
+   [
+    "3. Global Identity and Versioning Model",
+    "3.2 Version decision rules"
+   ],
+   [
+    "4. Core Relational Schema"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.1 workspaces"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.2 authorized_sources"
+   ],
+   [
+    "4. Core Relational Schema",
+    "4.3 sources"
+   ]
+  ]
+ }
+]
