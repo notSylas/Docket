@@ -217,10 +217,8 @@ def _figure_statement(claim: str, sources: list[Any], derived: dict[Decimal, set
     return not orders or any(orders)
 
 
-def _supported(answer: str, cited: list[Any], derived: dict[Decimal, set[Decimal]]) -> tuple[str, ...] | None:
+def _supported(answer: str, cited: list[Any], clean: list[Any], derived: dict[Decimal, set[Decimal]]) -> tuple[str, ...] | None:
     """The passages that establish every line of the draft, or None when any line is not established."""
-    # support comes from the text the model was given: a quarantined instruction-like sentence is evidence of nothing
-    clean = [replace(c, text=injection.trusted_text(c.text)) for c in cited]
     labels = {c.citation_label for c in cited}
     if set(CITATION_TAG_RE.findall(answer)) - labels:
         return None
@@ -281,16 +279,18 @@ def prove_or_quote(answer: str, cited: list[Any], derivations: list[dict[str, An
             derived[Decimal(str(record["value"]))] = operands
         except (KeyError, InvalidOperation):
             continue
-    used = _supported(answer, cited, derived)
+    # support comes from the text the model was given: a quarantined instruction-like sentence is evidence of nothing
+    clean = [replace(c, text=injection.trusted_text(c.text)) for c in cited]
+    used = _supported(answer, cited, clean, derived)
     if used is not None:
         return SupportedProse(answer, used, False)
     blocks: list[str] = []
     ids: list[str] = []
     size = 0
-    for c in cited:
+    for c in clean:
         if c.chunk_id in ids:
             continue
-        text = injection.trusted_text(c.text).strip()
+        text = c.text.strip()
         # Never cut a passage (a quarantined sentence shows its placeholder), or accept source-forged citations.
         if not text or not text.replace(injection.PLACEHOLDER, "").strip() or CITATION_TAG_RE.search(text):
             continue

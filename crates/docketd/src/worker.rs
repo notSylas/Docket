@@ -11,6 +11,7 @@ use docket_proto::api::{WorkerInfo, WorkerState, WorkerStatus};
 use docket_proto::rpc::{self, Incoming, Request, RpcError};
 use docket_proto::task::{CancelSource, WorkerExit};
 use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -87,6 +88,9 @@ pub struct CallOpts {
     /// Background upkeep nobody is waiting on (the health refresh): `timeout` counts from the write, not from submission, so the
     /// caller holds at most one such call in the queue. Never set for a request a person is waiting on.
     pub from_write: bool,
+    /// Set by the supervisor when the request is about to be written. A caller whose deadline passes after that waits for the
+    /// supervisor's own answer (bounded by the same deadline), so the worker's state is settled before anyone acts on the timeout.
+    pub(crate) dispatched: Arc<AtomicBool>,
     pub progress: Option<mpsc::UnboundedSender<Progress>>,
     pub cancel: Option<CancelToken>,
     pub task: Option<String>,
@@ -254,7 +258,8 @@ impl WorkerHandle {
             return Err(CallError::Timeout);
         }
         let cancel = opts.cancel.clone();
-        let (reply, rx) = oneshot::channel();
+        let dispatched = opts.dispatched.clone();
+        let (reply, mut rx) = oneshot::channel();
         let call = Call {
             method: method.into(),
             params,
@@ -270,8 +275,12 @@ impl WorkerHandle {
                     .map_err(|_| CallError::Unavailable("service is shutting down".into()))?;
             }
         }
-        timeout_at(deadline, rx).await.map_err(|_| CallError::Timeout)?
-            .unwrap_or(Err(CallError::Unavailable("service is shutting down".into())))
+        let answer = match timeout_at(deadline, &mut rx).await {
+            Ok(answer) => answer,
+            Err(_) if dispatched.load(Ordering::SeqCst) => rx.await,
+            Err(_) => return Err(CallError::Timeout),
+        };
+        answer.unwrap_or(Err(CallError::Unavailable("service is shutting down".into())))
     }
 }
 
@@ -384,7 +393,10 @@ impl Supervisor {
         // caller has already been answered by its own deadline, and its expired request is never written.
         let result = match self.ensure_started().await {
             Ok(()) if expired(&call.reply) => Err(CallError::Timeout),
-            Ok(()) => self.exchange(&call.method, call.params, call.opts).await,
+            Ok(()) => {
+                call.opts.dispatched.store(true, Ordering::SeqCst);
+                self.exchange(&call.method, call.params, call.opts).await
+            }
             Err(e) => Err(e),
         };
         let cancelled_by = match &result {
