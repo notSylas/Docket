@@ -8,7 +8,6 @@
   "generations_used_since_437": 272,
   "active_agents": [
     "Q3+Q4 worker",
-    "Q8 desktop",
     "Q9 package"
   ],
   "next_action": "Q5 done. Running Q3+Q4, Q7, Q6, Q8. Next: Q9 package after Q8; Q2 deterministic diagnostics. Ledger must stay 709.",

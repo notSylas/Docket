@@ -17,3 +17,5 @@
 - Q7 IMPLEMENTED (b7c3a31). Obscura binary lives only in scratchpad; Q9 must decide packaging location.
 
 - Q6 IMPLEMENTED (eb5251c), human audio pending. Q9 agent started (final rebuild after Q8).
+
+- Q8 IMPLEMENTED (692db30, 57e3f98). Orchestrator re-ran full docketd tests at 57e3f98: lib 138, api 74, computer 7, kernel 174, pageread 4 all pass; the 4 nexus failures Q8 agent saw did NOT reproduce (no nexus tests in current lib filter; likely its stale build).

@@ -138,12 +138,13 @@
         "Q1"
       ],
       "acceptance": "Evidence navigation, status presentation, cancel, provider settings, lifecycle verified",
-      "status": "RUNNING",
+      "status": "IMPLEMENTED",
       "progress": "",
       "commits": [],
       "tests": "",
       "blockers": [],
-      "next_action": ""
+      "next_action": "",
+      "note": "692db30,57e3f98: status vocabulary, citation-after-rebuild fix, endpoint setting, PDEATHSIG lifecycle; automated only (scripted model, Xvfb); 9 human checklist items pending; desktop is apps/desktop-legacy"
     },
     {
       "id": "Q9",
