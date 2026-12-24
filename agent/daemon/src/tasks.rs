@@ -10,7 +10,10 @@
 //! * Only a bounded tail of events is kept, and only a bounded number of
 //!   finished tasks.
 
+use crate::query::run::{Event, Failure};
+use crate::query::{NativeQuery, QueryExecution};
 use crate::worker::{CallError, CallOpts, CancelToken, Progress, WorkerHandle};
+use docket_core::query::QueryError;
 use docket_proto::api::{AskRequest, AskResult, Phase};
 use docket_proto::rpc;
 use docket_proto::task::{
@@ -569,6 +572,8 @@ pub struct Tasks {
     max_deadline: Duration,
     /// Whether the worker's opt-in diagnostic trace may be passed on (`Config::diag_trace`).
     diag_trace: bool,
+    /// Who answers: the worker, or the daemon itself (`DOCKET_QUERY_EXECUTION`).
+    execution: QueryExecution,
 }
 
 pub enum SubmitError {
@@ -589,7 +594,14 @@ impl Tasks {
             slot,
             max_deadline,
             diag_trace,
+            execution: QueryExecution::from_env(),
         }
+    }
+
+    /// `new` reads the setting from the environment; this chooses it directly.
+    pub fn with_execution(mut self, execution: QueryExecution) -> Self {
+        self.execution = execution;
+        self
     }
 
     /// Create an `ask` task and start driving it. With `allow_queue` a task
@@ -668,6 +680,20 @@ impl Tasks {
             },
         );
 
+        match &self.execution {
+            QueryExecution::Python => {}
+            QueryExecution::Native(native) => {
+                let (state, events) = self.ask_native(native, &id, &cancel, &req, deadline).await;
+                reg.finish(&id, state, events);
+                return;
+            }
+            QueryExecution::Misconfigured(reason) => {
+                let (state, events) = failed(FailureReason::WorkerError, reason.clone());
+                reg.finish(&id, state, events);
+                return;
+            }
+        }
+
         let (ptx, mut prx) = mpsc::unbounded_channel::<Progress>();
         let fwd = {
             let (reg, id) = (self.registry.clone(), id.clone());
@@ -727,6 +753,68 @@ impl Tasks {
         let _ = fwd.await;
         let (state, events) = outcome(out, &cancel, self.diag_trace);
         reg.finish(&id, state, events);
+    }
+
+    /// The question answered by the daemon: the worker is not asked anything.
+    async fn ask_native(
+        &self,
+        native: &NativeQuery,
+        id: &str,
+        cancel: &CancelToken,
+        req: &AskRequest,
+        deadline: tokio::time::Instant,
+    ) -> (TaskState, Vec<TaskEventBody>) {
+        let last = Mutex::new(Phase::Retrieving);
+        let emit = |event: Event| match event {
+            Event::Delta(text) => {
+                self.registry.publish(id, TaskEventBody::Delta { text });
+            }
+            Event::Phase(phase) => {
+                let mut last = last.lock().unwrap_or_else(PoisonError::into_inner);
+                if phase != *last {
+                    *last = phase;
+                    self.registry.publish(id, TaskEventBody::Phase { phase });
+                }
+            }
+        };
+        match native.run(req, cancel, deadline, &emit).await {
+            Ok(reply) => outcome(Ok(reply), cancel, self.diag_trace),
+            Err(failure) => native_failure(failure),
+        }
+    }
+}
+
+fn native_failure(failure: Failure) -> (TaskState, Vec<TaskEventBody>) {
+    let error = match failure {
+        Failure::BadRequest(m) => return failed(FailureReason::BadRequest, m.into()),
+        Failure::Query(e) => e,
+    };
+    match error {
+        QueryError::Cancelled => cancelled(None),
+        QueryError::TimedOut => (
+            TaskState::TimedOut,
+            vec![TaskEventBody::Error {
+                code: "timeout".into(),
+                message: "the question was not answered in time".into(),
+            }],
+        ),
+        QueryError::NoContent => failed(
+            FailureReason::NoContent,
+            "Nothing is indexed yet. Add a folder with the docket CLI first.".into(),
+        ),
+        QueryError::Storage(_) => failed(
+            FailureReason::WorkerError,
+            "the library could not be read".into(),
+        ),
+        QueryError::Model(_) => failed(
+            FailureReason::WorkerError,
+            "the model did not answer".into(),
+        ),
+        // `run` turns these two into replies.
+        QueryError::Unsupported(_) | QueryError::Unauthorized => failed(
+            FailureReason::WorkerError,
+            "the question could not be answered".into(),
+        ),
     }
 }
 

@@ -1,0 +1,2 @@
+
+The prompt also includes a "Conversation so far:" section. It is ONLY for resolving references in the user's latest question (pronouns, "what about X instead", and the like). Every factual claim in your answer must still come from the Context chunks and be cited with their exact citation tags. Never treat a prior assistant answer as evidence. If the latest question cannot be answered from the Context, respond with the abstention sentence as usual.

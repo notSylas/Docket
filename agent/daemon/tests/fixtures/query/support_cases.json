@@ -1,0 +1,212 @@
+[
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Laptops may be borrowed for 14 days. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "A laptop may be borrowed for 14 days. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Laptops must be borrowed for 14 days. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Late returns cost 5 GBP per day. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Late returns cost 5 GBP for each day. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "The late returns cost per day is 5 GBP. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Late returns cost 5 GBP per week. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Returns cost 5 GBP. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Late returns cost 14 GBP per day. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Borrowed laptops cost 5 GBP per day. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Per day, late returns cost 5 GBP. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Returns late cost 5 GBP per day. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Late returns do not cost 5 GBP per day. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Here is the policy:\nLate returns cost 5 GBP per day. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "Late returns cost 5 GBP per day, and staff may waive it. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.",
+  "section": null,
+  "answer": "The fee is 5 GBP. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Visitors are admitted on weekdays. However, contractors are not admitted on Fridays.",
+  "section": null,
+  "answer": "Visitors are admitted on weekdays. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "Visitors are admitted on weekdays. However, contractors are not admitted on Fridays.",
+  "section": null,
+  "answer": "Contractors are admitted on Fridays. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "Visitors are admitted on weekdays. However, contractors are not admitted on Fridays.",
+  "section": null,
+  "answer": "However, contractors are not admitted on Fridays. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "## 5.2 Notice Employees must give 30 days notice.",
+  "section": "5.2 Notice",
+  "answer": "Employees must give 30 days notice. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "## 5.2 Notice Employees must give 30 days notice.",
+  "section": "5.2 Notice",
+  "answer": "Employees give 30 days notice. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "## 5.2 Notice Employees must give 30 days notice.",
+  "section": "5.2 Notice",
+  "answer": "Employees must give 60 days notice. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "# Laptops\n\nLoans are approved by Maria Lopez.",
+  "section": "Laptops",
+  "answer": "Maria Lopez approves laptop loans. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "# Laptops\n\nLoans are approved by Maria Lopez.",
+  "section": "Laptops",
+  "answer": "Maria Lopez approves loans. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "# Laptops\n\nLoans are approved by Maria Lopez.",
+  "section": "Laptops",
+  "answer": "Maria Lopez approves all loans. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "# Sales 2024\n\n| Month | Units sold | Revenue GBP |\n|---|---|---|\n| May | 10 | 1,200 |\n| June | 20 | 300 |",
+  "section": null,
+  "answer": "May units sold were 10. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "# Sales 2024\n\n| Month | Units sold | Revenue GBP |\n|---|---|---|\n| May | 10 | 1,200 |\n| June | 20 | 300 |",
+  "section": null,
+  "answer": "In May the revenue was 1,200 GBP. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "# Sales 2024\n\n| Month | Units sold | Revenue GBP |\n|---|---|---|\n| May | 10 | 1,200 |\n| June | 20 | 300 |",
+  "section": null,
+  "answer": "May revenue GBP was 1200. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "# Sales 2024\n\n| Month | Units sold | Revenue GBP |\n|---|---|---|\n| May | 10 | 1,200 |\n| June | 20 | 300 |",
+  "section": null,
+  "answer": "June units sold were 10. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "# Sales 2024\n\n| Month | Units sold | Revenue GBP |\n|---|---|---|\n| May | 10 | 1,200 |\n| June | 20 | 300 |",
+  "section": null,
+  "answer": "June units sold were 20 in 2024. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "# Sales 2024\n\n| Month | Units sold | Revenue GBP |\n|---|---|---|\n| May | 10 | 1,200 |\n| June | 20 | 300 |",
+  "section": null,
+  "answer": "May units sold were not 10. [policy.txt #c1]",
+  "published": false
+ },
+ {
+  "text": "# Sales 2024\n\n| Month | Units sold | Revenue GBP |\n|---|---|---|\n| May | 10 | 1,200 |\n| June | 20 | 300 |",
+  "section": null,
+  "answer": "May revenue was 300. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Sheet: Staff | Row: 2\nName: Asha Rao\nGrade: 5\nLeave days: 24",
+  "section": null,
+  "answer": "Asha Rao leave days: 24. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Sheet: Staff | Row: 2\nName: Asha Rao\nGrade: 5\nLeave days: 24",
+  "section": null,
+  "answer": "The grade of Asha Rao is 5. [policy.txt #c1]",
+  "published": true
+ },
+ {
+  "text": "Sheet: Staff | Row: 2\nName: Asha Rao\nGrade: 5\nLeave days: 24",
+  "section": null,
+  "answer": "Asha Rao has grade 24. [policy.txt #c1]",
+  "published": true
+ }
+]
