@@ -1,0 +1,24 @@
+{
+  "written": "2026-12-24, committed before the first request of the follow-up run",
+  "code_under_test": "recovery/intelligence-2026-12-24 with 60d6912 (caption month intervals, partial-period refusal, empty-reply handling); the candidate records its exact commit",
+  "development_only": "every item is exposed development data; nothing here is unseen or qualified",
+  "ledger": "/home/pc/Desktop/Rajdeep_Dev/Docket/research/ledgers/docket-generations.jsonl",
+  "ledger_lines_before": 752,
+  "ledger_cap": 757,
+  "profile": "the same kit profile as the closure round (config/kernel-settings.json plus DOCKET_TABLE_RECOVERY=true and DOCKET_DIAG_TRACE=1), fresh ingestion",
+  "rules": [
+    "each item runs once; no retry for a better result",
+    "strict grade: value, unit, period, entity, material claims, citations and status must all be right",
+    "every request counts, including failures; the cap is enforced by the ledger guard",
+    "an item starts only when its planned generations still fit under the cap with one request kept for diagnostics"
+  ],
+  "items": [
+    {"order": "F1", "group": "A", "id": "NC10", "planned": 1},
+    {"order": "F2", "group": "C", "id": "TV04", "planned": 1},
+    {"order": "F3", "group": "C", "id": "MX05", "planned": 2}
+  ],
+  "not_run": [{"id": "MT06", "planned": 3, "context": ["MT04", "MT05"],
+               "why": "needs its two earlier turns (3 requests); it does not fit with the other three (4) under 5 with 1 reserved. Its verification is incomplete."}],
+  "reserve": 1,
+  "reserve_use": "MX05 goes last: if its answer is lost to thinking, the one repeat without thinking is the reserved request"
+}
