@@ -1,0 +1,104 @@
+{
+ "meta": {
+  "id": "MT10",
+  "category": "Multi-turn conversational reasoning",
+  "conversation": "cv4",
+  "turn": 2
+ },
+ "out": {
+  "kind": "turn",
+  "http": 200,
+  "wall_s": 2.776,
+  "ledger_before": 706,
+  "ledger_after": 707,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"by\":\"kernel\",\"model\":\"qwen3:14b\",\"n\":707,\"t\":1798070583.0176835}"
+  ],
+  "task_id": null,
+  "response": {
+   "answer_status": "clarification_required",
+   "conversation_id": "b799afde4f984aa489545e6e22cfcd30",
+   "elapsed_ms": 2775,
+   "envelope": {
+    "cancel_id": "f699f3e1364f447bb475887fcd5bc5fb",
+    "context": {
+     "conversation_id": "b799afde4f984aa489545e6e22cfcd30",
+     "store": "kernel"
+    },
+    "followup": {
+     "bound": [],
+     "dropped": []
+    },
+    "generations": {
+     "calls_used": 1
+    },
+    "input": "What share of the group net sales in that quarter does that represent?",
+    "outcome": "clarification_required",
+    "scope": {
+     "document_ids": [
+      "doc_b9d189ddd77ffeeb13307781b3188949",
+      "doc_5cf51d777624763858de7a61b8876588"
+     ]
+    },
+    "session_id": "local",
+    "state": "finished",
+    "turn_id": "tr-18f407319bbebb4e-1",
+    "v": 1
+   },
+   "events": [
+    "turn_accepted",
+    "proposal"
+   ],
+   "model_calls": 1,
+   "notices": [],
+   "turn": {
+    "action": null,
+    "answer": "I can't tell which quarter you mean: no earlier answer in this conversation resolved one. Which quarter?",
+    "at_ms": 1798070583012,
+    "channel": "typed",
+    "citations": [],
+    "grounding": "none",
+    "id": "tr-18f407319bbebb4e-1",
+    "normalized": "What share of the group net sales in that quarter does that represent?",
+    "notes": [
+     "\"that quarter\" could not be told, so nothing was asked of the documents"
+    ],
+    "original": "What share of the group net sales in that quarter does that represent?",
+    "outcome": "clarification_required",
+    "path": "model",
+    "proposal": {
+     "gist": "The user is asking for the share of group net sales represented by the quarterly results from the provided documents.",
+     "goal": "ask_documents",
+     "item": "tessellate_foods_quarterly_results_2024.pdf",
+     "property": "latest",
+     "replaces": false,
+     "text": "What share of the group net sales in that quarter does that represent?",
+     "value": ""
+    },
+    "refers_to": [],
+    "relation": "",
+    "request_id": "f699f3e1364f447bb475887fcd5bc5fb",
+    "revoked": false,
+    "status": "needs_clarification",
+    "unpublished": false
+   }
+  },
+  "question": "What share of the group net sales in that quarter does that represent?",
+  "conversation_id": "b799afde4f984aa489545e6e22cfcd30",
+  "authorized": [
+   "tessellate_foods_quarterly_results_2024.pdf",
+   "tessellite_foods_quarterly_results_2024.pdf"
+  ],
+  "document_ids": [
+   "doc_b9d189ddd77ffeeb13307781b3188949",
+   "doc_5cf51d777624763858de7a61b8876588"
+  ],
+  "status": "needs_clarification",
+  "path": "model",
+  "answer": "I can't tell which quarter you mean: no earlier answer in this conversation resolved one. Which quarter?",
+  "citations": [],
+  "stderr": "",
+  "rc": 0
+ }
+}

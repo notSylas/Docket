@@ -6,3 +6,6 @@
 - [~] Agents running: kernel follow-up (MT03/MT06/MT10), worker recovery (PI02/TV04/NC13/units/shapes)
 - [ ] Freeze candidate, 43-item regression + AU controls (<=96 gens)
 - [ ] Phases B-G
+- [x] Regressions 2-5 done; direction/role verifier, determinism, extremum_lookup, quarantine, LaTeX handling; targeted check on b121124
+- [x] FINAL_REPORT.md written (intelligence-engineering/2026-12-24-0030), verdict NOT READY
+- [~] Q10/Q11 docs agent running

@@ -1,0 +1,12 @@
+{
+ "defined_before_run": true,
+ "targeted": true,
+ "basis": "the four items whose behaviour changed adversely or was repaired in regression 5 (MX05 confident wrong, TV04, MT10, MX10); NOT a regression; 8-generation cap",
+ "selected_ids": [
+  "MX05",
+  "TV04",
+  "MT10",
+  "MX10"
+ ],
+ "frozen_head": "b121124c1c58ccc98a96a64bc1d72275aed7baf4"
+}

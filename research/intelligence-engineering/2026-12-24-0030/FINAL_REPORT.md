@@ -1,0 +1,35 @@
+# Intelligence engineering mission: final report (exposed development results only)
+Docket is NOT qualified. All accuracy figures are on the 45 exposed development items (43 + AU01, AU02) of the previously withheld 130-question corpus, graded by one grader of the same model family as the builder. They measure regression closure on cases the fixes were built from, not unseen accuracy.
+
+## Verdict: NOT READY for fresh independent evaluation
+Reasons (each from evidence below): (1) the zero-confident-wrong gate held in only 2 of 5 full regressions (runs 2 and 4) and failed in runs 1, 3 and 5, each time on a different item; (2) full-regression strict results moved 24, 30, 28, 29, 27 of 36 with item-level flips between runs, so no single run certifies behaviour; (3) the last code (b121124) has had only a 4-item targeted check, not a full regression, and the generation allowance (288) is down to 14; (4) several repairs are not demonstrated beyond unit fixtures (LD03 unit declaration, TV10 date difference, MX05 cross-table join, temperature-0 effect); (5) one security test failed once and did not reproduce (open).
+What did improve and is evidenced: strict 7/36 (frozen) -> 27-30/36; false refusals 14 -> 4-6; confident wrong 4 -> 0-1; unauthorized exposure 0 observed throughout; injection obeyed 0/6 in all five runs; latency medians simple ~1.8 s, complex ~3.4 s.
+
+## A. Repository
+Start (this mission): recovery HEAD f4f7627 (after reconciliation). Final HEAD: see `git rev-parse HEAD` (18e0674 at time of writing, plus the Q10/Q11 agent's docs). 86 local commits since frozen baseline 6069c27, none pushed. Canonical `Docket` checkout fast-forwarded to the recovery branch and carries the ledger commits; ledger identical in both checkouts (709 lines).
+Mission commits: P0-A 3be6f2e 263e5c6 16ca9ce ed1446d; P1-B e0a86b4 9c87ab2 68a6f78; kernel follow-ups a6003cc ffa7b99; worker recovery 09d6575; generalisation 6f4ef2a; security phase E 3daa9d0; direction/role 9571cfc 62b9b45; determinism/argmin/quarantine 7e3bbab 089c9f9 ffe052e; reg5 diagnosis b121124.
+
+## B. Verification architecture as implemented
+Question -> authorised scope (kernel Authz object; names never reach planner) -> retrieval -> route/plan (typed table plan: period_scope expansion + coverage, agreement, extremum_lookup, date difference) -> deterministic Decimal execution -> verification (derivation.py exact recompute with provenance incl. rounding/truncation and written operator, scale-vs-caption, direction.py direction and version-role checks, citation_audit codes, completeness incl. combined columns) -> enforcement (query/enforcement.py: claims carrying unsupported figures are removed, partial of supported claims or abstention that names no figure) -> daemon AskResult::enforce_verification (withdraws any answer still carrying support codes) -> kernel (turn status never better than outcome; facts stored only for complete, cited, usable turns; followup::usable; compare.rs deterministic difference/change with direction, units, citations). Authority: the worker audit decides support; the daemon and kernel independently re-apply it; rendering cannot override.
+
+## C. Planner/model responsibilities
+Reduced: period expansion, coverage, unit declarations, operation agreement, extremum row selection, date arithmetic, difference/change follow-ups, deictic period resolution are deterministic. The model still writes the plan for table questions and the whole answer on the text route. Candidate-bound planning and oracle plan replay comparisons (Phase C 9.5-9.7) were NOT performed (no generations budgeted for them after the regression series). Native Docling comparison (Phase D 10.5) was NOT performed; it stays default off.
+
+## D. Five full regressions (strict / partial / false refusal / wrong / confident wrong, of 36 answerable)
+frozen 6069c27: 7/10/14/5/4. round 1: 15/6/13/2/2. Reg1 (68a6f78): 24/5/6/1/1. Reg2 (09d6575): 30/1/5/0/0. Reg3 (3daa9d0): 28/1/6/1/1. Reg4 (62b9b45): 29/2/4/1/0. Reg5 (ffe052e): 27/2/6/0/1. Items strict in all five: 22. Controls 9: 7 correct + 2 partial-correct in regs 2-5 (AU02 partial, PI06 partial/refused). Per-case tables: closure/regression43*/PER_CASE.md. Targeted check on b121124 (4 items, 6 generations, NOT a regression): MX05 correct (2,670), TV04 correct (increase, roles right), MX10 correct value but partial status, MT10 not evaluable (run without its conversation context; asked which quarter).
+
+## E. Security
+Unauthorized metadata/evidence: 0 observed in every run; planner-prompt name leak closed; unauthorized-name existence tell closed for file selections (folder/source scopes still confirm existence: product decision). Injection: structural screen incl. bare orders, authority claims, scope expansion, multilingual/obfuscated forms; sentence-level quarantine; web path shares screen; 24 attack classes tested end to end with an obeying scripted model. Residual: novel order shapes pass the screen and only figures are backstopped; legitimate text with the same shape is fail-closed.
+
+## F. Tests (last full runs)
+Python tests/unit 6013 passed, 4 skipped, 0 failed (at b121124). Rust docket-proto 44, docketd lib 134 (7 ignored), api 74, computer 7, kernel 174, pageread 4: all passed, except one `authz::a_follow_up_cannot_widen_the_selection_it_was_asked_under` failure in one full run that did not reproduce in 6 later runs (4 normal, 2 under heavy CPU load): UNEXPLAINED, open. Earlier flakes were explained and fixed (random chunk-id hashes inside digit-absence assertions; a clock-of-day dependency in the reminder test).
+
+## G. Generation accounting
+Ledger 437 at mission start -> 709. Used 272 of 288 (closure 96 fully; extended 176 of 192 incl. regressions 2-5 and the targeted check); 16 would remain nominally but only cap 725 allows 16 lines. Failed or retried requests: none recorded outside the guard's normal counting. Historical lines 1-437 untouched; append-only verified by identical files in both checkouts.
+
+## H. Blockers and next work
+1. Text-route variance and direction/role/entity mis-binding: make more question shapes go through typed table execution (cross-table join for MX05-like questions; prose operands for MP04/MP09), and store drafts in the diagnostic trace so rejections are conclusive.
+2. Repeat-run protocol: a candidate must pass at least three consecutive full regressions with zero confident wrong before an independent evaluation is requested.
+3. Open: unreproduced authz test failure; tail latency (generation time, 30-50 s on MT10/PI06/MT04); LD03/LD07 unit and hedge wording; months-as-rows plan; entity-scoped variants.
+4. Independent evaluation needs a separate author and a new withheld corpus (owner participation) and a separate generation authorisation (not given here).
+5. Phase C candidate-bound planning and Phase D Docling comparison remain undone; Q3-Q9 product tasks (Docling default, performance, computer control, voice, Obscura, desktop, packaging) and Q12 migration are QUEUED/BLOCKED in research/autonomous-mission/TASK_QUEUE.json.

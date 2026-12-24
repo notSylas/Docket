@@ -4,12 +4,12 @@
  "phase": "E/generalisation",
  "branch": "recovery/intelligence-2026-12-24",
  "last_commit": "HEAD",
- "ledger_lines": 703,
- "generations_used_since_437": 266,
+ "ledger_lines": 709,
+ "generations_used_since_437": 272,
  "active_agents": [
-  "reg5 diagnosis: MX05 output-column gate, TV04, MX10/MT10 LaTeX"
+  "Q10/Q11 docs"
  ],
- "next_action": "await agent; full suites; optional TARGETED verification <=8 gens (MX05,TV04,MT10,MX10) clearly labelled targeted; then final reports + verdict (expected NOT READY: confident wrong in 3 of 5 runs, variance); 22 gens remain, no full regression possible",
+ "next_action": "await Q10/Q11 agent; then queue Q2 (Phase C comparison) needs generations (16 left): do deterministic work only; Q3-Q9 product tasks need owner priority. Final verdict NOT READY recorded.",
  "blockers": [
   "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
   "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"

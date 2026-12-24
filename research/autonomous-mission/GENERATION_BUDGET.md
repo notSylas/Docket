@@ -1,7 +1,7 @@
 # Generation budget
 | item | value |
 |---|---|
-| ledger at mission start | 437 lines; now 703 |
+| ledger at mission start | 437 lines; now 709 |
 | closure allowance 96 | fully used |
-| extended allowance 192 | used 170 (regs 2-5); remaining 22 |
-| combined (max 288 from 437) | used 266; remaining 22; absolute cap 725 |
+| extended allowance 192 | used 176 (regs 2-5 + targeted check); remaining 16 (cap 725) |
+| combined (max 288 from 437) | used 272; remaining 16 |
