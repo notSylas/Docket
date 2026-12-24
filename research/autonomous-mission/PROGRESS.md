@@ -9,3 +9,5 @@
 - [x] Regressions 2-5 done; direction/role verifier, determinism, extremum_lookup, quarantine, LaTeX handling; targeted check on b121124
 - [x] FINAL_REPORT.md written (intelligence-engineering/2026-12-24-0030), verdict NOT READY
 - [~] Q10/Q11 docs agent running
+
+- 2026-12-24 07:27 IST: owner authorized continuing Q3-Q9 and supervisor restart (deadline 2026-12-25T00:30+05:30, PID 2279495). Baseline verified 4356b67, ledger 709. Wave 1 agents launched: Q3+Q4, Q5, Q7.

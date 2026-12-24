@@ -1,16 +1,24 @@
 {
- "mission_start": "2026-12-24T00:30:00+05:30",
- "deadline": "2026-12-25T00:30:00+05:30",
- "phase": "E/generalisation",
- "branch": "recovery/intelligence-2026-12-24",
- "last_commit": "8ae7e91",
- "ledger_lines": 709,
- "generations_used_since_437": 272,
- "active_agents": [],
- "next_action": "OWNER INPUT NEEDED: independent author/corpus + generation allowance (Q11); priority for Q2 (needs <=16 gens), Q3-Q9. Deterministic-only options: Q4 tail latency analysis, Q8/Q9 desktop+packaging verification.",
- "blockers": [
-  "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
-  "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"
- ],
- "queue": "TASK_QUEUE.json"
+  "mission_start": "2026-12-24T00:30:00+05:30",
+  "deadline": "2026-12-25T00:30:00+05:30",
+  "phase": "E/generalisation",
+  "branch": "recovery/intelligence-2026-12-24",
+  "last_commit": "8ae7e91",
+  "ledger_lines": 709,
+  "generations_used_since_437": 272,
+  "active_agents": [
+    "Q3+Q4 worker",
+    "Q5 computer control",
+    "Q7 obscura"
+  ],
+  "next_action": "Wave 1 running (Q3+Q4, Q5, Q7). Wave 2 after: Q6 voice, Q8 desktop, then Q9 package. Q2 deterministic planning diagnostics; 16 generations reserved. Ledger must stay 709.",
+  "blockers": [
+    "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
+    "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"
+  ],
+  "queue": "TASK_QUEUE.json",
+  "supervisor": {
+    "pid": 2279495,
+    "deadline": "2026-12-25T00:30:00+05:30"
+  }
 }
