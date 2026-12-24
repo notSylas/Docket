@@ -1,1 +1,66 @@
-//! Deterministic planning: candidates, constraints, validation and operand binding.
+//! Deterministic planning over stored tables: what a question asks for, which recorded figures could answer it, and the
+//! binding of one typed plan to the operands `execute` verifies.
+//!
+//! The rule throughout: every word of the question must be accounted for (a column, a row, a period, the operation or
+//! filler). A word that is not is a condition this build would drop, so the result is a clarification or unsupported,
+//! never a figure. A model may only choose among plans enumerated here (`Selection`), never write one.
+//!
+//! Three calls: [`decide`], [`accept`] (only after `Decision::Choose`), [`bind`]; then `execute::execute` and [`phrase`].
+
+mod bind;
+mod candidates;
+mod intent;
+mod period;
+mod phrase;
+mod select;
+mod text;
+mod value;
+mod view;
+
+use serde::{Deserialize, Serialize};
+
+use crate::contract::Operation;
+
+pub use bind::bind;
+pub use candidates::{decide, shortlist};
+pub use phrase::{phrase, Line, Phrased};
+pub use select::{accept, Selection};
+
+/// One figure the plan reads: a row and a column (by position) of its table.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Cell {
+    pub row_id: String,
+    pub column: usize,
+}
+
+/// A validated selection over one stored table. It holds positions and ids only: no value and nothing executable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Plan {
+    pub table_id: String,
+    pub version_id: String,
+    pub operation: Operation,
+    /// In operation order: `difference` is first minus second, `percent_change` is from the first to the second.
+    pub cells: Vec<Cell>,
+    /// The column that names a row in words, when the table has one.
+    pub label_column: Option<usize>,
+    /// The row conditions, in words, as the answer states them ("Month is March").
+    pub conditions: Vec<String>,
+    /// Printed total lines left out of an aggregate over every row.
+    pub excluded_totals: Vec<String>,
+    /// The periods the question names one by one, when every operand has a period of the same kind.
+    pub periods: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Decision {
+    /// Unambiguous: bind and execute it.
+    Plan(Plan),
+    /// The wording does not name the figure; a model may pick one of these or none.
+    Choose(Box<Selection>),
+    /// More than one reading, or a condition that matches nothing: ask, do not pick.
+    Clarify(String),
+    /// A calculation this build cannot do. It is not to be answered from prose instead.
+    Unsupported(String),
+    /// Not a question about figures in these tables; the ordinary retrieval path may answer.
+    NotApplicable,
+}
