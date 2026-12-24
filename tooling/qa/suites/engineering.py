@@ -27,7 +27,7 @@ for key in ("DISPLAY", "WAYLAND_DISPLAY"):
 
 
 def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None):
-    """One test command as one case: PASS only on exit 0 with at least one test reported."""
+    """One test command as one case: PASS on exit 0; the detail carries the tool's own counts when it prints any."""
     missing = [str(n) for n in needs if not pathlib.Path(n).exists() and not shutil.which(str(n))]
     if missing:
         suite.case(case_id, title, "BLOCKED", "deterministic", "missing: " + ", ".join(missing))
@@ -46,10 +46,12 @@ def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None):
     if rust:
         tally = "{} passed, {} failed, {} ignored".format(*(sum(int(r[i]) for r in rust) for i in range(3)))
         ran = sum(int(r[0]) for r in rust)
+    elif node := re.search(r"(?m)^\S+ pass (\d+)\n\S+ fail (\d+)", text):
+        tally, ran = f"{node[1]} passed, {node[2]} failed", int(node[1])
     else:
         found = re.findall(r"(\d+) (passed|failed|skipped|errors?)\b", "\n".join(text.splitlines()[-40:]))
         tally = ", ".join(f"{n} {w}" for n, w in found)
-        ran = sum(int(n) for n, w in found if w == "passed") or len(re.findall(r"(?m)^(?:ok\b|PASS\b|# pass [1-9])", text))
+        ran = sum(int(n) for n, w in found if w == "passed") or len(re.findall(r"(?m)^(?:ok\b|PASS\b)", text))
     if code == 0:
         suite.case(case_id, title, "PASS", "deterministic", tally or f"exit 0 ({ran or 'no'} counted tests)", seconds, [log])
     else:

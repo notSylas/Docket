@@ -37,13 +37,18 @@ def git(*args):
 
 
 def ledger():
-    try:
-        with open(LEDGER, "rb") as handle:
-            lines = sum(1 for _ in handle)
-    except OSError:
-        return {"path": str(LEDGER), "lines": None}
-    return {"path": str(LEDGER), "lines": lines, "at_mission_start": LEDGER_AT_START,
-            "since_mission_start": lines - LEDGER_AT_START}
+    """The canonical ledger, plus this checkout's copy: calls appended there are not in the canonical count."""
+    def count(path):
+        try:
+            with open(path, "rb") as handle:
+                return sum(1 for _ in handle)
+        except OSError:
+            return None
+    lines, local = count(LEDGER), count(ROOT / "research/ledgers/docket-generations.jsonl")
+    out = {"path": str(LEDGER), "lines": lines, "checkout_copy_lines": local}
+    if lines is not None:
+        out.update(at_mission_start=LEDGER_AT_START, since_mission_start=lines - LEDGER_AT_START)
+    return out
 
 
 def previous_run(run, explicit):
@@ -276,7 +281,10 @@ def render(data, run):
 
     body.append("<h2>Generation accounting</h2><p>" + (
         f"Ledger {e(led['path'])}: {led['lines']} lines ({led['since_mission_start']:+d} since this qualification mission "
-        f"started at {led['at_mission_start']})." if led["lines"] is not None else f"Ledger not readable: {e(led['path'])}") + "</p>")
+        f"started at {led['at_mission_start']})." if led["lines"] is not None else f"Ledger not readable: {e(led['path'])}") + "</p>"
+        + (f"<p>{badge('INCOMPLETE')} This checkout's own ledger copy has {led['checkout_copy_lines']} lines: calls recorded "
+           "there are not in the canonical count above and need reconciling.</p>"
+           if led["checkout_copy_lines"] not in (None, led["lines"]) else ""))
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width'>"
             f"<title>Docket QA report</title><style>{CSS}</style></head><body>{''.join(body)}</body></html>")
 
