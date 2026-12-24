@@ -17,7 +17,6 @@ from docket.knowledge.index.reindex import reindex as run_reindex
 from docket.inference.providers.gateway import InferenceError
 from docket.documents.parsing.tokens import get_token_counter
 from docket.interfaces.cli.context import build_context
-from docket.interfaces.cli import launcher
 from docket.interfaces.cli.models_cmd import app as models_app
 from docket.interfaces.cli.quiet import (
     FailureReporter,
@@ -27,7 +26,6 @@ from docket.interfaces.cli.quiet import (
     quiet_ingest,
     stale_recipe_notice,
 )
-from docket.interfaces.cli.interactive import run_session
 from docket.core.db.models import SourceStatus
 from docket.documents.ingestion.pipeline import SourceNotActiveError
 from docket.intelligence.query.service import QueryService
@@ -41,7 +39,6 @@ from docket.knowledge.sources.resolve import (
 from docket.knowledge.sources.watcher import SourceWatcher
 
 _EVAL_COMMAND_NAME = "eval"
-_PATH_META = "docket.folder_path"
 _eval_click_command: click.Command | None = None
 
 
@@ -94,28 +91,13 @@ class _LazyEvalGroup(typer.core.TyperGroup):
             return _eval_click()
         return super().get_command(ctx, cmd_name)
 
-    def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
-        """`docket [PATH]`: a first bare word that is not a command name is a
-        folder, so `docket ~/work/proj` works next to `docket chat`. (A folder
-        that shares a command's name is reached as `docket ./chat`.)"""
-        args = list(args)
-        commands = set(self.list_commands(ctx))
-        for i, word in enumerate(args):
-            if word.startswith("-"):
-                continue
-            if word not in commands:
-                ctx.meta[_PATH_META] = word
-                del args[i]
-            break
-        return super().parse_args(ctx, args)
-
 
 app = typer.Typer(
     name="docket",
     cls=_LazyEvalGroup,
     help=(
         "Local-first, evidence-backed work intelligence assistant. "
-        "Run `docket` with no arguments in a terminal (or `docket chat`) for an interactive session."
+        "Library maintenance, ingestion and diagnostics. To use Docket, start the desktop (`./docket start`)."
         " New settings: DOCKET_FEEDBACK_ENABLED=false (opt in with true), "
         "DOCKET_MAIL_MAX_BYTES=67108864 and DOCKET_MAIL_MAX_MESSAGES=1000 "
         "(email snapshot limits; message overflow is a partial import)."
@@ -584,175 +566,12 @@ def restore_command(
 def main(
     ctx: typer.Context,
     version: bool = typer.Option(False, "--version", help="Show the version and exit."),
-    all_folders: bool = typer.Option(
-        False, "--all", help="Open the library of all folders instead of the current folder."
-    ),
 ) -> None:
     if version:
         typer.echo(f"docket {__version__}")
         raise typer.Exit()
     if ctx.invoked_subcommand is None:
-        if sys.stdin.isatty() and sys.stdout.isatty():
-            folder = _folder_arg(ctx.meta.get(_PATH_META), all_folders)
-            # Own window first; fall back to running in place (no display, SSH, ...).
-            if not launcher.spawn_window(
-                folder=str(folder) if folder is not None else None, all_folders=all_folders
-            ):
-                _run_interactive(folder)
-        else:
-            typer.echo(ctx.get_help())
-
-
-def _folder_arg(path: str | Path | None, all_folders: bool = False) -> Path | None:
-    """The folder Docket opens on: PATH, else the current folder; None for
-    `--all` (library mode). Exits with a plain message for a bad path."""
-    if all_folders:
-        return None
-    try:
-        target = Path(path).expanduser() if path else Path.cwd()
-        resolved = target.resolve()
-    except (OSError, RuntimeError):
-        typer.echo(f"Error: cannot use that folder: {path}", err=True)
-        raise typer.Exit(code=2)
-    if not resolved.is_dir():
-        typer.echo(f"Error: not a folder: {path}", err=True)
-        raise typer.Exit(code=2)
-    return resolved
-
-
-def _set_window_title(folder: Path | None) -> None:
-    sys.stdout.write(f"\033]0;{launcher.window_title(str(folder) if folder else None)}\007")
-    sys.stdout.flush()
-
-
-def _run_interactive(folder: Path | None = None) -> None:
-    from docket.inference.providers.health import check_ollama
-
-    context = build_context()
-    settings = context.settings
-    if sys.stdin.isatty() and sys.stdout.isatty():
-        launcher.maybe_offer_launcher(settings.data_dir)
-    run_session(
-        context,
-        health_check=lambda: check_ollama([settings.gen_model, settings.embed_model]),
-        # Only prompt when a human is on a TTY; never swallow piped commands.
-        offer_first_run=sys.stdin.isatty() and sys.stdout.isatty(),
-        folder=folder,
-    )
-
-
-@app.command("chat")
-def chat(
-    path: Path = typer.Argument(None, help="Folder to open on (default: the current folder)."),
-    all_folders: bool = typer.Option(False, "--all", help="Open the library of all folders."),
-    in_window: bool = typer.Option(False, "--in-window", hidden=True),
-    folder_opt: Path = typer.Option(None, "--folder", hidden=True),
-) -> None:
-    """Start an interactive session (multi-turn questions and /commands)."""
-    folder = _folder_arg(folder_opt or path, all_folders)
-    if not in_window:
-        _run_interactive(folder)
-        return
-    _set_window_title(folder)
-    try:
-        _run_interactive(folder)
-    except (KeyboardInterrupt, SystemExit, typer.Exit):
-        raise
-    except Exception as exc:  # the window would otherwise vanish unread
-        import traceback
-
-        traceback.print_exc()
-        print(f"\nDocket stopped unexpectedly: {exc}")
-        try:
-            input("Press Enter to close this window...")
-        except (EOFError, KeyboardInterrupt):
-            pass
-        raise typer.Exit(code=1) from exc
-
-
-@app.command("launch")
-def launch() -> None:
-    """Open Docket in its own terminal window (used by the app-menu icon)."""
-    # An icon launch has no meaningful folder: it opens the library.
-    if launcher.spawn_window(all_folders=True):
-        return
-    if sys.stdin.isatty() and sys.stdout.isatty():
-        _run_interactive(None)
-        return
-    typer.echo("Could not open a terminal window; run `docket` from a terminal.", err=True)
-    raise typer.Exit(code=1)
-
-
-@app.command("tui-demo", hidden=True)
-def tui_demo(
-    state: str = typer.Option("chat", "--state", help="welcome | welcome-blocked | chat | indexing | sources | evidence | settings"),
-    reduced_motion: bool = typer.Option(False, "--reduced-motion", help="No timed progress; press N in the indexing panel to advance."),
-    ascii_mode: bool = typer.Option(False, "--ascii", help="Force ASCII borders (also DOCKET_ASCII=1)."),
-) -> None:
-    """Full-screen Screen A prototype with fake data only (design review; no backend)."""
-    from docket.interfaces.cli.tui import STATES, run_demo
-
-    if state not in STATES:
-        typer.echo(f"Unknown state {state!r}. Choose from: {', '.join(STATES)}", err=True)
-        raise typer.Exit(code=2)
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        typer.echo("tui-demo needs an interactive terminal.", err=True)
-        raise typer.Exit(code=1)
-    run_demo(state, reduced_motion=reduced_motion, ascii_mode=True if ascii_mode else None)
-
-
-@app.command("ui")
-def ui_command(
-    reduced_motion: bool = typer.Option(False, "--reduced-motion", help="Fewer redraws while working."),
-    ascii_mode: bool = typer.Option(False, "--ascii", help="Force ASCII borders (also DOCKET_ASCII=1)."),
-    in_window: bool = typer.Option(False, "--in-window", hidden=True),
-    folder_opt: Path = typer.Option(None, "--folder", help="Open on this folder (default: the current folder)."),
-    all_folders: bool = typer.Option(False, "--all", help="Open the library of all folders."),
-) -> None:
-    """Full-screen terminal UI. `docket` opens it in its own window; `docket chat` is the classic prompt."""
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        typer.echo("docket ui needs an interactive terminal. Use `docket chat` or `docket query`.", err=True)
-        raise typer.Exit(code=1)
-    from docket.interfaces.cli.tui import run_ui
-
-    folder = _folder_arg(folder_opt, all_folders)
-    if not in_window:
-        run_ui(build_context(), reduced_motion=reduced_motion, ascii_mode=True if ascii_mode else None, folder=folder)
-        return
-    _set_window_title(folder)
-    try:
-        run_ui(build_context(), reduced_motion=reduced_motion, ascii_mode=True if ascii_mode else None, folder=folder)
-    except (KeyboardInterrupt, SystemExit, typer.Exit):
-        raise
-    except Exception as exc:  # the window would otherwise vanish unread
-        import traceback
-
-        traceback.print_exc()
-        print(f"\nDocket stopped unexpectedly: {exc}")
-        print("Run `docket chat` for the classic prompt.")
-        try:
-            input("Press Enter to close this window...")
-        except (EOFError, KeyboardInterrupt):
-            pass
-        raise typer.Exit(code=1) from exc
-
-
-@app.command("install-launcher")
-def install_launcher_cmd() -> None:
-    """Add Docket to the desktop app menu (user-level, no system files touched)."""
-    desktop, icon = launcher.install_launcher()
-    typer.echo(f"Installed {desktop}")
-    typer.echo(f"Installed {icon}")
-
-
-@app.command("uninstall-launcher")
-def uninstall_launcher_cmd() -> None:
-    """Remove the app-menu entry and icon added by `install-launcher`."""
-    removed = launcher.uninstall_launcher()
-    if not removed:
-        typer.echo("No launcher installed.")
-    for path in removed:
-        typer.echo(f"Removed {path}")
+        typer.echo(ctx.get_help())
 
 
 # -- sources -----------------------------------------------------------

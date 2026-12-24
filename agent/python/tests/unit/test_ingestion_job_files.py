@@ -9,7 +9,6 @@ from sqlalchemy import select
 from docket.core.db.models import IngestionFileResult, IngestionJob, IngestionJobStatus
 from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.interfaces.cli.context import AppContext
-from docket.interfaces.cli.tui.real_backend import RealBackend
 from docket.documents.ingestion.job_results import JobFiles
 
 
@@ -43,13 +42,11 @@ def test_results_persist_before_completion_callback_and_survive_retry(env):
         failed = next(r for r in rows if r.outcome == "failed")
         assert failed.failure_reason and "Traceback" not in failed.failure_reason
         assert next(r for r in rows if r.outcome == "ingested").chunks_written > 0
-    be = RealBackend(ctx, health_check=lambda: None)
-    assert "missing.txt" in " ".join(be.failed_file_lines()[src.id])
-    assert "missing.txt" in " ".join(be.job_history(running=False)[0].details)
     missing.write_text("A repaired document contains an approved budget. " * 10)
     ctx.pipeline.run_ingestion_for_paths(src.id, [missing])
-    assert src.id not in be.failed_file_lines()
-    assert any("missing.txt: failed" in line for job in be.job_history(running=False) for line in job.details)
+    with ctx.session_factory() as db:
+        outcomes = db.execute(select(IngestionFileResult.outcome).where(IngestionFileResult.path == str(missing))).scalars().all()
+    assert sorted(outcomes) == ["failed", "ingested"]            # the retry adds a result; the failure stays on record
 
 
 def test_interruption_records_attempted_and_unattempted_files(env):
@@ -112,24 +109,3 @@ def test_source_job_keeps_pre_version_failure_and_stop_outcomes(env, monkeypatch
         assert {r.outcome for r in rows} == {"failed", "cancelled"}
         assert all(r.finished_at for r in rows)
         assert next(r.failure_reason for r in rows if r.outcome == "failed").startswith("Password-protected")
-    be = RealBackend(ctx, health_check=lambda: None)
-    assert len([f for f in be.load_world().find(src.id).files if f.status == "failed"]) == 1
-
-
-def test_ignoring_failure_hides_it_without_rewriting_job_history(env):
-    ctx, src, folder = env
-    missing = folder / "missing.txt"
-    ctx.pipeline.run_ingestion_for_paths(src.id, [missing])
-    be = RealBackend(ctx, health_check=lambda: None)
-    assert src.id in be.failed_file_lines()
-    ctx.source_manager.add_ignored_file(src.id, "missing.txt")
-    assert src.id not in be.failed_file_lines()
-    assert "missing.txt: failed" in " ".join(be.job_history(running=False)[0].details)
-
-
-def test_failure_view_respects_explicit_ignore_escape_hatch(env):
-    ctx, src, folder = env
-    ctx.source_manager.add_ignored_file(src.id, "missing.txt")
-    ctx.settings.ingest_ignore_enabled = False
-    ctx.pipeline.run_ingestion_for_paths(src.id, [folder / "missing.txt"])
-    assert src.id in RealBackend(ctx, health_check=lambda: None).failed_file_lines()

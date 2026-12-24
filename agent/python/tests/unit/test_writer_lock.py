@@ -193,7 +193,6 @@ def test_writer_entrypoints_lock_before_mutation(context, operation):
 
 def test_readers_and_dry_run_do_not_acquire_writer_lock(context, monkeypatch):
     from docket.interfaces.cli import main
-    from docket.interfaces.cli.tui.real_backend import RealBackend
     from docket.intelligence.query.service import QueryService
     from docket.intelligence.query.classifier import QueryMode
     from docket.intelligence.query import service as query_module
@@ -204,12 +203,10 @@ def test_readers_and_dry_run_do_not_acquire_writer_lock(context, monkeypatch):
     monkeypatch.setattr(main, "build_context", lambda: ctx)
     monkeypatch.setattr(query_module, "hybrid_search", lambda **kwargs: [])
     query = QueryService(engine=ctx.engine, table=object(), gateway=ctx.gateway, resolver=ctx.resolver)
-    ui = RealBackend(ctx, health_check=lambda: None)
     with holder(ctx.settings.data_dir):
         result = CliRunner().invoke(main.app, ["sources", "list"])
         assert result.exit_code == 0, result.output
         assert source.id in result.output
-        assert ui.load_world().sources
         assert query.ask("a fixture question", mode=QueryMode.FAST).abstained
         assert ctx.prune_service.find(source.id) == []
         assert ctx.pipeline.rechunk_source(source.id, dry_run=True).results == []

@@ -12,3 +12,8 @@ serde_json = "1.0.154"
 
 [lints]
 workspace = true
+
+# The terminal client lives in agent/cli; it needs nothing beyond this crate's client.
+[[bin]]
+name = "docket-cli"
+path = "../cli/main.rs"
