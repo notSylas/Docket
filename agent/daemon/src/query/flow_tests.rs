@@ -145,3 +145,28 @@ async fn a_range_the_draft_missed_is_quoted_and_keyword_only_text_is_said() {
         .unwrap()
         .starts_with("2 of 3 files"));
 }
+
+#[tokio::test]
+async fn an_unproven_draft_is_asked_for_once_more_and_checked_the_same_way() {
+    let text = "Claims must be submitted within 30 days of return.";
+    let loose = "You need to hand in claims within 30 days. [policy.txt #c1]";
+    let exact = "Claims must be submitted within 30 days of return. [policy.txt #c1]";
+    let question = "By when must claims be in?";
+    let (reply, _, calls) = turn("policy.txt", text, question, &[loose, exact]).await;
+    assert_eq!(calls, 2);
+    assert_eq!(reply["answer_outcome"], "complete", "{reply}");
+    assert_eq!(reply["answer"], exact);
+    // still unproven: the passage is quoted, and there is no third call
+    let (reply, _, calls) = turn("policy.txt", text, question, &[loose, loose, exact]).await;
+    assert_eq!(calls, 2);
+    assert_eq!(reply["answer_outcome"], "partial", "{reply}");
+}
+
+#[tokio::test]
+async fn a_row_repair_uses_the_only_further_call() {
+    let wrong = "The torque of AX-100 is 18. [policy.txt #c1]";
+    let loose = "AX-100 should be tightened to 12 I think. [policy.txt #c1]";
+    let question = "What is the torque of AX-100?";
+    let (_, _, calls) = turn("parts.pdf", PARTS, question, &[wrong, loose, loose]).await;
+    assert_eq!(calls, 2);
+}

@@ -12,6 +12,7 @@ use super::text::{
 };
 use docket_core::decimal::Decimal;
 use docket_core::derive::Derivation;
+use std::collections::BTreeSet;
 
 const MAX_QUOTATION_CHARS: usize = 16_000;
 const ARTICLES: [&str; 5] = ["a", "an", "the", "each", "every"];
@@ -88,28 +89,47 @@ fn plain(line: &str) -> String {
         .to_string()
 }
 
-/// Source sentences. A wrapped line is not a boundary; blank, heading and table lines are.
-pub(super) fn sentences(passage: &Support) -> Vec<String> {
-    let mut text = passage.text.clone();
-    // A section stored as one line "## Heading Body ..." has its own heading split off, never one that limits what follows.
-    if let Some(heading) = passage
-        .section
-        .as_deref()
+/// The headings a passage's location line may name: "Section: A > B; Table: t (page 2)" or "Location: f.md > A, lines 1-3".
+fn headings(section: &str) -> Vec<&str> {
+    let section = section.trim();
+    let path = if let Some(path) = section.strip_prefix("Section: ") {
+        let path = path.split_once("; Table: ").map_or(path, |p| p.0);
+        path.rsplit_once(" (page").map_or(path, |p| p.0)
+    } else if let Some(path) = section.strip_prefix("Location: ") {
+        let path = path.split_once(" > ").map_or("", |p| p.1);
+        path.rsplit_once(", ").map_or(path, |p| p.0)
+    } else {
+        section
+    };
+    path.split(" > ")
         .map(str::trim)
         .filter(|h| !h.is_empty())
-    {
-        if !is_match(
+        .collect()
+}
+
+/// A section stored as one line "## Heading Body ..." has its own heading split off, never one that limits what follows.
+fn heading_apart(passage: &Support) -> String {
+    let mut text = passage.text.clone();
+    for heading in headings(passage.section.as_deref().unwrap_or("")) {
+        if is_match(
             re!(
                 r"(?i)\b(?:except\w*|exclu\w*|not|never|prohibit\w*|forbid\w*|former\w*|previous\w*|superseded|withdrawn|draft|proposed|example)\b"
             ),
             heading,
         ) {
-            for marks in 1..=6 {
-                let prefix = format!("{} {heading} ", "#".repeat(marks));
-                text = text.replace(&prefix, &format!("{}\n\n", prefix.trim_end()));
-            }
+            continue;
+        }
+        for marks in 1..=6 {
+            let prefix = format!("{} {heading} ", "#".repeat(marks));
+            text = text.replace(&prefix, &format!("{}\n\n", prefix.trim_end()));
         }
     }
+    text
+}
+
+/// Source sentences. A wrapped line is not a boundary; blank, heading and table lines are.
+pub(super) fn sentences(passage: &Support) -> Vec<String> {
+    let text = heading_apart(passage);
     let mut out = vec![];
     let mut block = String::new();
     let flush = |block: &mut String, out: &mut Vec<String>| {
@@ -852,9 +872,17 @@ fn establish(
             }
             None => {
                 let calculated = derived.iter().any(|(v, _)| contains(&figures(&claim), v));
-                let following = parts.get(at + 1).map(|p| plain(p));
+                // the statements after it, each proven on its own, up to the two that give the figures compared
+                let mut following = String::new();
+                for next in &parts[at + 1..] {
+                    if figures(&following).len() >= 2 {
+                        break;
+                    }
+                    following.push(' ');
+                    following.push_str(&plain(next));
+                }
                 if !(calculated && parallel_total(&claim, &pool, derivations))
-                    && !parallel_comparison(&claim, following.as_deref(), &pool)
+                    && !parallel_comparison(&claim, Some(&following), &pool)
                     && ((strict && !calculated) || !figure_statement(&claim, &pool, derived))
                 {
                     return None;
@@ -897,7 +925,119 @@ fn calculations(derivations: &[Derivation]) -> Vec<String> {
     lines
 }
 
-/// The draft when every line of it is established; else full passages. A passage is never cut, so no exception is dropped.
+/// Words that carry what a sentence or a question is about.
+fn topics(text: &str) -> BTreeSet<String> {
+    const ASKING: &str = " what which who whom when where why how much many long does do did can could will would should i \
+my me we our you your they them he she there here if then also get got ";
+    tokens(text)
+        .into_iter()
+        .filter(|t| !article(t) && !neutral(t) && !ASKING.contains(&format!(" {t} ")))
+        .collect()
+}
+
+/// A sentence that may limit what another says.
+fn limiting(sentence: &str) -> bool {
+    is_match(
+        re!(
+            r"(?i)\b(?:except\w*|exclu\w*|unless|only|not|no|never|without|provided|subject to|however|but|draft|proposed|superseded|former\w*|previous\w*|withdrawn|example|cannot)\b|n't\b"
+        ),
+        sentence,
+    )
+}
+
+/// A sentence that leans on the one before it.
+fn leans_back(sentence: &str) -> bool {
+    is_match(
+        re!(r"^\W*(?:This|These|That|Those|It|They|Such|Both|However|But|Except|Unless|Only)\b"),
+        sentence,
+    )
+}
+
+/// For each passage, what to quote of it: the sentences that bear on a statement of the draft or on the question, with
+/// every sentence that may limit them. `None` when some statement matches no sentence, so that nothing can be left out
+/// safely. A table or a spreadsheet record is quoted whole.
+fn relevant(question: &str, answer: &str, cited: &[Support]) -> Option<Vec<Vec<String>>> {
+    let asked = topics(question);
+    let claims: Vec<(BTreeSet<String>, Vec<Decimal>)> = segments(answer)
+        .iter()
+        .map(|p| plain(p))
+        .filter(|c| c.chars().any(char::is_alphanumeric))
+        .map(|c| (topics(&c), figures(&c)))
+        .collect();
+    let found: Vec<Vec<String>> = cited.iter().map(sentences).collect();
+    let words: Vec<Vec<BTreeSet<String>>> = found
+        .iter()
+        .map(|f| f.iter().map(|s| topics(s)).collect())
+        .collect();
+    let mut keep: Vec<Vec<bool>> = found.iter().map(|f| vec![false; f.len()]).collect();
+    for (claim, stated) in &claims {
+        let best = words
+            .iter()
+            .flatten()
+            .map(|w| w.intersection(claim).count())
+            .max()?;
+        if best == 0 {
+            return None;
+        }
+        for (p, passage) in words.iter().enumerate() {
+            for (i, sentence) in passage.iter().enumerate() {
+                let shared = sentence.intersection(claim).count();
+                let held = figures(&found[p][i]);
+                keep[p][i] |=
+                    shared == best || shared >= 2 || stated.iter().any(|d| contains(&held, d));
+            }
+        }
+    }
+    Some(
+        cited
+            .iter()
+            .enumerate()
+            .map(|(p, passage)| {
+                let whole = passage.text.lines().any(|l| {
+                    l.trim_start().starts_with('|') || is_match(re!(r"^Sheet: .*\| Row: \d+"), l)
+                });
+                let n = found[p].len();
+                for i in 0..n {
+                    keep[p][i] |= !words[p][i].is_disjoint(&asked);
+                }
+                if keep[p].iter().any(|k| *k) {
+                    for i in 0..n {
+                        keep[p][i] |= limiting(&found[p][i]);
+                    }
+                    for i in (1..n).rev() {
+                        if keep[p][i] && leans_back(&found[p][i]) {
+                            keep[p][i - 1] = true;
+                        }
+                    }
+                    for i in 1..n {
+                        keep[p][i] |= keep[p][i - 1] && leans_back(&found[p][i]);
+                    }
+                }
+                let chosen: Vec<String> = (0..n)
+                    .filter(|&i| keep[p][i])
+                    .map(|i| found[p][i].clone())
+                    .collect();
+                if whole {
+                    passage.text.trim().lines().map(str::to_string).collect()
+                } else if chosen.is_empty() {
+                    chosen
+                } else {
+                    // the heading the sentences stand under goes with them
+                    let mut out: Vec<String> = heading_apart(passage)
+                        .lines()
+                        .filter(|l| l.starts_with('#'))
+                        .map(str::to_string)
+                        .collect();
+                    out.extend(chosen);
+                    out
+                }
+            })
+            .collect(),
+    )
+}
+
+/// The draft when every line of it is established; else the cited sentences that bear on it, or the full passages when
+/// those cannot be told apart. A sentence is never cut.
 pub fn prove_or_quote(
     question: &str,
     answer: &str,
@@ -925,8 +1065,10 @@ pub fn prove_or_quote(
             });
         }
     }
+    let chosen = relevant(question, answer, cited);
+    let whole = chosen.is_none();
     let (mut blocks, mut ids, mut size) = (vec![], vec![], 0);
-    for c in cited {
+    for (n, c) in cited.iter().enumerate() {
         let text = c.text.trim();
         if ids.contains(&c.chunk_id)
             || text
@@ -937,7 +1079,14 @@ pub fn prove_or_quote(
         {
             continue;
         }
-        let quoted: Vec<String> = text.lines().map(|l| format!("> {l}")).collect();
+        let lines: Vec<String> = match &chosen {
+            Some(chosen) => chosen[n].clone(),
+            None => text.lines().map(str::to_string).collect(),
+        };
+        if lines.is_empty() {
+            continue;
+        }
+        let quoted: Vec<String> = lines.iter().map(|l| format!("> {l}")).collect();
         let block = format!("{}\n{}", quoted.join("\n"), c.label);
         if size + block.len() > MAX_QUOTATION_CHARS {
             continue;
@@ -958,7 +1107,14 @@ pub fn prove_or_quote(
         out.push_str("\n\nArithmetic recomputed from figures printed in cited passages (whether they are the figures asked for is not established):\n");
         out.push_str(&sums.join("\n"));
     }
-    out.push_str("\n\nNot established: a supported synthesis answering every part of the question. Full passages are quoted above.");
+    let quoted = if whole {
+        "Full passages are quoted above."
+    } else {
+        "Only the sentences that bear on the question are quoted above."
+    };
+    out.push_str(&format!(
+        "\n\nNot established: a supported synthesis answering every part of the question. {quoted}"
+    ));
     Some(Proven {
         answer: out,
         cited: ids,
@@ -1102,6 +1258,56 @@ mod tests {
             &format!("The South region earned more revenue.{inputs}"),
             &third
         ));
+    }
+
+    #[test]
+    fn a_heading_stored_on_the_line_of_its_body_is_set_apart() {
+        for section in [
+            "Section: Annual leave",
+            "Section: Staff > Annual leave (page 2)",
+        ] {
+            let mut passages =
+                passage("## Annual leave The allowance is 25 days. Leave is booked online.");
+            passages[0].section = Some(section.into());
+            assert_eq!(
+                sentences(&passages[0]),
+                ["The allowance is 25 days.", "Leave is booked online."]
+            );
+        }
+    }
+
+    #[test]
+    fn a_quotation_keeps_the_relevant_sentences_and_what_limits_them() {
+        let text = "The office opens at nine. Claims must be submitted within 30 days of return. This excludes \
+contractors. Parking is free on Fridays. Visitors may not use the lift.";
+        let quote = |answer: &str| {
+            prove_or_quote(
+                "By when must I submit a claim?",
+                answer,
+                &passage(text),
+                &[],
+            )
+            .unwrap()
+            .answer
+        };
+        let out = quote("You need to submit claims within 30 days of return. [policy.txt #c1]");
+        for held in [
+            "within 30 days",
+            "> This excludes contractors.",
+            "may not use the lift",
+        ] {
+            assert!(out.contains(held), "{out}");
+        }
+        assert!(
+            !out.contains("opens at nine") && !out.contains("Parking"),
+            "{out}"
+        );
+        // a statement no sentence bears on: nothing may be left out
+        let out = quote("Bananas ripen quickly. [policy.txt #c1]");
+        assert!(
+            out.contains("opens at nine") && out.contains("Full passages"),
+            "{out}"
+        );
     }
 
     #[test]

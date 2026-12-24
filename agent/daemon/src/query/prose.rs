@@ -17,6 +17,12 @@ use std::sync::Arc;
 
 const SYSTEM: &str = include_str!("prompts/system.txt");
 const HISTORY_NOTE: &str = include_str!("prompts/history_note.txt");
+/// Asked once of a draft the passages do not bear out as worded.
+const RESTATE: &str = "\n\nYour previous answer could not be verified against the context. Answer again: restate each \
+statement using the words of a sentence in the cited chunk, one statement per sentence, each followed by its citation \
+tag. Keep every qualifier and answer every part of the question. Add nothing the context does not say.";
+/// What says a draft was not borne out, as opposed to the sources themselves leaving something open.
+const UNPROVEN: [&str; 3] = ["prose_limited", "claim_unsupported", "figure_withheld"];
 const NUM_CTX: usize = 8192;
 const ANSWER_RESERVE: usize = 1024;
 
@@ -285,6 +291,13 @@ impl Case {
     }
 }
 
+/// What a second draft has to be for it to replace the first.
+enum Wanted {
+    OnTheRow,
+    Verified,
+    LessOmitted,
+}
+
 /// `checking` is called once the draft exists and before it is examined.
 pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Reply, QueryError> {
     if ask.passages.is_empty() {
@@ -354,36 +367,51 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
     };
     let strayed = case.strays(&rows, &draft);
     let (mut published, mut report) = judge(draft).await?;
-    if let Some(first) = report
-        .as_ref()
-        .filter(|r| r.status == completeness::INCOMPLETE)
-    {
-        // one repair over the same context; kept only if it passes every check and omits less
-        request.prompt.push_str(&first.repair_instruction());
-        if let Ok(again) = ask.model.generate(&request).await {
-            let (candidate, second) = judge(again).await?;
-            if candidate.violations.is_empty()
-                && second.as_ref().is_some_and(|s| s.weight() < first.weight())
-            {
-                (published, report) = (candidate, second);
-            }
-        }
-    }
-    if let Some(strays) = strayed {
-        // one repair; a second stray answer is replaced by the rows themselves
-        request.prompt.push_str(&rows.repair_instruction(&strays));
+    // One further generation at most, for the first of: a number taken from another row, a draft not borne out as
+    // worded, an omitted document.
+    let (instruction, wanted) = if let Some(strays) = &strayed {
+        (Some(rows.repair_instruction(strays)), Wanted::OnTheRow)
+    } else if published.violations.iter().any(|v| UNPROVEN.contains(v)) {
+        (Some(RESTATE.to_string()), Wanted::Verified)
+    } else {
+        let incomplete = report
+            .as_ref()
+            .filter(|r| r.status == completeness::INCOMPLETE);
+        (
+            incomplete.map(Report::repair_instruction),
+            Wanted::LessOmitted,
+        )
+    };
+    let mut repaired = false;
+    if let Some(instruction) = instruction {
+        request.prompt.push_str(&instruction);
         let again = match ask.model.generate(&request).await {
             Ok(again) if case.strays(&rows, &again).is_none() => Some(judge(again).await?),
             Ok(_) => None,
             Err(stop @ (QueryError::Cancelled | QueryError::TimedOut)) => return Err(stop),
             Err(_) => None,
         };
-        match again {
-            Some((candidate, second)) if !candidate.abstained => {
-                (published, report) = (candidate, second)
+        // the repair is kept only if the same checks find it better
+        if let Some((candidate, second)) = again {
+            let better = match wanted {
+                Wanted::OnTheRow => !candidate.abstained,
+                Wanted::Verified => !candidate.abstained && candidate.violations.is_empty(),
+                Wanted::LessOmitted => {
+                    candidate.violations.is_empty()
+                        && second
+                            .as_ref()
+                            .zip(report.as_ref())
+                            .is_some_and(|(second, first)| second.weight() < first.weight())
+                }
+            };
+            if better {
+                (published, report) = (candidate, second);
+                repaired = true;
             }
-            _ => return Ok(case.answer_from_rows(&rows, rows.quoted_answer())),
         }
+    }
+    if strayed.is_some() && !repaired {
+        return Ok(case.answer_from_rows(&rows, rows.quoted_answer()));
     }
     let mut reply = reply(published, &case.offered);
     if let Some(report) = report {
