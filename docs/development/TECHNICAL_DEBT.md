@@ -40,3 +40,10 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - `voice/kivon` stays: it is the only place with web search and weather answers and the gateway's stored conversations.
   Retire it (A8 commit a64fd87e on `migration/voice`) once the kernel path covers them.
 - `scripts/launch/alpha.sh voice` is expected to fail since the kernel became the default voice answerer.
+
+## Screening and performance (25 December 2026)
+- The native screen flags long sentences (about 1,400 characters, less for dense text) as instruction-like when a pattern
+  hits the regex backtrack limit. Python does not, so long unpunctuated passages or table-like lines can be dropped. It
+  fails closed; fix it to match Python without loosening any rule.
+- No end-to-end timing yet for the screening and table-listing changes (`scripts/qa/rust/compare.py`).
+- Compiled screening patterns hold about 96 MiB and take about 0.3 s on first use.
