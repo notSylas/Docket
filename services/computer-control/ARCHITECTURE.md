@@ -1,8 +1,9 @@
 # Computer control foundation (Stage 6A)
 
-Status: mock-only foundation, now wired into the kernel as the permissioned tool `computer.act` (crates/docketd/src/kernel/computer.rs,
-off by default; only the simulated `fixture` backend exists). It injects no real input, takes no screenshot and touches no real
-application. A real X11 + AT-SPI backend is not built; see NOTICE for the step-hygiene attribution.
+Status: wired into the kernel as the permissioned tool `computer.act` (crates/docketd/src/kernel/computer.rs, off by default).
+Two backends: the simulated `fixture`, and `linux-atspi` (src/linux_atspi.rs + helper/atspi_helper.py), which only runs on an
+explicitly named disposable display and session bus. It uses accessibility actions only (no XTEST, no synthetic input) and
+takes no screenshot. See NOTICE for the step-hygiene attribution.
 
 ## Model (from the OpenSky comparison)
 1. Whole-batch validation before any step (`validate`): every problem is listed, not the first.
@@ -46,10 +47,17 @@ Contract round trips, whole-batch validation, revalidation, verification, cancel
 zero-wrong-action behaviour against the simulated app (`tests/zero_wrong_action.rs`, including a seeded 2000-case
 randomized mutation test) and AT-SPI-shaped handwritten fixtures.
 
+## Real backend: what the toolkits deliver (tests/real/run.sh, private Xvfb and buses)
+- GTK 3: window identification, click, focus, text entry, dialogs, scrolling. `Component.scroll_to` is refused by GTK, so
+  scrolling sets the enclosing scroll pane's scroll bar through the AT-SPI Value interface and succeeds only if the position
+  is seen to change.
+- GTK 4 (4.14): click and scrolling; no GrabFocus, so focus and therefore typing are refused. It reports SENSITIVE without
+  ENABLED; for GTK 4 only, SENSITIVE counts as enabled (a disabled control has neither).
+- WebKitGTK: click and focus; no EditableText, so typing is refused; static page text is not part of the snapshot.
+
 ## Not verified / not implemented
-- A real AT-SPI backend (D-Bus via atspi/zbus), its event handling and real-app tree quirks.
-- Any input injection, portal use, or screenshot capture; Wayland versus X11 behaviour is documented, not tested.
-- Kernel wiring, SHA-256 digests, durable approval storage, audit journal.
+- Event handling, Wayland, Qt and Electron applications, portal use, screenshot perception.
+- Durable approval storage and audit journal for this crate on its own (the kernel provides them for `computer.act`).
 - The observe-then-perform gap (TOCTOU) cannot be closed by software here: a node can change between revalidation and
   delivery. Mitigations are the immediate revalidation, post-condition verification, and per-batch approval; AT-SPI
   action invocation by object path narrows the gap compared with coordinate clicks.

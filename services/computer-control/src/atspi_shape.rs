@@ -19,7 +19,7 @@ pub fn map_role(r: &str) -> Role {
         "password text" => Role::PasswordField,
         "label" => Role::Label,
         "check box" => Role::Checkbox,
-        "list" => Role::List,
+        "list" | "list box" => Role::List,
         "list item" => Role::ListItem,
         "menu item" => Role::MenuItem,
         _ => Role::Unknown,

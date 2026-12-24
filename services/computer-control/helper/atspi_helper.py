@@ -4,7 +4,7 @@ Not a general tool: two operations only (`observe`, `perform`), JSON on stdin/st
 cleared environment (DISPLAY and DBUS_SESSION_BUS_ADDRESS of a disposable session only). It uses accessibility actions
 only. No synthetic keyboard or pointer events are generated, so nothing here can bypass a compositor restriction.
 """
-import json, os, sys
+import json, os, sys, time
 import gi
 gi.require_version("Atspi", "2.0")
 from gi.repository import Atspi
@@ -30,7 +30,20 @@ def resolve(path):
 
 
 def states(n):
-    return {s.value_nick for s in n.get_state_set().get_states()}
+    st = {s.value_nick for s in n.get_state_set().get_states()}
+    # GTK 4 reports SENSITIVE but never ENABLED; a disabled GTK 4 widget drops SENSITIVE (checked in the real tests).
+    # Only for that toolkit: everywhere else both states are still required.
+    if "sensitive" in st and "enabled" not in st and is_gtk4(n):
+        st.add("enabled")
+    return st
+
+
+def is_gtk4(n):
+    try:
+        app = n.get_application()
+        return app.get_toolkit_name() == "GTK" and (app.get_toolkit_version() or "").startswith("4.")
+    except Exception:
+        return False
 
 
 def text_of(n):
@@ -94,6 +107,65 @@ def do_named(n, names):
     return None
 
 
+def scroll_bar_of(node, hops=8):
+    """The vertical scroll bar of the nearest scroll pane holding `node` (or `node` itself), as (bar, value interface,
+    viewport height). Only ancestors of the verified target are looked at, so this never reaches another window."""
+    cur = node
+    while cur is not None and hops >= 0:
+        if cur.get_role_name() == "scroll pane":
+            for i in range(cur.get_child_count()):
+                bar = child(cur, i)
+                if bar is None or bar.get_role_name() != "scroll bar":
+                    continue
+                st = states(bar)
+                if "horizontal" in st or not {"visible", "enabled", "sensitive"} <= st:
+                    continue
+                value = bar.get_value_iface()
+                if value is not None and value.get_maximum_value() > value.get_minimum_value():
+                    extents = Atspi.Component.get_extents(bar, Atspi.CoordType.SCREEN)
+                    return bar, value, extents.height
+            return None
+        cur, hops = cur.get_parent(), hops - 1
+    return None
+
+
+def scroll(n, dy):
+    """GTK refuses Component.scroll_to on rows, so set the pane's scroll bar through the AT-SPI Value interface: the
+    same accessibility channel, no synthetic input. Success only if the position is seen to have changed."""
+    if dy == 0:
+        return fail("nothing to scroll")
+    found = scroll_bar_of(n)
+    if found:
+        bar, value, height = found
+        low, high, now = value.get_minimum_value(), value.get_maximum_value(), value.get_current_value()
+        # One unit of dy is most of a page, so a row is never skipped unseen.
+        step = max(height * 0.8, value.get_minimum_increment(), 1.0)
+        want = min(high, max(low, now + dy * step))
+        if abs(want - now) < 0.5:
+            return fail("already at the %s" % ("end" if dy > 0 else "start"))
+        if not Atspi.Value.set_current_value(value, want):
+            return fail("scroll bar refused the value")
+        for _ in range(20):
+            if hasattr(bar, "clear_cache_single"):
+                bar.clear_cache_single()
+            after = value.get_current_value()
+            if (after - now) * dy > 0:
+                return {"ok": True}
+            time.sleep(0.05)
+        return fail("scroll position did not change")
+    kind = Atspi.ScrollType.BOTTOM_EDGE if dy > 0 else Atspi.ScrollType.TOP_EDGE
+    # Toolkits without a readable scroll bar: ask the target itself, then its nearest ancestors.
+    cur, hops = n, 0
+    while cur is not None and hops < 6:
+        try:
+            if Atspi.Component.scroll_to(cur, kind):
+                return {"ok": True}
+        except Exception:
+            pass
+        cur, hops = cur.get_parent(), hops + 1
+    return fail("scroll refused by toolkit")
+
+
 def perform(req):
     n = resolve(req["path"])
     if n is None:
@@ -111,7 +183,13 @@ def perform(req):
         r = do_named(n, CLICK)
         return {"ok": True} if r else fail("no click-like accessible action on target")
     if op == "focus":
-        return {"ok": True} if Atspi.Component.grab_focus(n) else fail("focus refused")
+        if "focused" in st:
+            return {"ok": True}
+        try:
+            return {"ok": True} if Atspi.Component.grab_focus(n) else fail("focus refused")
+        except Exception:
+            # GTK 4.14 does not implement GrabFocus: say so, never claim it.
+            return fail("this toolkit cannot move focus through accessibility")
     if op == "select_item":
         p = n.get_parent()
         if p is not None:
@@ -128,20 +206,14 @@ def perform(req):
         if "editable" not in st:
             return fail("target not editable")
         t = req["text"]
-        pos = Atspi.Text.get_character_count(n)
-        return {"ok": True} if Atspi.EditableText.insert_text(n, pos, t, len(t.encode("utf-8"))) else fail("insert refused")
+        try:
+            pos = Atspi.Text.get_character_count(n)
+            return {"ok": True} if Atspi.EditableText.insert_text(n, pos, t, len(t.encode("utf-8"))) else fail("insert refused")
+        except Exception:
+            # WebKitGTK entries offer no EditableText interface.
+            return fail("this control does not accept text through accessibility")
     if op == "scroll":
-        kind = Atspi.ScrollType.BOTTOM_EDGE if req["dy"] > 0 else Atspi.ScrollType.TOP_EDGE
-        # Ask the target itself, then its nearest ancestors (a row inside a scrolled window is scrolled by the window).
-        cur, hops = n, 0
-        while cur is not None and hops < 6:
-            try:
-                if Atspi.Component.scroll_to(cur, kind):
-                    return {"ok": True}
-            except Exception:
-                pass
-            cur, hops = cur.get_parent(), hops + 1
-        return fail("scroll refused by toolkit")
+        return scroll(n, req["dy"])
     return fail("unsupported operation")
 
 

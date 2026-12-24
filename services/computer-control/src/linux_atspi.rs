@@ -82,7 +82,7 @@ fn role_names(r: Role) -> Vec<&'static str> {
         Role::PasswordField | Role::Unknown => vec![],
         Role::Label => vec!["label"],
         Role::Checkbox => vec!["check box"],
-        Role::List => vec!["list"],
+        Role::List => vec!["list", "list box"],
         Role::ListItem => vec!["list item"],
         Role::MenuItem => vec!["menu item"],
     }
