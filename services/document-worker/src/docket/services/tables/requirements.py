@@ -20,6 +20,7 @@ _ARITHMETIC = frozenset({"sum", "average", "min", "max", "row_sum", "row_average
 # or a named unit counts as a cue. Word-bounded.
 _UNIT_CUE = re.compile(r"[$€£%]|\b(?:usd|eur|gbp|dollars?|euros?|pounds?|kg|tonnes?|kwh|mwh|million|billion|thousands?)\b", re.I)
 _DIRECTION_CUE = re.compile(r"\b(?:higher|lower|greater|larger|smaller|more|less|fewer|bigger|exceed\w*|increase\w*|decrease\w*|grew|fell|change[sd]?)\b", re.I)
+_AGGREGATE_PREFIX = re.compile(r"^(?:sub[\s-]?total|total)\b[\s:\u2013\u2014-]*")  # Q2: a printed total line of an entity carries the entity's own label after this prefix
 _GENERIC = frozenset({"total", "totals", "subtotal", "all", "overall", "other", "others", "average", "mean", "year", "month"})
 
 
@@ -95,8 +96,10 @@ def check(question: str, result, table: dict | None = None, *, other_bound: str 
             if (len(label) < 3 or label in _GENERIC or label.isdigit() or row["id"] in skip or not _has(label, asked)):
                 continue
             by_label.setdefault(label, []).append(row["id"])
+        used_labels = {fold(cell_text(r["cells"][0])).strip() for r in table["rows"] if r["id"] in used and r["cells"]}
+        used_bare = {_AGGREGATE_PREFIX.sub("", u).strip() for u in used_labels}  # "Subtotal - Environment and Highways" IS that entity's total line
         for label, ids in by_label.items():
-            covered = any(i in used for i in ids)
+            covered = any(i in used for i in ids) or label in used_bare
             out.append(_req("entity", f"{label} is covered", covered, refs if covered else [label]))
     # an explicit list of names: each gets its own row
     for f in _filters(plan):

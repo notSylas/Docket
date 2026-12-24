@@ -43,7 +43,7 @@ from docket.services.tables.entities import check_entity_plan, check_entity_resu
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
 from docket.services.tables.adjust import file_version_kind, select_as_of
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import ColumnsSum, ExtremumLookup, GroupBy, Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
+from docket.services.tables.plan import Aggregate, ColumnsSum, ExtremumLookup, GroupBy, Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
 from docket.services.tables.units import cell_text, fold, is_label_column, parse_amount, strip_accounting_prefix
 
 _NUMBERED_RE = re.compile(r"[^\s?!;:()\"']*\d[^\s?!;:()\"']*")
@@ -1229,6 +1229,40 @@ def drop_invented_extremum_filters(plan: Plan, question: str, table: dict | None
     if not dropped:
         return plan, []
     return plan.model_copy(update={"filters": kept}), dropped
+
+
+_IDENTITY_HEAD_RE = re.compile(r"^\s*(?:which|who|whose)\b")
+
+
+def identity_extremum(plan: Plan, question: str, table: dict) -> tuple[Plan, list[dict]]:
+    """Q2 (deterministic, not yet model-verified). "Which bidder put forward the lowest price?" asks for the row's IDENTITY. An
+    ``extremum_lookup`` that returns only the row-label column answers exactly that, but the engine (and `check_extremum_output`)
+    refuse a label as the returned "measure". The same request is the plain ``min`` / ``max`` of the ranking column, whose answer
+    already names the row it was read from. The rewrite applies only when ALL of these hold: every returned column is the label
+    column; the question opens with which / who / whose; and it names no heading of a column other than the ranking and label
+    columns (so no other measure is being asked for). "What were the sales of the store with the weakest growth" (label only,
+    measure asked) is NOT rewritten and stays refused."""
+    if not isinstance(plan, ExtremumLookup):
+        return plan, []
+    by_name = {fold(c["name"]): c for c in table["columns"]}
+    outputs = [by_name.get(fold(n)) for n in plan.columns]
+    if not outputs or any(c is None or not is_label_column(c) for c in outputs) or not _IDENTITY_HEAD_RE.search(fold(question)):
+        return plan, []
+    from docket.services.tables import relevance
+
+    asked = relevance.question_stems(question)
+    shared = set()  # words of the ranking and label headings: naming them does not name another column
+    for column in table["columns"]:
+        if is_label_column(column) or fold(column["name"]) == fold(plan.by):
+            shared |= relevance.heading_stems({"columns": [column]})
+    for column in table["columns"]:
+        if is_label_column(column) or fold(column["name"]) == fold(plan.by):
+            continue
+        if asked & (relevance.heading_stems({"columns": [column]}) - shared):
+            return plan, []  # another column is named: its figure is part of the request
+    rewritten = Aggregate(operation=plan.pick, table=plan.table, column=plan.by, filters=list(plan.filters))
+    return rewritten, [{"action": "identity_extremum_as_min_max", "by": plan.by, "pick": plan.pick,
+                        "reason": "the question asks which row holds the extreme; the extreme's own answer names the row"}]
 
 
 def _column_known(table: dict, name: str) -> bool:

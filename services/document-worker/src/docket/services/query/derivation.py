@@ -27,8 +27,11 @@ from __future__ import annotations
 
 import itertools
 import re
+from datetime import date
 from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
+
+from docket.services.query import datediff
 
 _NUM = re.compile(r"(?<![\w.,])(-?)\s?((?:\d[\d,]*)(?:\.\d+)?)(?![\w])")
 _CURRENCY_SYMBOL = {"£": "gbp", "$": "usd", "€": "eur", "¥": "jpy"}
@@ -273,6 +276,13 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
             return "question"
         return "passage" if v in passage_figs else "answer"
 
+    for target in sorted(stray, key=lambda d: (abs(d), d)):  # Q2: a stated number of days between two printed dates
+        span = datediff.verify_day_count(target, claims, passage_texts, question)
+        if span is not None:
+            first, second = (date.fromisoformat(span["from"]), date.fromisoformat(span["to"]))
+            result.verified[target] = Derivation(target, "date_diff", [(Decimal(first.toordinal()), "passage"), (Decimal(second.toordinal()), "passage")],
+                                                 1, note=f"{span['from']} to {span['to']}")
+    stray = {d for d in stray if d not in result.verified}
     ordered_stray = sorted(stray, key=lambda d: (abs(d), d))
     progress = True
     pending = list(ordered_stray)

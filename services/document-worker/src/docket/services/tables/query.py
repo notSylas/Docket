@@ -49,6 +49,7 @@ from docket.services.tables.question import (
     orient_change,
     bind_value_columns,
     drop_invented_extremum_filters,
+    identity_extremum,
     unknown_plan_columns,
     numeric_constraints, bind_value, selected_row_text, inherited_years, caption_text)
 from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
@@ -898,6 +899,9 @@ class TableQuery(_AlternativesMixin):
             if absent:  # INT-07: say that the plan names columns the table does not have, before any wording check can blur it
                 record["plan"] = plan.model_dump()
                 raise Refusal("unknown_column", "the plan names columns the table does not have: " + ", ".join(repr(a) for a in absent[:4]))
+            plan, identity = identity_extremum(plan, question, table)  # Q2: "which bidder is lowest" asked as a label-only extremum_lookup
+            if identity:
+                record.setdefault("normalized", []).extend(identity)
             plan, invented = drop_invented_extremum_filters(plan, question, table)  # INT-06
             if invented:
                 record.setdefault("normalized", []).extend(invented)
