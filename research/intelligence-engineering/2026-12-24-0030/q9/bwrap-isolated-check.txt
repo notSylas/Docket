@@ -1,0 +1,43 @@
+PASS stand-in model server reachable on loopback inside the isolated network
+PASS no route to the host network (isolated)
+INFO install: rc=0 in 33.8 s, installed size 2.2G (venv 2.2G)
+PASS install into a path with a space
+PASS menu entry written under XDG_DATA_HOME
+PASS binary present: docketd
+PASS binary present: docket-kivon
+PASS binary present: docket-app
+PASS binary present: docket-voice-rd
+PASS no build-machine path in launchers, lib, share, docs
+PASS no install-folder path in venv scripts or pyvenv.cfg
+PASS bundled launchers/docs/licences present
+PASS docket config after moving the folder
+PASS console script (venv shebang) works after moving
+INFO doctor (stand-in model server) rc=0: 3 WARN, 0 BLOCK
+INFO   WARN · Display: No graphical display is advertised.
+INFO     Fix: Enter folder paths in the terminal; the graphical folder picker is optional.
+INFO   WARN · Document analysis: The PDF layout models are not in /mnt/work/relocated/models/hf (HF_HOME); with HF_HUB_OFFLINE=1 a PDF will fail to import.
+INFO     Fix: Install them once (docling-tools models download -o <folder>, or copy a Hugging Face cache) and point HF_HOME at it. See README-INSTALL.md.
+INFO   WARN · Voice runtime (optional): The voice program is installed but its speech models are not in /mnt/work/relocated/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).
+INFO     Fix: Speech models are not shipped. Copy them into that folder or set VOICE_RD_ROOT. See README-INSTALL.md.
+PASS doctor reports no blocker with the model server up
+PASS doctor names the unreachable endpoint and the fix (exit 1)
+PASS a remote host is refused unless explicitly allowed
+PASS voice runtime found by doctor, models reported missing
+PASS document-model absence reported with a fix
+INFO daemon+worker up in 1.1 s (first start, warm host cache)
+PASS real import through the installed worker
+PASS docket-daemon exits on SIGTERM (0.3 s)
+PASS SIGTERM of the headless service leaves 0 processes
+PASS socket removed
+PASS after SIGKILL of the service the worker also ended (pipe closed) within 6 s
+SKIPPED window phases: no Xvfb was provided (--xvfb PATH)
+INFO   Will remove the installation: /mnt/work/relocated (2.2G)
+INFO   Will remove the menu entry: /mnt/work/xdg/d/applications/docket.desktop
+INFO   Your data stays where it is: /mnt/work/data (and /mnt/work/xdg/s/docket, /mnt/work/xdg/c/docket). To delete it as well: --remove-data --confirm-delete-my-data
+INFO   Dry run: nothing removed.
+PASS --remove-data without the confirm flag removes nothing (exit 2)
+PASS refuses a folder that is not a Docket installation
+PASS --remove-data --confirm-delete-my-data deletes the installation and the data folder
+PASS uninstall removed the installation
+PASS default uninstall kept the data folder
+PASS menu entry removed (even after the folder was moved)
