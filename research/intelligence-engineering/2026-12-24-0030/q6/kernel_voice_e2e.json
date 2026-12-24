@@ -1,0 +1,57 @@
+{
+ "conversation_files": 1,
+ "voice_turns": [
+  [
+   {
+    "confidence": 0.91325843334198,
+    "raw": "Hey Kivan, what documents do I have?",
+    "second": null
+   },
+   "answered",
+   "voice",
+   "deterministic",
+   "There are 2 documents.\n- Kiln-Sales.xlsx\n- Orchard-Lease.pdf"
+  ],
+  [
+   {
+    "confidence": 0.3863134980201721,
+    "raw": "Hey Kivan, what is 0.1 plus 0.2?",
+    "second": "what is 0.1 plus 0.2?"
+   },
+   "answered",
+   "voice",
+   "deterministic",
+   "0.1 + 0.2 = 0.3"
+  ],
+  [
+   {
+    "confidence": 0.9884533286094666,
+    "raw": "Hey Kivan, why is pottery glazed?",
+    "second": null
+   },
+   "answered",
+   "voice",
+   "model",
+   "Glazing seals the clay and makes it waterproof."
+  ]
+ ],
+ "scripted_model_calls": 1,
+ "typed_turn_http": 200,
+ "channels_after_typed": [
+  "voice",
+  "voice",
+  "voice",
+  "webview"
+ ],
+ "speak_events_ms": [
+  4573,
+  18681,
+  31042
+ ],
+ "spoken_requests_ms": [
+  500,
+  14000,
+  28000
+ ],
+ "pass": true
+}

@@ -70,9 +70,9 @@ def run(out, case, gain, marks, seconds, extra):
             break
         time.sleep(0.1)
     names = ",".join(tomllib.load(open(ROOT / "kivon/kivon.toml", "rb"))["identity"]["wake_names"])
-    cmd = [str(ROOT / "runtime/target/release/docket-voice-rd"), "talk", "--answerer", "kernel", "--socket", str(sock),
-           "--log", str(log), "--hands-free", "--wake", "on", "--wake-names", names, "--assistant", "Kivon", "--tts", "supertonic",
-           "--voice", "F1", "--partials", "off", "--proactivity", "off", "--input-wav", str(out / f"{case}.wav"),
+    cmd = [os.environ.get("VOICE_RD_BIN") or str(ROOT / "runtime/target/release/docket-voice-rd"), "talk", "--answerer", "kernel", "--socket", str(sock),
+           "--log", str(log), "--hands-free", "--wake", "on", "--wake-names", names, "--assistant", "Kivon", "--tts", os.environ.get("VOICE_TTS", "supertonic"),
+           "--voice", os.environ.get("VOICE_NAME", "F1"), "--partials", "off", "--proactivity", "off", "--input-wav", str(out / f"{case}.wav"),
            "--echo-gain", str(gain), "--tail", str(max(8.0, END - seconds)), *extra]
     env = dict(os.environ)
     with open(out / f"{name}.out", "w") as f:

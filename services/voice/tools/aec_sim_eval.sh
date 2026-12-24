@@ -3,7 +3,7 @@
 # voice is delayed/attenuated into a "microphone" signal, a recorded question starts 3 s in, speex AEC processes it, and Whisper
 # transcribes the user's part of the raw mix and of the cleaned output. Needs a free port for a private whisper-server.
 set -euo pipefail
-vr="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; B="$vr/runtime/target/release/docket-voice-rd"; P=${PORT:-38999}
+vr="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; B="${VOICE_RD_BIN:-$vr/runtime/target/release/docket-voice-rd}"; P=${PORT:-38999}
 O="$(mktemp -d)"; trap 'kill $W 2>/dev/null || true; rm -rf "$O"' EXIT
 "$vr/build/whisper.cpp/build/bin/whisper-server" -m "$vr/models/whisper/ggml-small.en.bin" -t 8 --host 127.0.0.1 --port "$P" >/dev/null 2>&1 & W=$!; sleep 6
 tr(){ curl -s -m 60 127.0.0.1:$P/inference -F file=@"$1" -F response_format=json -F temperature=0 | python3 -c "import json,sys;print(json.load(sys.stdin).get('text','').strip().replace('\n',' '))"; }
