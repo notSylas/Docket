@@ -169,10 +169,10 @@ def _provenance(value: Decimal, cited, roles: dict[str, str]) -> set[str] | None
     return found
 
 
-def check(lines, question: str, cited, roles: dict[str, str] | None) -> list[dict]:
+def check(lines, question: str, cited, roles: dict[str, str] | None, operands=()) -> list[dict]:
     """Contradictions of the answer's direction and version-role claims. Each: {code, detail, figures: [Decimal]}. Never raises."""
     try:
-        return _check(list(lines), question or "", list(cited), roles or {})
+        return _check(list(lines), question or "", list(cited), roles or {}, [tuple(o) for o in operands])
     except Exception:  # noqa: BLE001 -- a fault leaves the answer as the other checks found it
         return []
 
@@ -182,7 +182,7 @@ def _flag(found: list[dict], code: str, detail: str, sentence_figs, extra=()) ->
     found.append({"code": code, "detail": detail, "figures": sorted(vals)})
 
 
-def _check(lines, question, cited, roles) -> list[dict]:
+def _check(lines, question, cited, roles, operands=()) -> list[dict]:
     found: list[dict] = []
     sentences = _sentences(lines)
     labelled: list[tuple[Decimal, Decimal]] = []           # (old, new) fixed by the answer's own labels
@@ -246,6 +246,20 @@ def _check(lines, question, cited, roles) -> list[dict]:
         news = {v for v, r, k in marks if r == "new" and k == "label"}
         if len(olds) == 1 and len(news) == 1 and olds != news:
             labelled.append((next(iter(olds)), next(iter(news))))
+    # 6. the versions themselves fix it, whatever the labels say: a stated difference whose two figures are each printed in one
+    #    version only (from the proven derivation, or printed elsewhere in the answer) runs old -> new
+    if roles:
+        stated = {f[2] for _s, figs in parsed for f in figs}
+        for pair in [*operands, *((a, b) for a in stated for b in stated if a != b)]:
+            if len(pair) == 2 and _provenance(pair[0], cited, roles) == {"old"} and _provenance(pair[1], cited, roles) == {"new"}:
+                for s, figs in parsed:
+                    signs = _direction_words(s)
+                    gap = abs(pair[1] - pair[0])
+                    if (not gap or not signs or not (version_q or _VERSION_CONTEXT.search(s)) or _from_to(s, figs)
+                            or not any(f[2] == gap for f in figs)):
+                        continue
+                    if all(x != _sign(pair[1] - pair[0]) for x in signs):
+                        _flag(found, DIRECTION, f"old {pair[0]} to new {pair[1]} is {'an increase' if pair[1] > pair[0] else 'a decrease'}", figs, pair)
     for old, new in labelled:
         actual = _sign(new - old)
         gap = abs(new - old)

@@ -473,11 +473,16 @@ def _replies(mocker, *replies):
 SPENT = {"response": "", "thinking": "hmm " * 50, "done_reason": "length", "eval_count": 4096, "prompt_eval_count": 1281}
 
 
-def test_an_answer_lost_to_thinking_is_asked_once_more_without_thinking(mocker, caplog) -> None:
+def _said(warning) -> str:  # not caplog: another test of the suite stops this logger from propagating
+    return " | ".join(c.args[0] % c.args[1:] for c in warning.call_args_list)
+
+
+def test_an_answer_lost_to_thinking_is_asked_once_more_without_thinking(mocker) -> None:
+    warning = mocker.patch("docket.infra.inference.gateway.logger.warning")
     mock = _replies(mocker, ollama.GenerateResponse(**SPENT), {"response": "2,670", "done_reason": "stop"})
     assert OllamaGateway().generate(system="s", prompt="p", think=True) == "2,670"
     assert [c.kwargs["think"] for c in mock.call_args_list] == [True, False]
-    assert "done_reason=length" in caplog.text and "eval_count=4096" in caplog.text
+    assert "done_reason=length" in _said(warning) and "eval_count=4096" in _said(warning)
 
 
 def test_a_second_empty_reply_is_not_asked_again(mocker) -> None:
@@ -487,10 +492,11 @@ def test_a_second_empty_reply_is_not_asked_again(mocker) -> None:
 
 
 @pytest.mark.parametrize("think,reason", [(False, "length"), (True, "stop"), (None, "length")])
-def test_other_empty_replies_are_recorded_and_left_as_they_are(mocker, caplog, think, reason) -> None:
+def test_other_empty_replies_are_recorded_and_left_as_they_are(mocker, think, reason) -> None:
+    warning = mocker.patch("docket.infra.inference.gateway.logger.warning")
     mock = _replies(mocker, {**SPENT, "done_reason": reason})
     assert OllamaGateway().generate(system="s", prompt="p", think=think) == ""
-    assert mock.call_count == 1 and f"done_reason={reason}" in caplog.text
+    assert mock.call_count == 1 and f"done_reason={reason}" in _said(warning)
 
 
 def test_a_streamed_answer_lost_to_thinking_is_asked_once_more(mocker) -> None:

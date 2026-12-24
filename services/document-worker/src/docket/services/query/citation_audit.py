@@ -183,6 +183,7 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     stray = sorted(d for d in stated if d not in pool and d not in _scale_constants(lines) and d not in boundary)
     derived_results: set[Decimal] = set()
     derivation_operands: set[Decimal] = set()
+    difference_pairs: list[tuple[Decimal, Decimal]] = []  # the two figures of each proven difference, either order
     if stray and derive and not _underspecified(question):
         # WP-2: a figure the model calculated is supported when it recomputes from established operands (see `derivation`)
         try:
@@ -196,6 +197,10 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
             if proven.verified:
                 derived_results = set(proven.verified)
                 derivation_operands = {v for dv in proven.verified.values() for v, _ in dv.operands}
+                for dv in proven.verified.values():
+                    if dv.op == "diff" and len(dv.operands) == 2:
+                        a, b = dv.operands[0][0], dv.operands[1][0]
+                        difference_pairs += [(a, b), (b, a)]
                 if any(dv.op in ("percent", "pct_change", "percent_of") for dv in proven.verified.values()):
                     derived_results.add(Decimal(100).normalize())  # the percent constant of the working
                 stray = [d for d in stray if d not in derived_results]
@@ -224,7 +229,7 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     if unverified:
         checked["operands_not_cited"] = unverified
     # a stated direction or version role that the cited figures contradict: the claim's figures are unsupported (see `direction`)
-    contradictions = direction.check(lines, question, cited, version_roles)
+    contradictions = direction.check(lines, question, cited, version_roles, difference_pairs)
     if contradictions:
         checked["direction_figures"] = sorted({format(d, "f") for c in contradictions for d in c["figures"]})
         for c in contradictions[:3]:

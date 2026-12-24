@@ -197,3 +197,16 @@ def test_round_figures_are_reported_plainly_and_a_reversed_roles_answer_with_the
     assert {"direction_contradicted", "version_role_mismatch"} & codes(rec)
     assert all("E+" not in v.get("detail", "") for v in rec["violations"])
     assert not ({"direction_contradicted", "version_role_mismatch"} & codes(audit(right, cited=(old, new))))
+
+
+def test_a_wrong_direction_about_the_difference_alone_is_withheld_after_swapped_labels():
+    """The observed shape: one sentence swaps the version labels, the next states only a direction and the difference. The
+    versions that print each figure fix old -> new, so withdrawing the first sentence must not leave the second standing."""
+    lead = f"The figure was 301{T_OLD} in the original and 96{T_NEW} in the revised report. "
+    wrong = f"{lead}The revised report reduces this figure by 205 compared with the original.{T_NEW}{T_OLD}"
+    rec = audit(wrong)
+    assert "direction_contradicted" in codes(rec), rec
+    out = enforcement.withhold(wrong, rec, Q)
+    assert out is not None and "205" not in out.text
+    right = f"The revised report increases this figure by 205 compared with the original.{T_NEW}{T_OLD}"
+    assert "direction_contradicted" not in codes(audit(f"{lead}{right}"))
