@@ -6,11 +6,8 @@
   "last_commit": "8ae7e91",
   "ledger_lines": 709,
   "generations_used_since_437": 272,
-  "active_agents": [
-    "Q9 final rebuild",
-    "Q2 deterministic diagnostics"
-  ],
-  "next_action": "Await final rebuild + Q2 diagnostics; then full regression suites, final report. Ledger stays 709 (16 reserved).",
+  "active_agents": [],
+  "next_action": "Queue Q2-Q11 implemented. OWNER: human checks, qualification inputs, approve spending 16 generations per Q2_GENERATION_PLAN.md. Q12 blocked. Ledger 709.",
   "blockers": [
     "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
     "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"

@@ -21,3 +21,5 @@
 - Q8 IMPLEMENTED (692db30, 57e3f98). Orchestrator re-ran full docketd tests at 57e3f98: lib 138, api 74, computer 7, kernel 174, pageread 4 all pass; the 4 nexus failures Q8 agent saw did NOT reproduce (no nexus tests in current lib filter; likely its stale build).
 
 - Q3,Q4,Q9 IMPLEMENTED. Orchestrator re-ran worker tests/unit at aba9d21+: 6017 passed, 4 skipped, 0 failed. Launched final package rebuild and Q2 deterministic diagnostics.
+
+- Final regression at 816c229: py 6037/0 failed, Rust pass. QUEUE_COMPLETION_REPORT.md written.

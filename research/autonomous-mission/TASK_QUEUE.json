@@ -51,12 +51,13 @@
         "Q1"
       ],
       "acceptance": "Phases B-C of MISSION.md with measured per-mechanism comparison; no competing engine",
-      "status": "RUNNING",
+      "status": "IMPLEMENTED",
       "progress": "",
       "commits": [],
       "tests": "",
       "blockers": [],
-      "next_action": ""
+      "next_action": "",
+      "note": "816c229 deterministic; 16 generations reserved, plan in Q2_GENERATION_PLAN.md"
     },
     {
       "id": "Q3",
