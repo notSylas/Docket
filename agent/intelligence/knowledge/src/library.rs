@@ -5,13 +5,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use docket_core::query::{
-    Boundary, Knowledge, Passage, Pending, QueryError, ScopeRequest, Table, TableInfo,
+    Boundary, DocumentName, Knowledge, Passage, Pending, QueryError, ScopeRequest, Table, TableInfo,
 };
 use rusqlite::Connection;
 
 use crate::eligibility::{eligible, Eligible};
 use crate::storage::{connect, storage, Result};
-use crate::{evidence, expand, fts, fusion, scope, tables, vectors};
+use crate::{evidence, expand, fts, fusion, names, scope, tables, vectors};
 
 /// The Python retrieval settings this layer honours, with the Python defaults.
 #[derive(Debug, Clone)]
@@ -114,6 +114,24 @@ impl Library {
         let now = eligible(&connection, &self.data_dir)?;
         let allowed = within(boundary, &now.servable());
         let ids: Vec<&str> = chunk_ids.iter().map(String::as_str).collect();
+        evidence::resolve(&connection, &ids, &allowed)
+    }
+
+    fn openings_of(&self, boundary: &Boundary) -> Result<Vec<Passage>> {
+        let connection = self.connect()?;
+        let now = eligible(&connection, &self.data_dir)?;
+        let allowed = within(boundary, &now.servable());
+        let ids = names::opening_chunks(&connection, &allowed)?;
+        let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+        evidence::resolve(&connection, &ids, &allowed)
+    }
+
+    fn with_phrase(&self, phrase: &str, boundary: &Boundary, limit: usize) -> Result<Vec<Passage>> {
+        let connection = self.connect()?;
+        let now = eligible(&connection, &self.data_dir)?;
+        let allowed = within(boundary, &now.servable());
+        let ids = fts::phrase(&connection, phrase, limit, Some(&allowed))?;
+        let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
         evidence::resolve(&connection, &ids, &allowed)
     }
 
@@ -323,5 +341,35 @@ impl Knowledge for Library {
     fn table<'a>(&'a self, table_id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table> {
         let (library, boundary, id) = (self.clone(), boundary.clone(), table_id.to_string());
         Box::pin(blocking(move || library.read_table(&id, &boundary)))
+    }
+
+    fn names<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<DocumentName>> {
+        let (library, boundary) = (self.clone(), boundary.clone());
+        Box::pin(blocking(move || {
+            let connection = library.connect()?;
+            names::available(&connection, &library.data_dir, &boundary)
+        }))
+    }
+
+    fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
+        let library = self.clone();
+        Box::pin(blocking(move || names::unavailable(&library.connect()?)))
+    }
+
+    fn openings<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {
+        let (library, boundary) = (self.clone(), boundary.clone());
+        Box::pin(blocking(move || library.openings_of(&boundary)))
+    }
+
+    fn phrase<'a>(
+        &'a self,
+        phrase: &'a str,
+        boundary: &'a Boundary,
+        limit: usize,
+    ) -> Pending<'a, Vec<Passage>> {
+        let (library, boundary, phrase) = (self.clone(), boundary.clone(), phrase.to_string());
+        Box::pin(blocking(move || {
+            library.with_phrase(&phrase, &boundary, limit)
+        }))
     }
 }

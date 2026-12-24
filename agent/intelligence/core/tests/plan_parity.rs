@@ -29,6 +29,7 @@ fn table(name: &str, rows: &[Vec<String>]) -> Table {
                 cells: cells.clone(),
             })
             .collect(),
+        plain_spreadsheet: false,
     }
 }
 

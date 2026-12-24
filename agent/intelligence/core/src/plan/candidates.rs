@@ -34,6 +34,53 @@ pub fn shortlist<'a>(question: &str, tables: &'a [TableInfo]) -> Vec<&'a TableIn
     }
 }
 
+/// Which words of a question one table explains.
+pub(super) struct Account {
+    /// The question names a row, a period of one, a period column, the column that names rows, or the file itself.
+    pub about_table: bool,
+    pub claimed: BTreeSet<usize>,
+    /// The claimed words that matched a column heading.
+    pub measures: BTreeSet<usize>,
+    pub numeric: bool,
+}
+
+pub(super) fn account(asked: &[String], table: &Table) -> Account {
+    let view = View::new(table);
+    let mut claimed = vec![false; asked.len()];
+    let values = named_values(&view, asked, &mut claimed);
+    let headed = headed_columns(&view, asked, &mut claimed);
+    let periods = named_periods(&view, asked, &mut claimed);
+    let mut found = measures(&view, asked, &claimed);
+    let about_rows = values.as_ref().map_or(true, |v| !v.is_empty())
+        || periods.as_ref().is_ok_and(|p| !p.is_empty())
+        || !headed.is_empty();
+    found.extend(headed);
+    let measured: BTreeSet<usize> = found.iter().flat_map(|m| m.matched.clone()).collect();
+    for &i in &measured {
+        claimed[i] = true;
+    }
+    let cues = intent::cues(asked, &mut claimed);
+    let said = |w: &String| asked.iter().any(|a| same(a, w));
+    let file = table.info.source_name.to_lowercase();
+    let stem = words(
+        file.rsplit_once('.')
+            .map_or(file.as_str(), |(stem, _)| stem),
+    );
+    let names_file = !stem.is_empty() && stem.iter().all(said);
+    let names_label = view
+        .label
+        .is_some_and(|c| view.columns[c].name.iter().any(said));
+    let says_table = asked
+        .iter()
+        .any(|w| matches!(w.as_str(), "table" | "spreadsheet" | "csv" | "sheet"));
+    Account {
+        about_table: about_rows || names_file || names_label || says_table,
+        claimed: (0..asked.len()).filter(|&i| claimed[i]).collect(),
+        measures: measured,
+        numeric: cues.any() || cues.how_much,
+    }
+}
+
 /// What one table makes of the question.
 struct Reading {
     /// How many words the table accounts for; the best reading wins and equals are a clarification.

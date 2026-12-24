@@ -1,0 +1,80 @@
+//! Whether a question the tables cannot account for is one the text of another document can: decided from what the table
+//! leaves unexplained and what retrieval actually found, never from a heading match alone.
+
+use std::collections::BTreeSet;
+
+use crate::query::{Passage, Table};
+
+use super::candidates::account;
+use super::text::{same, words};
+
+/// What a passage outside the tables has to state before the question is taken to be about the text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextNeed {
+    /// Words of the question no table accounts for.
+    unaccounted: Vec<String>,
+    /// Words a column heading matched; a passage that only mentions the rest is not about the same figure.
+    measures: Vec<String>,
+    numeric: bool,
+    /// Versions whose own table is engaged: their text never stands in for that table.
+    engaged: BTreeSet<String>,
+}
+
+const TABULAR: [&str; 5] = [".csv", ".tsv", ".xlsx", ".xlsm", ".xls"];
+
+/// `None` when the question is about a table (it names a row, a period of one, the column that names rows, or the file) or
+/// leaves nothing unexplained: the table's own answer, clarification or refusal then stands.
+pub fn text_need(question: &str, tables: &[Table]) -> Option<TextNeed> {
+    let asked = words(question);
+    let mut claimed = BTreeSet::new();
+    let mut measures = BTreeSet::new();
+    let mut engaged = BTreeSet::new();
+    let mut numeric = false;
+    for table in tables {
+        let found = account(&asked, table);
+        if found.about_table {
+            return None;
+        }
+        numeric |= found.numeric;
+        if !found.measures.is_empty() {
+            engaged.insert(table.info.version_id.clone());
+        }
+        measures.extend(found.measures);
+        claimed.extend(found.claimed);
+    }
+    let unaccounted: Vec<String> = (0..asked.len())
+        .filter(|i| !claimed.contains(i))
+        .filter(|&i| !super::intent::filler(&asked[i]))
+        .map(|i| asked[i].clone())
+        .collect();
+    (!unaccounted.is_empty() && unaccounted.len() + measures.len() >= 2).then(|| TextNeed {
+        unaccounted,
+        measures: measures.into_iter().map(|i| asked[i].clone()).collect(),
+        numeric,
+        engaged,
+    })
+}
+
+impl TextNeed {
+    /// The retrieved passages of text documents, when together they state every word the tables left unexplained, each
+    /// contributing one also naming the measure. `None` when the text does not hold what was asked.
+    pub fn met_by(&self, passages: &[Passage]) -> Option<Vec<Passage>> {
+        let text: Vec<&Passage> = passages
+            .iter()
+            .filter(|p| {
+                let name = p.source_name.to_lowercase();
+                !TABULAR.iter().any(|s| name.ends_with(s)) && !self.engaged.contains(&p.version_id)
+            })
+            .collect();
+        let mut stated = BTreeSet::new();
+        for passage in &text {
+            let held = words(&format!("{} {}", passage.source_name, passage.text));
+            let holds = |w: &String| held.iter().any(|h| same(h, w));
+            let figure = !self.numeric || passage.text.bytes().any(|b| b.is_ascii_digit());
+            if figure && self.measures.iter().all(holds) {
+                stated.extend((0..self.unaccounted.len()).filter(|&i| holds(&self.unaccounted[i])));
+            }
+        }
+        (stated.len() == self.unaccounted.len()).then(|| text.into_iter().cloned().collect())
+    }
+}
