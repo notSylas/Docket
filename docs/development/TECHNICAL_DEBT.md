@@ -6,8 +6,8 @@ said. Full regression, packaging and qualification wait for a release milestone.
 ## Not verified
 - The full Python suite on the integrated code (a run was stopped before it finished).
 - `tests/e2e/test_evidence_e2e.py` `test_11c` and `test_11d` time out on very large text; they also did on `99c7b45`.
-- About 30 browser, nexus and mnemosyne tests in `agent/daemon/tests/kernel.rs` fail on the development machine, as before
-  this work. A missing browser environment is the guess.
+- Kernel tests need the ignored `browser/.venv` and `computer-control/visual/vendor` (copies, not links: the sandbox
+  cannot follow links out of the checkout). With both, all 176 pass; `make doctor` does not say when they are missing.
 - GitHub CI, including the first build of the new search library there.
 - Real-model answer quality: every end-to-end check uses a scripted stand-in.
 
