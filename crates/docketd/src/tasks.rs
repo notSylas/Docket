@@ -615,7 +615,7 @@ impl Tasks {
             .map_err(|Busy| SubmitError::Busy)?;
         tokio::spawn(
             self.clone()
-                .run_ask(id.0.clone(), cancel.clone(), req, deadline, permit),
+                .run_ask(id.0.clone(), cancel.clone(), req, tokio::time::Instant::now() + deadline, permit),
         );
         Ok((id, cancel))
     }
@@ -625,15 +625,21 @@ impl Tasks {
         id: String,
         cancel: CancelToken,
         req: AskRequest,
-        deadline: Duration,
+        deadline: tokio::time::Instant,
         permit: Option<OwnedSemaphorePermit>,
     ) {
         let reg = &self.registry;
         let permit = match permit {
             Some(p) => Some(p),
             None => tokio::select! {
-                p = self.slot.clone().acquire_owned() => p.ok(),
+                biased;
                 _ = cancel.cancelled() => None,
+                _ = tokio::time::sleep_until(deadline) => {
+                    let (state, events) = outcome(Err(CallError::Timeout), &cancel, self.diag_trace);
+                    reg.finish(&id, state, events);
+                    return;
+                }
+                p = self.slot.clone().acquire_owned() => p.ok(),
             },
         };
         // The permit is held until the worker call is over, including the
@@ -642,6 +648,11 @@ impl Tasks {
             reg.finish(&id, TaskState::Cancelled, vec![]);
             return;
         };
+        if tokio::time::Instant::now() >= deadline && !cancel.is_cancelled() {
+            let (state, events) = outcome(Err(CallError::Timeout), &cancel, self.diag_trace);
+            reg.finish(&id, state, events);
+            return;
+        }
         if !reg.start(&id) {
             // Cancelled while waiting for the slot: the worker was never used.
             reg.finish(&id, TaskState::Cancelled, vec![]);
@@ -672,6 +683,7 @@ impl Tasks {
                         }
                         Some(_) => {}
                     }
+                    // The worker sends answer text only after its final publication checks (`QueryService.ask`).
                     if want_deltas {
                         if let Some(text) = p.params.get("text").and_then(Value::as_str) {
                             reg.publish(&id, TaskEventBody::Delta { text: text.into() });
@@ -700,7 +712,8 @@ impl Tasks {
                 "query.ask",
                 params,
                 CallOpts {
-                    timeout: deadline,
+                    timeout: deadline.saturating_duration_since(tokio::time::Instant::now()),
+                    deadline: Some(deadline),
                     progress: Some(ptx),
                     cancel: Some(cancel.clone()),
                     task: Some(id.clone()),
@@ -796,6 +809,7 @@ fn outcome(out: Result<Value, CallError>, cancel: &CancelToken, diag_trace: bool
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn delta(t: &str) -> TaskEventBody {
         TaskEventBody::Delta { text: t.into() }
@@ -809,6 +823,42 @@ mod tests {
                 Pull::End => return v,
                 Pull::Gap => panic!("gap"),
             }
+        }
+    }
+
+    #[tokio::test]
+    async fn queued_task_expires_without_touching_the_worker() {
+        let registry = Registry::new(64, 8, 1);
+        let slot = Arc::new(Semaphore::new(1));
+        let held = slot.clone().acquire_owned().await.unwrap();
+        let (worker, calls) = WorkerHandle::scripted(json!({"answer":"safe", "abstained":false}), Duration::ZERO);
+        let tasks = Tasks::new(registry.clone(), worker, slot, Duration::from_secs(1), false);
+        let (id, _) = tasks.submit(AskRequest { question: "scratch".into(), scope: None, stream: false, history: vec![] }, Some(10), true).unwrap_or_else(|_| panic!("submit"));
+        let mut sub = registry.subscribe(&id.0, 0).unwrap();
+        let _events = tokio::time::timeout(Duration::from_millis(500), drain(&mut sub)).await.unwrap();
+        assert_eq!(registry.state(&id.0), Some(TaskState::TimedOut));
+        drop(held);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_failed_check_closes_every_surface_of_the_published_result() {
+        for code in ["citation_unauthorized", "audit_unavailable", "claim_unverified", "uncited_answer"] {
+            let registry = Registry::new(64, 8, 1);
+            let (worker, _) = WorkerHandle::scripted(json!({
+                "answer": "SYNTHETIC-UNCHECKED-DRAFT", "abstained": false, "answer_outcome": "partial",
+                "citation_violations": [code], "citations": [{"label":"[private #c]", "source_display_name":"SYNTHETIC-PRIVATE", "chunk_id":"c"}],
+                "diagnostic_trace":{"private":"SYNTHETIC-PRIVATE"}, "resolved_value":{"number":"991"}
+            }), Duration::from_millis(1));
+            let tasks = Tasks::new(registry.clone(), worker, Arc::new(Semaphore::new(1)), Duration::from_secs(1), true);
+            let (id, _) = tasks.submit(AskRequest { question: "scratch".into(), scope: None, stream: false, history: vec![] }, Some(500), true).unwrap_or_else(|_| panic!("submit"));
+            let mut sub = registry.subscribe(&id.0, 0).unwrap();
+            let events = tokio::time::timeout(Duration::from_secs(1), drain(&mut sub)).await.unwrap();
+            let text = serde_json::to_string(&events).unwrap();
+            assert!(!text.contains("SYNTHETIC-UNCHECKED-DRAFT") && !text.contains("SYNTHETIC-PRIVATE") && !text.contains("991"), "{code}: {text}");
+            assert!(events.iter().any(|e| matches!(&e.body, TaskEventBody::Result { result } if result.abstained && result.citations.is_empty())), "{text}");
+            assert_eq!(registry.grant_lookup(&id.0, "c"), GrantLookup::NotCited);
         }
     }
 
@@ -951,7 +1001,7 @@ mod tests {
 
     fn cit(chunk: &str, src: Option<&str>, ver: Option<&str>) -> Citation {
         Citation {
-            label: "[a#1]".into(),
+            document_id: None,            label: "[a#1]".into(),
             source_display_name: "a.txt".into(),
             chunk_id: chunk.into(),
             excerpt: format!("excerpt {chunk}"),
