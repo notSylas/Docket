@@ -567,3 +567,25 @@ async fn a_label_with_two_readings_is_asked_back() {
     assert!(r.answer.contains("Europe; Asia"), "{}", r.answer);
     assert!(!r.answer.contains("500"), "{}", r.answer);
 }
+
+#[tokio::test]
+async fn a_differing_document_is_quoted_and_cited_beside_the_answer() {
+    let lib = Arc::new(Library::with(vec![
+        passage("c1", "v1", "The late fee is 5 GBP."),
+        passage("c2", "v2", "The late fee is 7 GBP."),
+    ]));
+    let r = run(
+        lib,
+        &["The late fee is 5 GBP. [policy.txt #c1]"],
+        ask("What is the late fee?"),
+    )
+    .await;
+    assert!(
+        r.answer
+            .contains("not recorded: \"The late fee is 7 GBP.\" [policy.txt #c2]"),
+        "{}",
+        r.answer
+    );
+    assert_eq!(r.citations.len(), 2);
+    assert_eq!(r.answer_outcome.as_deref(), Some("partial"));
+}
