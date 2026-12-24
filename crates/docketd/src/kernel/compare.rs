@@ -266,7 +266,8 @@ pub fn render(op: Op, percent: bool, first: &Fact, second: &Fact) -> Option<Said
     let (la, lb) = (label(first, second), label(second, first));
     let signed_expr = format!("{} - {}", b.number, a.number);
     let signed = evaluate(&signed_expr)?;
-    let (x, y): (f64, f64) = (a.number.parse().ok()?, b.number.parse().ok()?);
+    let (x, y) = (evaluate(&a.number)?, evaluate(&b.number)?);
+    let zero = evaluate("0")?;
     let operands = format!("{la}: {}; {lb}: {}", with_unit(&a.number, &unit), with_unit(&b.number, &unit));
     let mut docs: Vec<String> = sources(first).into_iter().chain(sources(second)).collect();
     docs.sort();
@@ -278,9 +279,9 @@ pub fn render(op: Op, percent: bool, first: &Fact, second: &Fact) -> Option<Said
             let mut text = format!("Change from {la} to {lb}: {signed_expr} = {} ({words}). Direction: {lb} minus {la}. {operands}.", with_unit(&signed.show(), &unit));
             let mut values = vec![Figure { number: signed.show(), unit: unit.clone() }];
             if percent {
-                if x == 0.0 {
+                if x == zero {
                     text.push_str(&format!(" The percentage change is not defined because {la} is zero."));
-                } else if x < 0.0 {
+                } else if x < zero {
                     text.push_str(&format!(" The percentage change is not given because {la} is negative, so a percentage of it would point the wrong way."));
                 } else if let Some(p) = evaluate(&format!("({signed_expr}) / {} * 100", a.number)) {
                     text.push_str(&format!(" Percentage change relative to {la}: {}.", super::percent(&p.show())));
@@ -386,6 +387,25 @@ mod tests {
 
     fn fact(q: &str, n: &str, unit: Option<&str>, version: &str) -> Fact {
         Fact { question: q.into(), value: Some(Figure { number: n.into(), unit: unit.map(String::from) }), versions: vec![version.into()], cites: cite("R.pdf") }
+    }
+
+    #[test]
+    fn exact_decimals_drive_both_comparison_narration_and_values() {
+        for (a, b, word, gap) in [
+            ("100000000000.00000001", "100000000000.00000002", "an increase", "0.00000001"),
+            ("100000000000.00000002", "100000000000.00000001", "a decrease", "-0.00000001"),
+            ("-2.00000001", "-2.00000002", "a decrease", "-0.00000001"),
+            ("0", "0", "no change", "0"),
+        ] {
+            let first = fact("March revenue", a, Some("USD"), "v1");
+            let second = fact("April revenue", b, Some("USD"), "v1");
+            let change = render(Op::Change, true, &first, &second).unwrap();
+            assert!(change.text.contains(word), "{}", change.text);
+            assert_eq!(change.values[0].number, gap);
+            let difference = render(Op::Difference, false, &first, &second).unwrap();
+            assert_eq!(difference.values[0].number, gap.trim_start_matches('-'));
+            assert_eq!(difference.text.contains("no difference"), gap == "0", "{}", difference.text);
+        }
     }
 
     #[test]
