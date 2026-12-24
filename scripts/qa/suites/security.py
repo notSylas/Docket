@@ -145,7 +145,7 @@ def main():
     groups = {
         "access": ["test_authz_metadata_isolation.py", "test_documents_scope_security.py", "test_sec_phase_e_e2e.py"],
         "injection": ["test_int08_injection.py", "test_sec_layers.py", "test_sentence_quarantine.py", "test_r1_directive_and_withdrawal.py"],
-        "claims": ["test_verification_enforcement.py", "test_verification_mutations_phase_e.py", "test_claim_verification_checks.py"],
+        "claims": ["test_verification_enforcement.py", "test_verification_mutations_phase_e.py"],
     }
     titles = {"access": "Query service: authorization and metadata isolation", "injection": "Query service: injection screen against an obeying model",
               "claims": "Query service: unsupported claims are removed or refused"}

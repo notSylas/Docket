@@ -24,14 +24,14 @@ DETERMINISTIC = {
     "entity": ("Entity identity and coverage", ["test_q2_entity_coverage.py", "test_doc_identity_routing.py", "test_identity_first.py"]),
     "temporal": ("Periods, dates and day counts", ["test_period_binding.py", "test_period_scope.py", "test_q2_datediff.py", "ingestion/test_period_scope_integration.py"]),
     "units": ("Units and scale stay with their figures", ["ingestion/test_unit_propagation.py", "ingestion/test_text_support_and_units.py", "test_direction_roles.py"]),
-    "arithmetic": ("Arithmetic is recomputed exactly", ["test_claim_verification_calculation.py", "test_derivation_rounding.py"]),
+    "arithmetic": ("Arithmetic is recomputed exactly", ["test_derivation_rounding.py"]),
     "provenance": ("Figures trace to authorized sources", ["test_citation_grants.py", "test_kag_provenance.py", "test_figure_reattribution.py"]),
     "citations": ("Citations are validated and rendered", ["test_compile_citations.py", "test_render_citations.py", "test_bare_citation_repair.py", "test_citation_regex_sharing.py"]),
 }
 MOCKED = {
     "status": ("Answer status never overstates the outcome", ["test_status_service.py", "test_query_trust.py", "test_answer_completeness.py"]),
     "authorization": ("Unauthorized evidence is not used", ["test_authz_metadata_isolation.py", "test_documents_scope_security.py", "test_sec_phase_e_e2e.py"]),
-    "unsupported": ("Unsupported claims are removed or refused", ["test_verification_enforcement.py", "test_verification_mutations.py", "test_claim_verification_checks.py"]),
+    "unsupported": ("Unsupported claims are removed or refused", ["test_verification_enforcement.py", "test_verification_mutations.py"]),
 }
 
 

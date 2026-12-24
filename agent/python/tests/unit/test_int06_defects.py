@@ -9,6 +9,7 @@ from tests.unit._plain import plain
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from types import SimpleNamespace as NS
 
 import pytest
@@ -522,7 +523,64 @@ def test_recorded_false_partials_vanish_and_the_false_complete_is_downgraded():
 
 # ================================================================ engine: a capped citation list keeps every operand's own value
 
-from test_candidates import _csv, lib  # noqa: E402,F401  (the synthetic-library fixture and CSV writer)
+import csv
+from sqlalchemy import Engine, select as sql_select
+from docket.core.config import Settings
+from docket.core.db.engine import get_session_factory
+from docket.core.db.models import EvidenceVersion, VersionStatus
+from docket.documents.ingestion.pipeline import IngestionPipeline
+from docket.documents.parsing.legacy_office import LegacyConverter
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.knowledge.sources.manager import SourceManager
+from docket.intelligence.tables.engine import TableEngine
+
+
+class _NoParser:  # CSV never reaches the document parser
+    parser_name = "none"
+    parser_version = "0"
+
+
+@pytest.fixture()
+def lib(migrated_sqlite_engine: Engine, tmp_path: Path, monkeypatch) -> SimpleNamespace:
+    session_factory = get_session_factory(migrated_sqlite_engine)
+    root = tmp_path / "evidence_store"
+    for sub in ("objects", "manifests", "quarantine", "trash"):
+        (root / sub).mkdir(parents=True, exist_ok=True)
+    store = ContentAddressedStore(root)
+    index = IndexManager(FtsIndexWriter(migrated_sqlite_engine), LanceIndexWriter(tmp_path / "lancedb"), FakeInferenceGateway())
+    pipeline = IngestionPipeline(
+        session_factory=session_factory, evidence_manager=EvidenceManager(store, session_factory), parser=_NoParser(),
+        index_manager=index,
+        chunk_recipe=ChunkRecipe(chunk_size=200, overlap=40, splitter=DEFAULT_SPLITTER, parser_name="none", parser_version="0"),
+        legacy_converter=LegacyConverter(enabled=False),
+    )
+    monkeypatch.setattr(pipeline, "_settings", Settings(structured_evidence=True))
+    folder = tmp_path / "docs"
+    folder.mkdir()
+    source = SourceManager(session_factory).register_source(folder)
+    env = SimpleNamespace(folder=folder, engine=TableEngine(session_factory, store))
+
+    def ingest() -> dict[str, str]:
+        result = pipeline.run_ingestion_for_source(source.id)
+        assert result.files_failed == 0, [f.error for f in result.file_results]
+        with session_factory() as session:
+            found = session.execute(sql_select(EvidenceVersion.id, EvidenceVersion.file_path).where(
+                EvidenceVersion.status == VersionStatus.READY)).all()
+        return {Path(path).name: version for version, path in found}
+
+    env.ingest = ingest
+    return env
+
+
+def _csv(lib, name: str, rows: list[list[str]]) -> None:
+    with open(lib.folder / name, "w", newline="", encoding="utf-8") as stream:
+        csv.writer(stream).writerows(rows)
 
 
 def test_capped_citations_keep_the_value_passage_of_every_operand(lib):
