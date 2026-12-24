@@ -34,6 +34,16 @@ from docket.infra.parsing.docling_wrapper import ParseError
 logger = logging.getLogger(__name__)
 
 
+def recycle_after() -> int:
+    """Parses one worker serves before it is replaced (``DOCKET_PARSE_RECYCLE_AFTER``, 0 = never). Measured: a worker
+    parsing the same 5-page PDF ten times grew from 1.9 to 2.7 GiB (about 90 MiB per parse, not returned after
+    ``gc.collect()``), so a long ingestion run would grow without bound. A fresh worker costs one model load."""
+    try:
+        return max(0, int(os.environ.get("DOCKET_PARSE_RECYCLE_AFTER", "50")))
+    except ValueError:
+        return 50
+
+
 def _worker_main(conn, factory) -> None:
     parser = None
     while True:
@@ -63,6 +73,7 @@ class _Slot:
         self._factory = factory
         self._proc = None
         self._conn = None
+        self._served = 0
 
     def _start(self) -> None:
         parent, child = self._ctx.Pipe(duplex=True)
@@ -103,9 +114,14 @@ class _Slot:
         self._proc = self._conn = None
 
     def run(self, source_id: str, path: Path, timeout_s: float | None) -> Any:
+        limit = recycle_after()
+        if self._proc is not None and limit and self._served >= limit:
+            self.stop()  # between files, so nothing is lost; the next line starts a fresh worker
         if self._proc is None or not self._proc.is_alive():
             self.kill()
             self._start()
+            self._served = 0
+        self._served += 1
         try:
             self._conn.send((source_id, str(path)))
             if not self._conn.poll(timeout_s):

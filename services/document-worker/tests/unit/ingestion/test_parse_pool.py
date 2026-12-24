@@ -270,3 +270,19 @@ def test_memory_is_unknown_without_proc_or_cgroup(tmp_path):
     from docket.core.config import available_memory_bytes
 
     assert available_memory_bytes(tmp_path / "none", tmp_path / "none") is None
+
+
+def test_worker_is_replaced_after_the_configured_number_of_parses(tmp_path, monkeypatch):
+    monkeypatch.setenv("DOCKET_PARSE_RECYCLE_AFTER", "2")
+    p = ParsePool(make_fast, workers=1, timeout_s=5, idle_s=0)
+    try:
+        pids = []
+        for i in range(5):
+            f = _docx(tmp_path, f"r{i}.docx", f"body {i}")
+            p.submit("s", f)
+            assert p.take("s", f).text.endswith(f"body {i}")
+            pids.append(sorted(c.pid for c in _children()))
+        assert len({tuple(x) for x in pids}) == 3  # parses 1-2, 3-4 and 5 ran in three different workers
+    finally:
+        p.close()
+    assert not _children()

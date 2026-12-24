@@ -46,6 +46,36 @@ PAGE_IMAGES_SCALE = 2.0
 PDF_PAGE_QUEUE = 12
 
 
+def parse_threads(cpus: int | None = None, workers: int | None = None, override: str | None = None) -> int:
+    """Threads Docling's models may use inside one parse.
+
+    Docling's own default is 4. Measured on a 5-page PDF (CPU only, same output byte for byte): 4 threads 7.9 s, 8
+    threads 5.0 s, 16 threads 4.9 s. So each parse worker gets the processors its siblings leave, between 4 and 8:
+    one worker on a 16-processor machine uses 8, four workers on 16 processors keep 4, and a small machine keeps the
+    default. ``DOCKET_PARSE_THREADS`` (a positive integer) sets it exactly."""
+    import os
+
+    raw = os.environ.get("DOCKET_PARSE_THREADS") if override is None else override
+    try:
+        if raw is not None and int(raw) > 0:
+            return int(raw)
+    except ValueError:
+        pass
+    if cpus is None:
+        try:
+            cpus = len(os.sched_getaffinity(0))
+        except AttributeError:
+            cpus = os.cpu_count() or 4
+    if workers is None:
+        try:
+            from docket.core.config import Settings
+
+            workers = Settings().parse_workers
+        except Exception:  # noqa: BLE001 - a configuration problem must not stop a parse
+            workers = 1
+    return max(4, min(8, cpus // max(1, workers)))
+
+
 def _page_marker(page_no: int) -> str:
     return f"<!--PAGE:{page_no}-->"
 
@@ -392,9 +422,7 @@ class DoclingParser:
         format_marks: bool = False,
         native_structure: bool = False,
     ) -> None:
-        from docling.document_converter import DocumentConverter, PdfFormatOption
-        from docling.datamodel.base_models import InputFormat
-        from docling.datamodel.pipeline_options import PdfPipelineOptions
+        from docling.datamodel.accelerator_options import AcceleratorOptions
 
         # Formula OCR is generative and must not silently become authoritative evidence.
         # generate_page_images=True: captures each page's rendered image so a
@@ -404,12 +432,15 @@ class DoclingParser:
         # not an arbitrary bump -- a VLM reading a small/blurry render will
         # describe it worse (missed headings, misread numbers), so legibility
         # is worth the extra memory/time per page during ingestion.
-        options = PdfPipelineOptions(
-            do_formula_enrichment=False,
-            generate_page_images=generate_page_images,
-            images_scale=PAGE_IMAGES_SCALE,
-            queue_max_size=PDF_PAGE_QUEUE,
-        )
+        self._options = {
+            "do_formula_enrichment": False,
+            "generate_page_images": generate_page_images,
+            "images_scale": PAGE_IMAGES_SCALE,
+            "queue_max_size": PDF_PAGE_QUEUE,
+            "accelerator_options": AcceleratorOptions(num_threads=parse_threads()),
+        }
+        self._skip_ocr_with_text_layer = skip_ocr_with_text_layer
+        self._converter_no_ocr = None  # built on first use (`_build_converter(False)`)
         self._generate_page_images = generate_page_images
         self._repair_pdf_tables = repair_pdf_tables
         self._capture_structure = capture_structure
@@ -417,11 +448,20 @@ class DoclingParser:
         self._native_structure = native_structure
         self._format_marks = format_marks
         self._max_pages = max_pages
-        self._converter = DocumentConverter(
-            format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
-        )
+        self._converter = self._build_converter(True)
         self._parser_name = "docling"
         self._parser_version = self._detect_version()
+
+    def _build_converter(self, do_ocr: bool):
+        """A Docling converter with this parser's options; ``do_ocr=False`` for PDFs that already carry a text layer
+        (`skip_ocr_with_text_layer`). Before this existed the flag was accepted and never used, and turning it on
+        raised AttributeError."""
+        from docling.datamodel.base_models import InputFormat
+        from docling.datamodel.pipeline_options import PdfPipelineOptions
+        from docling.document_converter import DocumentConverter, PdfFormatOption
+
+        options = PdfPipelineOptions(**self._options, **({} if do_ocr else {"do_ocr": False}))
+        return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
 
     @staticmethod
     def _detect_version() -> str:
@@ -448,6 +488,7 @@ class DoclingParser:
         ``ParseError(source_id, path, cause)`` -- never propagated raw, so a
         single bad file in a batch ingestion run can be caught and skipped.
         """
+        path = Path(path)  # a str path used to fail only when a repair was logged (`path.name`)
         try:
             # Cheap magic-byte check first: a text file named *.pdf is
             # reported as "not a valid PDF file" without invoking Docling.
