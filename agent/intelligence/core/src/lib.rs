@@ -6,5 +6,7 @@ pub mod contract;
 pub mod decimal;
 pub mod derive;
 pub mod execute;
+pub mod plan;
+pub mod query;
 pub mod serve;
 pub mod verify;

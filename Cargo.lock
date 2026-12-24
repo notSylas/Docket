@@ -481,6 +481,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "docket-knowledge"
+version = "0.1.0"
+dependencies = [
+ "docket-core",
+]
+
+[[package]]
 name = "docket-proto"
 version = "0.1.0"
 dependencies = [
@@ -497,6 +504,7 @@ dependencies = [
  "base64 0.22.1",
  "docket-computer-control",
  "docket-core",
+ "docket-knowledge",
  "docket-proto",
  "futures-util",
  "libc",

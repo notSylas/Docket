@@ -6,6 +6,7 @@ pub mod config;
 pub mod health;
 pub mod imports;
 pub mod kernel;
+pub mod query;
 pub mod socket;
 pub mod tasks;
 pub mod worker;

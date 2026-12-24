@@ -10,6 +10,7 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "toki
 base64 = "0.22"
 docket-computer-control = { path = "../../computer-control" }
 docket-core = { version = "0.1.0", path = "../intelligence/core" }
+docket-knowledge = { path = "../intelligence/knowledge" }
 docket-proto = { version = "0.1.0", path = "../protocol" }
 futures-util = "0.3.34"
 libc = "0.2.191"

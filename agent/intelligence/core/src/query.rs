@@ -1,0 +1,112 @@
+//! The contracts between the parts of a native question: orchestration, knowledge, planning and the model. Pure types
+//! and traits only; storage and network live in the crates that implement them.
+
+use std::future::Future;
+use std::pin::Pin;
+
+use serde::{Deserialize, Serialize};
+
+/// What the caller asked to search. It narrows the authorized set and can never widen it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScopeRequest {
+    #[default]
+    All,
+    Source(String),
+    Documents(Vec<String>),
+    Folder(String),
+}
+
+/// The authorized, current document versions for one question. Only the knowledge layer makes one; every read after it
+/// is limited to these versions.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Boundary {
+    pub version_ids: Vec<String>,
+}
+
+/// One retrieved passage with its stable evidence identity.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Passage {
+    pub chunk_id: String,
+    pub source_id: String,
+    pub version_id: String,
+    pub document_id: Option<String>,
+    pub source_name: String,
+    pub citation_label: String,
+    pub text: String,
+    pub score: f64,
+    pub page: Option<i64>,
+    pub section: Option<String>,
+}
+
+/// A stored table as the planner sees it: no rows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TableInfo {
+    pub table_id: String,
+    pub version_id: String,
+    pub source_id: String,
+    pub source_name: String,
+    pub name: String,
+    pub columns: Vec<String>,
+    pub row_count: usize,
+}
+
+/// One row as printed, with the passage that cites it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Row {
+    pub row_id: String,
+    pub chunk_id: Option<String>,
+    pub cells: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Table {
+    pub info: TableInfo,
+    pub rows: Vec<Row>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueryError {
+    /// Nothing is indexed, or nothing is inside the boundary.
+    NoContent,
+    /// A scope or passage outside what is authorized or current.
+    Unauthorized,
+    /// This build cannot answer this kind of question natively. It is never a reason to guess.
+    Unsupported(String),
+    Cancelled,
+    TimedOut,
+    Storage(String),
+    Model(String),
+}
+
+pub type Pending<'a, T> = Pin<Box<dyn Future<Output = Result<T, QueryError>> + Send + 'a>>;
+
+/// Read-only access to the indexed library.
+pub trait Knowledge: Send + Sync {
+    fn boundary<'a>(&'a self, scope: &'a ScopeRequest) -> Pending<'a, Boundary>;
+    /// Full-text and, when a question vector is given, vector search, fused. Best first.
+    fn search<'a>(
+        &'a self,
+        question: &'a str,
+        vector: Option<&'a [f32]>,
+        boundary: &'a Boundary,
+        limit: usize,
+    ) -> Pending<'a, Vec<Passage>>;
+    fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>>;
+    fn table<'a>(&'a self, table_id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table>;
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Generation {
+    pub system: String,
+    pub prompt: String,
+    /// A JSON schema the reply must follow, when a structured reply is wanted.
+    pub schema: Option<serde_json::Value>,
+    pub max_tokens: u32,
+}
+
+/// The configured model endpoint. Cancellation and deadlines are the caller's: it drops the future.
+pub trait ModelProvider: Send + Sync {
+    fn embed<'a>(&'a self, text: &'a str) -> Pending<'a, Vec<f32>>;
+    fn generate<'a>(&'a self, request: &'a Generation) -> Pending<'a, String>;
+}

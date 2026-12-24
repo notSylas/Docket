@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["agent/intelligence/core", "agent/protocol", "agent/daemon", "desktop/legacy"]
+members = ["agent/intelligence/core", "agent/intelligence/knowledge", "agent/protocol", "agent/daemon", "desktop/legacy"]
 # Separate workspaces on purpose: their lockfiles resolve shared crates to other versions, and the voice runtime
 # needs native development files that the rest of the build does not.
 exclude = ["desktop/tauri", "voice/runtime", "computer-control"]
