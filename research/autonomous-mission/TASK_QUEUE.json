@@ -108,12 +108,13 @@
       "title": "KIVON voice integration; human acceptance tests prepared",
       "dependencies": [],
       "acceptance": "Pipeline wired with local models; human mic/speaker checklist written",
-      "status": "RUNNING",
+      "status": "IMPLEMENTED",
       "progress": "",
       "commits": [],
       "tests": "",
       "blockers": [],
-      "next_action": ""
+      "next_action": "",
+      "note": "eb5251c: synthetic-audio verification only; 14 human checklist items PENDING; Smart Turn unchanged (cannot detect cut sentences)"
     },
     {
       "id": "Q7",
@@ -152,7 +153,7 @@
         "Q8"
       ],
       "acceptance": "Installable preview with diagnostics, removal, configurable Ollama endpoint; no orphans",
-      "status": "QUEUED",
+      "status": "RUNNING",
       "progress": "",
       "commits": [],
       "tests": "",

@@ -15,3 +15,5 @@
 - 07:40 IST: Q5 IMPLEMENTED (de8b8c9). Wave 2 launched: Q6 voice, Q8 desktop.
 
 - Q7 IMPLEMENTED (b7c3a31). Obscura binary lives only in scratchpad; Q9 must decide packaging location.
+
+- Q6 IMPLEMENTED (eb5251c), human audio pending. Q9 agent started (final rebuild after Q8).
