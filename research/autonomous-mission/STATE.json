@@ -1,20 +1,20 @@
 {
-  "mission_start": "2026-12-24T00:30:00+05:30",
-  "deadline": "2026-12-25T00:30:00+05:30",
-  "phase": "E/generalisation",
-  "branch": "recovery/intelligence-2026-12-24",
-  "last_commit": "8ae7e91",
-  "ledger_lines": 709,
-  "generations_used_since_437": 272,
-  "active_agents": [],
-  "next_action": "DEFECT CLOSURE assignment (2026-12-24 ~12:15): P0 voice endpointing / AEC barge-in / listening states (no 30s window) / missing units / model manager; P1 desktop+package closure; then full qa-all into research/automated-qualification/2026-12-24-closure and rebuild package. 32 NEW generations authorized: ledger cap 757 (start 725), units agent only. No large downloads, no system audio config changes.",
-  "blockers": [
-    "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
-    "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"
-  ],
-  "queue": "TASK_QUEUE.json",
-  "supervisor": {
-    "pid": 2279495,
-    "deadline": "2026-12-25T00:30:00+05:30"
-  }
+ "mission_start": "2026-12-24T00:30:00+05:30",
+ "deadline": "2026-12-25T00:30:00+05:30",
+ "phase": "E/generalisation",
+ "branch": "recovery/intelligence-2026-12-24",
+ "last_commit": "8ae7e91",
+ "ledger_lines": 756,
+ "generations_used_since_437": 272,
+ "active_agents": [],
+ "next_action": "Queue order: S1 voice (running) -> S2 desktop -> AR1 audit remediation -> AR2 one full regression + QA -> AR3 one package build -> AR4 re-audit handoff. Ledger 756 of cap 757, no additional generations authorized. TV04 stays a critical confident-wrong regression until verified live (the one unused request is held for that, on the final candidate). MT06 unverified live.",
+ "blockers": [
+  "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
+  "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"
+ ],
+ "queue": "TASK_QUEUE.json",
+ "supervisor": {
+  "pid": 2279495,
+  "deadline": "2026-12-25T00:30:00+05:30"
+ }
 }
