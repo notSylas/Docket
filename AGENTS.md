@@ -26,7 +26,7 @@ Separate Cargo workspaces: the root, `desktop/tauri`, `voice/runtime` and `compu
 
 ## Commands
 - Launch: `./docket start --ui web --data ~/docket-try` (stop: `./docket stop --data ~/docket-try`). Needs Ollama.
-- Check: `make doctor`, then the suites for what you touched; `make -j4 test` before merging. See `docs/development/DEVELOPMENT.md`.
+- Check: `make doctor`, then targeted tests for what you touched (see Development policy). See `docs/development/DEVELOPMENT.md`.
 - Python runs with `PYTHONPATH=scripts/alpha:agent/python/src`.
 
 ## Rules
@@ -37,6 +37,19 @@ Separate Cargo workspaces: the root, `desktop/tauri`, `voice/runtime` and `compu
 - Verification fails closed. Do not weaken a sandbox, approval check, validator or grader, and do not add shell or file access to a web window.
 - Stage files by name. No push, merge to remote, reset, clean or force without being asked. No attribution lines in commits.
 - No dependency upgrades or new frameworks without approval. Stop only processes you started.
+
+## Development policy (25 December 2026)
+Docket is an experimental product, not a maintained production release. Favour working functionality, speed,
+maintainability and intelligence improvements. Testing supports development; it does not dominate it.
+- For a change: run only the tests directly related to it, compile the affected Rust components, do one basic smoke
+  check of the application, and commit locally.
+- Record other failures as technical debt in `docs/development/TECHNICAL_DEBT.md`; do not keep investigating unrelated or
+  historical ones.
+- Full regression, packaging verification and independent qualification belong to a dedicated release milestone. Do not
+  wait for GitHub CI before continuing independent development.
+- Use parallel subagents for independent implementation work.
+- Unchanged: security, authorization and evidence verification are not weakened; the Python path stays available as the
+  fallback; restricted qualification data is never opened; nothing is pushed without separate approval.
 
 ## Rust migration
 Incremental, one subsystem at a time, Python kept until Rust has shown the same behaviour. Done so far: `agent/intelligence/core` (typed
