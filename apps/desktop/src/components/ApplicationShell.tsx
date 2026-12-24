@@ -20,13 +20,21 @@ const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
   settings: ['Settings', 'And diagnostics'], evidence: ['Source evidence', 'Source inspection'],
 };
 
+// The one preference this window keeps between starts. It is presentation only, so it stays in the web view's own storage.
+const MOTION_KEY = 'docket.motion';
+const savedMotion = (): Motion => {
+  const value = localStorage.getItem(MOTION_KEY);
+  return value === 'reduced' || value === 'low' || value === 'full' ? value : 'auto';
+};
+
 export function ApplicationShell() {
   const [state, dispatch] = useReducer(reduce, initial);
   const [status, setStatus] = useState<Status | null>(null);
   const [history, setHistory] = useState<Conversations | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
   const [activityError, setActivityError] = useState('');
-  const [motion, setMotion] = useState<Motion>('auto');
+  const [motion, setMotion] = useState<Motion>(savedMotion);
+  useEffect(() => { localStorage.setItem(MOTION_KEY, motion); }, [motion]);
   const [lowered, setLowered] = useState(false);
   const [systemReduced, setSystemReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [suspended, setSuspended] = useState(document.hidden);
