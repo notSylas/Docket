@@ -3,6 +3,14 @@ use tokio::signal::unix::{signal, SignalKind};
 
 #[tokio::main]
 async fn main() {
+    // `docketd execute`: the Rust execution core over stdin/stdout, started by the Python worker. No daemon, no storage.
+    if std::env::args().nth(1).as_deref() == Some("execute") {
+        if let Err(e) = docket_core::serve::run(std::io::stdin().lock(), std::io::stdout().lock()) {
+            eprintln!("docketd execute: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_env("DOCKET_LOG")

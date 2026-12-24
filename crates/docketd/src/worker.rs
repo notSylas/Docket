@@ -440,6 +440,10 @@ impl Supervisor {
         if let Some(d) = &self.cfg.data_dir {
             cmd.env("DOCKET_DATA_DIR", d);
         }
+        // The worker's arithmetic seam runs this same binary as `docketd execute` (see `rust_execution`).
+        if let Some(exe) = std::env::current_exe().ok().filter(|p| p.file_name().is_some_and(|n| n == "docketd")) {
+            cmd.env("DOCKET_EXEC_BIN", exe);
+        }
         let mut child = match cmd.spawn() {
             Ok(c) => c,
             Err(e) => {
