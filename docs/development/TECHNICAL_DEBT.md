@@ -78,3 +78,6 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - `kernel::actions::tests::a_restart_never_resumes_and_one_journal_has_one_owner` failed 2 of 4 library runs with "another
   service already owns the action journal" on reopen. Guess (not verified): a child process forked by a parallel test still
   holds the lock descriptor for a moment.
+
+## One inference scheduler (25 December 2026)
+Native questions run one at a time but do not use `kernel/gate.rs`, so a question and a kernel task can generate at once.
