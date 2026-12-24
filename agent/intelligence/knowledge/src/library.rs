@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use docket_core::query::{
-    Boundary, DocumentName, Knowledge, Passage, Pending, QueryError, ScopeRequest, Table,
-    TableInfo, VersionRecord,
+    Boundary, DocumentName, IndexCoverage, Knowledge, Passage, PassageContext, Pending, QueryError,
+    ScopeRequest, Table, TableInfo, VersionRecord,
 };
 use rusqlite::Connection;
 
@@ -125,6 +125,75 @@ impl Library {
         let ids = names::opening_chunks(&connection, &allowed)?;
         let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
         evidence::resolve(&connection, &ids, &allowed)
+    }
+
+    fn contexts(&self, chunk_ids: &[String], boundary: &Boundary) -> Result<Vec<PassageContext>> {
+        let connection = self.connect()?;
+        let now = eligible(&connection, &self.data_dir)?;
+        let allowed = within(boundary, &now.servable());
+        let mut statement = connection
+            .prepare(
+                "SELECT c.evidence_version_id, u.locator_json FROM chunks c \
+                 JOIN evidence_units u ON u.id = c.evidence_unit_id WHERE c.id = ?1",
+            )
+            .map_err(storage)?;
+        let mut out = vec![];
+        for id in chunk_ids {
+            let mut rows = statement.query([id]).map_err(storage)?;
+            let Some(row) = rows.next().map_err(storage)? else {
+                continue;
+            };
+            let version: String = row.get(0).map_err(storage)?;
+            if !allowed.contains(version.as_str()) {
+                continue;
+            }
+            let locator: Option<String> = row.get(1).map_err(storage)?;
+            let locator: serde_json::Value = locator
+                .and_then(|l| serde_json::from_str(&l).ok())
+                .unwrap_or_default();
+            out.push(PassageContext {
+                chunk_id: id.clone(),
+                sheet: locator["sheet"].as_str().map(str::to_string),
+                context: locator["context"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|line| line.as_str().map(str::to_string))
+                    .collect(),
+            });
+        }
+        Ok(out)
+    }
+
+    fn coverage(&self, cited: &[String]) -> Result<Option<IndexCoverage>> {
+        let connection = self.connect()?;
+        let count = |status: &str| -> Result<u64> {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM evidence_versions v JOIN sources s ON s.id = v.source_id \
+                     WHERE s.status = 'ACTIVE' AND v.status = ?1",
+                    [status],
+                    |row| row.get::<_, i64>(0),
+                )
+                .map(|n| n.max(0) as u64)
+                .map_err(storage)
+        };
+        let keyword_only = count("TEXT_READY")?;
+        if keyword_only == 0 {
+            return Ok(None);
+        }
+        let mut used_provisional = false;
+        let mut statement = connection
+            .prepare("SELECT 1 FROM chunks WHERE provisional = 1 AND id = ?1")
+            .map_err(storage)?;
+        for id in cited {
+            used_provisional |= statement.exists([id]).map_err(storage)?;
+        }
+        Ok(Some(IndexCoverage {
+            ready: count("READY")?,
+            keyword_only,
+            used_provisional,
+        }))
     }
 
     fn with_phrase(&self, phrase: &str, boundary: &Boundary, limit: usize) -> Result<Vec<Passage>> {
@@ -383,6 +452,20 @@ impl Knowledge for Library {
     fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
         let library = self.clone();
         Box::pin(blocking(move || names::unavailable(&library.connect()?)))
+    }
+
+    fn passage_context<'a>(
+        &'a self,
+        chunk_ids: &'a [String],
+        boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<PassageContext>> {
+        let (library, boundary, ids) = (self.clone(), boundary.clone(), chunk_ids.to_vec());
+        Box::pin(blocking(move || library.contexts(&ids, &boundary)))
+    }
+
+    fn index_coverage<'a>(&'a self, cited: &'a [String]) -> Pending<'a, Option<IndexCoverage>> {
+        let (library, ids) = (self.clone(), cited.to_vec());
+        Box::pin(blocking(move || library.coverage(&ids)))
     }
 
     fn version_records<'a>(&'a self, version_ids: &'a [String]) -> Pending<'a, Vec<VersionRecord>> {

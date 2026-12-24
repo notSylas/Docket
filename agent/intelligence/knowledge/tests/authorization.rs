@@ -251,3 +251,30 @@ fn a_folder_without_a_database_holds_nothing_and_is_left_alone() {
     ));
     assert_eq!(std::fs::read_dir(&scratch.0).unwrap().count(), 0);
 }
+
+#[tokio::test]
+async fn passage_context_stays_inside_the_boundary_and_coverage_counts_current_versions() {
+    let (scratch, library) = library("context");
+    let db = Connection::open(scratch.0.join("docket.sqlite3")).unwrap();
+    db.execute_batch(
+        "UPDATE evidence_units SET locator_json = '{\"sheet\": \"Revenue\", \"context\": [\"FY2025-26\"]}';
+         UPDATE chunks SET provisional = 1 WHERE id = 'chk_ev_text';",
+    )
+    .unwrap();
+    let boundary = library.boundary(&ScopeRequest::All).await.unwrap();
+    let ids = ["chk_ev_ready", "chk_ev_revoked"].map(String::from);
+    let held = library.passage_context(&ids, &boundary).await.unwrap();
+    assert_eq!(held.len(), 1, "{held:?}");
+    assert_eq!(held[0].sheet.as_deref(), Some("Revenue"));
+    assert_eq!(held[0].context, ["FY2025-26"]);
+    let cited = ["chk_ev_text".to_string()];
+    let coverage = library.index_coverage(&cited).await.unwrap().unwrap();
+    assert_eq!(
+        (
+            coverage.ready,
+            coverage.keyword_only,
+            coverage.used_provisional
+        ),
+        (1, 1, true)
+    );
+}

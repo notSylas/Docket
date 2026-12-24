@@ -4,10 +4,13 @@ use super::context::history_block;
 use super::publish::citations::ABSTENTION;
 use super::publish::completeness::{self, Report};
 use super::publish::screen::{self, Screener};
+use super::publish::table_rows::{self, NamedRows};
+use super::publish::{citations, notes, period, range_clause, reattribution};
 use super::publish::{publish_screened, Published};
 use super::respond::{Cite, Outcome, Reply};
 use docket_core::query::{
-    Boundary, Generation, Knowledge, ModelProvider, Passage, QueryError, VersionRecord,
+    Boundary, Generation, Knowledge, ModelProvider, Passage, PassageContext, QueryError,
+    VersionRecord,
 };
 use docket_proto::api::Turn;
 use std::sync::Arc;
@@ -44,12 +47,23 @@ fn block(screener: &Screener, passage: &Passage) -> String {
     )
 }
 
-/// The request and the passages it holds (a prefix of the ranking). `None` when not even the best one fits.
+/// What the application adds to the request for the passages it holds.
+#[derive(Default)]
+pub struct Additions {
+    /// Added to the instructions.
+    pub system: String,
+    /// Added between the context and the question.
+    pub context: String,
+}
+
+/// The request and the passages it holds (a prefix of the ranking). `None` when not even the best one fits. `additions`
+/// is asked about all the passages to leave room for them, then about those that fit.
 pub fn prompt(
     screener: &Screener,
     question: &str,
     history: &[Turn],
     passages: &[Passage],
+    additions: impl Fn(&[Passage]) -> Additions,
 ) -> Option<(Generation, usize)> {
     let mut system = SYSTEM.to_string();
     let mut head = String::new();
@@ -57,9 +71,15 @@ pub fn prompt(
         system.push_str(HISTORY_NOTE);
         head = format!("Conversation so far:\n{}\n\n", history_block(history));
     }
-    let mut used = tokens(&system) + tokens(&head) + tokens(question) + 16;
-    let mut blocks = vec![];
     screener.prepare(passages.iter().map(|p| p.text.as_str()));
+    let all = additions(passages);
+    let mut used = tokens(&system)
+        + tokens(&head)
+        + tokens(question)
+        + tokens(&all.system)
+        + tokens(&all.context)
+        + 16;
+    let mut blocks = vec![];
     for passage in passages {
         let text = block(screener, passage);
         used += tokens(&text) + 1;
@@ -69,11 +89,17 @@ pub fn prompt(
         blocks.push(text);
     }
     let kept = blocks.len();
+    if kept == 0 {
+        return None;
+    }
+    let added = additions(&passages[..kept]);
+    system.push_str(&added.system);
     let prompt = format!(
-        "{head}Context:\n{}\n\nQuestion: {question}\n\nAnswer:",
-        blocks.join("\n\n")
+        "{head}Context:\n{}\n\n{}Question: {question}\n\nAnswer:",
+        blocks.join("\n\n"),
+        added.context
     );
-    (kept > 0).then_some((
+    Some((
         Generation {
             system,
             prompt,
@@ -82,6 +108,17 @@ pub fn prompt(
         },
         kept,
     ))
+}
+
+/// Passages as they may support a claim or be shown as the application's own words.
+fn trusted(screener: &Screener, passages: &[Passage]) -> Vec<Passage> {
+    passages
+        .iter()
+        .map(|p| Passage {
+            text: screener.evidence(p).trusted,
+            ..p.clone()
+        })
+        .collect()
 }
 
 fn without_thinking(text: &str) -> &str {
@@ -139,6 +176,8 @@ pub struct Ask<'a> {
     /// Documents that must each be used by the answer: the files named, or the documents selected.
     pub groups: &'a [Vec<String>],
     pub boundary: &'a Boundary,
+    /// No file was named or selected, so same-named sheets of different years are all in view.
+    pub period_open: bool,
 }
 
 /// What a draft is judged against, owned so that the checks run off the async threads.
@@ -151,13 +190,34 @@ struct Case {
 }
 
 impl Case {
+    /// The draft with the application's own changes, each of which is then checked like the rest of it: a figure cited
+    /// to the passage that prints it, and a clause quoted where the draft says the passages do not specify it.
+    fn prepared(&self, offered: &[Passage], draft: &str) -> (String, Option<String>) {
+        let draft = citations::compile(without_thinking(draft), &self.offered);
+        let verdict = citations::check(&draft, &self.offered, &self.boundary);
+        if verdict.is_abstention || verdict.cited.is_empty() {
+            return (draft, None);
+        }
+        let repaired = range_clause::covering(&self.question, offered)
+            .and_then(|clause| range_clause::repair(&clause, &draft));
+        match repaired {
+            Some((quote, why)) => (quote, Some(why)),
+            None => (
+                reattribution::reattribute(&draft, &verdict.cited, offered, &self.question),
+                None,
+            ),
+        }
+    }
+
     /// The draft after every check, and how completely it uses the required documents. A quoted or abstaining answer is
     /// not a synthesis to measure.
     fn judge(&self, screener: &Screener, draft: &str) -> (Published, Option<Report>) {
-        let published = publish_screened(
+        let trusted = trusted(screener, &self.offered);
+        let (draft, why) = self.prepared(&trusted, draft);
+        let mut published = publish_screened(
             screener,
             &self.question,
-            without_thinking(draft),
+            &draft,
             &self.offered,
             &self.boundary,
             &self.versions,
@@ -165,16 +225,63 @@ impl Case {
         if published.abstained || published.violations.contains(&"prose_limited") {
             return (published, None);
         }
-        let trusted: Vec<Passage> = self
+        let report = completeness::check(&self.question, &published.answer, &trusted, &self.groups);
+        if let Some(why) = why {
+            published.answer = format!("{}\n{why}", published.answer);
+        }
+        (published, report)
+    }
+
+    /// The numbers and citations of an answer about named table rows are those of the rows. Read from the draft, so that
+    /// a stray one is repaired or replaced by the row even when the other checks would only quote the passages.
+    fn strays(&self, rows: &NamedRows, draft: &str) -> Option<Vec<String>> {
+        let draft = citations::compile(without_thinking(draft), &self.offered);
+        let verdict = citations::check(&draft, &self.offered, &self.boundary);
+        if rows.is_empty() || verdict.is_abstention {
+            return None;
+        }
+        let strays = rows.stray_values(&self.question, &draft, &self.offered);
+        let cited: Vec<&str> = self
             .offered
             .iter()
-            .map(|p| Passage {
-                text: screener.evidence(p).trusted,
-                ..p.clone()
-            })
+            .filter(|p| verdict.cited.contains(&p.chunk_id))
+            .map(|p| p.citation_label.as_str())
             .collect();
-        let report = completeness::check(&self.question, &published.answer, &trusted, &self.groups);
-        (published, report)
+        (!strays.is_empty() || !rows.cites_the_row(&cited, &self.offered)).then_some(strays)
+    }
+
+    /// An answer written by the application from table rows, citing the passages that hold them.
+    fn answer_from_rows(&self, rows: &NamedRows, answer: String) -> Reply {
+        let labels = rows.labels();
+        let cited = self
+            .offered
+            .iter()
+            .filter(|p| labels.contains(p.citation_label.as_str()))
+            .map(|p| p.chunk_id.clone())
+            .collect();
+        let published = Published {
+            answer,
+            cited,
+            ..Published::default()
+        };
+        let mut reply = reply(published, &self.offered);
+        reply.outcome = Outcome::Partial;
+        reply
+    }
+
+    /// What the answer states that its citations do not bear out, after the answer.
+    fn annotated(&self, mut reply: Reply) -> Reply {
+        if !reply.abstained && !reply.violations.contains(&"prose_limited") {
+            let cited: Vec<Passage> = self
+                .offered
+                .iter()
+                .filter(|p| reply.citations.iter().any(|c| c.chunk_id == p.chunk_id))
+                .cloned()
+                .collect();
+            let note = notes::source_note(&self.question, &reply.answer, &cited);
+            reply.answer.push_str(&note);
+        }
+        reply
     }
 }
 
@@ -184,20 +291,42 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence).because("NO_EVIDENCE"));
     }
     let screener = Arc::new(Screener::default());
+    let stored: Vec<PassageContext> = if ask.period_open && !period::states_a_period(ask.question) {
+        let ids: Vec<String> = ask.passages.iter().map(|p| p.chunk_id.clone()).collect();
+        ask.library.passage_context(&ids, ask.boundary).await?
+    } else {
+        vec![]
+    };
     let built = {
         let (question, history) = (ask.question.to_string(), ask.history.to_vec());
         let passages = ask.passages.to_vec();
+        let several = ask.groups.len() >= 2;
         screen::off_thread(&screener, move |s| {
-            prompt(s, &question, &history, &passages)
+            let built = prompt(s, &question, &history, &passages, |shown| {
+                let trusted = trusted(s, shown);
+                let mut added = Additions::default();
+                added.system.extend(period::note(s, shown, &stored));
+                if let Some(clause) = range_clause::covering(&question, &trusted) {
+                    added.system.push_str(&range_clause::model_note(&clause));
+                }
+                added.context = table_rows::named_rows(&question, &trusted).note();
+                if several {
+                    added.context.push_str(notes::MULTI_DOCUMENT);
+                }
+                added
+            });
+            built.map(|(request, kept)| {
+                let trusted = trusted(s, &passages[..kept]);
+                let rows = table_rows::named_rows(&question, &trusted);
+                (request, kept, rows)
+            })
         })
         .await?
     };
-    let Some((mut request, kept)) = built else {
+    let Some((mut request, kept, rows)) = built else {
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence)
             .because("CONTEXT_BUDGET_EXCEEDED"));
     };
-    let draft = ask.model.generate(&request).await?;
-    checking();
     let offered = ask.passages[..kept].to_vec();
     let mut readable: Vec<String> = offered
         .iter()
@@ -213,10 +342,17 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         groups: ask.groups.to_vec(),
         boundary: ask.boundary.clone(),
     });
+    // a named row that was read badly gives no value, whatever a model would say about it
+    if rows.has_damaged() {
+        return Ok(case.answer_from_rows(&rows, rows.unreadable_answer()));
+    }
+    let draft = ask.model.generate(&request).await?;
+    checking();
     let judge = |draft: String| {
         let case = Arc::clone(&case);
         screen::off_thread(&screener, move |s| case.judge(s, &draft))
     };
+    let strayed = case.strays(&rows, &draft);
     let (mut published, mut report) = judge(draft).await?;
     if let Some(first) = report
         .as_ref()
@@ -233,6 +369,22 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
             }
         }
     }
+    if let Some(strays) = strayed {
+        // one repair; a second stray answer is replaced by the rows themselves
+        request.prompt.push_str(&rows.repair_instruction(&strays));
+        let again = match ask.model.generate(&request).await {
+            Ok(again) if case.strays(&rows, &again).is_none() => Some(judge(again).await?),
+            Ok(_) => None,
+            Err(stop @ (QueryError::Cancelled | QueryError::TimedOut)) => return Err(stop),
+            Err(_) => None,
+        };
+        match again {
+            Some((candidate, second)) if !candidate.abstained => {
+                (published, report) = (candidate, second)
+            }
+            _ => return Ok(case.answer_from_rows(&rows, rows.quoted_answer())),
+        }
+    }
     let mut reply = reply(published, &case.offered);
     if let Some(report) = report {
         if report.status != completeness::VERIFIED {
@@ -240,5 +392,5 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         }
         reply.completeness = Some(report.metadata());
     }
-    Ok(reply)
+    Ok(case.annotated(reply))
 }

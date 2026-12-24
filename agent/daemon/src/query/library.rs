@@ -3,8 +3,8 @@
 //! call reports that there is no content.
 
 use docket_core::query::{
-    Boundary, DocumentName, Knowledge, Passage, Pending, ScopeRequest, Table, TableInfo,
-    VersionRecord,
+    Boundary, DocumentName, IndexCoverage, Knowledge, Passage, PassageContext, Pending,
+    ScopeRequest, Table, TableInfo, VersionRecord,
 };
 use docket_knowledge::Library;
 use std::path::PathBuf;
@@ -68,6 +68,22 @@ impl Knowledge for OnDemandLibrary {
 
     fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
         Box::pin(async move { Library::open(&self.data_dir)?.unavailable_names().await })
+    }
+
+    fn passage_context<'a>(
+        &'a self,
+        chunk_ids: &'a [String],
+        boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<PassageContext>> {
+        Box::pin(async move {
+            Library::open(&self.data_dir)?
+                .passage_context(chunk_ids, boundary)
+                .await
+        })
+    }
+
+    fn index_coverage<'a>(&'a self, cited: &'a [String]) -> Pending<'a, Option<IndexCoverage>> {
+        Box::pin(async move { Library::open(&self.data_dir)?.index_coverage(cited).await })
     }
 
     fn version_records<'a>(&'a self, version_ids: &'a [String]) -> Pending<'a, Vec<VersionRecord>> {

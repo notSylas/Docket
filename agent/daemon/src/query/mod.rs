@@ -7,6 +7,7 @@
 //! | `run` | one question's lifecycle: cancellation, deadline, progress |
 //! | `context` | history for reference resolution only; the authorized boundary of this turn |
 //! | `intent` | whether the wording asks for a lookup or an investigation, without a model call |
+//! | `investigate` | bounded further searches for a comparison, "why" or "list all" question |
 //! | `referent` | an answer whose subject names several rows of its cited table asks which |
 //! | `library` | the indexed library (`docket-knowledge`), opened per call |
 //! | `retrieve` | hybrid search inside the boundary |
@@ -19,6 +20,7 @@
 
 pub mod context;
 pub mod intent;
+pub mod investigate;
 pub mod library;
 pub mod model;
 pub mod planner;
@@ -35,6 +37,8 @@ pub mod structured;
 mod context_parity;
 #[cfg(test)]
 pub(crate) mod fakes;
+#[cfg(test)]
+mod flow_tests;
 #[cfg(test)]
 mod focus_tests;
 #[cfg(test)]

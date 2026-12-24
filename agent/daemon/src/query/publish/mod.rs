@@ -6,14 +6,19 @@
 pub mod citations;
 pub mod completeness;
 pub mod derivation;
+pub mod notes;
 pub mod originals;
 mod paraphrase;
 #[cfg(test)]
 mod paraphrase_tests;
 #[cfg(test)]
 mod parity;
+pub mod period;
+pub mod range_clause;
+pub mod reattribution;
 pub mod screen;
 pub mod support;
+pub mod table_rows;
 pub mod text;
 pub mod withhold;
 
@@ -420,5 +425,46 @@ mod tests {
             "{out:?}"
         );
         assert!(!out.answer.contains("fell from 45"), "{out:?}");
+    }
+}
+
+#[cfg(test)]
+mod model_drafts {
+    use super::*;
+
+    const SOURCE: &str =
+        "The North region revenue was 1,100 pounds. The South region revenue was 2,300 pounds.";
+
+    fn published(question: &str, draft: &str) -> Published {
+        let passage = crate::query::fakes::passage("c1", "v1", SOURCE);
+        let boundary = Boundary {
+            version_ids: vec!["v1".into()],
+        };
+        publish(question, draft, &[passage], &boundary, &[])
+    }
+
+    /// Correct drafts of the real model that were once quoted or refused.
+    #[test]
+    fn a_verified_comparison_and_a_stated_total_are_published() {
+        for draft in [
+            "The South region earned more revenue. The North region revenue was 1,100 pounds [policy.txt #c1], and the South region revenue was 2,300 pounds [policy.txt #c1].",
+            "The South region earned more revenue, with 2,300 pounds compared to the North region's 1,100 pounds. [policy.txt #c1]",
+        ] {
+            let out = published("Which region earned more revenue?", draft);
+            assert!(!out.abstained && out.violations.is_empty(), "{out:?}");
+            assert!(out.answer.contains("1,100 pounds") && out.answer.contains("2,300 pounds"));
+        }
+        // a total is published when the draft states its parts, and never without them (as the worker)
+        let question = "What is the combined revenue of the North and South regions?";
+        let out = published(
+            question,
+            "The North region revenue was 1,100 pounds and the South region revenue was 2,300 pounds, so the combined revenue is 3,400 pounds. [policy.txt #c1]",
+        );
+        assert!(!out.abstained && out.violations.is_empty(), "{out:?}");
+        let bare = published(
+            question,
+            "The combined revenue of the North and South regions is 3,400 pounds. [policy.txt #c1]",
+        );
+        assert!(!bare.answer.contains("3,400"), "{bare:?}");
     }
 }

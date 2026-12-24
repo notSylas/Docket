@@ -48,6 +48,23 @@ pub struct DocumentName {
     pub name: String,
 }
 
+/// What storage holds beside a passage's text: the sheet it is from and the unit and scope lines its file states.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PassageContext {
+    pub chunk_id: String,
+    pub sheet: Option<String>,
+    pub context: Vec<String>,
+}
+
+/// Current versions of active sources by how deeply they are indexed.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IndexCoverage {
+    pub ready: u64,
+    pub keyword_only: u64,
+    /// One of the passages asked about is keyword-only text.
+    pub used_provisional: bool,
+}
+
 /// What storage records about one version that bears on which of two versions is the newer.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VersionRecord {
@@ -155,6 +172,18 @@ pub trait Knowledge: Send + Sync {
     /// The first passages of every version in the boundary, in position order.
     fn openings<'a>(&'a self, _boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {
         Box::pin(async { Ok(vec![]) })
+    }
+    /// The stored sheet and context of these passages, which must be inside the boundary.
+    fn passage_context<'a>(
+        &'a self,
+        _chunk_ids: &'a [String],
+        _boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<PassageContext>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// How much of the library is indexed; `None` when nothing is keyword-only.
+    fn index_coverage<'a>(&'a self, _cited: &'a [String]) -> Pending<'a, Option<IndexCoverage>> {
+        Box::pin(async { Ok(None) })
     }
     /// Stored version order of these versions, which must already be authorized.
     fn version_records<'a>(
