@@ -3,6 +3,7 @@
 
 use super::planner::{self, Route};
 use super::publish::citations::ABSTENTION;
+use super::publish::showable;
 use super::request::Question;
 use super::respond::{Outcome, Reply};
 use super::{context, prose, retrieve, structured, NativeQuery};
@@ -123,8 +124,21 @@ impl Turn<'_> {
         )
         .await?;
         match route {
-            Route::Clarify(text) => Ok(Reply::abstain(text, Outcome::ClarificationRequired)),
-            Route::Unsupported(what) => Err(QueryError::Unsupported(what)),
+            // both may repeat column names, row labels and values from the documents
+            Route::Clarify(text) => Ok(Reply::abstain(
+                if showable(&text) {
+                    text
+                } else {
+                    "Name the column, the rows and the period you mean in the question itself."
+                        .to_string()
+                },
+                Outcome::ClarificationRequired,
+            )),
+            Route::Unsupported(what) => Err(QueryError::Unsupported(if showable(&what) {
+                what
+            } else {
+                "this calculation over these tables".to_string()
+            })),
             Route::Table(planned) => {
                 self.clock.enter("compute");
                 Ok(structured::answer(&planned.0, &planned.1, boundary))
@@ -146,16 +160,19 @@ impl Turn<'_> {
         }
     }
 
-    /// Everything read must still be readable when the answer is released.
-    async fn still_authorized(&self, reply: &Reply) -> Result<bool, QueryError> {
-        if reply.citations.is_empty() {
+    /// Everything read must still be readable when the answer is released. A reply without citations that is not the
+    /// fixed abstention (a clarification) may name anything that was read, so all of it must still be readable.
+    async fn still_authorized(&self, reply: &Reply, read: &Boundary) -> Result<bool, QueryError> {
+        if reply.citations.is_empty() && reply.answer == ABSTENTION {
             return Ok(true);
         }
         let now = self.knowledge.boundary(&self.question.scope).await?;
-        Ok(reply
-            .citations
-            .iter()
-            .all(|c| now.version_ids.contains(&c.version_id)))
+        let readable = |version: &String| now.version_ids.contains(version);
+        Ok(if reply.citations.is_empty() {
+            read.version_ids.iter().all(readable)
+        } else {
+            reply.citations.iter().all(|c| readable(&c.version_id))
+        })
     }
 
     async fn answer(&self) -> Result<Value, QueryError> {
@@ -167,7 +184,7 @@ impl Turn<'_> {
             Ok(boundary) if !boundary.version_ids.is_empty() => {
                 files = explicit.then_some(boundary.version_ids.len());
                 match self.reply(&boundary).await {
-                    Ok(reply) => match self.still_authorized(&reply).await {
+                    Ok(reply) => match self.still_authorized(&reply, &boundary).await {
                         Ok(true) => Ok(reply),
                         Ok(false) => Err(QueryError::Unauthorized),
                         Err(e) => Err(e),

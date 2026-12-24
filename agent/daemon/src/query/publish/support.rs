@@ -476,6 +476,124 @@ fn figure_statement(claim: &str, pool: &[&Support], derived: &[(Decimal, Vec<Dec
     })
 }
 
+/// Words that say figures were added.
+const TOTAL: &str = " combined total sum together altogether both all so ";
+
+/// "The combined revenue of the North and South regions is 3,400" over two sentences that say the same thing about two
+/// named things ("The North region revenue was 1,100." / "The South region revenue was 2,300."). The claim must name
+/// every word that tells those sentences apart, say nothing they do not say beyond that they were added, and state the
+/// sum the core recomputed. A part left unnamed, a second figure or a qualified sentence proves nothing.
+fn parallel_total(claim: &str, pool: &[&Support], derivations: &[Derivation]) -> bool {
+    if qualifies(claim) {
+        return false;
+    }
+    let said: Vec<String> = tokens(claim);
+    let stated = figures(claim);
+    let words = |text: &str| {
+        tokens(text)
+            .into_iter()
+            .filter(|t| {
+                !article(t)
+                    && !neutral(t)
+                    && !t.starts_with(|c: char| c.is_ascii_digit() || c == '-')
+            })
+            .collect::<Vec<_>>()
+    };
+    derivations.iter().any(|d| {
+        let (Ok(value), "sum") = (Decimal::parse(&d.value), d.operation.as_str()) else {
+            return false;
+        };
+        let operands: Vec<Decimal> = d
+            .operands
+            .iter()
+            .filter_map(|o| Decimal::parse(&o.value).ok())
+            .collect();
+        // the sum alone, or the sum with every operand restated next to its own name
+        let restated = stated.len() > 1;
+        if operands.len() < 2
+            || operands.len() != d.operands.len()
+            || !contains(&stated, &value)
+            || (restated
+                && (stated.len() != operands.len() + 1
+                    || !operands.iter().all(|o| contains(&stated, o))))
+            || !said.iter().any(|t| TOTAL.contains(&format!(" {t} ")))
+        {
+            return false;
+        }
+        let mut parts: Vec<Vec<String>> = vec![];
+        for operand in &operands {
+            let holding: Vec<String> = pool
+                .iter()
+                .flat_map(|p| sentences(p))
+                .filter(|s| figures(s).contains(operand))
+                .collect();
+            let [sentence] = holding.as_slice() else {
+                return false;
+            };
+            if figures(sentence).len() != 1 || qualifies(sentence) {
+                return false;
+            }
+            parts.push(words(sentence));
+        }
+        let Some(first) = parts.first() else {
+            return false;
+        };
+        if parts.iter().any(|p| p.len() != first.len()) {
+            return false;
+        }
+        let differs: Vec<usize> = (0..first.len())
+            .filter(|&i| parts.iter().any(|p| p[i] != first[i]))
+            .collect();
+        let named = !differs.is_empty()
+            && differs.iter().all(|&i| {
+                parts.iter().enumerate().all(|(n, p)| {
+                    said.contains(&p[i]) && parts.iter().skip(n + 1).all(|other| other[i] != p[i])
+                })
+            });
+        let bound = !restated
+            || operands.iter().enumerate().all(|(n, operand)| {
+                find_clause(claim, operand).is_some_and(|clause| {
+                    let here = words(clause);
+                    differs.iter().all(|&i| {
+                        parts
+                            .iter()
+                            .enumerate()
+                            .all(|(other, p)| (other == n) == here.contains(&p[i]))
+                    })
+                })
+            });
+        let unit = |w: &String| UNITS.contains(&format!(" {w} ")) || w.starts_with("pound");
+        named
+            && bound
+            && first
+                .iter()
+                .enumerate()
+                .all(|(i, w)| differs.contains(&i) || said.contains(w) || unit(w))
+            && words(claim)
+                .iter()
+                .all(|w| TOTAL.contains(&format!(" {w} ")) || parts.iter().any(|p| p.contains(w)))
+    })
+}
+
+/// The one clause of the claim that states `figure`.
+fn find_clause<'a>(claim: &'a str, figure: &Decimal) -> Option<&'a str> {
+    let mut at = 0;
+    let mut clauses = vec![];
+    for cut in re!(r"(?:(?<!\d),|,(?!\d)|;|\s(?:and|while|whereas)\s)")
+        .find_iter(claim)
+        .filter_map(Result::ok)
+    {
+        clauses.push(&claim[at..cut.start()]);
+        at = cut.end();
+    }
+    clauses.push(&claim[at..]);
+    clauses.retain(|c| contains(&figures(c), figure));
+    match clauses.as_slice() {
+        [only] => Some(only),
+        _ => None,
+    }
+}
+
 /// Whether the question asks to pick or combine values, which no single restated figure establishes.
 fn selects(question: &str) -> bool {
     is_match(
@@ -491,6 +609,7 @@ fn establish(
     answer: &str,
     cited: &[Support],
     derived: &[(Decimal, Vec<Decimal>)],
+    derivations: &[Derivation],
 ) -> Option<Vec<String>> {
     if find_all(&CITATION_TAG, answer).any(|t| !cited.iter().any(|c| c.label == t)) {
         return None;
@@ -519,7 +638,9 @@ fn establish(
             Some(c) => used.push(c.chunk_id.clone()),
             None => {
                 let calculated = derived.iter().any(|(v, _)| contains(&figures(&claim), v));
-                if (strict && !calculated) || !figure_statement(&claim, &pool, derived) {
+                if !(calculated && parallel_total(&claim, &pool, derivations))
+                    && ((strict && !calculated) || !figure_statement(&claim, &pool, derived))
+                {
                     return None;
                 }
                 used.extend(pool.iter().map(|c| c.chunk_id.clone()));
@@ -580,7 +701,7 @@ pub fn prove_or_quote(
         })
         .collect();
     if answer.trim() != ABSTENTION {
-        if let Some(used) = establish(question, answer, cited, &derived) {
+        if let Some(used) = establish(question, answer, cited, &derived, derivations) {
             return Some(Proven {
                 answer: answer.to_string(),
                 cited: used,
@@ -679,6 +800,53 @@ mod tests {
                 "{answer}"
             );
         }
+    }
+
+    #[test]
+    fn a_total_of_two_parallel_sentences_must_name_both() {
+        use docket_core::derive::Operand;
+        let operand = |value: &str| Operand {
+            value: value.into(),
+            from: "passage".into(),
+            evidence: vec!["c1".into()],
+        };
+        let sum = [Derivation {
+            value: "3400".into(),
+            operation: "sum".into(),
+            operands: vec![operand("1100"), operand("2300")],
+            displayed_decimals: 0,
+            rounding: "rounded".into(),
+        }];
+        let text =
+            "The North region revenue was 1,100 pounds. The South region revenue was 2,300 pounds.";
+        let limited = |answer: &str| {
+            prove_or_quote(
+                "What is the combined revenue?",
+                answer,
+                &passage(text),
+                &sum,
+            )
+            .unwrap()
+            .limited
+        };
+        assert!(!limited(
+            "The combined revenue of the North and South regions is 3,400. [policy.txt #c1]"
+        ));
+        for answer in [
+            "The total revenue is 3,400. [policy.txt #c1]",
+            "The combined revenue of the North and East regions is 3,400. [policy.txt #c1]",
+            "The combined profit of the North and South regions is 3,400. [policy.txt #c1]",
+            "The revenue of the North and South regions is 3,400. [policy.txt #c1]",
+            "The combined revenue of the North and South regions is not 3,400. [policy.txt #c1]",
+        ] {
+            assert!(limited(answer), "{answer}");
+        }
+        assert!(!limited(
+            "The North region revenue was 1,100 and the South region revenue was 2,300, so the combined revenue is 3,400. [policy.txt #c1]"
+        ));
+        assert!(limited(
+            "The North region revenue was 2,300 and the South region revenue was 1,100, so the combined revenue is 3,400. [policy.txt #c1]"
+        ));
     }
 
     #[test]
