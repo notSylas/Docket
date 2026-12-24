@@ -6,6 +6,7 @@
 //! asks to select or aggregate (highest, total, average ...) accepts only whole source sentences.
 
 use super::citations::ABSTENTION;
+use super::paraphrase;
 use super::text::{
     contains, figures, find_all, is_match, re, replace_all, segments, without_tags, CITATION_TAG,
 };
@@ -42,8 +43,15 @@ fn article(word: &str) -> bool {
     ARTICLES.contains(&word)
 }
 
-fn tokens(text: &str) -> Vec<String> {
-    let text = without_tags(text).replace('\u{2212}', "-").to_lowercase();
+pub(super) fn tokens(text: &str) -> Vec<String> {
+    // the "A" of "Plan A" is a name, not an article; a currency sign is part of the figure ("$5" is not "£5")
+    let text = replace_all(re!(r"(?<=[a-z] )A\b(?!-)"), &without_tags(text), "Aname")
+        .replace('\u{2212}', "-")
+        .replace('£', " gbp ")
+        .replace('€', " eur ")
+        .replace('₹', " inr ")
+        .replace('$', " dollarsign ")
+        .to_lowercase();
     let text = replace_all(re!(r"\bfy\s?(\d{4})\b"), &text, "full year $1");
     let mut text = text;
     for (word, n) in [("first", 1), ("second", 2), ("third", 3), ("fourth", 4)] {
@@ -81,7 +89,7 @@ fn plain(line: &str) -> String {
 }
 
 /// Source sentences. A wrapped line is not a boundary; blank, heading and table lines are.
-fn sentences(passage: &Support) -> Vec<String> {
+pub(super) fn sentences(passage: &Support) -> Vec<String> {
     let mut text = passage.text.clone();
     // A section stored as one line "## Heading Body ..." has its own heading split off, never one that limits what follows.
     if let Some(heading) = passage
@@ -153,11 +161,34 @@ fn extractive(claim: &str, passage: &Support) -> bool {
     found.iter().enumerate().any(|(i, sentence)| {
         words(sentence) == want
             && marks(sentence) == marks(claim)
-            && !is_match(
-                re!(r"(?i)^\W*(?:however|but|except|unless|only|provided|notwithstanding|nevertheless|that said|subject to|not\b|exceptions?\b|(?:this|these|that|the above)\b[^.]{0,40}?\b(?:not|only|except|unless|no longer)\b)"),
-                found.get(i + 1).map_or("", String::as_str),
-            )
+            && !excepted(found.get(i + 1).map_or("", String::as_str))
     })
+}
+
+/// A sentence that opens an exception to the one before it.
+pub(super) fn excepted(next: &str) -> bool {
+    is_match(
+        re!(
+            r"(?i)^\W*(?:however|but|except|unless|only|provided|notwithstanding|nevertheless|that said|subject to|not\b|exceptions?\b|(?:this|these|that|the above)\b[^.]{0,40}?\b(?:not|only|except|unless|no longer)\b)"
+        ),
+        next,
+    )
+}
+
+/// A whole sentence of the passage, as printed or in other words.
+fn said_by(claim: &str, passage: &Support) -> bool {
+    extractive(claim, passage) || paraphrase::restated(claim, passage, &context(passage))
+}
+
+/// Two or more whole sentences joined into one claim: the passages that say them, when every part is said.
+fn joined<'a>(claim: &str, pool: &[&'a Support]) -> Option<Vec<&'a Support>> {
+    paraphrase::parts(claim)?
+        .iter()
+        .map(|part| {
+            let part = part.trim_end_matches('.');
+            pool.iter().find(|c| said_by(part, c)).copied()
+        })
+        .collect()
 }
 
 struct Row {
@@ -441,20 +472,34 @@ fn figure_statement(claim: &str, pool: &[&Support], derived: &[(Decimal, Vec<Dec
             .collect::<Vec<_>>()
     };
     let words = content(claim);
+    let units: Vec<String> = tokens(claim)
+        .into_iter()
+        .filter(|t| t != "per" && UNITS.contains(&format!(" {t} ")))
+        .collect();
     pool.iter().any(|passage| {
         let around = context(passage);
         sentences(passage).iter().any(|sentence| {
             let held = figures(sentence);
+            // a unit may be left out, never changed: what the claim names is the sentence's or its table's and file's
+            let printed = tokens(sentence);
+            if !units
+                .iter()
+                .all(|u| printed.contains(u) || around.contains(u))
+            {
+                return false;
+            }
             if !stated.iter().any(|d| contains(&held, d)) || qualifies(sentence) {
                 return false;
             }
             let there = content(sentence);
             let how_often = cadence(sentence);
-            if !cadence(claim)
+            let claimed = cadence(claim);
+            if !claimed
                 .iter()
                 .all(|c| how_often.is_empty() || how_often.contains(c))
+                || !how_often.iter().all(|c| claimed.contains(c))
             {
-                return false; // "each year" for what the source gives each week
+                return false; // "each year" for what the source gives each week, or the "per day" left out
             }
             // every content word is the sentence's own or its heading's and file name's, and the sentence's keep their order
             let shared: Vec<&String> = words.iter().filter(|w| there.contains(w)).collect();
@@ -467,7 +512,11 @@ fn figure_statement(claim: &str, pool: &[&Support], derived: &[(Decimal, Vec<Dec
                 }
                 out
             };
+            // nothing the sentence says is left out: a dropped word may be the one that limits the figure
             shared.len() >= 2
+                && there
+                    .iter()
+                    .all(|w| words.contains(w) || around.contains(w))
                 && words
                     .iter()
                     .all(|w| there.contains(w) || around.contains(w))
@@ -631,11 +680,13 @@ fn establish(
             .filter(|c| tagged.is_empty() || tagged.contains(&c.label.as_str()))
             .collect();
         let found = pool.iter().find(|c| {
-            extractive(&claim, c)
-                || (!strict && (cell_statement(&claim, c) || active_form(&claim, c)))
+            said_by(&claim, c) || (!strict && (cell_statement(&claim, c) || active_form(&claim, c)))
         });
         match found {
             Some(c) => used.push(c.chunk_id.clone()),
+            None if joined(&claim, &pool).is_some() => {
+                used.extend(joined(&claim, &pool)?.iter().map(|c| c.chunk_id.clone()));
+            }
             None => {
                 let calculated = derived.iter().any(|(v, _)| contains(&figures(&claim), v));
                 if !(calculated && parallel_total(&claim, &pool, derivations))

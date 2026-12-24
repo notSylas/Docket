@@ -2,9 +2,10 @@
 
 use super::context::history_block;
 use super::publish::citations::ABSTENTION;
+use super::publish::completeness::{self, Report};
 use super::publish::{publish, screen, Published};
 use super::respond::{Cite, Outcome, Reply};
-use docket_core::query::{Boundary, Generation, ModelProvider, Passage, QueryError};
+use docket_core::query::{Boundary, Generation, Knowledge, ModelProvider, Passage, QueryError};
 use docket_proto::api::Turn;
 
 const SYSTEM: &str = include_str!("prompts/system.txt");
@@ -118,30 +119,91 @@ fn reply(published: Published, offered: &[Passage]) -> Reply {
         violations: published.violations,
         warnings: published.warnings,
         resolved_value: None,
+        completeness: None,
     }
 }
 
+/// One question over retrieved passages.
+pub struct Ask<'a> {
+    pub model: &'a dyn ModelProvider,
+    pub library: &'a dyn Knowledge,
+    pub question: &'a str,
+    pub history: &'a [Turn],
+    pub passages: &'a [Passage],
+    /// Documents that must each be used by the answer: the files named, or the documents selected.
+    pub groups: &'a [Vec<String>],
+    pub boundary: &'a Boundary,
+}
+
+/// How completely `published` uses the required documents. A quoted or abstaining answer is not a synthesis to measure.
+fn measured(ask: &Ask, published: &Published, offered: &[Passage]) -> Option<Report> {
+    if published.abstained || published.violations.contains(&"prose_limited") {
+        return None;
+    }
+    let trusted: Vec<Passage> = offered
+        .iter()
+        .map(|p| Passage {
+            text: screen::trusted_text(&p.text),
+            ..p.clone()
+        })
+        .collect();
+    completeness::check(ask.question, &published.answer, &trusted, ask.groups)
+}
+
 /// `checking` is called once the draft exists and before it is examined.
-pub async fn answer(
-    model: &dyn ModelProvider,
-    question: &str,
-    history: &[Turn],
-    passages: &[Passage],
-    boundary: &Boundary,
-    checking: impl FnOnce() + Send,
-) -> Result<Reply, QueryError> {
-    if passages.is_empty() {
+pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Reply, QueryError> {
+    if ask.passages.is_empty() {
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence).because("NO_EVIDENCE"));
     }
-    let Some((request, kept)) = prompt(question, history, passages) else {
+    let Some((mut request, kept)) = prompt(ask.question, ask.history, ask.passages) else {
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence)
             .because("CONTEXT_BUDGET_EXCEEDED"));
     };
-    let draft = model.generate(&request).await?;
+    let draft = ask.model.generate(&request).await?;
     checking();
-    let offered = &passages[..kept];
-    Ok(reply(
-        publish(question, without_thinking(&draft), offered, boundary),
-        offered,
-    ))
+    let offered = &ask.passages[..kept];
+    let mut readable: Vec<String> = offered
+        .iter()
+        .map(|p| p.version_id.clone())
+        .filter(|v| ask.boundary.version_ids.contains(v))
+        .collect();
+    readable.sort();
+    readable.dedup();
+    let versions = ask.library.version_records(&readable).await?;
+    let judge = |draft: &str| {
+        publish(
+            ask.question,
+            without_thinking(draft),
+            offered,
+            ask.boundary,
+            &versions,
+        )
+    };
+    let mut published = judge(&draft);
+    let mut report = measured(&ask, &published, offered);
+    if let Some(first) = report
+        .as_ref()
+        .filter(|r| r.status == completeness::INCOMPLETE)
+    {
+        // one repair over the same context; kept only if it passes every check and omits less
+        request.prompt.push_str(&first.repair_instruction());
+        if let Ok(again) = ask.model.generate(&request).await {
+            let candidate = judge(&again);
+            if candidate.violations.is_empty() {
+                if let Some(second) = measured(&ask, &candidate, offered) {
+                    if second.weight() < first.weight() {
+                        (published, report) = (candidate, Some(second));
+                    }
+                }
+            }
+        }
+    }
+    let mut reply = reply(published, offered);
+    if let Some(report) = report {
+        if report.status != completeness::VERIFIED {
+            reply.outcome = Outcome::Partial;
+        }
+        reply.completeness = Some(report.metadata());
+    }
+    Ok(reply)
 }

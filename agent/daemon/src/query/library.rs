@@ -4,6 +4,7 @@
 
 use docket_core::query::{
     Boundary, DocumentName, Knowledge, Passage, Pending, ScopeRequest, Table, TableInfo,
+    VersionRecord,
 };
 use docket_knowledge::Library;
 use std::path::PathBuf;
@@ -55,6 +56,25 @@ impl Knowledge for OnDemandLibrary {
 
     fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
         Box::pin(async move { Library::open(&self.data_dir)?.unavailable_names().await })
+    }
+
+    fn version_records<'a>(&'a self, version_ids: &'a [String]) -> Pending<'a, Vec<VersionRecord>> {
+        Box::pin(async move {
+            Library::open(&self.data_dir)?
+                .version_records(version_ids)
+                .await
+        })
+    }
+
+    fn original_notes<'a>(
+        &'a self,
+        version_ids: &'a [String],
+    ) -> Pending<'a, Vec<(String, String)>> {
+        Box::pin(async move {
+            Library::open(&self.data_dir)?
+                .original_notes(version_ids)
+                .await
+        })
     }
 
     fn openings<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {

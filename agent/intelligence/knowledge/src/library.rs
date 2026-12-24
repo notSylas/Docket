@@ -5,13 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use docket_core::query::{
-    Boundary, DocumentName, Knowledge, Passage, Pending, QueryError, ScopeRequest, Table, TableInfo,
+    Boundary, DocumentName, Knowledge, Passage, Pending, QueryError, ScopeRequest, Table,
+    TableInfo, VersionRecord,
 };
 use rusqlite::Connection;
 
 use crate::eligibility::{eligible, Eligible};
 use crate::storage::{connect, storage, Result};
-use crate::{evidence, expand, fts, fusion, names, scope, tables, vectors};
+use crate::{evidence, expand, fts, fusion, names, originals, scope, tables, vectors};
 
 /// The Python retrieval settings this layer honours, with the Python defaults.
 #[derive(Debug, Clone)]
@@ -354,6 +355,23 @@ impl Knowledge for Library {
     fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
         let library = self.clone();
         Box::pin(blocking(move || names::unavailable(&library.connect()?)))
+    }
+
+    fn version_records<'a>(&'a self, version_ids: &'a [String]) -> Pending<'a, Vec<VersionRecord>> {
+        let (library, ids) = (self.clone(), version_ids.to_vec());
+        Box::pin(blocking(move || {
+            originals::versions(&library.connect()?, &ids)
+        }))
+    }
+
+    fn original_notes<'a>(
+        &'a self,
+        version_ids: &'a [String],
+    ) -> Pending<'a, Vec<(String, String)>> {
+        let (library, ids) = (self.clone(), version_ids.to_vec());
+        Box::pin(blocking(move || {
+            originals::notes(&library.connect()?, &library.data_dir, &ids)
+        }))
     }
 
     fn openings<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {

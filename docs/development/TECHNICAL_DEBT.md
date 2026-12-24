@@ -15,7 +15,12 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - Python still does: import, document removal, the settings screen, and reads of a library with an old schema or a
   half-finished removal. A table whose passages were re-chunked goes to the worker for observation requests.
 - No native calculation over Word or PDF tables, or over formatted spreadsheets.
-- Publication: original-file change notes, stored version order and answer-level completeness are not ported.
+- Publication: a claim in other words is published only for the rewrites listed in `publish/paraphrase.rs` (voice, "cost of",
+  word order of one adjunct, unit and modal spellings, joined sentences). Synonyms, pronouns and two facts merged into a new
+  sentence are still quoted. Real-model share of quoted answers is not measured.
+- Stricter than Python: a figure restatement may not leave out any word of its source sentence, so "North was 1,100" from
+  "North was 1,100 and South was 2,300" is quoted.
+- Completeness is checked for prose answers only; computed table answers carry the change note but no completeness.
 - No `openai_compatible` provider or HTTP proxy.
 - "What is the total Daily Units in Harbor Menu Prices?" is refused ("one column at a time"); Python answers 157. The
   file name is probably read as a second column.

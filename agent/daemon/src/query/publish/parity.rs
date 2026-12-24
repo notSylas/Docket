@@ -35,7 +35,7 @@ fn run(case: &Case) -> (u8, Vec<String>, String) {
     let boundary = Boundary {
         version_ids: offered.iter().map(|p| p.version_id.clone()).collect(),
     };
-    let out = publish(&case.question, &case.draft, &offered, &boundary);
+    let out = publish(&case.question, &case.draft, &offered, &boundary, &[]);
     let answer = out.answer.clone();
     if out.abstained {
         return (0, vec![], answer);

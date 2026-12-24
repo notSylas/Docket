@@ -1,5 +1,5 @@
 //! A stated direction or version role that the figures contradict (port of `query/direction.py`). Version roles come from
-//! the file names only; when two versions are cited and no role can be told, a role or old-to-new claim is withheld.
+//! the stored version order and role words in the file name or title; when two versions are cited and no role can be told, a role or old-to-new claim is withheld.
 
 use super::text::{captures, figures, find, is_match, re, replace};
 use super::{Audit, Draft, DIRECTION, ROLE};
@@ -170,17 +170,39 @@ fn find_last_part(back: &str) -> &str {
     &back[cut..]
 }
 
-/// version id -> role, from the names of the cited files.
+/// version id -> role: a superseded status or a recorded replacement, then role words in the file name or title.
 fn version_roles(draft: &Draft) -> BTreeMap<String, Age> {
     let mut marks: BTreeMap<String, BTreeSet<Age>> = BTreeMap::new();
     for p in draft.cited {
         let name = replace(re!(r"[_\-.]+"), &p.source_name, " ");
         let mark = marks.entry(p.version_id.clone()).or_default();
+        let record = draft.versions.iter().find(|r| r.version_id == p.version_id);
+        let name = match record {
+            Some(r) => format!("{name} {}", replace(re!(r"[_\-.]+"), &r.titles, " ")),
+            None => name,
+        };
         if is_match(re!(NEW), &name) {
             mark.insert(Age::New);
         }
         if is_match(re!(OLD), &name) {
             mark.insert(Age::Old);
+        }
+    }
+    for record in draft.versions {
+        if record.superseded {
+            if let Some(mark) = marks.get_mut(&record.version_id) {
+                mark.insert(Age::Old);
+            }
+        }
+        for older in &record.replaces {
+            // only an order between two cited versions says which of them a figure belongs to
+            if marks.contains_key(older) && marks.contains_key(&record.version_id) {
+                marks.entry(older.clone()).or_default().insert(Age::Old);
+                marks
+                    .entry(record.version_id.clone())
+                    .or_default()
+                    .insert(Age::New);
+            }
         }
     }
     if marks.len() < 2 {
