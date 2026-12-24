@@ -42,6 +42,8 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - A total whose parts the draft does not state stays refused, as the worker refuses it. A statement that rewords who a
   rule applies to ("you" for "staff") is quoted, not published. A comparison is proven only between two sentences of one
   make with two named things.
+- One repair generation per question, and it is not streamed or counted in a phase of its own. A quotation picks
+  sentences by shared words, so it can include more than is needed; a table or spreadsheet record is quoted whole.
 - Table calculation reads CSV and plain one-table workbooks only (no PDF, DOCX or formatted spreadsheets).
 - Ingestion: `discover` and `specialist::extract` have no production caller; normal import is still Python.
 
