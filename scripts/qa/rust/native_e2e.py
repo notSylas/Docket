@@ -16,7 +16,6 @@ from tests.isolation import development_docketd
 QUESTIONS = {
     "table": (e2e.QUESTION, "245"),
     "prose": ("What was the North region revenue?", "1,100"),
-    # Known gap, reported but not required: the planner stops at a CSV with a Revenue column although a text file answers.
     "derived": (e2e.PROSE_QUESTION, "3,400"),
 }
 
@@ -70,7 +69,7 @@ def main() -> int:
     print(json.dumps(report, indent=1))
     answers = report["answers"]
     ok = all(a["state"] == "succeeded" and a["abstained"] is False and a["expected_present"] and a["citations"]
-             for name, a in answers.items() if name != "derived")
+             for a in answers.values())
     if args.execution == "rust":
         ok = ok and report["launches_for_questions"] == []
     print("PASS" if ok else "FAIL", file=sys.stderr)

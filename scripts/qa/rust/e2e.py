@@ -34,7 +34,7 @@ class Planner(scripted_model.Server):
                 self.planned.append(plan)
                 return json.dumps(plan)
             label = re.search(r"\[regions\.txt #\w+\]", prompt)
-            if "North region revenue" in prompt and label:  # a figure no passage prints, with its working
+            if PROSE_QUESTION in prompt and label:  # a figure no passage prints, with its working
                 return ("The North region revenue was 1,100 and the South region revenue was 2,300, so the combined revenue "
                         f"is 3,400. {label[0]}")
             return scripted(prompt)
