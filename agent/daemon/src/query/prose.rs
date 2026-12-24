@@ -2,10 +2,12 @@
 
 use super::context::history_block;
 use super::publish::citations::ABSTENTION;
-use super::publish::{publish, screen, Published};
+use super::publish::screen::{self, Screener};
+use super::publish::{publish_screened, Published};
 use super::respond::{Cite, Outcome, Reply};
 use docket_core::query::{Boundary, Generation, ModelProvider, Passage, QueryError};
 use docket_proto::api::Turn;
+use std::sync::Arc;
 
 const SYSTEM: &str = include_str!("prompts/system.txt");
 const HISTORY_NOTE: &str = include_str!("prompts/history_note.txt");
@@ -17,10 +19,10 @@ fn tokens(text: &str) -> usize {
     text.chars().count().div_ceil(3)
 }
 
-fn block(passage: &Passage) -> String {
+fn block(screener: &Screener, passage: &Passage) -> String {
     let mut location = String::new();
     if let Some(section) = passage.section.as_deref().filter(|s| !s.is_empty()) {
-        location = format!("Section: {}", screen::screen(section).0.replace('\n', " "));
+        location = format!("Section: {}", screener.screen(section).0.replace('\n', " "));
     }
     if let Some(page) = passage.page {
         location = if location.is_empty() {
@@ -35,12 +37,13 @@ fn block(passage: &Passage) -> String {
     format!(
         "{}\n{location}{}",
         passage.citation_label,
-        screen::screen(&passage.text).0
+        screener.screen(&passage.text).0
     )
 }
 
 /// The request and the passages it holds (a prefix of the ranking). `None` when not even the best one fits.
 pub fn prompt(
+    screener: &Screener,
     question: &str,
     history: &[Turn],
     passages: &[Passage],
@@ -53,8 +56,9 @@ pub fn prompt(
     }
     let mut used = tokens(&system) + tokens(&head) + tokens(question) + 16;
     let mut blocks = vec![];
+    screener.prepare(passages.iter().map(|p| p.text.as_str()));
     for passage in passages {
-        let text = block(passage);
+        let text = block(screener, passage);
         used += tokens(&text) + 1;
         if used > NUM_CTX - ANSWER_RESERVE {
             break;
@@ -133,15 +137,27 @@ pub async fn answer(
     if passages.is_empty() {
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence).because("NO_EVIDENCE"));
     }
-    let Some((request, kept)) = prompt(question, history, passages) else {
+    let screener = Arc::new(Screener::default());
+    let built = {
+        let (question, history) = (question.to_string(), history.to_vec());
+        let passages = passages.to_vec();
+        screen::off_thread(&screener, move |s| {
+            prompt(s, &question, &history, &passages)
+        })
+        .await?
+    };
+    let Some((request, kept)) = built else {
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence)
             .because("CONTEXT_BUDGET_EXCEEDED"));
     };
     let draft = model.generate(&request).await?;
     checking();
-    let offered = &passages[..kept];
-    Ok(reply(
-        publish(question, without_thinking(&draft), offered, boundary),
-        offered,
-    ))
+    let offered = passages[..kept].to_vec();
+    let (question, boundary) = (question.to_string(), boundary.clone());
+    screen::off_thread(&screener, move |s| {
+        let draft = without_thinking(&draft);
+        let published = publish_screened(s, &question, draft, &offered, &boundary);
+        reply(published, &offered)
+    })
+    .await
 }
