@@ -139,6 +139,13 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="http://${KERNEL_MODE
 [ -n "${KERNEL_MODEL:-}" ] && export DOCKET_KERNEL_MODEL="$KERNEL_MODEL"
 # Who does table arithmetic: python (the settings file's default), shadow or rust (agent/intelligence/core/README.md).
 [ -n "${KERNEL_RUST_EXECUTION:-}" ] && export DOCKET_RUST_EXECUTION="$KERNEL_RUST_EXECUTION"
+# Who answers document questions: python (default) or rust, in the service itself; on_demand starts the Python worker only when
+# something needs it. A remote model server is used only with its own opt-in (and HTTPS unless the second one is given).
+[ -n "${KERNEL_QUERY_EXECUTION:-}" ] && export DOCKET_QUERY_EXECUTION="$KERNEL_QUERY_EXECUTION"
+[ -n "${KERNEL_WORKER_LIFECYCLE:-}" ] && export DOCKET_WORKER_LIFECYCLE="$KERNEL_WORKER_LIFECYCLE"
+[ -n "${KERNEL_INFERENCE_HOST:-}" ] && export DOCKET_INFERENCE_HOST="$KERNEL_INFERENCE_HOST"
+[ -n "${KERNEL_ALLOW_REMOTE_INFERENCE:-}" ] && export DOCKET_ALLOW_REMOTE_INFERENCE="$KERNEL_ALLOW_REMOTE_INFERENCE"
+[ -n "${KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE:-}" ] && export DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE="$KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE"
 # One generation counter for the document worker and the kernel's planner; --cap stops both.
 genlog="$(realpath -m "${genlog:-$st/generations.jsonl}")"; echo "$genlog" > "$st/genlog"
 export PYTHONPATH="$repo/agent/python/src:$repo/scripts/alpha" ALPHA_GEN_LOG="$genlog"
