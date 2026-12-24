@@ -75,7 +75,7 @@ from docket.services.query.citations import (
     validate_citations,
 )
 from docket.services.query.latex import normalize_latex
-from docket.services.query import diag_trace, hardening, injection
+from docket.services.query import datediff, diag_trace, hardening, injection
 from docket.services.query.citation_audit import figures as citation_audit_figures
 from docket.prompts.query import (
     ADAPTIVE_QUOTE_NOTE,
@@ -1506,6 +1506,10 @@ class QueryService:
         if not_applicable and found.get("engaged") is not False:
             # A table was engaged and no operation fit. Prose may answer a question about prose; it may not stand in for
             # a figure built from a table and a stated change, or for a document whose own table is part of the answer.
+            if datediff.asks_day_span(question) and not self._engaged_tables_hold_dates(versions, question):
+                # Q2: a count of days between two events, and the table engaged only by a name has nothing to date them with,
+                # so the table could not have been the source. The stated count is still recomputed from printed dates.
+                return versions
             if unified.asks_for_computed_figure(question) or self._has_tables(versions, question):
                 return None
         elif unified.asks_for_computed_figure(question) and self._has_tables(versions, question):
@@ -1533,6 +1537,18 @@ class QueryService:
                     except Exception:  # noqa: BLE001 -- a table that cannot be judged may be part of the answer
                         return True
             return False
+        except Exception:  # noqa: BLE001 -- doubt means the table may be part of the answer
+            return True
+
+    def _engaged_tables_hold_dates(self, version_ids: list[str], question: str) -> bool:
+        """True when a stored table the question refers to could supply a date (unknown counts as yes)."""
+        try:
+            store = ContentAddressedStore(self._settings.evidence_store_path)
+            return any(
+                table_contract.engages(question, table) and datediff.holds_dates(table)
+                for v in version_ids
+                for table in (load_structure(store, v, STRUCTURE_SCHEMA_VERSION) or {}).get("tables") or []
+            )
         except Exception:  # noqa: BLE001 -- doubt means the table may be part of the answer
             return True
 

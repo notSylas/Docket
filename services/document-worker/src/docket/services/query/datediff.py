@@ -12,6 +12,8 @@ import re
 from datetime import date
 from decimal import Decimal
 
+from docket.services.tables.units import cell_text
+
 _MONTHS = {m: i for i, m in enumerate(
     ("january february march april may june july august september october november december").split(), 1)}
 _NAME = r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
@@ -70,3 +72,29 @@ def verify_day_count(target: Decimal, claims: str, passage_texts: list[str], que
             if (second - first).days == int(target):
                 return {"from": first.isoformat(), "to": second.isoformat(), "days": int(target)}
     return None
+
+
+# -- routing: a day span between two dates that only prose can hold -----------------------------------------------------------
+_SPAN_ASKED = re.compile(
+    r"(?i)\b(?:how\s+many\s+(?:calendar\s+|whole\s+)?days|(?:what\s+is\s+the\s+)?number\s+of\s+days)\b"
+    r"(?=.*\b(?:after|before|between|since|until|later|earlier|elapsed?|passed|from)\b)")
+_AGGREGATE = re.compile(r"(?i)\b(?:total|sum|combined|altogether|average|mean)\b")
+_DATE_LIKE = re.compile(rf"(?i)\b\d{{1,2}}[/.]\d{{1,2}}[/.](?:\d{{4}}|\d{{2}})\b|\b{_NAME}\.?[\s-]+(?:(?:19|20)\d{{2}}|\d{{2}})\b|\b\d{{1,2}}[\s-]+{_NAME}\b")
+
+
+def asks_day_span(question: str) -> bool:
+    """A count of days between two events (not a total or average of a column of day figures)."""
+    return bool(_SPAN_ASKED.search(question)) and not _AGGREGATE.search(question)
+
+
+def holds_dates(table: dict) -> bool:
+    """A stored table with a column that could supply a date: a heading that says date, or any cell or heading printing one
+    (full, numeric, month-year or day-month)."""
+    printed = []
+    for column in table.get("columns", []):
+        printed.extend([column.get("name") or "", *(column.get("header_path") or [])])
+    if any(re.search(r"(?i)(?<!\bto )(?<!\bup to )\bdates?\b", h.replace("_", " ")) for h in printed):    # "Spend to date" holds no date
+        return True
+    for row in table.get("rows", []):
+        printed.extend(cell_text(cell) for cell in row.get("cells", []))
+    return any(dates_in(t) or _DATE_LIKE.search(t) for t in printed)

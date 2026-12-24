@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import pytest
+
 from docket.services.query import datediff, derivation
 
 PASSAGE = ("Flood barrier west was completed on 3 February 2025. The Riverside footbridge is expected to open to the public on "
@@ -72,3 +74,73 @@ def test_audit_accepts_the_exact_day_count_and_rejects_a_wrong_one():
     assert not [v for v in good["violations"] if v["code"] == "numeric_unsupported"], good["violations"]
     bad = _audit("Flood barrier west was completed on 3 February 2025 [cap.pdf #c1] and the footbridge is due to open on 12 September 2025 [cap.pdf #c1], which is 228 days later.")
     assert any(v["code"] == "numeric_unsupported" for v in bad["violations"])
+
+
+# -- TV10 routing: no plan, the engaged table has no date column, the question asks a day span -> prose may answer
+from types import SimpleNamespace
+
+from docket.services.query.datediff import asks_day_span, holds_dates
+from docket.services.query.service import QueryService
+
+
+def _table(columns, *rows):
+    return {"columns": [{"name": c} for c in columns], "rows": [{"cells": [{"value": v} for v in r]} for r in rows]}
+
+
+BUDGET = _table(["Project", "Budget", "Spend to date"], ["Harbour wall", "1,200", "900"])
+DATED = _table(["Project", "Completion date"], ["Harbour wall", "3 May 2024"])
+UNNAMED_DATES = _table(["Project", "Status"], ["Harbour wall", "Mar 2024"])
+SPAN = "How many days after the Harbour wall was completed is the Quay bridge due to open?"
+
+
+@pytest.mark.parametrize("question,expected", [
+    (SPAN, True),
+    ("How many calendar days elapsed between the Harbour wall completion and the Quay bridge opening?", True),
+    ("What is the number of days from the order to the delivery?", True),
+    ("How many days of written notice does the agreement require?", False),
+    ("What is the total number of days lost between April and June?", False),
+    ("How much did spending change after the revision?", False),
+])
+def test_day_span_questions_are_recognised(question, expected):
+    assert asks_day_span(question) is expected
+
+
+def test_a_table_holds_dates_by_heading_or_by_cell():
+    assert not holds_dates(BUDGET)
+    assert holds_dates(DATED)
+    assert holds_dates(UNNAMED_DATES)
+    assert holds_dates(_table(["Item", "When"], ["A", "2024-05-03"]))
+    assert holds_dates(_table(["Item", "When"], ["A", "03/05/2024"]))
+
+
+def _service(monkeypatch, tables):
+    from docket.services.query import service as module
+
+    monkeypatch.setattr(module, "load_structure", lambda *a: {"tables": tables})
+    monkeypatch.setattr(module, "ContentAddressedStore", lambda path: None)
+    svc = QueryService.__new__(QueryService)
+    svc._settings = SimpleNamespace(table_period_binding=True, evidence_store_path="/nonexistent")
+    passage = SimpleNamespace(evidence_version_id="v1", source_display_name="programme.pdf",
+                              text="The Harbour wall was completed on 3 May 2024. The Quay bridge is due to open in days to come.")
+    svc._resolver = SimpleNamespace(resolve_many=lambda ids: [passage])
+    return svc
+
+
+def _prose(svc, question=SPAN, category="not_applicable"):
+    record = {"contract": {"class": "unresolved_intent", "engaged": True}, "refusal": {"code": "unsupported", "category": category}}
+    return svc._prose_instead(question, record, [SimpleNamespace(chunk_id="c1")], ["v1"])
+
+
+def test_a_day_span_falls_back_to_prose_when_the_engaged_table_has_no_dates(monkeypatch):
+    assert _prose(_service(monkeypatch, [BUDGET])) == ["v1"]
+
+
+def test_a_day_span_stays_refused_when_the_engaged_table_holds_dates(monkeypatch):
+    assert _prose(_service(monkeypatch, [DATED])) is None
+    assert _prose(_service(monkeypatch, [BUDGET, DATED])) is None
+
+
+def test_other_computed_questions_and_other_refusals_are_unchanged(monkeypatch):
+    svc = _service(monkeypatch, [BUDGET])
+    assert _prose(svc, "What is the Harbour wall budget after the Quay bridge change?") is None
+    assert _prose(svc, category="ambiguous_entity") is None
