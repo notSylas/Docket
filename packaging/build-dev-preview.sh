@@ -4,7 +4,7 @@
 #   OUT=/path/to/outdir  PIP=/path/to/pip  WHEEL_SOURCE=<wheelhouse>  LOCK=packaging/requirements-lock-cpu.txt \
 #   CARGO_TARGET_DIR=<scratch>  WITH_MODELS=0  [VOICE_SYSROOT=<folder holding usr/ with speexdsp+webrtc dev files>]
 #   [OBSCURA_ARCHIVE=<patched docket-obscura-*.tar.gz>]  ./packaging/build-dev-preview.sh
-# Builds (offline, release, --locked): docketd + docket-app (egui), docket-kivon (Tauri window; needs node + `npm ci --offline`
+# Builds (offline, release, --locked): docketd + docket-cli + docket-app (egui), docket-kivon (Tauri window; needs node + `npm ci --offline`
 # from the npm cache, and libwebkit2gtk-4.1-dev + libgtk-3-dev), docket-voice-rd (needs VOICE_SYSROOT, else the voice runtime is left out).
 # Paths of the build machine are removed from the binaries (--remap-path-prefix). FROM_WORKTREE=1 builds the working tree instead
 # (refuses if files that enter the package are modified).
@@ -21,7 +21,7 @@ fi
 # The commit is read ONCE, here at the start, and recorded as built (a later concurrent commit cannot change it).
 FULL_SHA="$(git -C "$REPO" rev-parse HEAD)"; SHA="${FULL_SHA:0:12}"; export FULL_SHA
 # Fail if tracked files in packaged paths differ from HEAD (staged or unstaged), in either mode.
-if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- crates apps agent/python voice packaging config Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
+if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- agent desktop frontend voice packaging config Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
 if [ "${FROM_WORKTREE:-0}" = 1 ]; then :
 else
   EXPORT="$(mktemp -d "${TMPDIR:-/tmp}/docket-export.XXXXXX")"; trap 'rm -rf "$EXPORT"' EXIT
@@ -41,7 +41,7 @@ mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr,launcher,share/voice
 TARGET_BASE="${CARGO_TARGET_DIR:-$OUT/target}"; unset CARGO_TARGET_DIR
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$ROOT=/src --remap-path-prefix=$HOME=/build-home --remap-path-prefix=$TARGET_BASE=/build-target"
 ( cd "$ROOT" && CARGO_TARGET_DIR="$TARGET_BASE/ws" cargo build --release --workspace --locked --offline )
-install -m 0755 "$TARGET_BASE/ws/release/docket-app" "$TARGET_BASE/ws/release/docketd" "$STAGE/bin/"
+install -m 0755 "$TARGET_BASE/ws/release/docket-app" "$TARGET_BASE/ws/release/docketd" "$TARGET_BASE/ws/release/docket-cli" "$STAGE/bin/"
 # The Renaissance window: web page first (embedded into the binary at compile time), then the Tauri shell.
 ( cd "$ROOT/frontend" && npm ci --offline --no-audit --no-fund >/dev/null && npm run -s build )
 ( cd "$ROOT/desktop/tauri" && CARGO_TARGET_DIR="$TARGET_BASE/tauri" cargo build --release --locked --offline )
@@ -123,7 +123,7 @@ manifest = {
     "built_with_python": sh(["python3", "--version"]),
     "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0", "tauri": "2.11.6",
     "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
-    "bundled": ["docketd", "docket-kivon (Renaissance window, Tauri)", "docket-app (egui fallback)"] + (["docket-voice-rd", "voice helper scripts"] if voice else [])
+    "bundled": ["docketd", "docket-kivon (Renaissance window, Tauri)", "docket-app (egui fallback)", "docket-cli (terminal client)"] + (["docket-voice-rd", "voice helper scripts"] if voice else [])
         + ["python wheelhouse (pinned: requirements-lock.txt)", "launchers, doctor, uninstall, docs, licence inventory"]
         + (["docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"] if os.listdir(os.path.join(stage, "models", "rapidocr")) else []),
     "optional_not_bundled": ["obscura page reader (separate archive; packaging/obscura)"], "not_bundled": ["ollama", "ollama models", "speech models", "onnxruntime", "python3.12 interpreter", "libreoffice", "GTK/WebKitGTK (system libraries)"]

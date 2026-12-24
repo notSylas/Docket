@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
-# The command line (docket doctor, config, import-run, query ...).
+# The command line (docket doctor, config, import-run, query ...). `docket chat` talks to the running service (docket-cli).
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+if [ "${1:-}" = chat ]; then shift; exec "$PREFIX/bin/docket-cli" chat --socket "$DOCKET_SOCKET" "$@"; fi   # the running service
 exec "$PY" -m docket "$@"
