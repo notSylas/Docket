@@ -25,6 +25,7 @@ mod speech_plan;
 mod turn_policy;
 mod vad;
 mod wake;
+mod wording;
 
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -1243,7 +1244,6 @@ fn main() -> anyhow::Result<()> {
         named_interrupt: Default::default(),
         wait_playback: args.cmd != "batch",
         capture: (args.cmd == "batch").then(|| Mutex::new(Vec::new())),
-        norm: engines::Normalizer::start(&root)?,
         history: Mutex::new(Vec::new()),
     });
     events.emit(0, "session_start", json!({"stt": core.stt.name(), "tts": core.tts.name(), "output_rate": player.rate,

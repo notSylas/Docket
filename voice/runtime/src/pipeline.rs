@@ -10,9 +10,10 @@ use serde_json::{json, Value};
 use crate::audio::{DeviceStats, Player};
 use crate::chunker::Chunker;
 use crate::dsp::Resampler;
-use crate::engines::{Answerer, Normalizer, Outcome, Progress, SttEngine, Transcript, TtsEngine};
+use crate::engines::{Answerer, Outcome, Progress, SttEngine, Transcript, TtsEngine};
 use crate::session::{Events, Stage, Turn};
 use crate::speech_plan::{self, announcement};
+use crate::wording;
 
 pub struct Core {
     pub root: PathBuf,
@@ -24,7 +25,6 @@ pub struct Core {
     pub checker: Option<Box<dyn SttEngine>>,
     pub tts: Box<dyn TtsEngine>,
     pub brain: Box<dyn Answerer>,
-    pub norm: Normalizer,
     pub history: Mutex<Vec<(String, String)>>,
     pub confirm: Confirm,
     /// A transcript waiting for the user to say or type which reading is right.
@@ -38,7 +38,7 @@ pub struct Core {
     /// Name shown before replies.
     /// The sources named in the previous spoken answer: a source is spoken only when it changes or is asked for.
     pub last_sources: Mutex<Vec<String>>,
-    /// off | low | balanced | high: how much KIVON may volunteer (tools/suggest.py). Offers only; nothing runs unless the user says yes.
+    /// off | low | balanced | high: how much KIVON may volunteer (wording::suggest). Offers only; nothing runs unless the user says yes.
     pub proactivity: String,
     /// The explicit question behind the last offer, and the offers already made.
     pub offer: Mutex<Option<String>>,
@@ -306,8 +306,8 @@ fn second_opinion_reason(core: &Core, main: &Transcript, secs: f64, words: &[(St
     if is_silence_filler(&main.text) {
         return Some("possible invention from noise");
     }
-    let material = core.norm.request(json!({"op": "material", "text": main.text, "vocabulary": core.brain.vocabulary()}))
-        .ok().and_then(|v| v["material"].as_bool()).unwrap_or(true);
+    let material = wording::handle(&json!({"op": "material", "text": main.text, "vocabulary": core.brain.vocabulary()}))["material"]
+        .as_bool().unwrap_or(true);
     material.then_some("figure, period, unit, negation or document name")
 }
 
@@ -446,8 +446,8 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 say_now(core, turn, "I'm listening.")?;
                 return Ok(Value::Object(t));
             }
-            let mut fix = core.norm.request(json!({"op": "stt", "text": heard, "alternative": second_text,
-                "words": cmd_words, "vocabulary": core.brain.vocabulary()}))?;
+            let mut fix = wording::handle(&json!({"op": "stt", "text": heard, "alternative": second_text,
+                "words": cmd_words, "vocabulary": core.brain.vocabulary()}));
             let text = fix["text"].as_str().unwrap_or(&heard).to_string();
             if let Some(o) = fix.as_object_mut() {
                 o.insert("raw_transcript".into(), json!(raw));
@@ -505,7 +505,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 }
                 let question = clarification(&fix);
                 *core.awaiting.lock().unwrap() = Some(Pending { original: heard, proposed: text, alternative, strikes: 0 });
-                let spoken = core.norm.call("tts", &question)?;
+                let spoken = wording::handle(&json!({"op": "tts", "text": question}));
                 say_now(core, turn, spoken["spoken"].as_str().unwrap_or(speech_plan::CHECK_TRANSCRIPT))?;
                 return Ok(Value::Object(t));
             }
@@ -538,7 +538,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
     if turn.cancel.is_cancelled() {
         core.player.flush();
     }
-    let keep_names = core.norm.request(json!({"op": "sources", "names": [], "question": question})).ok().and_then(|v| v["asked"].as_bool()).unwrap_or(false);
+    let keep_names = wording::handle(&json!({"op": "sources", "names": [], "question": question}))["asked"].as_bool().unwrap_or(false);
     let (tx, rx) = bounded::<Say>(64);
     let history = core.history.lock().unwrap().clone();
     let mut answer = String::new();
@@ -557,7 +557,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 let mut queue: Vec<(String, &str)> = Vec::new();
                 match item {
                     Say::Sentence(text) => {
-                        let n = core.norm.request(json!({"op": "tts", "text": text, "keep_names": keep_names}))?;
+                        let n = wording::handle(&json!({"op": "tts", "text": text, "keep_names": keep_names}));
                         match n["spoken"].as_str() {
                             Some("") => {}
                             Some(x) => queue.push((x.to_string(), "answer")),
@@ -572,7 +572,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     }
                     Say::Answer { sentences: parts, labels } => {
                         for text in parts {
-                            let n = core.norm.request(json!({"op": "tts", "text": text, "labels": labels, "keep_names": keep_names}))?;
+                            let n = wording::handle(&json!({"op": "tts", "text": text, "labels": labels, "keep_names": keep_names}));
                             match n["spoken"].as_str() {
                                 Some("") => {}
                                 Some(x) => queue.push((x.to_string(), "answer")),
@@ -725,8 +725,9 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                         // keeps the whole of it. A computed difference has its own exact wording, and a warned answer is read in full.
                         if !r.answer.contains("Difference (first minus second)") && speech_plan::page_summary(r).is_none() {
                             let warned = !r.warning_codes.is_empty() || r.completeness.as_ref().is_some_and(|c| c.status != "verified");
-                            if let Ok(v) = core.norm.request(json!({"op": "compose", "question": question, "answer": r.answer,
-                                                                      "abstained": r.abstained, "warned": warned})) {
+                            {
+                                let v = wording::handle(&json!({"op": "compose", "question": question, "answer": r.answer,
+                                                                "abstained": r.abstained, "warned": warned}));
                                 let composed: Vec<String> = v["sentences"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
                                 if !composed.is_empty() {
                                     ev.content(turn, "composed", json!({"sentences": composed}));
@@ -771,7 +772,8 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                             }
                             let changed = *core.last_sources.lock().unwrap() != names;
                             if !names.is_empty() && (changed || keep_names) {
-                                if let Ok(v) = core.norm.request(json!({"op": "sources", "names": names, "question": question})) {
+                                {
+                                    let v = wording::handle(&json!({"op": "sources", "names": names, "question": question}));
                                     if let Some(p) = v["phrase"].as_str().filter(|p| !p.is_empty()) {
                                         let _ = tx.send(Say::Notice(format!("That's from {p}.")));
                                     }
@@ -783,8 +785,9 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                             let hist: Vec<String> = history.iter().map(|(q, _)| q.clone()).collect();
                             let cites: Vec<Value> = r.citations.iter().map(|c| json!({"excerpt": c.excerpt, "source": c.source_display_name})).collect();
                             let offered = core.offered.lock().unwrap().clone();
-                            if let Ok(v) = core.norm.request(json!({"op": "suggest", "level": core.proactivity, "question": question, "history": hist,
-                                                                      "answer": r.answer, "citations": cites, "offered": offered})) {
+                            {
+                                let v = wording::handle(&json!({"op": "suggest", "level": core.proactivity, "question": question, "history": hist,
+                                                                "answer": r.answer, "citations": cites, "offered": offered}));
                                 if let (Some(say), Some(offer)) = (v["suggestion"]["say"].as_str(), v["suggestion"]["offer"].as_str()) {
                                     *core.offer.lock().unwrap() = Some(offer.to_string());
                                     core.offered.lock().unwrap().push(offer.to_string());
