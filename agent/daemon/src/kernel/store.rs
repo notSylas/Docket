@@ -180,7 +180,7 @@ pub struct Turn {
     pub diagnostic_trace: Option<serde_json::Value>,
     /// What a voice client reports it actually played of the reply.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub playback: Option<Playback>,
+    pub playback: Option<Box<Playback>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -2231,7 +2231,7 @@ impl Run<'_> {
         }
         // One resolver reads every other request. The paths below it are the previous configuration, kept for rollback.
         if self.k.cognition {
-            return self.cognition_turn(req, turn, &context).await;
+            return Box::pin(self.cognition_turn(req, turn, &context)).await;
         }
 
         // Requests about changes first: they propose, describe or refuse, and never dispatch.

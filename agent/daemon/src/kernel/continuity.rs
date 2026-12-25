@@ -176,10 +176,10 @@ pub(super) async fn post_heard(
     if known {
         let _ = k.store.amend(&h.conversation_id, |c| {
             if let Some(t) = c.turns.iter_mut().find(|t| t.request_id == h.request_id) {
-                t.playback = Some(Playback {
+                t.playback = Some(Box::new(Playback {
                     spoken: clip(&h.spoken, MAX_SPOKEN_CHARS),
                     completed: h.completed,
-                });
+                }));
                 found = true;
             }
         });

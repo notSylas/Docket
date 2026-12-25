@@ -112,3 +112,11 @@ Native questions run one at a time but do not use `kernel/gate.rs`, so a questio
 ## Desktop harness (26 December 2026)
 - `scripts/qa/suites/desktop.py` still looks for a window titled "Docket"; the window is "Kivon", so the suite cannot start.
 - `kernel::actions::a_restart_never_resumes_and_one_journal_has_one_owner` fails intermittently in the full library run.
+
+## Kernel tests (26 December 2026)
+- A debug build of `docketd` needs more than the 2 MiB default thread stack on the deepest resolver paths: the full
+  `--test kernel` run aborts with a stack overflow (also before this change). Run it with `RUST_MIN_STACK=8388608`.
+  Release builds, which the launchers use, were not measured.
+- An aborted test run leaves its child `docketd` and `kernel_worker.py` alive, and they keep any lock file descriptor
+  they inherited. Compile under `build-slot.sh` with `--no-run`, then run the test binary outside it under `timeout`.
+- With a large stack, 10 tests fail both before and after this change: 8 in `nexus` and 2 in `flaws` (lookup).

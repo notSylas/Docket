@@ -1159,7 +1159,7 @@ impl Run<'_> {
             .map(|a| a.id)
             .collect();
         let correction = r.replaces && changes(&r.goal);
-        self.carry_out(req, turn, context, r).await;
+        Box::pin(self.carry_out(req, turn, context, r)).await;
         // A corrected proposal replaces the wrong one, so that the wrong one cannot be approved by mistake.
         if let (true, Some(actions)) = (correction, self.k.actions.clone()) {
             let fresh = self
@@ -1195,7 +1195,7 @@ impl Run<'_> {
         turn.path = "clarification".into();
         self.chosen = Some((c.missing.clone(), c.candidates[i].id.clone()));
         self.reading = c.reading.clone();
-        self.carry_out(req, turn, context, c.reading).await;
+        Box::pin(self.carry_out(req, turn, context, c.reading)).await;
         turn.original = said;
         turn.normalized = normalized;
     }
@@ -1411,8 +1411,8 @@ impl Run<'_> {
                 self.web_lookup(turn, &r.text, &typed, &earlier).await
             }
             "notices" => self.notices_goal(turn),
-            "resume_conversation" => self.resume_conversation(turn, &r.item).await,
-            "read_address" => self.read_address(req, turn, context).await,
+            "resume_conversation" => Box::pin(self.resume_conversation(turn, &r.item)).await,
+            "read_address" => Box::pin(self.read_address(req, turn, context)).await,
             "chat" => {
                 // What the library holds evidence on is read, not answered from general knowledge.
                 if !semantics::general_question(&turn.original)
