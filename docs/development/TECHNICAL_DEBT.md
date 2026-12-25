@@ -146,3 +146,10 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
   All three failed before the sprint; causes not investigated.
 - The voice program does not call `POST /v1/kernel/turns/heard`, so follow-ups do not know what was spoken or cut off.
 - `./docket` launchers cannot turn page reading on (`DOCKET_KERNEL_PAGEREAD`).
+
+## Real-model journeys, 26 December 2026 (qwen3.5:9b)
+- A comparison, total or conclusion across prose documents is refused or quoted: the check accepts only stated figures.
+- Right after "carry on with the … chat", a follow-up does not know which file was meant (citations do not travel).
+- "Move it to 10am" cannot change a reminder that is still waiting for approval; it says so.
+- Kivon takes 3 to 4 model calls for one document question.
+- The answers quoted for a paraphrase open with wording that reads as an error, and the window adds four warning lines.
