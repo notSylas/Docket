@@ -168,6 +168,7 @@ from docket.documents.ingestion.formula_transcriber import FormulaTranscriber
 from docket.knowledge.index.manifest import IndexManifestGuard
 from docket.documents.ingestion.visual_indexer import VisualIndexer
 from docket.documents.parsing.docling_wrapper import DoclingParser
+from docket.documents import sandbox
 from docket.documents.specialist import chunk_parsed, chunk_sections
 from docket.documents.parsing.pptx_wrapper import PptxParser
 from docket.documents.parsing.text_family import TEXT_EXTENSIONS, TextFamilyParser
@@ -410,12 +411,12 @@ class IngestionPipeline:
         # caller builds and passes one explicitly), `XlsxParser` just reads
         # openpyxl's version -- cheap enough to default-construct here so no
         # existing caller needs to change.
-        self._xlsx_parser = xlsx_parser if xlsx_parser is not None else XlsxParser()
+        self._xlsx_parser = sandbox.confine(xlsx_parser if xlsx_parser is not None else XlsxParser())
         # Same reasoning as `_xlsx_parser` above: python-pptx does no model
         # loading, so a default instance is cheap enough to build here
         # without requiring every existing caller to pass one explicitly.
-        self._pptx_parser = pptx_parser if pptx_parser is not None else PptxParser()
-        self._text_parser = text_parser if text_parser is not None else TextFamilyParser()
+        self._pptx_parser = sandbox.confine(pptx_parser if pptx_parser is not None else PptxParser())
+        self._text_parser = sandbox.confine(text_parser if text_parser is not None else TextFamilyParser())
         # `gateway`/`visual_index_writer` are only exercised when
         # `settings.visual_index_enabled` is True (see `VisualIndexer`).
         # `settings` defaults to the process-wide singleton (whose
@@ -463,6 +464,7 @@ class IngestionPipeline:
             if chunk_writer is not None
             else ChunkWriter(session_factory=session_factory, chunk_recipe=chunk_recipe)
         )
+        self._mail_parser = sandbox.confine(self._mail_parser)
         self._formula_transcriber = (
             formula_transcriber
             if formula_transcriber is not None
@@ -509,6 +511,7 @@ class IngestionPipeline:
         """Free the parse workers' memory once a run ends (restart is lazy)."""
         if self._parse_pool is not None:
             self._parse_pool.shutdown_workers()
+        sandbox.shutdown()
 
     # -- internal helpers ---------------------------------------------------
 
@@ -1281,7 +1284,7 @@ class IngestionPipeline:
                 return FileIngestResult(path=path, status="unchanged")
             read_digest = self._evidence_manager.store.hash_file(path)[0]
             try:
-                parsed = fast_text.parse_fast(path, self._settings.parse_max_pages)
+                parsed = sandbox.parse_fast(path, self._settings.parse_max_pages)
             except fast_text.NoTextLayer:
                 return FileIngestResult(path=path, status="no_fast_path")
             recipe = self.tier1_recipe()

@@ -65,7 +65,7 @@ said. Full regression, packaging and qualification wait for a release milestone.
   (`docket-knowledge/src/pdf_helper.rs`): no network, home or data directory, limits on memory, CPU and wall time. No
   `bwrap` or PDFium means every PDF table is refused. Still open: no seccomp filter, so a taken-over helper keeps the
   kernel's system call surface; it can also vouch for its own file's tables. PDFium itself comes from the Python
-  environment (`pypdfium2`) and is updated only with it. The Python path still parses PDFs unsandboxed.
+  environment (`pypdfium2`) and is updated only with it. The Python parsers now run in `bwrap` too (below).
 - The first question on a PDF table opens and checks the whole file; not measured on large libraries.
 - The revision-word scan over-refuses. Stated updates and adjustments are not applied (Python applies some).
 
@@ -86,8 +86,10 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - `tests/pageread.rs::only_an_address_the_user_typed_is_read_and_forbidden_addresses_are_refused` fails the same way on the
   merged baseline afd9b1cc: a typed metadata address gets "not installed" (status failed) where the test expects denied.
 
-## One inference scheduler (25 December 2026)
-Native questions run one at a time but do not use `kernel/gate.rs`, so a question and a kernel task can generate at once.
+## One inference scheduler (26 December 2026)
+`kernel/gate.rs` admits questions, kernel generations, lookups, memory embeddings and import embeddings inside `docketd`.
+Outside it: the Python importer's own embedding (and, when enabled, vision) calls, and the voice processes. A lookup made
+by a background task queues as interactive (`kernel/lookup/web.rs`).
 
 ## Wrong-subject guard (native answers, 25 December 2026)
 - `agent/daemon/src/query/publish/subject.rs` reads subjects from the wording: a numbered thing (also written as words up
@@ -121,3 +123,14 @@ Native questions run one at a time but do not use `kernel/gate.rs`, so a questio
 - `voice/kivon/lookup.py` is no longer started by anything (its owner can delete it).
 - A library created by the service takes its schema from `knowledge/src/schema.sql`; a new migration must regenerate it
   (`tests/unit/test_native_schema.py` fails until then).
+
+## Document sandbox (26 December 2026)
+- Python parsers (PDF, DOCX, XLSX, PPTX, text, CSV, HTML, mail, and the PDF page reads behind table checks) run in a
+  `bwrap` child (`documents/sandbox.py`): no network, home or data directory; 12 GiB data, CPU, written-size and wall
+  limits; only the parsers' result types come back. No `bwrap` or user namespaces means the file is not read.
+  `doctor` does not say so yet. Parsing has no GPU, and Docling models must already be downloaded (no network inside).
+- Open: no seccomp; one child serves up to 50 files, so a taken-over parser could alter later files' text in that run;
+  `formula_crop` decodes the child's page PNGs in the parent (opt-in vision only); `knowledge/evidence/workbook_reader.py`
+  reads stored workbooks with openpyxl in the worker, bounded by `xlsx_budget` but not sandboxed.
+- Rust text, CSV, XLSX and PPTX import runs inside `docketd` under hard limits instead: 32 MiB a file, 96 MiB unpacked,
+  10,000 zip entries, XML depth 64 and 1.2 million nodes, 200,000 cells, 500 slides, no DTDs or external references.

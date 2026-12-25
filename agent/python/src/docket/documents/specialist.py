@@ -98,6 +98,8 @@ def chunk_parsed(family: str, parsed, *, settings, recipe, document_chunks=None)
 def _parser_and_recipe(family: str, settings):
     from docket.documents.parsing import recipes
 
+    from docket.documents import sandbox
+
     if family == FAMILY_MAIL:
         from docket.documents.parsing.mail_family import MailParser
 
@@ -116,9 +118,7 @@ def _parser_and_recipe(family: str, settings):
 
         parser, build = PptxParser(), recipes.pptx_recipe
     else:
-        from docket.documents.parsing.docling_wrapper import DoclingParser
-
-        parser = DoclingParser(
+        parser = sandbox.docling(
             generate_page_images=settings.page_images_needed,
             max_pages=settings.parse_max_pages,
             skip_ocr_with_text_layer=settings.pdf_skip_ocr_with_text_layer,
@@ -128,6 +128,7 @@ def _parser_and_recipe(family: str, settings):
             native_structure=settings.native_document_chunking,
         )
         build = recipes.docling_recipe
+    parser = sandbox.confine(parser)
     return parser, build(settings, parser.parser_name, parser.parser_version)
 
 

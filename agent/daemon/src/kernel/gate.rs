@@ -133,6 +133,17 @@ impl Gate {
         }
     }
 
+    /// One model call made in its turn. `None` when no turn was given, so nothing was sent.
+    pub async fn run<T>(
+        self: &Arc<Self>,
+        background: bool,
+        cancel: &CancelToken,
+        call: impl std::future::Future<Output = T>,
+    ) -> Option<T> {
+        let _one = self.acquire(background, cancel).await?;
+        Some(call.await)
+    }
+
     pub fn stats(&self) -> Value {
         let h = self.lock();
         json!({"busy": h.busy, "waiting_interactive": h.interactive, "waiting_background": h.background.len(), "granted": h.granted,
@@ -186,6 +197,32 @@ mod tests {
         b.await.unwrap();
         assert_eq!(*order.lock().unwrap(), ["person", "task"]);
         assert_eq!(g.stats()["waiting_interactive"], 0);
+    }
+
+    #[tokio::test]
+    async fn a_scheduled_call_is_not_sent_before_its_turn_and_never_when_cancelled() {
+        let g = Arc::new(Gate::default());
+        let held = g.acquire(false, &CancelToken::new()).await.unwrap();
+        let sent = Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let call = |stop: CancelToken| {
+            let (g, sent) = (g.clone(), sent.clone());
+            tokio::spawn(async move {
+                g.run(true, &stop, async move {
+                    sent.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+                })
+                .await
+                .is_some()
+            })
+        };
+        let stop = CancelToken::new();
+        let (kept, dropped) = (call(CancelToken::new()), call(stop.clone()));
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        stop.cancel(docket_proto::task::CancelSource::User);
+        assert!(!dropped.await.unwrap());
+        assert_eq!(sent.load(std::sync::atomic::Ordering::SeqCst), 0);
+        drop(held);
+        assert!(kept.await.unwrap());
+        assert_eq!(sent.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 
     #[tokio::test]

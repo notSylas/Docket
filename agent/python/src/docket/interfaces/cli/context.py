@@ -300,7 +300,9 @@ class AppContext:
 
     @cached_property
     def parser(self) -> DoclingParser:
-        return DoclingParser(
+        from docket.documents import sandbox
+
+        return sandbox.docling(
             generate_page_images=self.settings.page_images_needed,
             max_pages=self.settings.parse_max_pages,
             skip_ocr_with_text_layer=self.settings.pdf_skip_ocr_with_text_layer,
@@ -318,11 +320,12 @@ class AppContext:
             return None
         from functools import partial
 
+        from docket.documents import sandbox
         from docket.documents.ingestion.parse_pool import ParsePool
 
         return ParsePool(
             partial(
-                DoclingParser,
+                sandbox.docling,
                 generate_page_images=self.settings.page_images_needed,
                 max_pages=self.settings.parse_max_pages,
                 skip_ocr_with_text_layer=self.settings.pdf_skip_ocr_with_text_layer,

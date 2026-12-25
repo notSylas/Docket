@@ -1879,7 +1879,8 @@ impl Run<'_> {
         let rest = missing.split_off(missing.len().min(FOREGROUND_EMBEDDINGS));
         if !missing.is_empty() {
             let texts: Vec<String> = missing.iter().map(|b| b.1.clone()).collect();
-            let Some(vectors) = e.embed(&texts).await else {
+            let call = self.k.gate.run(self.background, &self.active.model, e.embed(&texts));
+            let Some(Some(vectors)) = call.await else {
                 return;
             };
             self.k
@@ -1894,7 +1895,10 @@ impl Run<'_> {
                             for batch in rest.chunks(FOREGROUND_EMBEDDINGS) {
                                 let texts: Vec<String> =
                                     batch.iter().map(|b| b.1.clone()).collect();
-                                let Some(vectors) = e.embed(&texts).await else {
+                                // Behind anyone's turn: nobody is waiting for these.
+                                let never = CancelToken::new();
+                                let call = k.gate.run(true, &never, e.embed(&texts));
+                                let Some(Some(vectors)) = call.await else {
                                     break;
                                 };
                                 k.memory.put_vectors(
@@ -1908,7 +1912,8 @@ impl Run<'_> {
                 None => self.k.memory.filling.store(false, Ordering::SeqCst),
             }
         }
-        if let Some(q) = e.question(words).await {
+        let call = self.k.gate.run(self.background, &self.active.model, e.question(words));
+        if let Some(Some(q)) = call.await {
             self.near = self.k.memory.near(&self.session, words, &q, now);
         }
     }
