@@ -135,6 +135,87 @@ impl Run<'_> {
         self.propose_memory(turn, id, preview, Change::Schedule(Box::new(job)));
     }
 
+    /// A timer or an alarm is a reminder said another way, and is confirmed like one. `false` when these words ask for
+    /// neither.
+    fn timer_or_alarm(
+        &mut self,
+        turn: &mut Turn,
+        said: &str,
+        now: u64,
+        half: Option<bool>,
+    ) -> bool {
+        let low = said.to_lowercase();
+        let low = low.trim_end_matches(['.', '!', '?']);
+        let low = ["please ", "can you ", "could you "]
+            .iter()
+            .find_map(|p| low.strip_prefix(p))
+            .unwrap_or(low);
+        let after = |leads: &[&str]| leads.iter().find_map(|l| low.strip_prefix(l));
+        let timer = after(&[
+            "set a timer for ",
+            "set the timer for ",
+            "set timer for ",
+            "start a timer for ",
+            "timer for ",
+        ]);
+        let alarm = after(&[
+            "set an alarm for ",
+            "set the alarm for ",
+            "set alarm for ",
+            "set an alarm at ",
+            "wake me up at ",
+            "wake me at ",
+            "alarm for ",
+        ]);
+        let (purpose, timed) = if let Some(length) = timer {
+            (
+                format!("Your timer for {length} is up"),
+                schedule::when_half(&format!("in {length}"), now, half),
+            )
+        } else if let Some(time) = alarm {
+            // "for 7 am" and "for tomorrow at 7" both name a time of day.
+            let time = if time.contains(" at ") {
+                time.to_string()
+            } else {
+                format!("at {time}")
+            };
+            ("Alarm".to_string(), schedule::when_half(&time, now, half))
+        } else {
+            return false;
+        };
+        let Some(w) = timed else {
+            let ask = if timer.is_some() {
+                "For how long? For example, \u{201c}set a timer for 10 minutes\u{201d}."
+            } else {
+                "What time? For example, \u{201c}set an alarm for 7 am\u{201d}."
+            };
+            self.end(turn, Status::NeedsClarification, ask);
+            return true;
+        };
+        if let Some(hour) = w.unclear_hour {
+            self.end(turn, Status::NeedsClarification, &unclear(hour));
+            return true;
+        }
+        if w.at_ms <= now {
+            self.end(
+                turn,
+                Status::NeedsClarification,
+                "That time has passed. When should it be?",
+            );
+            return true;
+        }
+        let job = self.job(
+            Kind::Reminder,
+            purpose,
+            String::new(),
+            w.at_ms,
+            w.every_days,
+            w.runs,
+        );
+        self.offer_job(turn, job);
+        true
+    }
+
     /// Offer to watch the project these words name. `false` when they name none.
     pub(super) fn watch_project(&mut self, turn: &mut Turn) -> bool {
         let said = turn.original.clone();
@@ -267,12 +348,23 @@ impl Run<'_> {
 
         let verb = words.split(' ').next().unwrap_or("").to_string();
         if matches!(verb.as_str(), "cancel" | "pause" | "resume" | "stop")
-            && ["reminder", "check", "summary", "watching", "monitoring"]
-                .iter()
-                .any(|w| words.contains(w))
+            && [
+                "reminder",
+                "timer",
+                "alarm",
+                "check",
+                "summary",
+                "watching",
+                "monitoring",
+            ]
+            .iter()
+            .any(|w| words.contains(w))
         {
             let named = memory::terms(&words);
-            let kind = if words.contains("reminder") {
+            let kind = if ["reminder", "timer", "alarm"]
+                .iter()
+                .any(|w| words.contains(w))
+            {
                 Some(Kind::Reminder)
             } else if words.contains("summary") {
                 Some(Kind::Summary)
@@ -349,6 +441,10 @@ impl Run<'_> {
         });
         let half = half.filter(|_| asked.is_some());
         let said = asked.unwrap_or(said);
+
+        if self.timer_or_alarm(turn, &said, now, half) {
+            return true;
+        }
 
         let lower = said.to_lowercase();
         let lead = ["remind me ", "please remind me ", "can you remind me "]
