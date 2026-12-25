@@ -310,7 +310,13 @@ mod tests {
         let daemon = std::thread::spawn(move || {
             for current in ["c1", "c2", "c2"] {
                 let (mut s, _) = listener.accept().unwrap();
-                let _ = s.read(&mut [0; 4096]).unwrap();
+                // The whole request is read before answering: closing on half of it fails the client's write.
+                let (mut asked, mut part) = (Vec::new(), [0; 4096]);
+                while !asked.windows(4).any(|w| w == b"\r\n\r\n") {
+                    let n = s.read(&mut part).unwrap();
+                    assert!(n > 0, "the request ended early");
+                    asked.extend_from_slice(&part[..n]);
+                }
                 let body = format!("{{\"current\":\"{current}\"}}");
                 write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
             }

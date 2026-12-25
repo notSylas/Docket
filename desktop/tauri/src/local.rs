@@ -412,7 +412,8 @@ fn features(text: &str) -> Option<Value> {
 
 #[tauri::command]
 pub async fn readiness() -> Result<Value, String> {
-    crate::work(|| models_list(&docket(), Duration::from_secs(60))).await
+    // The voice row comes from the voice program itself: `docket models list` does not know where this window finds it.
+    crate::work(|| models_list(&docket(), Duration::from_secs(60)).map(crate::voice::in_readiness)).await
 }
 
 #[cfg(test)]

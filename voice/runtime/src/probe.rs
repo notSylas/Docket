@@ -65,7 +65,8 @@ fn components(root: &Path) -> Vec<Value> {
     let gpu = has("build/whisper.cpp/build-hip/bin/whisper-server") && has(&format!("models/whisper/{}", engines::GPU_STT));
     let parakeet = has("models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt") && has(".venv/bin/python") && has("tools/parakeet_server.py");
     let small = has("build/whisper.cpp/build/bin/whisper-server") && has(&format!("models/whisper/{}", engines::CPU_STT));
-    let item = |id: &str, title: &str, ok: bool, missing: &str| json!({"id": id, "title": title, "ok": ok, "detail": if ok { "" } else { missing }});
+    // What is missing is named with the folder it was looked for in, so that it can be put there.
+    let item = |id: &str, title: &str, ok: bool, missing: &str| json!({"id": id, "title": title, "ok": ok, "detail": if ok { String::new() } else { format!("{missing} (looked in {})", root.display()) }});
     vec![
         item("vad", "Speech detector", has("models/silero_vad.onnx") && Path::new(&ort_lib(root)).exists(), "models/silero_vad.onnx or ONNX Runtime is missing"),
         item("stt", "Speech recognition", gpu || parakeet || small, "no recognition model is installed (whisper.cpp or Parakeet)"),

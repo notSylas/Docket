@@ -7,7 +7,11 @@ fn main() {
     println!("cargo:rerun-if-env-changed=DOCKET_VOICE_SYSROOT");
     let root = match std::env::var_os("DOCKET_VOICE_SYSROOT") {
         Some(dir) => PathBuf::from(dir).join("usr"),
-        None => PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../build/sysroot/usr"),
+        None => {
+            // Without an unpacked copy in this checkout, the system's own development packages are used.
+            let here = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../build/sysroot/usr");
+            if here.is_dir() { here } else { PathBuf::from("/usr") }
+        }
     };
     let lib = root.join("lib/x86_64-linux-gnu");
     println!("cargo:rustc-link-search=native={}", lib.display());
