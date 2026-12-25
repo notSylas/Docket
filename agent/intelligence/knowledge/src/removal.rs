@@ -64,6 +64,9 @@ struct Entry {
     managed: bool,
     hashes: BTreeSet<String>,
     version_ids: BTreeSet<String>,
+    /// The passages of those versions, read before their rows go: saved feedback names them.
+    #[serde(default)]
+    chunk_ids: BTreeSet<String>,
 }
 
 /// Remove `id`. `Unsupported` means nothing was changed and the Python worker has to do it (a schema to migrate, or a
@@ -106,6 +109,7 @@ pub fn remove_document_with(
                 managed,
                 hashes: BTreeSet::new(),
                 version_ids: BTreeSet::new(),
+                chunk_ids: BTreeSet::new(),
             },
         )?;
     }
@@ -558,6 +562,60 @@ fn compact(data_dir: &Path, database: &Connection, runtime: &tokio::runtime::Run
     }
 }
 
+/// Destroy every saved question and answer that cited a removed document, as `FeedbackStore.purge` in
+/// `operations/feedback.py` does: the whole capture and its reviews. A line that cannot be read cannot be attributed, so
+/// it goes too. The caller holds the library's writer lock.
+fn purge_feedback(
+    data_dir: &Path,
+    versions: &BTreeSet<String>,
+    chunks: &BTreeSet<String>,
+) -> Result<()> {
+    let folder = data_dir.join("feedback");
+    let path = folder.join("items.jsonl");
+    let linked = |p: &Path| p.symlink_metadata().is_ok_and(|m| m.is_symlink());
+    if !path.is_file() || linked(&path) || linked(&folder) {
+        return Ok(());
+    }
+    let held = std::fs::read(&path).map_err(storage)?;
+    let named = |citation: &Value, key: &str, ids: &BTreeSet<String>| {
+        citation[key].as_str().is_some_and(|id| ids.contains(id))
+    };
+    let mut events = vec![];
+    for line in held.split(|b| *b == b'\n') {
+        let Ok(event) = serde_json::from_slice::<Value>(line) else {
+            continue;
+        };
+        let Some(id) = event["id"].as_str().map(String::from) else {
+            continue;
+        };
+        let hit = event["citations"].as_array().is_some_and(|all| {
+            all.iter()
+                .any(|c| named(c, "evidence_version_id", versions) || named(c, "chunk_id", chunks))
+        });
+        events.push((line, id, hit));
+    }
+    let gone: BTreeSet<&String> = events.iter().filter(|e| e.2).map(|e| &e.1).collect();
+    if gone.is_empty() {
+        return Ok(());
+    }
+    let kept: Vec<u8> = events
+        .iter()
+        .filter(|e| !gone.contains(&e.1))
+        .flat_map(|e| e.0.iter().copied().chain([b'\n']))
+        .collect();
+    let temporary = folder.join(format!(".items-{}.tmp", std::process::id()));
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&temporary)
+        .map_err(storage)?;
+    file.write_all(&kept).map_err(storage)?;
+    file.sync_all().map_err(storage)?;
+    std::fs::rename(&temporary, &path).map_err(storage)
+}
+
 fn carry_out(
     data_dir: &Path,
     journal: &Path,
@@ -575,6 +633,17 @@ fn carry_out(
         entry.version_ids.insert(version.id);
         entry.hashes.extend(version.hashes);
     }
+    for id in &entry.version_ids {
+        let mut statement = database
+            .prepare("SELECT id FROM chunks WHERE evidence_version_id = ?1")
+            .map_err(storage)?;
+        for chunk in statement
+            .query_map([id], |row| row.get::<_, String>(0))
+            .map_err(storage)?
+        {
+            entry.chunk_ids.insert(chunk.map_err(storage)?);
+        }
+    }
     // So a later attempt still knows what to destroy once the rows are gone.
     write_journal(journal, &entry)?;
     hook(Step::Recorded)?;
@@ -584,6 +653,7 @@ fn carry_out(
     }
     runtime.block_on(delete_vectors(data_dir, &entry.version_ids))?;
     delete_structures(data_dir, &entry.version_ids)?;
+    purge_feedback(data_dir, &entry.version_ids, &entry.chunk_ids)?;
     hook(Step::Unindexed)?;
 
     let unreferenced = delete_rows(&mut database, &entry)?;
@@ -610,6 +680,24 @@ fn carry_out(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_feedback_that_quoted_a_removed_document_is_destroyed() {
+        let dir = std::env::temp_dir().join(format!("docket-feedback-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("feedback")).unwrap();
+        let path = dir.join("feedback/items.jsonl");
+        let lines = [
+            r#"{"id":"a","event":"capture","answer":"secret","citations":[{"chunk_id":"c1","evidence_version_id":"v1"}]}"#,
+            r#"{"id":"b","event":"capture","answer":"kept","citations":[{"chunk_id":"c2","evidence_version_id":"v2"}]}"#,
+            r#"{"id":"a","event":"review","expected":"secret"}"#,
+            "torn line",
+        ];
+        std::fs::write(&path, lines.join("\n")).unwrap();
+        purge_feedback(&dir, &BTreeSet::from(["v1".into()]), &BTreeSet::new()).unwrap();
+        let left = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(left, format!("{}\n", lines[1]));
+    }
 
     #[test]
     fn rules_are_written_as_python_writes_them() {
