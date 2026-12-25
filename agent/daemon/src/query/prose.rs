@@ -1,19 +1,22 @@
 //! The prose path: fit the retrieved passages into the prompt, generate once, publish or abstain.
 
 use super::context::history_block;
+use super::investigate;
 use super::publish::citations::ABSTENTION;
 use super::publish::completeness::{self, Report};
 use super::publish::screen::{self, Screener};
 use super::publish::subject::{self, Subject, Verdict};
 use super::publish::table_rows::{self, NamedRows};
 use super::publish::{citations, notes, period, range_clause, reattribution};
-use super::publish::{publish_screened, Published};
+use super::publish::{publish_screened, showable, Published};
 use super::respond::{Cite, Outcome, Reply};
+use docket_core::plan::faithful;
 use docket_core::query::{
     Boundary, Generation, Knowledge, ModelProvider, Passage, PassageContext, QueryError,
     VersionRecord,
 };
 use docket_proto::api::Turn;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 const SYSTEM: &str = include_str!("prompts/system.txt");
@@ -214,6 +217,9 @@ pub struct Ask<'a> {
     pub model: &'a dyn ModelProvider,
     pub library: &'a dyn Knowledge,
     pub question: &'a str,
+    /// A follow-up reworded from the conversation. It is shown to the model and read for the subject only when it
+    /// holds no word that was not typed or said before; it is never evidence and never what a draft is judged against.
+    pub standalone: Option<&'a str>,
     pub history: &'a [Turn],
     pub passages: &'a [Passage],
     /// Documents that must each be used by the answer: the files named, or the documents selected.
@@ -383,6 +389,19 @@ anything else is about a different subject."
     }
 }
 
+/// The subjects an answer must be about. A follow-up that names none keeps those of the question before it, when the
+/// reading of it names them too ("and the opening hours?" after a question about branch 17).
+fn subjects(question: &str, read_as: Option<&str>, history: &[Turn]) -> Vec<Subject> {
+    let own = subject::asked(question, history);
+    let (true, Some(read_as), Some(last)) = (own.is_empty(), read_as, history.last()) else {
+        return own;
+    };
+    let before = subject::asked(&last.question, &[]);
+    let mut carried = subject::asked(read_as, &[]);
+    carried.retain(|s| before.contains(s));
+    carried
+}
+
 /// What a second draft has to be for it to replace the first.
 enum Wanted {
     OnTheRow,
@@ -407,6 +426,10 @@ pub async fn answer_timed(
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence).because("NO_EVIDENCE"));
     }
     let screener = Arc::new(Screener::default());
+    let read_as: Option<String> = ask
+        .standalone
+        .filter(|s| faithful(ask.question, s, &history_block(ask.history)) && showable(s))
+        .map(str::to_string);
     let stored: Vec<PassageContext> = if ask.period_open && !period::states_a_period(ask.question) {
         let ids: Vec<String> = ask.passages.iter().map(|p| p.chunk_id.clone()).collect();
         ask.library.passage_context(&ids, ask.boundary).await?
@@ -417,6 +440,7 @@ pub async fn answer_timed(
         let (question, history) = (ask.question.to_string(), ask.history.to_vec());
         let passages = ask.passages.to_vec();
         let several = ask.groups.len() >= 2;
+        let read_as = read_as.clone();
         screen::off_thread(&screener, move |s| {
             let built = prompt(s, &question, &history, &passages, |shown| {
                 let trusted = trusted(s, shown);
@@ -428,6 +452,15 @@ pub async fn answer_timed(
                 added.context = table_rows::named_rows(&question, &trusted).note();
                 if several {
                     added.context.push_str(notes::MULTI_DOCUMENT);
+                }
+                let files: BTreeSet<&str> = shown.iter().map(|p| p.version_id.as_str()).collect();
+                if files.len() >= 2 && investigate::relates(&question) {
+                    added.context.push_str(notes::SEVERAL_FACTS);
+                }
+                if let Some(read_as) = &read_as {
+                    added.context.push_str(&format!(
+                        "Read with the conversation, the question asks: {read_as}\n\n"
+                    ));
                 }
                 added
             });
@@ -457,7 +490,7 @@ pub async fn answer_timed(
         offered,
         groups: ask.groups.to_vec(),
         boundary: ask.boundary.clone(),
-        subjects: subject::asked(ask.question, ask.history),
+        subjects: subjects(ask.question, read_as.as_deref(), ask.history),
     });
     // a named row that was read badly gives no value, whatever a model would say about it
     if rows.has_damaged() {

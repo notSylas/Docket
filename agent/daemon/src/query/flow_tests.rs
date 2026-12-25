@@ -5,7 +5,7 @@ use super::fakes::{passage, Library, Script};
 use super::NativeQuery;
 use crate::worker::CancelToken;
 use docket_core::query::*;
-use docket_proto::api::AskRequest;
+use docket_proto::api::{AskRequest, Turn};
 use serde_json::Value;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -82,6 +82,16 @@ async fn over(
     question: &str,
     replies: &[&str],
 ) -> (Value, Vec<String>, usize) {
+    let (reply, searched, model) = conversation(passages, &[], question, replies).await;
+    (reply, searched, model.calls.load(Ordering::SeqCst))
+}
+
+async fn conversation(
+    passages: Vec<Passage>,
+    history: &[(&str, &str)],
+    question: &str,
+    replies: &[&str],
+) -> (Value, Vec<String>, Arc<Script>) {
     let library = Arc::new(Recording(Library::with(passages), Mutex::default()));
     let model = Arc::new(Script::saying(replies));
     let native = NativeQuery {
@@ -92,7 +102,13 @@ async fn over(
         question: question.into(),
         scope: None,
         stream: false,
-        history: vec![],
+        history: history
+            .iter()
+            .map(|(q, a)| Turn {
+                question: q.to_string(),
+                answer: a.to_string(),
+            })
+            .collect(),
     };
     let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
     let reply = native
@@ -100,7 +116,7 @@ async fn over(
         .await
         .unwrap();
     let searched = library.1.lock().unwrap().clone();
-    (reply, searched, model.calls.load(Ordering::SeqCst))
+    (reply, searched, model)
 }
 
 const PARTS: &str =
@@ -256,4 +272,83 @@ async fn nothing_is_published_about_a_subject_no_file_is_about() {
     );
     assert!(reply["citations"].as_array().unwrap().is_empty());
     assert_eq!(calls, 1);
+}
+
+#[tokio::test]
+async fn a_follow_up_is_read_with_the_conversation_and_kept_to_its_subject() {
+    let text = "Branch 122 opens at 9 and closes at 17.";
+    let history = [(
+        "When does branch 17 lend books?",
+        "Branch 17 lends books on weekdays.",
+    )];
+    let rewrite = "branch 17 opening hours";
+    let draft = "Branch 122 opens at 9 and closes at 17. [policy.txt #c1]";
+    let (reply, _, model) = conversation(
+        vec![passage("c1", "v1", text)],
+        &history,
+        "And the opening hours?",
+        &[rewrite, draft, draft],
+    )
+    .await;
+    let prompts = model.prompts.lock().unwrap();
+    assert!(
+        prompts[1].contains("the question asks: branch 17 opening hours"),
+        "{}",
+        prompts[1]
+    );
+    assert!(
+        !reply["answer"].as_str().unwrap().contains("opens at 9"),
+        "{reply}"
+    );
+    // a rewording that brings in words nobody said is not shown to the model
+    let (_, _, model) = conversation(
+        vec![passage("c1", "v1", text)],
+        &history,
+        "And the opening hours?",
+        &["branch 17 Sunday opening hours", draft, draft],
+    )
+    .await;
+    assert!(!model.prompts.lock().unwrap()[1].contains("the question asks"));
+}
+
+#[tokio::test]
+async fn facts_from_two_files_are_each_cited() {
+    let mut notice = passage("c1", "v1", "The notice period is 30 days.");
+    notice.source_name = "handbook.txt".into();
+    notice.citation_label = "[handbook.txt #c1]".into();
+    let mut probation = passage("c2", "v2", "The probation period is 90 days.");
+    probation.source_name = "contract.txt".into();
+    probation.citation_label = "[contract.txt #c2]".into();
+    let draft = "The notice period is 30 days. [handbook.txt #c1]\nThe probation period is 90 days. [contract.txt #c2]";
+    let question = "What is the notice period and how long is the probation period?";
+    let (reply, searched, model) = conversation(
+        vec![notice, probation],
+        &[],
+        question,
+        &[draft, draft],
+    )
+    .await;
+    assert!(
+        searched.iter().any(|q| q == "how long is the probation period"),
+        "{searched:?}"
+    );
+    assert!(model.prompts.lock().unwrap()[0].contains("may be in different files"));
+    assert_eq!(reply["answer_outcome"], "complete", "{reply}");
+    assert_eq!(reply["citations"].as_array().unwrap().len(), 2, "{reply}");
+}
+
+#[test]
+fn two_facts_asked_without_saying_compare_are_searched_apart() {
+    use super::investigate::joined_facts;
+    assert_eq!(
+        joined_facts("Is the notice period longer than the probation period?"),
+        ["the notice period", "the probation period"]
+    );
+    for one in [
+        "Is the notice period longer than 30 days?",
+        "What are the terms and conditions?",
+        "Who approves travel and expenses?",
+    ] {
+        assert!(joined_facts(one).is_empty(), "{one}");
+    }
 }

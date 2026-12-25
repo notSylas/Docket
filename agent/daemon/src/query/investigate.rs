@@ -149,6 +149,44 @@ fn interleave(steps: Vec<Vec<Passage>>) -> Vec<Passage> {
     out
 }
 
+/// The searches for a question that needs two facts without saying "compare": two questions asked at once, or one thing
+/// held against another. Both may be in different files.
+pub fn joined_facts(question: &str) -> Vec<String> {
+    let question = question.trim().trim_end_matches(['?', '.', '!', ' ']);
+    if let Ok(Some(found)) = re!(
+        r"(?i)^(?:is|are|was|were|does|do|did|can|will|would)\s+(.+?)\s+(?:longer|shorter|higher|lower|larger|smaller|bigger|greater|more|less|cheaper|earlier|later|sooner)\s+than\s+(.+)$"
+    )
+    .captures(question)
+    {
+        // "more than 30 days" holds a thing against a figure, not against another thing
+        if !found[2].starts_with(|c: char| c.is_ascii_digit()) {
+            return vec![found[1].to_string(), found[2].to_string()];
+        }
+    }
+    let mut parts = vec![];
+    let mut at = 0;
+    for cut in re!(
+        r"(?i)(?:\?\s+(?:and\s+)?|,?\s+and\s+(?:also\s+)?)(?=(?:what|how|who|when|where|which|can|does|do|is|are|will|must)\b)"
+    )
+    .find_iter(question)
+    .filter_map(Result::ok)
+    {
+        parts.push(question[at..cut.start()].trim().to_string());
+        at = cut.end();
+    }
+    parts.push(question[at..].trim().to_string());
+    if parts.len() < 2 || parts.iter().any(|p| p.split_whitespace().count() < 3) {
+        return vec![];
+    }
+    parts.truncate(3);
+    parts
+}
+
+/// Whether an answer to the question relates facts that may stand in different files.
+pub fn relates(question: &str) -> bool {
+    classify(question) == Intent::Investigation || !joined_facts(question).is_empty()
+}
+
 /// `found` is the single-pass evidence; a lookup gets it back unchanged.
 pub async fn extend(
     knowledge: &dyn Knowledge,
@@ -158,11 +196,15 @@ pub async fn extend(
     focus: &Focus,
     found: Vec<Passage>,
 ) -> Result<Vec<Passage>, QueryError> {
-    if classify(question) != Intent::Investigation {
+    if !relates(question) {
         return Ok(found);
     }
+    let queries = match classify(question) {
+        Intent::Investigation => sub_queries(question),
+        Intent::Lookup => joined_facts(question),
+    };
     let mut steps = vec![found];
-    for query in sub_queries(question) {
+    for query in queries {
         let within = readable(knowledge, scope, focus, &steps).await?;
         steps.push(search(knowledge, model, &query, &within, PER_STEP).await?);
     }

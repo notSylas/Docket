@@ -266,7 +266,7 @@ impl Turn<'_> {
             passages,
         )
         .await?;
-        let mut reply = self.prose(history, &passages, focus).await?;
+        let mut reply = self.prose(history, &passages, standalone, focus).await?;
         if !reply.abstained && investigate::asks_for_a_list(wording) {
             let documents: std::collections::BTreeSet<&str> =
                 passages.iter().map(|p| p.version_id.as_str()).collect();
@@ -293,6 +293,7 @@ impl Turn<'_> {
         &self,
         history: &[HistoryTurn],
         passages: &[Passage],
+        standalone: Option<&str>,
         focus: &context::Focus,
     ) -> Result<Reply, QueryError> {
         (self.emit)(Event::Phase(Phase::Reading));
@@ -304,6 +305,7 @@ impl Turn<'_> {
             model,
             library: self.knowledge,
             question,
+            standalone,
             history,
             passages,
             groups: &focus.groups,
