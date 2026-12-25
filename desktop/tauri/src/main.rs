@@ -237,13 +237,13 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
-        local::import_choose, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness
+        local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness
     ]);
     #[cfg(feature = "shots")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
-        local::import_choose, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
+        local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
     ]);
     builder
         .setup(|app| {
@@ -255,7 +255,13 @@ fn main() {
                 .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
             #[cfg(feature = "shots")]
             let window = shots::prepare(window);
-            window.build()?;
+            let window = window.build()?;
+            let socket = app.state::<App>().socket.clone();
+            window.on_window_event(move |event| {
+                if let tauri::WindowEvent::DragDrop(drop) = event {
+                    local::dragged(&socket, drop);
+                }
+            });
             background::start(app);
             Ok(())
         })
