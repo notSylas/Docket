@@ -163,7 +163,9 @@ mod tests {
         assert!(source_note("?", "The depot is open.", &[held]).is_empty());
         // A21: a figure with its unit attached is the same figure in the answer and in the passage
         let hours = passage("c3", "v1", "Core hours are 10am to 4pm on 16GB laptops.");
-        assert!(source_note("?", "Core hours are 10am to 4pm on 16GB laptops.", &[hours]).is_empty());
+        assert!(
+            source_note("?", "Core hours are 10am to 4pm on 16GB laptops.", &[hours]).is_empty()
+        );
         assert!(source_note("?", "It has 9.", &[passage("c2", "v1", "x")])
             .contains("none of the cited"));
     }

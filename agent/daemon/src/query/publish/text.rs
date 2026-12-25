@@ -58,7 +58,10 @@ fn full_stop(line: &str, start: usize, dot: usize) -> bool {
     let after = line[dot + 1..].trim_start();
     let next = after.chars().next();
     // "1." and "a." open a list item
-    if is_match(re!(r"^\s*(?:(?:[-*•]|#{1,6})\s+)?\**(?:\d{1,3}|[A-Za-z])$"), before) {
+    if is_match(
+        re!(r"^\s*(?:(?:[-*•]|#{1,6})\s+)?\**(?:\d{1,3}|[A-Za-z])$"),
+        before,
+    ) {
         return false;
     }
     let word = before
@@ -70,7 +73,10 @@ fn full_stop(line: &str, start: usize, dot: usize) -> bool {
         return !next.is_some_and(char::is_lowercase);
     }
     // "No." answers a question unless a number follows; months are abbreviated only before one
-    if lower == "no" || "jan feb mar apr jun jul aug sep sept oct nov dec".split(' ').any(|m| m == lower)
+    if lower == "no"
+        || "jan feb mar apr jun jul aug sep sept oct nov dec"
+            .split(' ')
+            .any(|m| m == lower)
     {
         return !next.is_some_and(|c| c.is_ascii_digit());
     }
@@ -82,7 +88,9 @@ fn full_stop(line: &str, start: usize, dot: usize) -> bool {
     !(initial
         && next.is_some_and(char::is_uppercase)
         && !is_match(
-            re!(r"^(?:The|This|These|That|Those|It|They|He|She|We|You|There|However|But|Except|Only|Unless|A|An|In|On|If|For|All|No|Not|Each|Every)\b"),
+            re!(
+                r"^(?:The|This|These|That|Those|It|They|He|She|We|You|There|However|But|Except|Only|Unless|A|An|In|On|If|For|All|No|Not|Each|Every)\b"
+            ),
             after,
         ))
 }

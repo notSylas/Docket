@@ -227,9 +227,9 @@ fn read(passage: &Support) -> Vec<(String, bool)> {
 /// A table that stands under such a notice proves no cell.
 fn table_not_in_force(passage: &Support) -> bool {
     let before = passage.text.split("\n|").next().unwrap_or("");
-    before.lines().any(|l| {
-        (l.starts_with('#') && not_in_force(l)) || governs(l)
-    })
+    before
+        .lines()
+        .any(|l| (l.starts_with('#') && not_in_force(l)) || governs(l))
 }
 
 /// The claim is a whole sentence of the passage, and the next sentence does not open an exception to it.
@@ -360,6 +360,46 @@ fn markdown_tables(text: &str) -> Vec<Vec<Row>> {
         }
     }
     tables
+}
+
+/// Markdown table lines as "Heading: value; ..." rows, so that a quotation is readable. Other lines are left as they are.
+fn as_rows(lines: Vec<String>) -> Vec<String> {
+    let cells = |line: &str| -> Vec<String> {
+        line.trim()
+            .trim_matches('|')
+            .split('|')
+            .map(|c| c.trim().trim_matches('*').trim().to_string())
+            .collect()
+    };
+    let rule =
+        |line: &str| line.trim().starts_with('|') && line.chars().all(|c| "|-: ".contains(c));
+    let mut out = vec![];
+    let mut head: Option<Vec<String>> = None;
+    for (i, line) in lines.iter().enumerate() {
+        if !line.trim_start().starts_with('|') {
+            head = None;
+            out.push(line.clone());
+        } else if rule(line) {
+        } else if let Some(head) = &head {
+            let row = cells(line);
+            if row.len() == head.len() {
+                let named: Vec<String> = head
+                    .iter()
+                    .zip(&row)
+                    .filter(|(_, v)| !v.is_empty())
+                    .map(|(h, v)| format!("{h}: {v}"))
+                    .collect();
+                out.push(named.join("; "));
+            } else {
+                out.push(line.clone());
+            }
+        } else if lines.get(i + 1).is_some_and(|next| rule(next)) {
+            head = Some(cells(line));
+        } else {
+            out.push(line.clone());
+        }
+    }
+    out
 }
 
 /// The words a passage's table is described by: file name, headings and captions, never its prose.
@@ -1080,14 +1120,13 @@ fn establish(
             following.push(' ');
             following.push_str(&plain(next));
         }
-        let judged = |claim: &str| {
-            prove(claim, part, &following, strict, cited, derived, derivations)
-        };
+        let judged =
+            |claim: &str| prove(claim, part, &following, strict, cited, derived, derivations);
         let mut used = judged(&said);
         if used.is_none() {
             // a verdict is not something a passage says: what follows it is judged, and only that is published
-            if let Ok(Some(verdict)) = re!(r"(?i)^(?:yes|no)\b\s*(?:[,.:;!\u2013\u2014-]+\s*|$)")
-                .find(&said)
+            if let Ok(Some(verdict)) =
+                re!(r"(?i)^(?:yes|no)\b\s*(?:[,.:;!\u2013\u2014-]+\s*|$)").find(&said)
             {
                 let rest = said[verdict.end()..].to_string();
                 if rest.is_empty() {
@@ -1157,16 +1196,19 @@ fn establish(
         let mut first = true;
         claims.retain(|c| {
             let text = plain(&c.text);
-            let kept = std::mem::take(&mut first)
+            std::mem::take(&mut first)
                 || !proven(&c)
                 || shared(c) > 0
                 || !figures(&text).is_empty()
                 || limiting(&text)
-                || leans_back(&text);
-            kept
+                || leans_back(&text)
         });
     }
-    let mut used: Vec<String> = claims.iter().flat_map(|c| c.used.clone()).flatten().collect();
+    let mut used: Vec<String> = claims
+        .iter()
+        .flat_map(|c| c.used.clone())
+        .flatten()
+        .collect();
     let mut seen = std::collections::BTreeSet::new();
     used.retain(|id| seen.insert(id.clone()));
     // the draft's own lines, each holding what is left of it
@@ -1221,7 +1263,7 @@ fn calculations(derivations: &[Derivation]) -> Vec<String> {
 }
 
 /// Words that carry what a sentence or a question is about.
-fn topics(text: &str) -> BTreeSet<String> {
+pub(super) fn topics(text: &str) -> BTreeSet<String> {
     const ASKING: &str = " what which who whom when where why how much many long does do did can could will would should i \
 my me we our you your they them he she there here if then also get got ";
     tokens(text)
@@ -1386,7 +1428,7 @@ pub fn prove_or_quote(
         if lines.is_empty() {
             continue;
         }
-        let quoted: Vec<String> = lines.iter().map(|l| format!("> {l}")).collect();
+        let quoted: Vec<String> = as_rows(lines).iter().map(|l| format!("> {l}")).collect();
         let block = format!("{}\n{}", quoted.join("\n"), c.label);
         if size + block.len() > MAX_QUOTATION_CHARS {
             continue;

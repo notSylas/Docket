@@ -306,7 +306,10 @@ fn a_cadence_word_beside_the_asked_year_is_not_another_period() {
         "The monthly membership fee in 2024 was 5 GBP.",
         "In 2024 the weekly membership fee was 5 GBP.",
     ] {
-        assert!(!unbound("What was the membership fee in 2024?", text), "{text}");
+        assert!(
+            !unbound("What was the membership fee in 2024?", text),
+            "{text}"
+        );
     }
     // another year, or another frequency than the one asked, is still another period
     assert!(unbound(

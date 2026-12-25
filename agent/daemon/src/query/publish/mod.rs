@@ -64,8 +64,35 @@ fn abstain(
 /// A statement of the draft was left out; the rest is proven. The interface words this code.
 pub const OMITTED: &str = "claim_omitted";
 const OMITTED_NOTE: &str = "Not established: part of the drafted answer could not be checked against the cited passages and was left out.";
+/// Text was kept from the model and from the answer: the person is told, since what they asked about may be in it.
+pub const SCREENED_NOTE: &str = "Note: part of a retrieved passage was withheld because it reads like an instruction to the assistant. Open the file to read it.";
+const SEVERAL_NOTE: &str =
+    "The passages give more than one figure for this; which applies depends on the case:";
 const UNANSWERED_NOTE: &str =
     "Not established: the passages found do not answer every part of the question.";
+
+/// "What is the notice period?" answered with several periods: say that there are several before listing them.
+fn several_readings(question: &str, answer: &str) -> bool {
+    if !text::is_match(
+        text::re!(r"(?i)^\s*(?:what(?:['’]s| is) the|how (?:long|much) is the)\b"),
+        question,
+    ) {
+        return false;
+    }
+    let asked = support::topics(question);
+    let mut values: Vec<Vec<Decimal>> = vec![];
+    for sentence in text::segments(answer) {
+        let sentence = text::without_tags(&sentence);
+        let held = text::figures(&sentence);
+        if held.len() == 1
+            && asked.is_subset(&support::topics(&sentence))
+            && !values.contains(&held)
+        {
+            values.push(held);
+        }
+    }
+    !asked.is_empty() && values.len() >= 2
+}
 
 /// A sentence that takes something back from, or changes, the one before it.
 fn takes_back(sentence: &str) -> bool {
@@ -82,13 +109,14 @@ fn takes_back(sentence: &str) -> bool {
 /// They are the passage's own words, so nothing new is claimed.
 fn qualifiers(answer: &str, cited: &[Support], used: &[String]) -> Vec<String> {
     let words = |s: &str| -> std::collections::BTreeSet<String> {
-        support::tokens(s).into_iter().filter(|t| t.len() > 2).collect()
+        support::tokens(s)
+            .into_iter()
+            .filter(|t| t.len() > 2)
+            .collect()
     };
     let body = words(answer);
-    let claims: Vec<std::collections::BTreeSet<String>> = text::segments(answer)
-        .iter()
-        .map(|s| words(s))
-        .collect();
+    let claims: Vec<std::collections::BTreeSet<String>> =
+        text::segments(answer).iter().map(|s| words(s)).collect();
     let mut out: Vec<String> = vec![];
     for passage in cited.iter().filter(|c| used.contains(&c.chunk_id)) {
         let sentences = support::sentences(passage);
@@ -266,7 +294,13 @@ pub fn publish_screened(
     let draft = citations::compile(draft, offered);
     let verdict = citations::check(&draft, offered, boundary);
     if verdict.is_abstention {
-        return abstain(ABSTENTION.into(), vec![], vec![]);
+        let hidden = offered.iter().any(|p| screener.screen(&p.text).1);
+        let said = if hidden {
+            format!("{ABSTENTION}\n{SCREENED_NOTE}")
+        } else {
+            ABSTENTION.into()
+        };
+        return abstain(said, vec![], vec![]);
     }
     let mut warnings = vec![];
     if draft.trim().is_empty() {
@@ -380,6 +414,9 @@ pub fn publish_screened(
         if violations.is_empty() {
             answer = audit::add_stated_units(question, &answer, &read).0;
         }
+        if several_readings(question, &answer) {
+            answer = format!("{SEVERAL_NOTE}\n{answer}");
+        }
         if withheld {
             answer.push('\n');
             answer.push_str(PARTIAL_NOTE);
@@ -423,7 +460,16 @@ pub fn publish_screened(
             &answer,
         )
     {
-        answer.push_str("\n\nNote: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information.");
+        answer.push_str(
+            "\n\nNote: \"not specified\" describes the passages retrieved, not the whole document.",
+        );
+    }
+    if read
+        .iter()
+        .any(|e| proven.cited.contains(&e.chunk_id) && !e.flagged.is_empty())
+    {
+        answer.push('\n');
+        answer.push_str(SCREENED_NOTE);
     }
     Published {
         answer,

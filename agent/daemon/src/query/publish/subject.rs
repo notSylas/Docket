@@ -612,12 +612,27 @@ fn holds_name(text: &str, words: &[String]) -> bool {
     acronym || words.iter().any(|w| word_in(text, w))
 }
 
-/// A capitalised word inside a sentence: somebody or somewhere else.
-fn names_someone(text: &str) -> bool {
-    re!(r"(?<![.?!:|])(?<=[a-z0-9,] )[A-Z][a-z]{2,}")
-        .find_iter(text)
+/// The cited passages name somebody or somewhere of the same kind as the one asked: the same name under another first
+/// name, or another name where the asked one would stand ("the notice period for Daniel", "Daniel's", "in York"). Some
+/// other capitalised word (a company, a system) says nothing about whose rule this is.
+fn names_a_rival(text: &str, words: &[String]) -> bool {
+    let shares_a_surname = match words {
+        [first @ .., last] if !first.is_empty() => {
+            let pattern = format!(r"\b([A-Z][a-z]+) {}\b", fancy_regex::escape(last));
+            captures(&pattern, text)
+                .iter()
+                .any(|c| !listed(group(c, 1), NOT_NAMES) && !listed(group(c, 1), GENERIC))
+        }
+        _ => false,
+    };
+    shares_a_surname
+        || re!(
+            r"(?:\b(?:for|in|at|near|Mr|Mrs|Ms|Dr)\.? ([A-Z][a-z]{2,})\b|\b([A-Z][a-z]{2,})(?:'s|\u{2019}s)\b|(?:^|[.!?]\s+)([A-Z][a-z]{2,}) (?:has|is|was|works|must|may|can|gets|receives|approves)\b)"
+        )
+        .captures_iter(text)
         .filter_map(Result::ok)
-        .any(|m| !listed(m.as_str(), NOT_NAMES))
+        .filter_map(|c| c.get(1).or_else(|| c.get(2)).or_else(|| c.get(3)))
+        .any(|m| !listed(m.as_str(), NOT_NAMES) && !listed(m.as_str(), GENERIC))
 }
 
 /// "Brenmoor depot" where "Aldwick depot" was asked.
@@ -780,7 +795,7 @@ fn one(subject: &Subject, asked: &[Subject], read: &Read) -> Verdict {
             );
             if counted || held(&|t| holds_name(t, words)) {
                 Verdict::About
-            } else if names_someone(&read.cited) {
+            } else if names_a_rival(&read.cited, words) {
                 different(None)
             } else {
                 Verdict::Unmentioned(subject.asked())
@@ -1026,6 +1041,31 @@ mod tests {
                 verdict(question, text, answer),
                 Verdict::About,
                 "{question}"
+            );
+        }
+    }
+
+    /// A11: an unrelated capitalised word is not another subject.
+    #[test]
+    fn an_unrelated_name_in_the_passage_does_not_refuse_the_answer() {
+        for (question, text) in [
+            (
+                "What does the Travel Policy allow?",
+                "Staff of our Leeds office may travel second class.",
+            ),
+            (
+                "How do I file expenses in Concur?",
+                "Expenses are filed through the Finance portal.",
+            ),
+            (
+                "How much leave do Senior Engineers get?",
+                "Everyone who joins Acme gets 25 days of leave.",
+            ),
+        ] {
+            let found = verdict(question, text, text);
+            assert!(
+                !matches!(found, Verdict::Different { .. }),
+                "{question}: {found:?}"
             );
         }
     }

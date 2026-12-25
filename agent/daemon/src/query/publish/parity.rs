@@ -89,4 +89,9 @@ fn never_publishes_what_the_worker_withholds() {
         looser.len()
     );
     assert!(looser.is_empty(), "{:#?}", &looser[..looser.len().min(12)]);
+    // usefulness may not slip either: refusing or quoting more than today fails here. Raise the floor when it improves.
+    assert!(
+        stricter <= 117 && levels[2] + levels[3] >= 62,
+        "{stricter} stricter natively, native levels {levels:?}"
+    );
 }

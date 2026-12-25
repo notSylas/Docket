@@ -147,7 +147,10 @@ pub(crate) fn in_evidence_spelling(line: &str, evidence: &[&str]) -> String {
                 .iter()
                 .filter(|p| value(p).as_ref() == Some(&want))
                 .collect();
-            let as_written = |p: &&&str| p.replace(',', "").eq_ignore_ascii_case(&said.replace(',', ""));
+            let as_written = |p: &&&str| {
+                p.replace(',', "")
+                    .eq_ignore_ascii_case(&said.replace(',', ""))
+            };
             match same.first() {
                 Some(first) if !same.iter().any(as_written) => first.to_string(),
                 _ => said,
