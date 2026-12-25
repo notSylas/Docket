@@ -49,6 +49,8 @@ pub struct Events {
     pub transcribing: std::sync::atomic::AtomicBool,
     /// Why audio or the last turn failed, for the state file. Cleared when it works again.
     pub fault: Mutex<Option<(&'static str, String)>>,
+    /// Something the person should know that is not a fault (a different device is in use, a request was cut short).
+    pub notice: Mutex<Option<(Instant, String)>>,
     /// The last thing that reached recognition: (when, "taken" | "not_addressed" | "no_speech", the request if taken).
     pub heard: Mutex<Option<(u64, &'static str, String)>>,
     t0: Instant,
@@ -92,7 +94,14 @@ impl Events {
             transcribing: Default::default(),
             fault: Mutex::new(None),
             heard: Mutex::new(None),
+            notice: Mutex::new(None),
         }))
+    }
+
+    /// Publish a notice for the window; it is shown for a short while.
+    pub fn say_on_screen(&self, text: &str) {
+        *self.notice.lock().unwrap() = Some((Instant::now(), text.to_string()));
+        self.emit(0, "notice", json!(text));
     }
 
     /// Tell the window what became of speech. Words are kept only for a request that was actually taken.

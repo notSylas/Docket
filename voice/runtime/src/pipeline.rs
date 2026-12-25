@@ -286,6 +286,10 @@ fn withdrawn() -> docket_proto::api::AskResult {
         .expect("a fixed, valid result")
 }
 
+pub fn same_recogniser(core: &Core) -> bool {
+    core.checker.as_ref().is_some_and(|c| c.name() == core.stt.name())
+}
+
 /// Why a second recognizer should hear this utterance, or None when the primary's reading is enough.
 fn second_opinion_reason(core: &Core, main: &Transcript, secs: f64, words: &[(String, f64)]) -> Option<&'static str> {
     if core.checker.is_none() {
@@ -293,6 +297,10 @@ fn second_opinion_reason(core: &Core, main: &Transcript, secs: f64, words: &[(St
     }
     if core.confirm == Confirm::Always {
         return Some("always");
+    }
+    // Without a free GPU both are the same model: a second pass would repeat the first, not check it.
+    if same_recogniser(core) {
+        return None;
     }
     if secs < 2.5 {
         return Some("short utterance");

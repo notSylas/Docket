@@ -198,7 +198,7 @@ mod control_loop {
     }
     impl SttEngine for Slow {
         fn name(&self) -> String {
-            "slow".into()
+            format!("slow {:p}", Arc::as_ptr(&self.calls))
         }
         fn transcribe(&self, _pcm: &[f32], c: &Cancel) -> anyhow::Result<Transcript> {
             self.wait(c);

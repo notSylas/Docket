@@ -188,6 +188,62 @@ const PTT_END_FRAMES: u32 = 56;
 const PTT_OPEN_FRAMES: u32 = 94;
 const PTT_GIVE_UP: Duration = Duration::from_secs(10);
 
+/// How long a notice stays in the state file.
+const NOTICE_FOR: Duration = Duration::from_secs(30);
+
+/// Only one program may listen: two would both hear a request and both answer it. Held until the program ends.
+fn only_instance(path: &std::path::Path) -> anyhow::Result<std::fs::File> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::OpenOptionsExt;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let file = std::fs::OpenOptions::new().create(true).write(true).truncate(false).mode(0o600).custom_flags(libc::O_NOFOLLOW).open(path)?;
+    // SAFETY: flock on a descriptor this function owns.
+    anyhow::ensure!(unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0, ALREADY_RUNNING);
+    Ok(file)
+}
+
+const ALREADY_RUNNING: &str = "Voice is already running: another program is listening. Stop it first.";
+
+fn env_path(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+/// Where the window looks for voice files unless told otherwise (desktop/tauri, `local::voice_file`).
+fn run_file(name: &str) -> Option<PathBuf> {
+    env_path("XDG_RUNTIME_DIR").map(|d| d.join("docket"))
+        .or_else(|| env_path("XDG_DATA_HOME").or_else(|| env_path("HOME").map(|h| h.join(".local/share"))).map(|d| d.join("docket/run")))
+        .map(|d| d.join(name))
+}
+
+/// Why the program could not start, in one line that names what to do. The window shows the last "Error" line.
+fn startup_problem(error: &str) -> String {
+    let e = error.to_lowercase();
+    if error == ALREADY_RUNNING {
+        error.to_string()
+    } else if e.contains("daemon") || e.contains("docket_socket") || e.contains("agent kernel") || e.contains("connection refused") {
+        "The assistant service is not answering. Restart Kivon, then start voice again.".into()
+    } else if e.contains("exited during startup") || e.contains("did not become ready") || e.contains("nothing matching") || e.contains("onnx") {
+        format!("A speech engine did not start ({error}). Check the voice models in Settings, Voice.")
+    } else if e.contains("device") || e.contains("stream") || e.contains("alsa") {
+        "The microphone or speaker could not be opened. Choose another one in Settings, Voice.".into()
+    } else {
+        error.to_string()
+    }
+}
+
+/// What is said when a chosen device is not there.
+fn fallback_notice(mic: bool, speaker: bool) -> Option<String> {
+    let what = match (mic, speaker) {
+        (false, false) => return None,
+        (true, false) => "microphone",
+        (false, true) => "speaker",
+        (true, true) => "microphone and speaker",
+    };
+    Some(format!("Your chosen {what} is not connected, so I am using the system default."))
+}
+
 /// No sentence ends on an article or a conjunction.
 fn ends_open(text: &str) -> bool {
     let last = text.trim_end_matches(|c: char| !c.is_alphanumeric()).rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("").to_lowercase();
@@ -216,15 +272,22 @@ const EARLY_STOP_QUIET_FRAMES: u32 = 7;
 /// Two seconds at 16 kHz: a bare "stop" with its lead-in, not a sentence that happens to begin with it.
 const EARLY_STOP_MAX_SAMPLES: usize = 16000 * 2;
 
-/// What is said when a turn fails. The detail stays in the event log.
-fn friendly_error(e: &str) -> &'static str {
+/// What is said when a turn fails: a cause and what to do. The detail stays in the event log.
+fn friendly_error(e: &str, assistant: &str) -> String {
     let e = e.to_lowercase();
+    let word = |w: &str| e.split(|c: char| !c.is_alphanumeric()).any(|x| x == w);
     if e.contains("nothing is indexed") {
-        "I don't have any indexed documents yet. Import a document in Docket, and I'll help you with it."
-    } else if e.contains("connect") || e.contains("no such file") || e.contains("refused") {
-        "I can't reach Docket right now. Check that it is running."
+        format!("I don't have any indexed documents yet. Add a document in {assistant}, and I'll help you with it.")
+    } else if e.contains("connect") || e.contains("no such file") || e.contains("refused the connection") || e.contains("connection refused") {
+        format!("I can't reach {assistant}'s service. Restart {assistant} and try again.")
+    } else if e.contains("timed out") || e.contains("did not answer in time") || e.contains("timeout") {
+        "That took too long, so I stopped. Please try again.".into()
+    } else if word("cap") || e.contains("call limit") {
+        "The model call limit for this session is used up, so I did not ask the model.".into()
+    } else if e.contains("model") && (e.contains("not available") || e.contains("not found")) {
+        "The local model is not available. Check that the model server is running.".into()
     } else {
-        "Something went wrong with that request. Please try again."
+        "Something went wrong with that request. Please try again.".into()
     }
 }
 
@@ -242,10 +305,10 @@ fn start_turn(core: &Arc<Core>, input: Input) -> Active {
                 c.player.flush();
                 c.events.emit(t.id, "error", json!(e.to_string()));
                 eprintln!("\nturn failed: {e}");
-                *c.events.fault.lock().unwrap() = Some(("turn_failed", friendly_error(&e.to_string()).to_string()));
+                let spoken = friendly_error(&e.to_string(), &c.assistant);
+                *c.events.fault.lock().unwrap() = Some(("turn_failed", spoken.clone()));
                 // Never leave the user in silence, and never read an internal error aloud.
-                let spoken = friendly_error(&e.to_string());
-                let _ = pipeline::say_now(&c, &t, spoken);
+                let _ = pipeline::say_now(&c, &t, &spoken);
             }
         }
     });
@@ -453,6 +516,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 heard: core.events.heard.lock().unwrap().clone(),
                 partial: (ptt.is_some() || open || taken).then(|| preview.text()).filter(|t| !t.is_empty()),
                 asking: core.awaiting.lock().unwrap().as_ref().map(|p| (p.proposed.clone(), p.alternative.clone())),
+                notice: core.events.notice.lock().unwrap().as_ref().filter(|(at, _)| at.elapsed() < NOTICE_FOR).map(|(_, text)| text.clone()),
             };
             if publisher.set(state, mode) {
                 core.events.emit(0, "listening_state", json!({"state": state.name(), "mode": mode.name()}));
@@ -1185,8 +1249,23 @@ fn stdin_and_signals(control: Option<String>) -> anyhow::Result<Receiver<String>
     Ok(rx)
 }
 
-fn main() -> anyhow::Result<()> {
-    let args = parse();
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("detail: {e:?}");
+        eprintln!("Error: {}", startup_problem(&e.to_string()));
+        std::process::exit(1);
+    }
+}
+
+fn run() -> anyhow::Result<()> {
+    let mut args = parse();
+    // Driven by another program and not told where to publish: publish where the window looks, so that a session started
+    // from the terminal is visible too.
+    if args.cmd == "talk" && args.opts.contains_key("control") && !args.opts.contains_key("state-file") && !args.opts.contains_key("input-wav") {
+        if let Some(p) = env_path("DOCKET_VOICE_STATE").or_else(|| run_file("voice-state.json")) {
+            args.opts.insert("state-file".into(), p.display().to_string());
+        }
+    }
     let root = root().canonicalize()?;
     let gain = args.num("gain", 0.8)?.clamp(0.0, 1.0) as f32;
     // The echo canceller is selected through PULSE_SOURCE/PULSE_SINK, which only the "pulse" devices honour.
@@ -1216,7 +1295,7 @@ fn main() -> anyhow::Result<()> {
         "mic" => {
             let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
             if let Some(m) = args.opts.get("mic") {
-                println!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?);
+                println!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?.ok_or_else(|| anyhow::anyhow!("{m:?} is not connected"))?);
             }
             let aec = args.get("aec", "none").to_string();
             let mut vad = Some(load_vad(&root)?);
@@ -1251,14 +1330,28 @@ fn main() -> anyhow::Result<()> {
         }
     }
 
+    let _lock = (args.cmd == "talk" && !args.has("input-wav"))
+        .then(|| only_instance(&env_path("DOCKET_VOICE_LOCK").or_else(|| run_file("voice.lock")).unwrap_or_else(|| std::env::temp_dir().join("docket-voice.lock"))))
+        .transpose()?;
     // Must come first: it redirects this process's audio before any device is opened.
     let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
-    if let Some(m) = args.opts.get("mic") {
-        eprintln!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?);
-    }
-    if let Some(m) = args.opts.get("speaker") {
-        eprintln!("Loudspeaker: {}", mic::select("sinks", "PULSE_SINK", m)?);
-    }
+    // A saved device that is not plugged in does not stop voice: the default is used, and said.
+    let route = |option: &str, kind: &str, var: &str, title: &str| -> anyhow::Result<bool> {
+        let Some(wanted) = args.opts.get(option) else { return Ok(false) };
+        Ok(match mic::select(kind, var, wanted) {
+            Ok(Some(found)) => {
+                eprintln!("{title}: {found}");
+                false
+            }
+            Ok(None) => {
+                eprintln!("{title} {wanted:?} is not connected; using the system default");
+                true
+            }
+            Err(e) => return Err(e),
+        })
+    };
+    let mic_missing = route("mic", "sources", "PULSE_SOURCE", "Microphone")?;
+    let speaker_missing = route("speaker", "sinks", "PULSE_SINK", "Loudspeaker")?;
     let socket = args.opts.get("socket").cloned().or_else(|| std::env::var("DOCKET_SOCKET").ok()).map(PathBuf::from);
     let brain: Box<dyn engines::Answerer> = match args.get("answerer", "kernel") {
         "docket" => {
@@ -1302,19 +1395,29 @@ fn main() -> anyhow::Result<()> {
         }
     };
     eprintln!("Starting speech engines...");
+    // The speech engines load side by side: one after another, the first press waited for the sum of them.
+    let loading = Instant::now();
+    let prompt = (args.get("wake", "off") == "on" && args.get("stt-prompt", "off") == "on").then(|| format!("Hey {}.", args.get("assistant", "Docket")));
+    let (stt, checker, tts) = std::thread::scope(|scope| {
+        let stt = scope.spawn(|| engines::WhisperServer::named(&root, args.get("stt", "auto")));
+        let checker = scope.spawn(|| match args.get("stt-check", "parakeet") {
+            "off" => Ok(None),
+            name => engines::WhisperServer::named(&root, name).map(Some),
+        });
+        let tts = start_tts(&root, &args);
+        (stt.join().expect("recogniser loader"), checker.join().expect("checker loader"), tts)
+    });
+    let (stt, checker, tts) = (stt?.with_prompt(prompt), checker?, tts?);
+    eprintln!("Speech engines ready in {:.1} s", loading.elapsed().as_secs_f64());
     let core = Arc::new(Core {
         root: root.clone(),
         events: events.clone(),
         player: player.clone(),
         stats: stats.clone(),
         // The assistant's name is given to whisper as its initial prompt so that it is spelled the same way each time.
-        stt: Box::new(engines::WhisperServer::named(&root, args.get("stt", "auto"))?
-            .with_prompt((args.get("wake", "off") == "on" && args.get("stt-prompt", "off") == "on").then(|| format!("Hey {}.", args.get("assistant", "Docket"))))),
-        checker: match args.get("stt-check", "parakeet") {
-            "off" => None,
-            name => Some(Box::new(engines::WhisperServer::named(&root, name)?)),
-        },
-        tts: Box::new(start_tts(&root, &args)?),
+        stt: Box::new(stt),
+        checker: checker.map(|c| Box::new(c) as Box<dyn engines::SttEngine>),
+        tts: Box::new(tts),
         brain,
         confirm,
         awaiting: Mutex::new(None),
@@ -1380,8 +1483,18 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    // Before the microphone is opened, so that it cannot hear this.
+    if let Some(notice) = fallback_notice(mic_missing, speaker_missing) {
+        core.events.say_on_screen(&notice);
+        if sim.is_none() {
+            if let Err(e) = pipeline::say_now(&core, &core.events.new_turn(), &notice) {
+                eprintln!("cannot say the device notice: {e}");
+            }
+        }
+    }
     let aec = aec::Aec::new(args.get("aec", "none"))?;
-    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in"))
+    // The cancellers for hearing "stop" over a reply cost CPU the whole time: only when that is on.
+    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in") && args.get("voice-stop", "off") == "on")
         .then(|| anyhow::Ok((aec::Aec::new(args.get("spot-aec", "speex-linear"))?, aec::Aec::new(args.get("spot-aec2", "webrtc-low"))?))).transpose()?;
     let (_in, mic_rx, mic_rate, script_end) = match &sim {
         Some(path) => {
@@ -1412,7 +1525,7 @@ fn main() -> anyhow::Result<()> {
     // A microphone chosen with --mic that is unplugged does not go quiet: the sound server moves the stream to another
     // source (another microphone, or even a loudspeaker's monitor). Watch for the chosen one and stop listening without it.
     let mic_gone = Arc::new(AtomicBool::new(false));
-    if let (true, None, Ok(name)) = (args.opts.contains_key("mic"), &sim, std::env::var("PULSE_SOURCE")) {
+    if let (true, None, Ok(name)) = (args.opts.contains_key("mic") && !mic_missing, &sim, std::env::var("PULSE_SOURCE")) {
         let (gone, ev) = (mic_gone.clone(), events.clone());
         std::thread::spawn(move || loop {
             std::thread::sleep(Duration::from_secs(1));
@@ -1549,6 +1662,25 @@ mod overlap_tests {
         for person in ["stop", "what is the notice period in the supplier agreement", "one moment, what about April", "what was the revenue in April", "how much was March"] {
             assert!(!pipeline::is_own_voice(person, &said), "{person}");
         }
+    }
+
+    #[test]
+    fn failures_name_a_cause_and_an_action() {
+        assert!(super::friendly_error("Connection refused (os error 111)", "Kivon").contains("Restart Kivon"));
+        assert!(super::friendly_error("the generation cap is reached", "Kivon").contains("limit"));
+        assert!(super::friendly_error("the capital of France", "Kivon").starts_with("Something"));
+        assert!(super::startup_problem("parakeet exited during startup: exit status: 1").contains("speech engine"));
+        assert_eq!(super::startup_problem(super::ALREADY_RUNNING), super::ALREADY_RUNNING);
+    }
+
+    #[test]
+    fn only_one_program_listens() {
+        let path = std::env::temp_dir().join(format!("docket-voice-lock-{}", std::process::id()));
+        let first = super::only_instance(&path).unwrap();
+        assert!(super::only_instance(&path).is_err());
+        drop(first);
+        assert!(super::only_instance(&path).is_ok());
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]

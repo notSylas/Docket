@@ -2,6 +2,8 @@
 use std::net::{TcpListener, TcpStream};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 pub fn die_with_parent(cmd: &mut Command) -> &mut Command {
@@ -20,6 +22,26 @@ pub fn free_port() -> anyhow::Result<u16> {
     Ok(TcpListener::bind("127.0.0.1:0")?.local_addr()?.port())
 }
 
+/// Every child is started by one thread that lives as long as this program. PR_SET_PDEATHSIG fires when the *thread* that
+/// started a child ends, so an engine started from a short-lived thread (they load side by side) would die with it.
+pub fn spawn(cmd: Command) -> std::io::Result<Child> {
+    type Job = (Command, Sender<std::io::Result<Child>>);
+    static SPAWNER: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
+    let tx = SPAWNER.get_or_init(|| {
+        let (tx, rx) = channel::<Job>();
+        std::thread::spawn(move || {
+            for (mut cmd, back) in rx {
+                let _ = back.send(die_with_parent(&mut cmd).spawn());
+            }
+        });
+        Mutex::new(tx)
+    });
+    let (back, child) = channel();
+    let gone = || std::io::Error::other("the process starter has stopped");
+    tx.lock().map_err(|_| gone())?.send((cmd, back)).map_err(|_| gone())?;
+    child.recv().map_err(|_| gone())?
+}
+
 pub struct Server {
     child: Child,
     pub port: u16,
@@ -28,7 +50,7 @@ pub struct Server {
 impl Server {
     pub fn start(mut cmd: Command, port: u16, name: &str) -> anyhow::Result<Self> {
         cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
-        let mut child = die_with_parent(&mut cmd).spawn().map_err(|e| anyhow::anyhow!("{name}: {e}"))?;
+        let mut child = spawn(cmd).map_err(|e| anyhow::anyhow!("{name}: {e}"))?;
         let t0 = Instant::now();
         loop {
             if let Some(st) = child.try_wait()? {

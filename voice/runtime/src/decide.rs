@@ -154,7 +154,11 @@ impl Jobs {
             }
             // Both recognisers, side by side: they drop or rewrite different last words ("in", "and", "to"), and either one
             // hearing an unfinished sentence is enough to wait.
-            let (first, other) = std::thread::scope(|scope| {
+            // The same model twice (no free GPU) is asked once: it cannot disagree with itself.
+            let (first, other) = if pipeline::same_recogniser(&core) {
+                let only = words(checker, &a, cancel).unwrap_or_default();
+                (only.clone(), only)
+            } else { std::thread::scope(|scope| {
                 let other = scope.spawn(|| words(Some(core.stt.as_ref()), &a, cancel).unwrap_or_default());
                 let first = words(checker, &a, cancel);
                 let other = other.join().unwrap_or_default();
@@ -162,7 +166,7 @@ impl Jobs {
                     Some(w) => (w, other),
                     None => (other, String::new()),
                 }
-            });
+            }) };
             out.words = Some((first, other));
             out.complete = turns.and_then(|m| {
                 m.complete(&a[..a.len().saturating_sub(quiet)], cancel).map_err(|e| eprintln!("turn model: {e}")).ok()

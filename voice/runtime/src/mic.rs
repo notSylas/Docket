@@ -26,18 +26,32 @@ pub fn pulse_devices(kind: &str) -> anyhow::Result<Vec<(String, String)>> {
     Ok(found)
 }
 
-/// Route this process to the named source or sink. Must run before any audio stream or helper thread exists.
-pub fn select(kind: &str, var: &str, wanted: &str) -> anyhow::Result<String> {
+/// The device meant by `wanted`: an exact identifier or description first, else the one that contains it. None when
+/// nothing matches, which is what an unplugged device looks like.
+fn pick<'a>(all: &'a [(String, String)], wanted: &str) -> Result<Option<&'a (String, String)>, usize> {
     let w = wanted.to_lowercase();
-    let all = pulse_devices(kind)?;
+    if let Some(exact) = all.iter().find(|(n, d)| n.to_lowercase() == w || d.to_lowercase() == w) {
+        return Ok(Some(exact));
+    }
     let hits: Vec<_> = all.iter().filter(|(n, d)| n.to_lowercase().contains(&w) || d.to_lowercase().contains(&w)).collect();
     match hits.as_slice() {
-        [(name, desc)] => {
+        [] => Ok(None),
+        [one] => Ok(Some(one)),
+        many => Err(many.len()),
+    }
+}
+
+/// Route this process to the named source or sink. Must run before any audio stream or helper thread exists. None: it is
+/// not there, nothing was changed and the system's default stays in use.
+pub fn select(kind: &str, var: &str, wanted: &str) -> anyhow::Result<Option<String>> {
+    let all = pulse_devices(kind)?;
+    match pick(&all, wanted) {
+        Ok(Some((name, desc))) => {
             std::env::set_var(var, name);
-            Ok(desc.clone())
+            Ok(Some(desc.clone()))
         }
-        _ => anyhow::bail!("{wanted:?} matches {} of the {kind}: {}", hits.len(),
-                           all.iter().map(|(_, d)| d.as_str()).collect::<Vec<_>>().join(" | ")),
+        Ok(None) => Ok(None),
+        Err(n) => anyhow::bail!("{wanted:?} matches {n} of the {kind}: {}", all.iter().map(|(_, d)| d.as_str()).collect::<Vec<_>>().join(" | ")),
     }
 }
 
@@ -96,4 +110,16 @@ pub fn diagnose(mut fe_of: impl FnMut(u32) -> FrontEnd, input: Option<&str>, sec
         "dropped": stats.capture_dropped.load(std::sync::atomic::Ordering::Relaxed),
         "xruns": stats.capture_xruns.load(std::sync::atomic::Ordering::Relaxed),
         "after_resample": levels.json(), "speech_frames": speech_frames, "verdict": if speech_frames > 2 { "speech detected".to_string() } else { levels.explain() }}))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_unplugged_device_is_not_an_error_and_an_exact_identifier_beats_a_longer_one() {
+        let all: Vec<(String, String)> = [("usb", "USB Mic"), ("usb.2", "USB Mic two")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        assert_eq!(super::pick(&all, "usb").unwrap().unwrap().0, "usb");
+        assert_eq!(super::pick(&all, "two").unwrap().unwrap().0, "usb.2");
+        assert!(super::pick(&all, "headset").unwrap().is_none());
+        assert_eq!(super::pick(&all, "mic").unwrap_err(), 2);
+    }
 }
