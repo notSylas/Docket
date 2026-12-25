@@ -1008,7 +1008,7 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
         chosen = set(result.row_ids)
         if chosen & totals and chosen - totals:
             raise Refusal("plan_mismatch", "the rows include a printed total as well as the rows it totals; adding them would count them twice")
-    if result.operation.removeprefix("row_") in ("sum", "average", "max", "min") and len(result.row_ids) > 2:
+    if result.operation.removeprefix("row_") in ("sum", "average", "max", "min", "count", "group") and len(result.row_ids) > 2:
         from docket.intelligence.tables import totals as _totals
 
         found = {r["id"] for r, _why in _totals.printed_totals(table, plan_columns(result.plan))}

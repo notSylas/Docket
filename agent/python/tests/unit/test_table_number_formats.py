@@ -3,6 +3,7 @@ scales a column heading or unit line abbreviates, and Indian digit grouping. All
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 
 import pytest
@@ -18,6 +19,7 @@ from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.intelligence.query import completeness, direction, multisource
 from docket.intelligence.tables.engine import TableEngine
 from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.query import TableQuery
 from docket.intelligence.tables.units import _header_units, declaration_statements, parse_amount
 from docket.knowledge.evidence.manager import EvidenceManager
 from docket.knowledge.sources.manager import SourceManager
@@ -31,6 +33,7 @@ FILES = {
     "branches.csv": "Branch,Sales (₹ Cr),Target (Rs. in lakh),Floor space (m)\nPune,4,350,12\nGoa,2,150,9\n",
     "items.csv": 'Item,Amount (₹),Note\nWidgets,"1,23,456",a\nGadgets,"12,34,567.50",b\n',
 }
+FILES["regions.csv"] = "Region,Sales,Cost\nNorth,10,1\nSouth,20,2\nEast,30,3\nOverall,60,6\n"
 
 
 @pytest.fixture
@@ -131,3 +134,24 @@ def test_answer_guards_read_an_indian_grouped_figure_whole():
     assert [value for _, _, value, _ in direction._figs(text)] == [Decimal(1234567), Decimal(123456)]
     assert multisource._values(text) == {Decimal(1234567), Decimal(123456)}
     assert [m.group(1) for m in completeness._NUM.finditer(text)] == ["12,34,567", "1,23,456"]
+
+
+class _ScriptedPlanner:
+    def __init__(self, plan):
+        self.plan = plan
+
+    def generate(self, **_):
+        return json.dumps({"table": "T1", **self.plan})
+
+
+@pytest.mark.parametrize("question,plan", [
+    ("How many regions are there?", {"operation": "count"}),
+    ("Which region had the highest total Sales?",
+     {"operation": "group", "group_by": "Region", "aggregate": "sum", "column": "Sales", "pick": "max"}),
+])
+def test_an_overall_row_is_never_counted_or_ranked_with_the_rows_it_totals(library, question, plan):
+    engine, versions = library
+    version = versions["regions.csv"]
+    outcome = TableQuery(engine, _ScriptedPlanner(plan), typed_schema=True, combine=True).run(
+        question, [version], [], [version])
+    assert outcome.status != "answered"
