@@ -127,7 +127,7 @@ esac
 [ ${#rest[@]} -eq 0 ] || die "unknown option '${rest[0]}'"
 # Stopping "what a failed start left" must never stop a service that was already there.
 state="$("$here/kernel.sh" status --data "$data" 2>/dev/null)"   # captured: a pipe into grep -q fails under pipefail
-case "$state" in *": running"*) die "already running for $data (./docket stop --data $data)" ;; esac
+case "$state" in *": running"*) die "already running for $data (open it from the Kivon icon at the top of the screen, or ./docket stop --data $data)" ;; esac
 [ "$qwen4" = 1 ] && [ -n "${KERNEL_GEN_MODEL:-}" ] && die "--model and --qwen4 name two different models"
 [ "$qwen4" = 1 ] && [ -n "${KERNEL_INFERENCE_HOST:-}" ] && die "--qwen4 runs its own server; --ollama cannot be combined with it"
 if [ "$rustq" = 1 ]; then

@@ -74,15 +74,6 @@ export function ApplicationShell() {
   }, []);
   const refreshHistory = useCallback(() => bridge.conversations().then(c => { setHistory(c); return c; }), []);
   const confirmation = useConfirmation(refreshActivity);
-  // Each notice is announced once, by the desktop's own notification.
-  const announced = useRef(new Set<string>());
-  useEffect(() => {
-    for (const n of activity?.memory.notices ?? []) {
-      if (announced.current.has(n.id)) continue;
-      announced.current.add(n.id);
-      bridge.notify(n.text).catch(() => {}); // it stays listed under Activity either way
-    }
-  }, [activity]);
 
   // Readiness: poll quickly until the daemon answers, then slowly.
   useEffect(() => {
@@ -109,9 +100,7 @@ export function ApplicationShell() {
   useEffect(() => {
     if (!ready) return;
     refreshActivity();
-    // Also while hidden, less often: a reminder that is due must still be noticed.
-    let beat = 0;
-    const timer = window.setInterval(() => { if (!document.hidden || ++beat % 4 === 0) refreshActivity(); }, 4000);
+    const timer = window.setInterval(() => { if (!document.hidden) refreshActivity(); }, 4000);
     return () => clearInterval(timer);
   }, [ready, refreshActivity]);
 

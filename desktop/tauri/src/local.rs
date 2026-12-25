@@ -198,7 +198,6 @@ fn append(control: &Path, line: &str) -> std::io::Result<()> {
 }
 
 /// The desktop's own notification, for something that came due. The text is passed as one argument, never to a shell.
-#[tauri::command]
 pub fn notify(text: String) -> Result<(), String> {
     let program = ["/usr/bin/notify-send", "/bin/notify-send"].into_iter().find(|p| Path::new(p).is_file()).ok_or("This computer has no notification program.")?;
     let body: String = text.chars().filter(|c| !c.is_control()).take(300).collect::<String>().replace('&', "&amp;").replace('<', "&lt;");
