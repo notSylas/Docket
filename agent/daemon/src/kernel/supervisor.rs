@@ -324,6 +324,7 @@ impl Kernel {
                 citations: vec![],
                 notes: vec![],
                 unpublished: false,
+                lookup_off: false,
                 revoked: false,
                 at_ms: now_ms(),
                 source_account: None,
@@ -370,6 +371,8 @@ impl Kernel {
                 events: vec![],
                 calls: 0,
                 progress: None,
+                drafts: false,
+                draft: None,
                 background: true,
                 chosen: None,
                 reading: Reading::default(),
@@ -435,9 +438,7 @@ impl Kernel {
                         t.announced = false;
                     }
                     Next::Approve(action) => {
-                        step.note =
-                            "Prepared; waiting for your approval in the desktop Actions panel."
-                                .into();
+                        step.note = "Prepared; waiting for your approval under Activity in the desktop window.".into();
                         t.action = Some(action.clone());
                         t.state = State::WaitingApproval;
                         t.announced = false;

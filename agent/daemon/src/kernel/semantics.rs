@@ -72,6 +72,22 @@ pub fn asks_to_compute(utterance: &str) -> bool {
         .any(|w| OPERATIONS.contains(&w.as_str()))
 }
 
+/// The whole of a request that is only a greeting or thanks, with what is said back.
+pub fn small_talk(said: &str) -> Option<&'static str> {
+    Some(match words(said).join(" ").as_str() {
+        "hi" | "hello" | "hey" | "hi there" | "hello there" | "hey there" => {
+            "Hello. What can I do for you?"
+        }
+        "good morning" => "Good morning. What can I do for you?",
+        "good afternoon" => "Good afternoon. What can I do for you?",
+        "good evening" => "Good evening. What can I do for you?",
+        "thanks" | "thank you" | "thanks a lot" | "thank you very much" | "thanks so much" => {
+            "You're welcome."
+        }
+        _ => return None,
+    })
+}
+
 /// A model reply without the stock closing offer. Only trailing sentences go, and never the whole reply.
 pub fn without_closer(reply: &str) -> String {
     const OPENERS: [&str; 9] = [

@@ -138,6 +138,9 @@ pub struct Turn {
     /// Saved memories this turn quoted or proposed: forgetting one erases the turn.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub memories: Vec<String>,
+    /// This could be answered from the internet and looking things up is off: a client may offer to turn it on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lookup_off: bool,
     /// Its source was removed or changed; the answer is gone.
     #[serde(default)]
     pub revoked: bool,
@@ -182,6 +185,12 @@ pub struct Conversation {
     pub id: String,
     pub session: String,
     pub turns: Vec<Turn>,
+    /// The name the user gave it; otherwise it is known by how it began.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The documents ticked in a window, so that a spoken request is held to them too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scope: Vec<String>,
 }
 
 /// Bounds. A full conversation or library of conversations is refused, never trimmed behind the user's back.
@@ -400,6 +409,8 @@ impl Store {
             id: id.into(),
             session: session.into(),
             turns: vec![],
+            title: None,
+            scope: vec![],
         });
         let r = f(&mut c);
         self.write(&c)?;
@@ -431,19 +442,31 @@ impl Store {
             .count()
     }
 
-    pub fn list(&self, session: &str) -> Vec<Summary> {
+    /// The conversations of a session; `about` keeps those whose name or published words hold it.
+    pub fn list(&self, session: &str, about: Option<&str>) -> Vec<Summary> {
+        let about = about.map(str::to_lowercase);
+        let holds = |c: &Conversation| {
+            about.as_ref().is_none_or(|q| {
+                let has = |t: &str| t.to_lowercase().contains(q);
+                c.title.as_deref().is_some_and(has)
+                    || c.turns.iter().any(|t| {
+                        has(&t.original) || (!t.unpublished && !t.revoked && has(&t.answer))
+                    })
+            })
+        };
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
         let mut out: Vec<Summary> = self
             .ids()
             .into_iter()
             .filter_map(|id| match self.read(&id) {
-                Ok(Some(c)) if c.session == session && !c.id.starts_with("task-") => {
+                Ok(Some(c)) if c.session == session && !c.id.starts_with("task-") && holds(&c) => {
                     Some(Summary {
-                        title: c
-                            .turns
-                            .first()
-                            .map(|t| t.original.chars().take(60).collect())
-                            .unwrap_or_else(|| "New conversation".into()),
+                        title: c.title.clone().unwrap_or_else(|| {
+                            c.turns.first().map_or_else(
+                                || "New conversation".into(),
+                                |t| t.original.chars().take(60).collect(),
+                            )
+                        }),
                         turns: c.turns.len(),
                         finished: c
                             .turns
@@ -644,6 +667,6 @@ mod tests {
                 & 0o777,
             0o600
         );
-        assert!(store.list("local").iter().any(|s| s.damaged));
+        assert!(store.list("local", None).iter().any(|s| s.damaged));
     }
 }

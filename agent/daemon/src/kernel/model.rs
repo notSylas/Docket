@@ -53,6 +53,17 @@ pub struct Model {
     pub gen_cap: Option<usize>,
     pub timeout: Duration,
     pub retry: Retry,
+    /// 0 with a fixed seed reads the same request the same way every time.
+    pub temperature: f64,
+    pub seed: u64,
+}
+
+/// How long the service is asked to keep the model loaded after a call: `DOCKET_MODEL_KEEP_ALIVE`, else 30 minutes.
+fn keep_alive() -> String {
+    std::env::var("DOCKET_MODEL_KEEP_ALIVE")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| "30m".into())
 }
 
 /// What one attempt came to. Only `Transient` is ever repeated.
@@ -128,6 +139,52 @@ impl Model {
             .await
     }
 
+    /// `chat`, reading the reply as it is written: `seen` is given everything written so far, each time there is more.
+    /// The same request, counter, cap, timeout, repeats and cancellation. A repeat starts again from nothing.
+    pub async fn chat_live(
+        &self,
+        messages: Value,
+        schema: Option<Value>,
+        max_tokens: u32,
+        cancel: &CancelToken,
+        seen: &(dyn Fn(&str) + Send + Sync),
+    ) -> Result<String, ModelError> {
+        self.chat_over(messages, schema, max_tokens, cancel, |body| {
+            self.send_live(body, seen)
+        })
+        .await
+    }
+
+    async fn send_live(
+        &self,
+        body: String,
+        seen: &(dyn Fn(&str) + Send + Sync),
+    ) -> Result<Vec<u8>, bool> {
+        let body = match serde_json::from_str::<Value>(&body) {
+            Ok(mut v) => {
+                v["stream"] = json!(true);
+                v.to_string()
+            }
+            Err(_) => return Err(false),
+        };
+        let mut s = self.post(&body).await?;
+        let mut reply = Live::default();
+        let mut buf = [0u8; 8192];
+        loop {
+            let n = s.read(&mut buf).await.map_err(|_| true)?;
+            if n == 0 {
+                break;
+            }
+            if reply.push(&buf[..n]) {
+                seen(&reply.content);
+            }
+            if reply.done || reply.raw.len() > 4 << 20 {
+                break;
+            }
+        }
+        reply.finish()
+    }
+
     /// `chat` over the caller's transport: the same request, counter, cap, timeout, repeats and cancellation. `send`
     /// posts the body and returns the raw HTTP reply, or `Err` with whether asking again could help.
     pub(crate) async fn chat_over<F, Fut>(
@@ -148,8 +205,8 @@ impl Model {
         } else {
             (json!(false), max_tokens)
         };
-        let mut body = json!({"model": self.name, "messages": messages, "stream": false, "think": think, "keep_alive": "10m",
-                              "options": {"temperature": 0, "seed": 7, "num_ctx": 8192, "num_predict": max_tokens}});
+        let mut body = json!({"model": self.name, "messages": messages, "stream": false, "think": think, "keep_alive": keep_alive(),
+                              "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": 8192, "num_predict": max_tokens}});
         if let Some(s) = schema {
             body["format"] = s;
         }
@@ -185,7 +242,7 @@ impl Model {
         Err(ModelError::Failed)
     }
 
-    async fn send(&self, body: String) -> Result<Vec<u8>, bool> {
+    async fn post(&self, body: &str) -> Result<tokio::net::TcpStream, bool> {
         let Ok(mut s) = tokio::net::TcpStream::connect(self.addr).await else {
             return Err(true);
         };
@@ -195,12 +252,107 @@ impl Model {
         {
             return Err(true);
         }
+        Ok(s)
+    }
+
+    async fn send(&self, body: String) -> Result<Vec<u8>, bool> {
+        let s = self.post(&body).await?;
         let mut raw = Vec::new();
         if s.take(4 << 20).read_to_end(&mut raw).await.is_err() {
             return Err(true);
         }
         Ok(raw)
     }
+}
+
+/// A streamed reply as it arrives: the raw bytes, how far they have been decoded, and what the model has written.
+#[derive(Default)]
+struct Live {
+    raw: Vec<u8>,
+    /// Bytes of `raw` already taken into `line`.
+    at: usize,
+    chunked: Option<bool>,
+    line: Vec<u8>,
+    content: String,
+    done: bool,
+}
+
+impl Live {
+    /// Take what arrived. True when the model's text grew.
+    fn push(&mut self, bytes: &[u8]) -> bool {
+        self.raw.extend_from_slice(bytes);
+        if self.chunked.is_none() {
+            let Some(split) = self.raw.windows(4).position(|w| w == b"\r\n\r\n") else {
+                return false;
+            };
+            let head = String::from_utf8_lossy(&self.raw[..split]).to_lowercase();
+            if head.split_whitespace().nth(1) != Some("200") {
+                return false;
+            }
+            self.chunked = Some(head.contains("transfer-encoding: chunked"));
+            self.at = split + 4;
+        }
+        if self.chunked == Some(true) {
+            // Only whole chunks are taken; the rest waits for more bytes.
+            while let Some((from, size)) = chunk_at(&self.raw[self.at..]) {
+                let start = self.at + from;
+                if size == 0 || self.raw.len() < start + size + 2 {
+                    break;
+                }
+                self.line.extend_from_slice(&self.raw[start..start + size]);
+                self.at = start + size + 2;
+            }
+        } else {
+            self.line.extend_from_slice(&self.raw[self.at..]);
+            self.at = self.raw.len();
+        }
+        let before = self.content.len();
+        while let Some(end) = self.line.iter().position(|b| *b == b'\n') {
+            let line: Vec<u8> = self.line.drain(..=end).collect();
+            self.take(&line);
+        }
+        self.content.len() > before
+    }
+
+    fn take(&mut self, line: &[u8]) {
+        let Ok(v) = serde_json::from_slice::<Value>(line) else {
+            return;
+        };
+        if let Some(c) = v["message"]["content"].as_str() {
+            self.content.push_str(c);
+        }
+        self.done |= v["done"] == true;
+    }
+
+    /// The reply in the shape `classify` reads. A stream that ended before the model said it was done was dropped.
+    fn finish(mut self) -> Result<Vec<u8>, bool> {
+        if self.chunked.is_none() {
+            // Not a 200, or no head at all: `classify` decides from what came.
+            return Ok(self.raw);
+        }
+        // A service that ignored the request to stream sends one object with no newline.
+        let rest = std::mem::take(&mut self.line);
+        if !rest.is_empty() {
+            let whole = self.content.is_empty()
+                && serde_json::from_slice::<Value>(&rest)
+                    .is_ok_and(|v| v["message"]["content"].is_string());
+            self.take(&rest);
+            self.done |= whole;
+        }
+        if !self.done {
+            return Err(true);
+        }
+        let body = json!({"message": {"content": self.content}}).to_string();
+        Ok(format!("HTTP/1.1 200 OK\r\n\r\n{body}").into_bytes())
+    }
+}
+
+/// Where the next chunk's data starts and how long it is, once its size line is whole.
+fn chunk_at(rest: &[u8]) -> Option<(usize, usize)> {
+    let line = rest.windows(2).position(|w| w == b"\r\n")?;
+    let size = std::str::from_utf8(&rest[..line]).ok()?.split(';').next()?;
+    let size = usize::from_str_radix(size.trim(), 16).ok()?;
+    (size <= 4 << 20).then_some((line + 2, size))
 }
 
 /// What a raw HTTP reply to a chat call came to.
@@ -276,6 +428,53 @@ mod tests {
     }
 
     #[test]
+    fn a_streamed_reply_is_read_piece_by_piece_however_the_bytes_arrive() {
+        let pieces = [
+            "{\"message\":{\"content\":\"Hel\"},\"done\":false}\n",
+            "{\"message\":{\"content\":\"lo\"},\"done\":false}\n",
+            "{\"message\":{\"content\":\"\"},\"done\":true}\n",
+        ];
+        let mut wire = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n".to_string();
+        for p in pieces {
+            wire.push_str(&format!("{:x}\r\n{p}\r\n", p.len()));
+        }
+        wire.push_str("0\r\n\r\n");
+        for step in [1, 7, wire.len()] {
+            let mut live = Live::default();
+            let mut grew = vec![];
+            for part in wire.as_bytes().chunks(step) {
+                if live.push(part) {
+                    grew.push(live.content.clone());
+                }
+            }
+            assert_eq!(grew.last().map(String::as_str), Some("Hello"), "{step}");
+            assert!(matches!(classify(&live.finish().unwrap()), Attempt::Text(t) if t == "Hello"));
+        }
+        // Cut off before the model said it was done: a dropped connection, which may be asked again.
+        let mut live = Live::default();
+        live.push(&wire.as_bytes()[..wire.find("lo").unwrap()]);
+        assert_eq!(live.finish(), Err(true));
+    }
+
+    #[tokio::test]
+    async fn a_service_that_does_not_stream_is_still_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let (addr, _) = stub(vec![Reply::Json(OK)]).await;
+        let m = with(
+            addr,
+            &dir.path().join("g"),
+            None,
+            Retry::NONE,
+            Duration::from_secs(2),
+        );
+        assert_eq!(
+            m.chat_live(json!([]), None, 8, &CancelToken::new(), &|_| {})
+                .await,
+            Ok("hello".to_string())
+        );
+    }
+
+    #[test]
     fn the_counter_is_checked_before_dispatch() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("g.jsonl");
@@ -287,6 +486,8 @@ mod tests {
             gen_cap: Some(2),
             timeout: Duration::from_secs(1),
             retry: Retry::NONE,
+            temperature: 0.0,
+            seed: 7,
         };
         assert_eq!(m.reserve(), Ok(()));
         assert_eq!(m.reserve(), Err(ModelError::Budget));
@@ -360,6 +561,8 @@ mod tests {
             gen_cap: cap,
             timeout,
             retry,
+            temperature: 0.0,
+            seed: 7,
         }
     }
 

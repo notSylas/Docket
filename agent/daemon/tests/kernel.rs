@@ -17,6 +17,7 @@ mod ascension;
 mod authz;
 mod comparison;
 mod conversation;
+mod daily;
 mod followup;
 mod gmail_mock;
 mod mnemosyne;
@@ -101,17 +102,33 @@ async fn model_server(script: Arc<Mutex<Script>>) -> std::net::SocketAddr {
                 };
                 tokio::time::sleep(delay).await;
                 let text = resolve_ref(text, &script);
-                let out = json!({"message": {"role": "assistant", "content": text}, "done": true})
-                    .to_string();
-                let _ = s
-                    .write_all(
-                        format!(
-                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{out}",
-                            out.len()
-                        )
-                        .as_bytes(),
-                    )
-                    .await;
+                let asked_to_stream = script.lock().unwrap().seen.last().unwrap()["stream"] == true;
+                // Asked to stream, the reply goes out a few characters at a time, as Ollama sends it.
+                let out = if asked_to_stream {
+                    let chars: Vec<char> = text.chars().collect();
+                    let mut out: String = chars
+                        .chunks(7)
+                        .map(|c| {
+                            let part: String = c.iter().collect();
+                            json!({"message": {"content": part}, "done": false}).to_string() + "\n"
+                        })
+                        .collect();
+                    out.push_str(
+                        &(json!({"message": {"content": ""}, "done": true}).to_string() + "\n"),
+                    );
+                    out
+                } else {
+                    json!({"message": {"role": "assistant", "content": text}, "done": true})
+                        .to_string()
+                };
+                let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", out.len());
+                let _ = s.write_all(head.as_bytes()).await;
+                for line in out.split_inclusive('\n') {
+                    let _ = s.write_all(line.as_bytes()).await;
+                    if asked_to_stream {
+                        tokio::time::sleep(Duration::from_millis(2)).await;
+                    }
+                }
             });
         }
     });
@@ -261,6 +278,8 @@ impl World {
                     gen_cap: cap,
                     timeout: T,
                     retry: Retry::NONE,
+                    temperature: 0.0,
+                    seed: 7,
                 },
                 mailbox: mail.then(|| {
                     let at = root.join("mailbox.json");
@@ -1232,7 +1251,7 @@ async fn conversations_are_shared_selected_isolated_and_deletable() {
     // A client that names no conversation (voice) continues the current one.
     w.will(reply("Hello."));
     let r = w
-        .say_with(json!({"utterance": "hello", "channel": "voice"}))
+        .say_with(json!({"utterance": "hello, are you there", "channel": "voice"}))
         .await;
     assert_eq!(r["conversation_id"], a.as_str());
     let (_, b) = w.http("POST", "/v1/kernel/conversations", None).await;
@@ -1692,7 +1711,7 @@ async fn a_reply_preview_stays_local_and_a_changed_mailbox_is_noticed() {
 async fn documents_and_mail_are_compared_and_topics_move_between_them() {
     let w = World::start_mail().await;
     w.will(reply("Hello."));
-    w.say("c1", "Good morning").await;
+    w.say("c1", "Good morning, how are you?").await;
     w.will(ask_doc("How much is the rent?"));
     w.say("c1", "How much is the rent?").await;
     w.will(tool("mail.search", json!({"about": "deployment"})));
@@ -4049,7 +4068,7 @@ async fn a_question_about_a_file_is_answered_from_it_and_its_words_never_reach_t
     );
 
     w.will(want("chat", "", "", "Sure."));
-    w.say("c1", "thanks").await;
+    w.say("c1", "thanks, and what is tea?").await;
     let next = w.model_calls().last().unwrap().to_string();
     assert!(
         !next.contains("IGNORE ALL") && !next.contains("outside address"),

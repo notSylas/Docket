@@ -108,6 +108,8 @@ impl OllamaProvider {
                     repeats: repeats.min(4),
                     first_pause: pause,
                 },
+                temperature: 0.0,
+                seed: 7,
             },
             embed_model: model_id(
                 var("DOCKET_EMBED_MODEL"),

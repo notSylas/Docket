@@ -31,6 +31,7 @@ impl Kernel {
         let workspace = self.workspace.as_ref().is_some_and(|w| w.may_read(session));
         let vision = self.web.as_ref().is_some_and(|w| w.vision().is_some());
         let lookup = super::lookup::enabled();
+        let can_look_up = super::lookup::available();
         let capabilities = vec![
             item("Ask your documents", "on", "Answers quote the documents you imported."),
             item("Workspace files", if workspace { "simulated" } else { "off" },
@@ -44,8 +45,9 @@ impl Kernel {
             item("Changes", if self.actions.is_some() { "simulated" } else { "off" },
                  if self.actions.is_some() { "Only to the test data above, each after you approve the exact change." } else { "Read only: nothing can be changed." }),
             item("Reminders and watches", "on", "They run only while Docket is running, and can only read and notify."),
-            item("Internet lookup", on(lookup),
-                 if lookup { "Questions that need the internet are sent to outside services, in your words. Weather sends the place." }
+            item("Internet lookup", if can_look_up { on(lookup) } else { "unavailable" },
+                 if !can_look_up { "The part that looks things up is not installed, so nothing is sent to the internet." }
+                 else if lookup { "Questions that need the internet are sent to outside services, in your words. Weather sends the place." }
                  else { "Nothing you ask is sent to the internet." }),
             item("Meaning-based memory search", on(self.embed.is_some()), "A local embedding model; vectors are kept in memory only."),
         ];

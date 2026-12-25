@@ -1302,7 +1302,14 @@ impl Run<'_> {
                     "action_proposed",
                     json!({"tool": tool, "action": r.id}),
                 );
-                self.note_action(turn, tool, kept, &r, Status::Answered, &format!("{lead}\n{shown}\nIt is waiting for your approval in the desktop Actions panel."));
+                self.note_action(
+                    turn,
+                    tool,
+                    kept,
+                    &r,
+                    Status::Answered,
+                    &format!("{lead}\n{shown}\nIt is waiting for your approval under Activity in the desktop window."),
+                );
             }
             Err(refused) => {
                 let (why, r) = *refused;
@@ -1866,7 +1873,7 @@ impl Run<'_> {
         }
         turn.path = "action".into();
         match intent {
-            Intent::ApprovalWords => self.end(turn, Status::Answered, "I can't take an approval from a message or from speech. Review it in the desktop Actions panel and press Approve there. Nothing has been changed."),
+            Intent::ApprovalWords => self.end(turn, Status::Answered, "I can't take an approval from a message or from speech. Review it under Activity in the desktop window and press Approve there. Nothing has been changed."),
             Intent::Cancel => self.cancel_pending(turn),
             Intent::Describe => self.describe_pending(turn),
             Intent::Status => self.change_status(turn),
@@ -1917,8 +1924,24 @@ impl Run<'_> {
         let text = if waiting.is_empty() {
             records.last().map_or("Nothing is waiting for your approval. I haven't proposed any change in this conversation.".to_string(), |r| format!("Nothing is waiting for approval. {}", r.report()))
         } else {
-            waiting.iter().map(|r| r.preview().into_iter().map(|(k, v)| if k == "Message" { format!("{k}:\n{v}") } else { format!("{k}: {v}") }).collect::<Vec<_>>().join("\n"))
-                .collect::<Vec<_>>().join("\n\n") + "\nNothing has been changed. It is waiting for your approval in the desktop Actions panel."
+            waiting
+                .iter()
+                .map(|r| {
+                    r.preview()
+                        .into_iter()
+                        .map(|(k, v)| {
+                            if k == "Message" {
+                                format!("{k}:\n{v}")
+                            } else {
+                                format!("{k}: {v}")
+                            }
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                })
+                .collect::<Vec<_>>()
+                .join("\n\n")
+                + "\nNothing has been changed. It is waiting for your approval under Activity in the desktop window."
         };
         // A preview of a file change may quote the file.
         if let Some(r) = waiting.iter().find(|r| tools::workspace_tool(&r.tool)) {

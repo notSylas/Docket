@@ -633,7 +633,10 @@ impl Supervisor {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
-            .kill_on_drop(true);
+            .kill_on_drop(true)
+            // Libraries in the worker can upload prompts when a developer's shell asks for tracing. Nothing is uploaded.
+            .env("LANGSMITH_TRACING", "false")
+            .env("LANGCHAIN_TRACING_V2", "false");
         if let Some(d) = &self.cfg.data_dir {
             cmd.env("DOCKET_DATA_DIR", d);
         }
