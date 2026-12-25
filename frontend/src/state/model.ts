@@ -4,7 +4,7 @@ import type { InstalledModel, Models, Reasoning } from '../ipc/contract.ts';
 export function levelOptions(levels: Reasoning[]): { value: Reasoning; label: string }[] {
   if (levels.length === 0) return [];
   const onOff = !levels.includes('low') && !levels.includes('medium');
-  const names: Record<Reasoning, string> = { auto: 'Automatic', off: 'Off', low: 'Low', medium: 'Medium', high: onOff ? 'On' : 'High' };
+  const names: Record<Reasoning, string> = { auto: levels.includes('off') ? 'Default (off)' : 'Default (lowest)', off: 'Off', low: 'Low', medium: 'Medium', high: onOff ? 'On' : 'High' };
   return (['auto', ...levels.filter(l => l !== 'auto')] as Reasoning[]).map(value => ({ value, label: names[value] }));
 }
 

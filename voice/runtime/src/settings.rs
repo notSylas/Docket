@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 
 /// Used when nothing chooses a model (the one definition of it in this program).
-const DEFAULT_MODEL: &str = "qwen3:14b";
+const DEFAULT_MODEL: &str = "qwen3.5:9b-q4_K_M";
 
 fn file(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
     if let Some(named) = env("DOCKET_CONFIG_FILE") {

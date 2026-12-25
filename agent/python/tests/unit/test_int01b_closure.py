@@ -26,9 +26,9 @@ def test_settings_refuse_a_placeholder_model_id(value):
 
 
 def test_a_blank_model_id_is_no_value_and_the_default_stands(monkeypatch):
-    assert Settings(gen_model="  ").gen_model == "qwen3:14b"
+    assert Settings(gen_model="  ").gen_model == "qwen3.5:9b-q4_K_M"
     monkeypatch.setenv("DOCKET_GEN_MODEL", "")
-    assert Settings(_env_file=None).gen_model == "qwen3:14b"
+    assert Settings(_env_file=None).gen_model == "qwen3.5:9b-q4_K_M"
 
 
 def test_environment_null_is_refused_and_a_real_id_wins_over_the_default(monkeypatch):
@@ -38,7 +38,7 @@ def test_environment_null_is_refused_and_a_real_id_wins_over_the_default(monkeyp
     monkeypatch.setenv("DOCKET_GEN_MODEL", "other:3b")
     assert Settings(_env_file=None).gen_model == "other:3b"
     monkeypatch.delenv("DOCKET_GEN_MODEL")
-    assert Settings(_env_file=None).gen_model == "qwen3:14b"
+    assert Settings(_env_file=None).gen_model == "qwen3.5:9b-q4_K_M"
 
 
 def test_gateway_never_sends_a_request_for_a_null_model(monkeypatch):

@@ -3,7 +3,7 @@
 
 The documents (md, txt, CSV, DOCX, XLSX, PDF) are written here and imported by the Python import process. By default the
 model is the QA stand-in, so only the mechanics are checked: its answers say nothing about quality. With `--real` the local
-Ollama answers (`qwen3:14b`, real embeddings) and every generation is counted in `ALPHA_GEN_LOG` under `ALPHA_GEN_CAP`;
+Ollama answers (`qwen3.5:9b-q4_K_M`, real embeddings) and every generation is counted in `ALPHA_GEN_LOG` under `ALPHA_GEN_CAP`;
 both must be set. A question makes at most 3 generations, a follow-up at most 4 (transport repeats are switched off).
 
     DOCKET_TEST_DOCKETD=... agent/python/.venv/bin/python scripts/qa/rust/real_probe.py --out probe.json [--real]
@@ -355,7 +355,7 @@ def main() -> int:
         except OSError:
             print(f"Ollama does not answer at {LOCAL_OLLAMA}", file=sys.stderr)
             return 2
-        missing = {"qwen3:14b", "qwen3-embedding:0.6b"} - names
+        missing = {"qwen3.5:9b-q4_K_M", "qwen3-embedding:0.6b"} - names
         if missing:
             print(f"Ollama lacks {', '.join(sorted(missing))}", file=sys.stderr)
             return 2

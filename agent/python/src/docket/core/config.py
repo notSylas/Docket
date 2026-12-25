@@ -8,7 +8,7 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 #: The models used when nothing chooses others. The one definition of them in Python.
-DEFAULT_GEN_MODEL = "qwen3:14b"
+DEFAULT_GEN_MODEL = "qwen3.5:9b-q4_K_M"
 DEFAULT_EMBED_MODEL = "qwen3-embedding:0.6b"
 REASONING_LEVELS = ("auto", "off", "low", "medium", "high")
 

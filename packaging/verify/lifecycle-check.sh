@@ -101,7 +101,7 @@ echo "{\"paths\":[\"$W/docs/agreement.txt\"]}" > "$W/m.json"
 TID=$($C -X POST -H 'content-type: application/json' -d '{"kind":"ask","question":"What is the notice period?"}' http://localhost/v1/tasks | python3 -c 'import sys,json;print(json.load(sys.stdin)["task_id"])' 2>/dev/null)
 fin="$(timeout 90 $C -N http://localhost/v1/tasks/$TID/events 2>/dev/null | grep -E '"state":"(succeeded|failed|cancelled)"' | head -1)"
 echo "$fin" | grep -q '"state":"succeeded"' && pass "scripted-model ask completed (task succeeded; answer text is the stub's, no generation)" || fail "ask task" "${fin:0:200}"
-grep -q "POST /api/chat model=qwen3:14b\|POST /api/generate" "$W/stub.log" && pass "the question reached the model endpoint configured for this session (the stand-in)" || info "stand-in saw no chat call (answer may have been produced without one)"
+grep -q "POST /api/chat model=qwen3.5:9b-q4_K_M\|POST /api/generate" "$W/stub.log" && pass "the question reached the model endpoint configured for this session (the stand-in)" || info "stand-in saw no chat call (answer may have been produced without one)"
 grep -q "POST /api/embed" "$W/stub.log" && pass "embedding calls went to the configured endpoint" || fail "no embed call reached the stand-in"
 [ -d "$W/data" ] && [ -n "$(ls -A "$W/data")" ] && pass "library written under the scratch DOCKET_DATA_DIR" || fail "no data in scratch DOCKET_DATA_DIR"
 check "real ~/.local/share/docket of the user untouched (scratch HOME has none; real one not referenced)" bash -c "[ ! -e '$W/home/.local/share/docket' ]"

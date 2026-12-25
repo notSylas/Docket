@@ -5,7 +5,7 @@ import { answering, chosen, levelFor, levelOptions, size } from '../src/state/mo
 test('only the levels a model reports are offered', () => {
   assert.deepEqual(levelOptions([]), []);
   assert.deepEqual(levelOptions(['low', 'medium', 'high']).map(o => o.value), ['auto', 'low', 'medium', 'high']);
-  assert.deepEqual(levelOptions(['off', 'high']).map(o => o.label), ['Automatic', 'Off', 'On']);
+  assert.deepEqual(levelOptions(['off', 'high']).map(o => o.label), ['Default (off)', 'Off', 'On']);
 });
 
 test('a saved level the model does not take is not shown as chosen', () => {

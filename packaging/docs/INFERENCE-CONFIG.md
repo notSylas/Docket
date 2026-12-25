@@ -5,8 +5,8 @@ everything on this machine, is a local Ollama.
 
 ## Local (default)
 1. Install Ollama and start it (it listens on `http://127.0.0.1:11434`).
-2. Pull the two models Docket is configured for (about 10 GB in total, downloaded by you, under their own licences):
-   `ollama pull qwen3:14b` and `ollama pull qwen3-embedding:0.6b`
+2. Pull the two models Docket is configured for (about 7 GB in total, downloaded by you, under their own licences):
+   `ollama pull qwen3.5:9b-q4_K_M` and `ollama pull qwen3-embedding:0.6b`
 3. `docket doctor` reports whether the server answers and whether both models are installed.
 
 Another model is a setting, not a code change: `DOCKET_GEN_MODEL` (answers) and `DOCKET_EMBED_MODEL` (search). Changing the embedding

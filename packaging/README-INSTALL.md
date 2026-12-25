@@ -23,7 +23,7 @@ minimums): 16 GB of memory or more, a graphics card with 12 GB for comfortable s
 ## What you need on the machine
 - `python3.12` and `python3.12-venv` (install time only; the installed copy runs from its own private environment).
 - Desktop window libraries: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0t64` (the installer lists anything else that is missing).
-- A **model server**: local Ollama with `qwen3:14b` and `qwen3-embedding:0.6b`, or another provider. See `docs/INFERENCE-CONFIG.md`.
+- A **model server**: local Ollama with `qwen3.5:9b-q4_K_M` and `qwen3-embedding:0.6b`, or another provider. See `docs/INFERENCE-CONFIG.md`.
 - Optional, for encryption: `sudo apt install python3-secretstorage` and a running desktop keyring.
 - Optional: LibreOffice (`soffice`) for .rtf and legacy .doc/.xls/.ppt.
 

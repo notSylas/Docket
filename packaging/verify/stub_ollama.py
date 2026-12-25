@@ -2,7 +2,7 @@ import hashlib, json, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 LOG = open(os.environ.get("STUB_LOG", "/mnt/work/stub.log"), "a", buffering=1)
-MODELS = ["qwen3:14b", "qwen3-embedding:0.6b"]
+MODELS = ["qwen3.5:9b-q4_K_M", "qwen3-embedding:0.6b"]
 def vec(t, n=1024):
     out = []
     for i in range(n):

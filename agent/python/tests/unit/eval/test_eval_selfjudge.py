@@ -41,9 +41,9 @@ def test_cli_judge_refuses_self_judging_by_default(fake_env, fixtures_dir, monke
     monkeypatch.setattr(eval_cli, "_make_gateway", lambda model: QueueGateway([yes()]))
     out = fake_env / "judged.jsonl"
     args = ["eval", "judge", "--gold", gold, "--runs", str(runs), "--out", str(out)]
-    refused = runner.invoke(app, [*args, "--model", "qwen3:14b"])
+    refused = runner.invoke(app, [*args, "--model", "qwen3.5:9b-q4_K_M"])
     assert refused.exit_code == 1 and "self-judging refused" in refused.output and not out.exists()
-    allowed = runner.invoke(app, [*args, "--model", "qwen3:14b", "--allow-self-judge"])
+    allowed = runner.invoke(app, [*args, "--model", "qwen3.5:9b-q4_K_M", "--allow-self-judge"])
     assert allowed.exit_code == 0 and out.exists()
     independent = runner.invoke(app, [*args, "--model", "gemma3:12b", "--out", str(fake_env / "j2.jsonl")])
     assert independent.exit_code == 0, independent.output

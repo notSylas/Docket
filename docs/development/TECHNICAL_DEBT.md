@@ -108,3 +108,7 @@ Native questions run one at a time but do not use `kernel/gate.rs`, so a questio
 - After the prompt and table-reader fixes, 10 of the 41 comparison questions that use the model were not rerun on the real
   model: branch, parking, notice, probation, probnotice, remote, hours, helpdesk, visitors, salary.
 - The package was not rebuilt or install-checked with the new default.
+
+## Desktop harness (26 December 2026)
+- `scripts/qa/suites/desktop.py` still looks for a window titled "Docket"; the window is "Kivon", so the suite cannot start.
+- `kernel::actions::a_restart_never_resumes_and_one_journal_has_one_owner` fails intermittently in the full library run.

@@ -47,7 +47,7 @@ def test_default_then_environment_then_code_argument(monkeypatch):
     assert setting(report(), "gen_model")["source"] == "default"
     monkeypatch.setenv("DOCKET_GEN_MODEL", "from-env")
     f = setting(report(), "gen_model")
-    assert (f["value"], f["source"], f["default"]) == ("from-env", "environment", "qwen3:14b")
+    assert (f["value"], f["source"], f["default"]) == ("from-env", "environment", "qwen3.5:9b-q4_K_M")
     f = setting(report(settings=Settings(gen_model="from-code")), "gen_model")
     assert (f["value"], f["source"]) == ("from-code", "code argument")
 
@@ -124,7 +124,7 @@ def test_default_path_is_the_daemon_ask_path_with_the_unified_engine():
     rep = report()
     assert rep["execution_path"]["entry"] == "daemon-ask"
     assert any("Unified engine" in s for s in rep["execution_path"]["steps"])
-    assert rep["models"]["answer"] == "qwen3:14b" and rep["models"]["embedding"] == "qwen3-embedding:0.6b"
+    assert rep["models"]["answer"] == "qwen3.5:9b-q4_K_M" and rep["models"]["embedding"] == "qwen3-embedding:0.6b"
     assert rep["provider"]["leaves_machine"] is False
 
 

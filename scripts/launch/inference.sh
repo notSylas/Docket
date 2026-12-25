@@ -1,7 +1,7 @@
 # Sourced by docket.sh, kernel.sh and alpha.sh: which model server and models a source checkout uses. One rule for all.
 
 # The models used when nothing chooses others (the launchers' one definition of them).
-DOCKET_DEFAULT_GEN_MODEL="qwen3:14b"
+DOCKET_DEFAULT_GEN_MODEL="qwen3.5:9b-q4_K_M"
 DOCKET_DEFAULT_EMBED_MODEL="qwen3-embedding:0.6b"
 
 # The settings file: DOCKET_CONFIG_FILE, else <config>/docket/provider.env; none when isolated without a named file.

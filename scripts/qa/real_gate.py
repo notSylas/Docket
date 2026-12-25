@@ -17,7 +17,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE / "rust")]
 import real_probe as probe  # noqa: E402
 
-MODELS = ("qwen3:14b", "qwen3-embedding:0.6b")  # what real_probe asks
+MODELS = ("qwen3.5:9b-q4_K_M", "qwen3-embedding:0.6b")  # what real_probe asks
 
 
 def sha(data: bytes) -> str:

@@ -1191,3 +1191,8 @@
 {"by":"model-compare","model":"qwen3.5:9b-q4_K_M","n":1191,"t":1798226473.717894}
 {"by":"model-compare","model":"qwen3.5:9b-q4_K_M","n":1192,"t":1798226492.325342}
 {"by":"model-compare","model":"qwen3.5:9b-q4_K_M","n":1193,"t":1798226521.6824648}
+{"by":"kernel","model":"qwen3.5:9b-q4_K_M","n":1194,"t":1798229496.5867007}
+{"by":"kernel","model":"qwen3.5:9b-q4_K_M","n":1195,"t":1798229501.195116}
+{"by":"kernel","model":"qwen3:14b","n":1196,"t":1798229603.8750634}
+{"by":"kernel","model":"qwen3:14b","n":1197,"t":1798229616.691049}
+{"by":"kernel","model":"qwen3:14b","n":1198,"t":1798229620.9692235}

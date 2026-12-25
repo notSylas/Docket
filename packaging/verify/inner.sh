@@ -76,7 +76,7 @@ if [ -x /mnt/xvfb/Xvfb ]; then
   python3 $W/xdrive.py click 700 772; python3 $W/xdrive.py type "What is the notice period?"; python3 $W/xdrive.py key Return
   for _ in $(seq 120); do grep -q "POST /api/chat" $W/stub.log 2>/dev/null && break; sleep 0.5; done
   sleep 4; shot 02-renaissance-question-through-window
-  grep -q "POST /api/chat model=qwen3:14b" $W/stub.log && pass "a question typed in the window reached the daemon and the (stand-in) model" || fail "typed question did not reach the model"
+  grep -q "POST /api/chat model=qwen3.5:9b-q4_K_M" $W/stub.log && pass "a question typed in the window reached the daemon and the (stand-in) model" || fail "typed question did not reach the model"
   t=$(now); kill -TERM $LP; wait_gone 150 $LP; rc=$?; sleep 0.5
   [ $rc = 0 ] && pass "SIGTERM to docket-desktop: launcher exited in $(since $t) s" || fail "launcher still running after SIGTERM"
   [ -z "$(leftover)" ] && pass "SIGTERM to the desktop leaves 0 processes (service, worker, window all gone)" || fail "leftover after desktop SIGTERM" "$(leftover)"

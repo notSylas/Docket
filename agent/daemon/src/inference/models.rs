@@ -8,7 +8,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 /// The answer model when `DOCKET_GEN_MODEL` names none: document answers and the conversation planner.
-pub const DEFAULT_GEN_MODEL: &str = "qwen3:14b";
+pub const DEFAULT_GEN_MODEL: &str = "qwen3.5:9b-q4_K_M";
 /// The search model when `DOCKET_EMBED_MODEL` names none.
 pub const DEFAULT_EMBED_MODEL: &str = "qwen3-embedding:0.6b";
 pub const REASONING: &str = "DOCKET_REASONING";

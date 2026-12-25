@@ -57,7 +57,7 @@ What the machine needs (recommended, not measured minimums): 16 GB of memory or 
      libwebkit2gtk-4.1-dev libgtk-3-dev          # these two only for --ui web
    ```
 2. [Rust](https://rustup.rs) and, for `--ui web`, Node 20.19 or 22.12 and later.
-3. [Ollama](https://ollama.com), then `ollama pull qwen3:14b` and `ollama pull qwen3-embedding:0.6b` (about 10 GB).
+3. [Ollama](https://ollama.com), then `ollama pull qwen3.5:9b-q4_K_M` and `ollama pull qwen3-embedding:0.6b` (about 7 GB).
 4. From the repository root, once:
    ```bash
    cargo fetch                                        # the launcher builds offline
@@ -92,7 +92,7 @@ Start with [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [d
 - **Python 3.12** (`python3 --version`); the lock file and the installers are for 3.12
 - **[Ollama](https://ollama.com)** installed and running, with both required models pulled:
   ```bash
-  ollama pull qwen3:14b
+  ollama pull qwen3.5:9b-q4_K_M
   ollama pull qwen3-embedding:0.6b
   ```
 - **[pipx](https://pipx.pypa.io/)**, to install Docket into its own isolated environment:
@@ -213,7 +213,7 @@ All settings are environment variables with a `DOCKET_` prefix:
 | Variable | Default | Effect |
 |---|---|---|
 | `DOCKET_DATA_DIR` | `~/.local/share/docket` | where the index and stored originals live |
-| `DOCKET_GEN_MODEL` | `qwen3:14b` | Ollama model that writes answers |
+| `DOCKET_GEN_MODEL` | `qwen3.5:9b-q4_K_M` | Ollama model that writes answers |
 | `DOCKET_EMBED_MODEL` | `qwen3-embedding:0.6b` | Ollama embedding model (run `docket reindex` after changing it) |
 | `DOCKET_TERMINAL` | auto-detected | terminal emulator used for the separate window |
 | `DOCKET_NO_WINDOW` | unset | `1` runs `docket` in the current terminal |

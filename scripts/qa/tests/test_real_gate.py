@@ -7,7 +7,7 @@ sys.path[:0] = [str(QA), str(QA.parents[1] / "agent/python")]
 import real_gate as gate  # noqa: E402
 
 BOUND = {"commit": "abc", "dirty": False, "docketd_sha256": "d", "prompts_sha256": "p", "questions_sha256": "q",
-         "models": {"qwen3:14b": "1", "qwen3-embedding:0.6b": "2"}}
+         "models": {"qwen3.5:9b-q4_K_M": "1", "qwen3-embedding:0.6b": "2"}}
 
 
 class Gate(unittest.TestCase):

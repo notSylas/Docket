@@ -12,7 +12,7 @@ Linux is the only verified platform.
 | Node (checked with 24) | `frontend/package.json` and lock | `npm ci` in `frontend` |
 | Python 3.12+ | `agent/python/pyproject.toml` | exact sets for releases are in `packaging/` |
 | System | WebKitGTK 4.1, GTK 3, bubblewrap, curl | plus the libraries in `.github/workflows/ci.yml` |
-| Models | Ollama `qwen3:14b`, `qwen3-embedding:0.6b` | Qwen4 and speech models are optional |
+| Models | Ollama `qwen3.5:9b-q4_K_M`, `qwen3-embedding:0.6b` | Qwen4 and speech models are optional |
 
 There are three Cargo workspaces on purpose. The Tauri lock and the service lock share many crates at different versions, and merging them would change what is resolved; the voice runtime also needs native development files the other builds do not. There is one JavaScript package, so there is no root `package.json` and no `packages/` folder.
 

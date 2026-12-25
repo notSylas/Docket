@@ -362,7 +362,7 @@ mod tests {
                 let mut request = [0; 1024];
                 let n = stream.read(&mut request).await.unwrap_or(0);
                 assert!(request[..n].starts_with(b"GET /api/tags "));
-                let body = r#"{"models":[{"name":"qwen3:14b"}]}"#;
+                let body = r#"{"models":[{"name":"qwen3.5:9b-q4_K_M"}]}"#;
                 let reply = format!(
                     "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}",
                     body.len()

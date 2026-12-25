@@ -125,7 +125,7 @@ manifest = {
     "rustc": sh(["rustc", "--version"]), "cargo": sh(["cargo", "--version"]), "python_required": "3.12",
     "built_with_python": sh(["python3", "--version"]),
     "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0", "tauri": "2.11.6",
-    "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
+    "ollama_models_required": ["qwen3.5:9b-q4_K_M", "qwen3-embedding:0.6b"],
     "bundled": ["docketd", "docket-kivon (Renaissance window, Tauri)", "docket-app (egui fallback)", "docket-cli (terminal client)"] + (["docket-voice-rd", "voice helper scripts"] if voice else [])
         + ["python wheelhouse (pinned: requirements-lock.txt)", "launchers, doctor, uninstall, docs, licence inventory"]
         + (["docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"] if os.listdir(os.path.join(stage, "models", "rapidocr")) else []),

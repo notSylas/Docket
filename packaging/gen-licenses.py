@@ -83,7 +83,7 @@ lines += ["", "## Linked from the system, not bundled", "",
           "- `docket-app`: X11/Wayland/EGL/GL client libraries from the distribution. `docketd`: glibc only.",
           "- `docket-voice-rd`: `libasound2t64` (LGPL-2.1+), `libspeexdsp1` (BSD-3-Clause), `libwebrtc-audio-processing1` (BSD-3-Clause), from the distribution; ONNX Runtime (MIT) is loaded at run time from `ORT_DYLIB_PATH` and is not shipped (the Python environment has no `onnxruntime` wheel).",
           "", "## Deliberately NOT bundled", "",
-          "- Language-model and embedding weights (Ollama, `qwen3:14b`, `qwen3-embedding:0.6b`): chosen and downloaded by the user under their own licences.",
+          "- Language-model and embedding weights (Ollama, `qwen3.5:9b-q4_K_M`, `qwen3-embedding:0.6b`): chosen and downloaded by the user under their own licences.",
           "- Speech models (whisper, parakeet, silero VAD, text-to-speech voices): not shipped in this package; each carries its own licence, which the user accepts when obtaining it. Some of the voices and models investigated in `voice` have restrictive or unchecked licences (see `voice/REUSE_AUDIT.md`), which is why none are redistributed here. The `supertonic` voice is under an OpenRAIL licence, which restricts what it may be used for; the alternative voice requires CC-BY attribution.",
           *([] if with_models else ["- The Docling and RapidOCR model caches: not shipped; each carries its own licence."]),
           "- Ollama, LibreOffice.", ""]
