@@ -18,6 +18,24 @@ pub fn die_with_parent(cmd: &mut Command) -> &mut Command {
     }
 }
 
+/// The credential for this run's speech helpers (SAF-28): each child gets it in its environment and every request to one carries
+/// it, so another process on this computer cannot read or replace what they hold.
+pub fn helper_token() -> &'static str {
+    static TOKEN: OnceLock<String> = OnceLock::new();
+    TOKEN.get_or_init(|| {
+        let mut bytes = [0u8; 32];
+        std::fs::File::open("/dev/urandom").and_then(|mut f| std::io::Read::read_exact(&mut f, &mut bytes)).expect("no random source");
+        bytes.iter().map(|b| format!("{b:02x}")).collect()
+    })
+}
+
+static HELPER_PORTS: Mutex<Vec<u16>> = Mutex::new(Vec::new());
+
+/// Only the helpers started here are sent the credential.
+pub fn is_helper(port: u16) -> bool {
+    HELPER_PORTS.lock().unwrap().contains(&port)
+}
+
 pub fn free_port() -> anyhow::Result<u16> {
     Ok(TcpListener::bind("127.0.0.1:0")?.local_addr()?.port())
 }
@@ -49,7 +67,8 @@ pub struct Server {
 
 impl Server {
     pub fn start(mut cmd: Command, port: u16, name: &str) -> anyhow::Result<Self> {
-        cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).env("DOCKET_VOICE_TOKEN", helper_token());
+        HELPER_PORTS.lock().unwrap().push(port);
         let mut child = spawn(cmd).map_err(|e| anyhow::anyhow!("{name}: {e}"))?;
         let t0 = Instant::now();
         loop {

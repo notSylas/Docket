@@ -63,7 +63,8 @@ pub fn request(port: u16, method: &str, path: &str, ctype: &str, body: &[u8], ca
     if let Some(c) = cancel {
         c.register(&s)?;
     }
-    let mut b = send(s, method, path, ctype, "", body)?;
+    let token = if crate::proc::is_helper(port) { format!("X-Docket-Token: {}\r\n", crate::proc::helper_token()) } else { String::new() };
+    let mut b = send(s, method, path, ctype, &token, body)?;
     if b.status != 200 {
         let mut msg = String::new();
         let _ = (&mut b).take(400).read_to_string(&mut msg);

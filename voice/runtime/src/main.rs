@@ -447,6 +447,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     // The utterance being collected began over a reply (whether or not the reply has been cancelled since).
     let mut over_reply = false;
     let mut quiet_since = Instant::now();
+    let mut echo_was_ok = true;
     let keep = args.opts.get("keep-audio").cloned();
     if let Some(d) = &keep {
         std::fs::create_dir_all(d)?;
@@ -1131,12 +1132,22 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         heard_over2.pop_front();
                     }
                 }
+                if f.echo_ok != echo_was_ok {
+                    echo_was_ok = f.echo_ok;
+                    if !echo_was_ok {
+                        let text = "Echo cancellation is failing, so talking over a reply is off until it recovers.";
+                        eprintln!("{text}");
+                        core.events.emit(0, "echo_cancel_failed", json!({}));
+                        *core.events.notice.lock().unwrap() = Some((Instant::now(), text.into()));
+                    }
+                }
                 if hands_free {
                     // Without barge-in the microphone is deaf only while we are audible and for 300 ms after.
                     // While the assistant is only thinking (retrieving, computing) nothing is playing, so the user can
                     // still interrupt or correct the request: speech then cancels it (a firm 256 ms onset, not a cough).
-                    if !barge && (speaking || quiet_since.elapsed() < Duration::from_millis(300)) {
-                        if spotting {
+                    // A failing echo canceller counts as none: our own voice must not be taken for the user's (V25).
+                    if (!barge || !f.echo_ok) && (speaking || quiet_since.elapsed() < Duration::from_millis(300)) {
+                        if spotting && f.echo_ok {
                             let audio = if f.spot.is_empty() { &f.pcm } else { &f.spot };
                             heard_over2.extend(f.spot2.iter().copied());
                             while heard_over2.len() > 16000 * 2 {

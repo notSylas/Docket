@@ -113,6 +113,12 @@ fn gpu_stt_blocker(built: bool, model: bool, free: Option<u64>) -> Option<&'stat
     }
 }
 
+/// CPU threads for whisper.cpp: what this process may use (cgroup and affinity limits included), leaving two for audio and the
+/// window, at most 16. DOCKET_VOICE_THREADS overrides it.
+fn stt_threads(cores: usize, chosen: Option<String>) -> usize {
+    chosen.and_then(|c| c.parse().ok()).filter(|n| (1..=64).contains(n)).unwrap_or_else(|| cores.saturating_sub(2).clamp(1, 16))
+}
+
 impl WhisperServer {
     /// A whisper.cpp model file name. Turbo models run on the GPU build, everything else on the CPU build.
     pub fn start(root: &Path, model: &str) -> anyhow::Result<Self> {
@@ -120,7 +126,9 @@ impl WhisperServer {
         let port = free_port()?;
         let build = if gpu { "build/whisper.cpp/build-hip" } else { "build/whisper.cpp/build" };
         let mut cmd = Command::new(root.join(build).join("bin/whisper-server"));
-        cmd.arg("-m").arg(root.join("models/whisper").join(model)).args(["-t", "16", "--host", "127.0.0.1", "--port", &port.to_string()]);
+        let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
+        let threads = stt_threads(cores, std::env::var("DOCKET_VOICE_THREADS").ok()).to_string();
+        cmd.arg("-m").arg(root.join("models/whisper").join(model)).args(["-t", &threads, "--host", "127.0.0.1", "--port", &port.to_string()]);
         let name = format!("whisper.cpp {model} ({})", if gpu { "GPU" } else { "CPU" });
         Ok(WhisperServer { server: Server::start(cmd, port, "whisper-server")?, model: name, prompt: None })
     }
@@ -387,29 +395,67 @@ impl TtsEngine for HttpTts {
             form += &format!("&voice_url={}", urlencode(v));
         }
         let mut body = http::request(self.server.port, "POST", "/tts", "application/x-www-form-urlencoded", form.as_bytes(), Some(cancel))?;
-        let mut pending: Vec<u8> = Vec::new();
-        let mut header_done = false;
-        let mut buf = [0u8; 4096];
-        loop {
-            let n = body.read(&mut buf)?;
-            if n == 0 || cancel.is_cancelled() {
-                return Ok(());
-            }
-            pending.extend_from_slice(&buf[..n]);
-            if !header_done {
-                let Some(i) = pending.windows(4).position(|w| w == b"data") else { continue };
-                if pending.len() < i + 8 {
-                    continue;
-                }
-                pending.drain(..i + 8);
-                header_done = true;
-            }
-            let even = pending.len() & !1;
-            let pcm: Vec<f32> = pending[..even].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0 * self.gain).map(|x| x.clamp(-1.0, 1.0)).collect();
-            pending.drain(..even);
-            if !pcm.is_empty() && !sink(&pcm) {
-                return Ok(());
-            }
+        read_speech(&mut body, self.gain, cancel, sink)
+    }
+}
+
+/// Where the samples begin in a WAV stream that must be 24 kHz mono 16-bit PCM; None until enough of it has arrived.
+fn wav_data_start(x: &[u8]) -> anyhow::Result<Option<usize>> {
+    if x.len() < 12 {
+        return Ok(None);
+    }
+    anyhow::ensure!(&x[..4] == b"RIFF" && &x[8..12] == b"WAVE", "the speech engine did not send WAV audio");
+    let (mut at, mut format_seen) = (12, false);
+    loop {
+        anyhow::ensure!(at < 64 * 1024, "the speech engine sent a WAV header with no samples");
+        let Some(head) = x.get(at..at + 8) else { return Ok(None) };
+        let size = u32::from_le_bytes(head[4..8].try_into()?) as usize;
+        if &head[..4] == b"data" {
+            anyhow::ensure!(format_seen, "the speech engine did not say what format its audio is");
+            return Ok(Some(at + 8));
+        }
+        if &head[..4] == b"fmt " {
+            let Some(f) = x.get(at + 8..at + 24) else { return Ok(None) };
+            let two = |i: usize| u16::from_le_bytes([f[i], f[i + 1]]);
+            let rate = u32::from_le_bytes(f[4..8].try_into()?);
+            anyhow::ensure!(two(0) == 1 && two(2) == 1 && rate == 24000 && two(14) == 16,
+                            "the speech engine sent audio in another format (type {}, {} channels, {rate} Hz, {} bits)", two(0), two(2), two(14));
+            format_seen = true;
+        }
+        at = at.saturating_add(8 + size + (size & 1));
+    }
+}
+
+/// Plays a speech engine's reply. An answer that breaks off, has another format or holds no sound is an error, never silently
+/// "finished" (V20, V45).
+fn read_speech(body: &mut dyn Read, gain: f32, cancel: &Cancel, sink: &mut dyn FnMut(&[f32]) -> bool) -> anyhow::Result<()> {
+    let mut pending: Vec<u8> = Vec::new();
+    let (mut header_done, mut sound) = (false, false);
+    let mut buf = [0u8; 4096];
+    loop {
+        let n = match body.read(&mut buf) {
+            Err(_) if cancel.is_cancelled() => return Ok(()),
+            n => n?,
+        };
+        if cancel.is_cancelled() {
+            return Ok(());
+        }
+        if n == 0 {
+            anyhow::ensure!(sound, "the speech engine produced no sound");
+            return Ok(());
+        }
+        pending.extend_from_slice(&buf[..n]);
+        if !header_done {
+            let Some(start) = wav_data_start(&pending)? else { continue };
+            pending.drain(..start);
+            header_done = true;
+        }
+        let even = pending.len() & !1;
+        let pcm: Vec<f32> = pending[..even].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0 * gain).map(|x| x.clamp(-1.0, 1.0)).collect();
+        pending.drain(..even);
+        sound |= !pcm.is_empty();
+        if !pcm.is_empty() && !sink(&pcm) {
+            return Ok(());
         }
     }
 }
@@ -421,33 +467,28 @@ pub struct Ollama {
     pub model: String,
 }
 
-/// The same ledger the kernel and the worker write (ALPHA_GEN_LOG, ALPHA_GEN_CAP): one line before the request is made.
-fn reserve(model: &str) -> anyhow::Result<()> {
-    use std::io::{Read, Seek, Write};
-    let cap: Option<usize> = std::env::var("ALPHA_GEN_CAP").ok().and_then(|c| c.parse().ok());
-    let Some(log) = std::env::var_os("ALPHA_GEN_LOG") else {
-        anyhow::ensure!(cap.is_none(), "a generation cap is set without a ledger");
-        // The in-tree development ledger exists only in a development (debug) build. A release build carries no path of the
-        // machine that built it; accounting there is the launcher's job (ALPHA_GEN_LOG).
-        if !cfg!(debug_assertions) {
-            return Ok(());
-        }
-        let log = concat!(env!("CARGO_MANIFEST_DIR"), "/../../research/ledgers/docket-generations.jsonl");
-        return append(std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?, None, model);
-    };
-    return append(std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?, cap, model);
-
-    fn append(mut f: std::fs::File, cap: Option<usize>, model: &str) -> anyhow::Result<()> {
-        f.lock()?;
-        let mut text = String::new();
-        f.seek(std::io::SeekFrom::Start(0))?;
-        f.read_to_string(&mut text)?;
-        let used = text.lines().filter(|l| !l.trim().is_empty()).count();
-        anyhow::ensure!(cap.is_none_or(|c| used < c), "the generation cap is reached");
-        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs_f64();
-        writeln!(f, "{}", json!({"n": used + 1, "t": t, "model": model, "by": "voice"}))?;
-        Ok(())
+/// A direct model call is made only when a number of them has been authorized and there is a ledger to count them in.
+pub fn authorized_ledger(log: Option<std::ffi::OsString>, cap: Option<String>) -> anyhow::Result<(std::path::PathBuf, usize)> {
+    match (log.filter(|l| !l.is_empty()), cap.and_then(|c| c.trim().parse().ok())) {
+        (Some(log), Some(cap)) => Ok((log.into(), cap)),
+        _ => anyhow::bail!("model calls are not authorized: set ALPHA_GEN_LOG (the ledger) and ALPHA_GEN_CAP (the number allowed)"),
     }
+}
+
+/// The same ledger the kernel and the worker write: one line before the request is made.
+fn reserve(model: &str) -> anyhow::Result<()> {
+    use std::io::Seek;
+    let (log, cap) = authorized_ledger(std::env::var_os("ALPHA_GEN_LOG"), std::env::var("ALPHA_GEN_CAP").ok())?;
+    let mut f = std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?;
+    f.lock()?;
+    let mut text = String::new();
+    f.seek(std::io::SeekFrom::Start(0))?;
+    f.read_to_string(&mut text)?;
+    let used = text.lines().filter(|l| !l.trim().is_empty()).count();
+    anyhow::ensure!(used < cap, "the generation cap is reached");
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs_f64();
+    writeln!(f, "{}", json!({"n": used + 1, "t": t, "model": model, "by": "voice"}))?;
+    Ok(())
 }
 
 impl Answerer for Ollama {
@@ -488,6 +529,41 @@ impl Answerer for Ollama {
 #[cfg(test)]
 mod stt_choice_tests {
     use super::*;
+
+    #[test]
+    fn model_calls_need_both_a_ledger_and_an_authorized_number() {
+        assert!(authorized_ledger(None, None).is_err());
+        assert!(authorized_ledger(Some("x.jsonl".into()), None).is_err());
+        assert!(authorized_ledger(None, Some("3".into())).is_err());
+        assert!(authorized_ledger(Some("x.jsonl".into()), Some("many".into())).is_err());
+        assert_eq!(authorized_ledger(Some("x.jsonl".into()), Some("3".into())).unwrap().1, 3);
+    }
+
+    #[test]
+    fn recognition_threads_follow_the_processor() {
+        assert_eq!((stt_threads(2, None), stt_threads(8, None), stt_threads(64, None)), (1, 6, 16));
+        assert_eq!(stt_threads(8, Some("4".into())), 4);
+        assert_eq!(stt_threads(8, Some("0".into())), 6);
+    }
+
+    #[test]
+    fn speech_audio_is_checked_and_an_unfinished_reply_is_an_error() {
+        let wav = |rate: u32, samples: &[u8]| {
+            let mut w = b"RIFF\xff\xff\xff\xffWAVEfmt ".to_vec();
+            w.extend([16u32.to_le_bytes().to_vec(), 1u16.to_le_bytes().to_vec(), 1u16.to_le_bytes().to_vec(), rate.to_le_bytes().to_vec(),
+                      (rate * 2).to_le_bytes().to_vec(), 2u16.to_le_bytes().to_vec(), 16u16.to_le_bytes().to_vec(), b"data\xff\xff\xff\xff".to_vec()].concat());
+            w.extend(samples);
+            w
+        };
+        let play = |x: Vec<u8>| {
+            let mut n = 0;
+            read_speech(&mut &x[..], 1.0, &Cancel::default(), &mut |p| { n += p.len(); true }).map(|()| n)
+        };
+        assert_eq!(play(wav(24000, &[0, 1, 0, 1])).unwrap(), 2);
+        assert!(play(wav(16000, &[0, 1])).is_err(), "wrong rate");
+        assert!(play(wav(24000, &[])).is_err(), "no sound");
+        assert!(play(b"an error page mentioning data here".to_vec()).is_err());
+    }
 
     #[test]
     fn the_gpu_recogniser_needs_its_build_its_model_and_free_memory() {

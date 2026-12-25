@@ -1,9 +1,11 @@
 """Has the speaker finished? Smart Turn v3.2 (BSD-2-Clause, pipecat-ai), 8 MB, CPU. POST /inference with a WAV file."""
-import argparse, io, json, pathlib
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import argparse, io, json, pathlib, sys
 
 import numpy as np, onnxruntime as ort, soundfile as sf
 from transformers import WhisperFeatureExtractor
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import local_server as ls
 
 M = pathlib.Path(__file__).resolve().parents[1] / "models/smart-turn/smart-turn-v3.2-cpu.onnx"
 
@@ -30,22 +32,18 @@ if __name__ == "__main__":
     port = a.parse_args().port
     model = load()
 
-    class H(BaseHTTPRequestHandler):
-        def log_message(self, *_):
-            pass
-
-        def do_GET(self):
-            self.send_response(200)
-            self.end_headers()
+    class H(ls.Handler):
+        max_body = 4 << 20
 
         def do_POST(self):
-            body = self.rfile.read(int(self.headers["Content-Length"]))
+            body = self.body()
+            if body is None:
+                return
             audio, _ = sf.read(io.BytesIO(body[body.index(b"RIFF"):]), dtype="float32")
-            out = json.dumps({"complete": complete_probability(model, audio)}).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(out)))
-            self.end_headers()
-            self.wfile.write(out)
+            with self.server.work:
+                if self.client_left():
+                    return
+                out = json.dumps({"complete": complete_probability(model, audio)}).encode()
+            self.reply(200, out)
 
-    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+    ls.Server(port, H).serve_forever()

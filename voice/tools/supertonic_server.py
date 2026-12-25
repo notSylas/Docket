@@ -2,9 +2,11 @@
 Run with .venv-supertonic. Clauses are synthesized one at a time, so speech starts before a long reply is finished and an
 interrupted request stops at the next clause."""
 import argparse, pathlib, re, struct, sys, urllib.parse
-from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import local_server as ls
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RATE, MAX_CLAUSE = 24000, 160
@@ -16,8 +18,8 @@ def clauses(text: str) -> list[str]:
     for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
         while len(sentence) > MAX_CLAUSE:
             cuts = [m.end() for m in re.finditer(r"[,;:]\s+", sentence) if 40 <= m.end() <= MAX_CLAUSE]
-            if not cuts:
-                break
+            if not cuts:                 # no punctuation to cut at: cut between words, else at the limit itself
+                cuts = [m.end() for m in re.finditer(r"\s+", sentence[: MAX_CLAUSE + 1])] or [MAX_CLAUSE]
             out.append(sentence[: cuts[-1]].strip())
             sentence = sentence[cuts[-1]:]
         if sentence.strip():
@@ -66,29 +68,18 @@ def main():
     synth("Ready.")
     header = b"RIFF\xff\xff\xff\xffWAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, RATE, RATE * 2, 2, 16) + b"data\xff\xff\xff\xff"
 
-    class H(BaseHTTPRequestHandler):
-        def log_message(self, *_):
-            pass
-
-        def do_GET(self):
-            self.send_response(200)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
+    class H(ls.Handler):
+        max_body = 64 * 1024
 
         def do_POST(self):
-            text = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())["text"][0]
-            self.send_response(200)
-            self.send_header("Content-Type", "audio/wav")
-            self.end_headers()
-            try:
-                self.wfile.write(header)
-                for part in clauses(text):
-                    self.wfile.write((np.clip(synth(part), -1, 1) * 32767).astype("<i2").tobytes())
-                    self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError):
-                pass
+            body = self.body()
+            if body is None:
+                return
+            text = urllib.parse.parse_qs(body.decode())["text"][0]
+            with self.server.work:
+                self.stream_audio(header, ((np.clip(synth(part), -1, 1) * 32767).astype("<i2").tobytes() for part in clauses(text)))
 
-    HTTPServer(("127.0.0.1", args.port), H).serve_forever()
+    ls.Server(args.port, H).serve_forever()
 
 
 if __name__ == "__main__":

@@ -248,7 +248,7 @@ mod control_loop {
         fn audio(&self, frames: usize, voiced: bool) {
             for _ in 0..frames {
                 let (level, prob) = if voiced { (0.2, 0.99) } else { (0.0, 0.0) };
-                self.frames.send(Frame { pcm: vec![level; 512], prob, captured: Instant::now(), spot: vec![], spot2: vec![] }).unwrap();
+                self.frames.send(Frame { pcm: vec![level; 512], prob, captured: Instant::now(), spot: vec![], spot2: vec![], echo_ok: true }).unwrap();
             }
         }
         fn utterance(&self) {
