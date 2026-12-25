@@ -23,6 +23,18 @@ static SPELLINGS: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
         (r"(?i)\bwon't\b", "will not"),
         (r"(?i)\b([a-z]+)n't\b", "$1 not"),
         (r"(?i)\bper cent\b", "percent"),
+        (r"(?i)\be-mail\b", "email"),
+        (r"(?i)\bprior to\b", "before"),
+        (r"(?i)\bin order to\b", "to"),
+        (r"(?i)\bhand(s|ed)? in\b", "submit$1"),
+        (r"(?i)\bsubmitsed\b|\bsubmited\b", "submitted"),
+        (r"(?i)\bpurchase(s|d)?\b", "buy$1"),
+        (r"(?i)\bcommence(s)?\b", "start$1"),
+        // "need not" and "do not need to" say the opposite and are left alone
+        (r"(?i)(?<!\bnot )\bneeds? to\b", "must"),
+        (r"(?i)\bis entitled to\b(?= \d)", "gets"),
+        (r"(?i)\bare entitled to\b(?= \d)", "get"),
+        (r"(?i)\breceive(s)?\b", "get$1"),
         // lower case only: "May" is a month
         (r"\bmay\b", "can"),
         (r"(?i)\b(?:is|are) (?:allowed|permitted|able) to\b", "can"),
@@ -61,6 +73,17 @@ static SPELLINGS: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
     .map(|(pattern, with)| (regex(pattern), with))
     .collect()
 });
+
+/// Words for the same people, made one only for a passage that does not use both, since one that does may tell them apart.
+fn same_people(text: &str) -> String {
+    let text = replace_all(re!(r"(?i)\b(?:members of staff|staff members)\b"), text, "staff");
+    let text = replace_all(re!(r"(?i)\b(?:member of staff|staff member)\b"), &text, "staff");
+    replace_all(re!(r"(?i)\bemployees?\b"), &text, "staff")
+}
+
+fn tells_people_apart(passage: &str) -> bool {
+    is_match(re!(r"(?i)\bemployees?\b"), passage) && is_match(re!(r"(?i)\bstaff\b"), passage)
+}
 
 fn same_words(text: &str) -> String {
     SPELLINGS
@@ -203,8 +226,14 @@ fn forms(text: &str) -> BTreeSet<Vec<String>> {
     texts.iter().map(|t| canonical(t)).collect()
 }
 
-/// The claim without an attribution that names only the cited document itself.
+/// The claim without a leading connective, and without an attribution that names only the cited document itself.
 fn unattributed(claim: &str, around: &[String]) -> String {
+    let claim = replace_all(
+        re!(r"(?i)^(?:also|additionally|in addition|furthermore|moreover|specifically|in short|in summary),\s+"),
+        claim.trim(),
+        "",
+    );
+    let claim = claim.as_str();
     let own = |words: &str| {
         tokens(words)
             .iter()
@@ -220,19 +249,34 @@ fn unattributed(claim: &str, around: &[String]) -> String {
             }
         }
     }
+    let trailing = re!(r"(?i)^(.+?),? (?:according to|as stated in|as per) ([^,;:]{1,60}?)\.?$");
+    if let Ok(Some(m)) = trailing.captures(claim) {
+        if own(&m[2]) {
+            return m[1].to_string();
+        }
+    }
     claim.to_string()
 }
 
 /// `claim` is a whole sentence of the passage in other words, and the sentence after it does not take it back.
 pub fn restated(claim: &str, passage: &Support, around: &[String]) -> bool {
-    let want = forms(&unattributed(claim, around));
+    let people = |text: &str| {
+        if tells_people_apart(&passage.text) {
+            text.to_string()
+        } else {
+            same_people(text)
+        }
+    };
+    let want = forms(&people(&unattributed(claim, around)));
     if want.iter().all(|f| f.len() < 3) {
         return false;
     }
     let found = sentences(passage);
     found.iter().enumerate().any(|(i, sentence)| {
         !excepted(found.get(i + 1).map_or("", String::as_str))
-            && forms(sentence).iter().any(|f| want.contains(f))
+            && forms(&people(sentence))
+                .iter()
+                .any(|f| want.contains(f))
     })
 }
 
