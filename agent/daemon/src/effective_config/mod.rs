@@ -566,7 +566,9 @@ fn execution_path(v: &Values, env: &Env, kernel_on: bool) -> Value {
     if v.table_route() {
         add("Table questions: the model proposes one typed operation, code validates it against the stored table, code executes it");
     }
-    let thinking = if v.on("adaptive_thinking_enabled") {
+    let thinking = if native_answers(env) {
+        "no"
+    } else if v.on("adaptive_thinking_enabled") {
         "adaptive"
     } else if v.on("answer_think") {
         "on"
@@ -577,6 +579,31 @@ fn execution_path(v: &Values, env: &Env, kernel_on: bool) -> Value {
         "Answer: retrieval -> generation with {thinking} thinking -> citation validation"
     ));
     json!({"entry": if kernel_on { "kernel" } else { "daemon-ask" }, "steps": steps})
+}
+
+/// The service answers document questions itself; it does not read these settings, and uses fixed values instead.
+const IGNORED_BY_NATIVE: &[&str] = &[
+    "num_ctx",
+    "num_predict",
+    "answer_temperature",
+    "deterministic_generation",
+    "generation_seed",
+    "answer_think",
+    "adaptive_thinking_enabled",
+    "answer_token_reserve",
+    "rewrite_temperature",
+    "rewrite_think",
+    "rewrite_num_predict",
+];
+
+fn native_answers(env: &Env) -> bool {
+    trimmed(env, "DOCKET_QUERY_EXECUTION") == "rust"
+}
+
+/// What a natively answered question is generated with (`query/prose.rs`, `query/context.rs`, `query/model.rs`).
+fn native_values() -> Value {
+    json!({"num_ctx": 8192, "answer_num_predict": 1024, "rewrite_num_predict": 128, "temperature": 0.0, "seed": 7,
+           "think": false})
 }
 
 /// The report for one environment. `Err` names a variable the Python settings would refuse.
@@ -882,11 +909,25 @@ pub fn report(env: &Env) -> Result<Value, String> {
     });
     let closest =
         closest.map(|(name, differences)| json!({"name": name, "differences": differences}));
-    Ok(json!({
+    let mut report = json!({
         "schema": tables.schema, "precedence": tables.precedence,
         "profile": {"matches": matches, "closest": closest},
         "execution_path": execution_path(&v, env, kernel_on), "models": models, "provider": provider_report,
         "settings": fields, "kernel": kvars, "related": related, "safety": safety, "ledger": ledger,
         "diagnostics": diagnostics,
-    }))
+    });
+    if native_answers(env) {
+        // Said on each such setting too, so that a value shown is not taken for a value in use.
+        for field in report["settings"].as_array_mut().into_iter().flatten() {
+            if field["name"]
+                .as_str()
+                .is_some_and(|n| IGNORED_BY_NATIVE.contains(&n))
+            {
+                field["applies"] = false.into();
+            }
+        }
+        report["native_answers"] =
+            json!({"values": native_values(), "ignored_settings": IGNORED_BY_NATIVE});
+    }
+    Ok(report)
 }

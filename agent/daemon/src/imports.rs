@@ -7,11 +7,14 @@
 //! go to the subprocess through a private manifest file and never come back.
 
 use crate::config::Config;
-use crate::inference::Endpoint;
+use crate::inference::{self, Endpoint};
 use crate::ingest::native;
 use crate::ingest::preflight;
 use crate::ingest::recovery::{self, Recovery};
 use crate::kernel::embed::Embedder;
+use crate::kernel::gate::Gate;
+use crate::lines::{read_line, Line};
+use crate::worker::CancelToken;
 use docket_proto::import::{
     ImportFile, ImportFileState, ImportState, ImportStatus, MAX_IMPORT_FILES, MAX_IMPORT_PATH_BYTES,
 };
@@ -22,7 +25,7 @@ use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::BufReader;
 use tokio::process::Command;
 use tracing::{info, warn};
 
@@ -54,6 +57,8 @@ struct Job {
     cancel: bool,
     /// The same request, for a native import, which has no process to signal.
     stop: Arc<AtomicBool>,
+    /// And for the model request it may be waiting on.
+    token: CancelToken,
     /// Final subprocess report, held until the child exits and the slot is free.
     outcome: Option<ImportState>,
     /// Indices into `status.files` of the accepted files, in processing order.
@@ -80,6 +85,8 @@ pub struct Imports {
     preflight: bool,
     /// Import text, Markdown and CSV files in the daemon.
     native: bool,
+    /// The one model slot, shared with questions; an import's batches give way to them.
+    gate: Arc<Gate>,
 }
 
 #[derive(Deserialize)]
@@ -137,7 +144,7 @@ fn valid_path(p: &str) -> bool {
 }
 
 impl Imports {
-    pub fn new(cfg: &Config, boot: u64) -> Self {
+    pub fn new(cfg: &Config, boot: u64, gate: Arc<Gate>) -> Self {
         Self {
             inner: Arc::default(),
             cfg: Arc::new(cfg.clone()),
@@ -145,6 +152,7 @@ impl Imports {
             recovery: Arc::default(),
             preflight: std::env::var("DOCKET_IMPORT_PREFLIGHT").is_ok_and(|v| v == "rust"),
             native: native::enabled(|name| std::env::var(name).ok()),
+            gate,
         }
     }
 
@@ -218,9 +226,12 @@ impl Imports {
             return;
         };
         let run = async {
-            let mut lines = BufReader::new(out).lines();
-            while let Ok(Some(line)) = lines.next_line().await {
-                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) {
+            let (mut out, mut line) = (BufReader::new(out), Vec::new());
+            while let Ok(read) = read_line(&mut out, &mut line, MAX_EVENT_BYTES).await {
+                if read == Line::End {
+                    break;
+                }
+                if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&line) {
                     if v["event"] == "recovery" {
                         info!(target: "docketd::import", status = %v["status"], recovered = %v["recovered"], "startup recovery");
                     }
@@ -289,6 +300,7 @@ impl Imports {
                     pid: None,
                     cancel: false,
                     stop: Arc::default(),
+                    token: CancelToken::new(),
                     outcome: None,
                     accepted: vec![],
                 },
@@ -407,15 +419,16 @@ impl Imports {
         let endpoint =
             Endpoint::from_vars(&|name| std::env::var(name).ok().filter(|v| !v.trim().is_empty()))
                 .map_err(|_| "inference_settings")?;
-        let stop = self
+        let (stop, token) = self
             .inner
             .lock()
             .ok()
-            .and_then(|g| g.jobs.get(id).map(|j| j.stop.clone()))
+            .and_then(|g| g.jobs.get(id).map(|j| (j.stop.clone(), j.token.clone())))
             .ok_or("job")?;
         let runtime = tokio::runtime::Handle::current();
         let model = settings.embed_model.clone();
-        let mut embed = |texts: &[String]| embed(&runtime, &endpoint, &model, texts);
+        let gate = self.gate.clone();
+        let mut embed = |texts: &[String]| embed(&runtime, &gate, &endpoint, &model, texts, &token);
         let mut finished = false;
         let mut emit = |event: serde_json::Value| {
             if let Ok(event) = serde_json::from_value::<Event>(event) {
@@ -467,9 +480,12 @@ impl Imports {
         tokio::spawn(async move {
             if let Some(err) = stderr {
                 tokio::spawn(async move {
-                    let mut r = BufReader::new(err).lines();
-                    while let Ok(Some(line)) = r.next_line().await {
-                        info!(target: "import", "{line}");
+                    let (mut r, mut line) = (BufReader::new(err), Vec::new());
+                    while let Ok(read) = read_line(&mut r, &mut line, MAX_EVENT_BYTES).await {
+                        if read == Line::End {
+                            break;
+                        }
+                        info!(target: "import", "{}", String::from_utf8_lossy(&line));
                     }
                 });
             }
@@ -480,8 +496,7 @@ impl Imports {
                 let mut r = BufReader::new(out);
                 let mut buf = Vec::new();
                 loop {
-                    buf.clear();
-                    let read = r.read_until(b'\n', &mut buf);
+                    let read = read_line(&mut r, &mut buf, MAX_EVENT_BYTES);
                     let next = if stall.is_zero() {
                         Ok(read.await)
                     } else {
@@ -499,9 +514,9 @@ impl Imports {
                             signal_group(pid, libc::SIGKILL);
                             break;
                         }
-                        Ok(Ok(0)) | Ok(Err(_)) => break,
-                        Ok(Ok(_)) if buf.len() > MAX_EVENT_BYTES => continue,
-                        Ok(Ok(_)) => {
+                        Ok(Ok(Line::End)) | Ok(Err(_)) => break,
+                        Ok(Ok(Line::Cut)) => continue,
+                        Ok(Ok(Line::Whole)) => {
                             if let Ok(ev) = serde_json::from_slice::<Event>(&buf) {
                                 finished |= this.apply(&id, ev);
                             }
@@ -686,6 +701,7 @@ impl Imports {
             }
             job.cancel = true;
             job.stop.store(true, Ordering::SeqCst);
+            job.token.cancel(docket_proto::task::CancelSource::User);
             job.status.state = ImportState::Cancelling;
             job.pid
         };
@@ -744,28 +760,76 @@ impl Imports {
     }
 }
 
-/// `embed_texts`: a request that fails is tried three times.
+const NO_ANSWER: &str =
+    "The embedding model did not answer. Check that Ollama is running, then retry.";
+const NOT_INSTALLED: &str =
+    "The embedding model is not installed in the model server. Pull it, then retry.";
+const REFUSED: &str =
+    "The model server refused the embedding request. Check the embedding model setting.";
+
+/// What one attempt came to; only `Transient` is worth another.
+#[derive(Debug, PartialEq)]
+enum Attempt {
+    Vectors(Vec<Vec<f32>>),
+    Transient,
+    Permanent(&'static str),
+}
+
+fn classify(raw: &[u8], count: usize) -> Attempt {
+    match inference::http_status(raw) {
+        // A 200 that cannot be read may have been cut off.
+        Some(200) => Embedder::vectors(raw, count).map_or(Attempt::Transient, Attempt::Vectors),
+        Some(404) => Attempt::Permanent(NOT_INSTALLED),
+        Some(408 | 429 | 500..) | None => Attempt::Transient,
+        Some(_) => Attempt::Permanent(REFUSED),
+    }
+}
+
+/// `embed_texts`: a request that may yet succeed is tried three times. It waits its turn behind questions, and a
+/// cancelled import drops the connection at once.
 fn embed(
     runtime: &tokio::runtime::Handle,
+    gate: &Arc<Gate>,
     endpoint: &Endpoint,
     model: &str,
     texts: &[String],
+    cancel: &CancelToken,
 ) -> Result<Vec<Vec<f32>>, String> {
-    let body = serde_json::json!({"model": model, "input": texts}).to_string();
-    for attempt in 0..3u32 {
-        if attempt > 0 {
-            std::thread::sleep(Duration::from_millis(500 << (attempt - 1)));
-        }
-        let reply = runtime.block_on(async {
-            tokio::time::timeout(EMBED_TIMEOUT, endpoint.post("/api/embed", &body, 64 << 20)).await
-        });
-        if let Ok(Ok(raw)) = reply {
-            if let Some(vectors) = Embedder::vectors(&raw, texts.len()) {
-                return Ok(vectors);
+    const CANCELLED: &str = "The import was cancelled.";
+    let body = serde_json::json!({
+        "model": model, "input": texts, "keep_alive": inference::embed_keep_alive(),
+    })
+    .to_string();
+    runtime.block_on(async {
+        for attempt in 0..3u32 {
+            if attempt > 0 {
+                tokio::select! {
+                    _ = cancel.cancelled() => return Err(CANCELLED.into()),
+                    _ = tokio::time::sleep(Duration::from_millis(500 << (attempt - 1))) => {}
+                }
+            }
+            if endpoint.unavailable() {
+                break;
+            }
+            let Some(_turn) = gate.acquire(true, cancel).await else {
+                return Err(CANCELLED.into());
+            };
+            let reply = tokio::select! {
+                _ = cancel.cancelled() => return Err(CANCELLED.into()),
+                reply = tokio::time::timeout(EMBED_TIMEOUT, endpoint.post("/api/embed", &body, 64 << 20)) => reply,
+            };
+            match reply {
+                Ok(Ok(raw)) => match classify(&raw, texts.len()) {
+                    Attempt::Vectors(found) => return Ok(found),
+                    Attempt::Permanent(why) => return Err(why.into()),
+                    Attempt::Transient => {}
+                },
+                Ok(Err(fault)) if !fault.transient() => return Err(fault.reason().into()),
+                Ok(Err(_)) | Err(_) => {}
             }
         }
-    }
-    Err("The embedding model did not answer. Check that Ollama is running, then retry.".into())
+        Err(NO_ANSWER.into())
+    })
 }
 
 /// Files still waiting or running when an import ends were not imported.
@@ -827,4 +891,101 @@ fn write_manifest(id: &str, paths: &[String]) -> std::io::Result<PathBuf> {
         .open(&file)?;
     f.write_all(serde_json::json!({ "paths": paths }).to_string().as_bytes())?;
     Ok(file)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    fn endpoint(addr: std::net::SocketAddr) -> Endpoint {
+        let addr = addr.to_string();
+        Endpoint::from_vars(&|name| (name == "DOCKET_QUERY_MODEL_ADDR").then(|| addr.clone()))
+            .unwrap()
+    }
+
+    /// Counts the requests and answers each with `status`; `None` never answers.
+    async fn server(status: Option<&'static str>) -> (Endpoint, Arc<Mutex<u32>>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let asked: Arc<Mutex<u32>> = Arc::default();
+        let count = asked.clone();
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = [0; 4096];
+                let _ = stream.read(&mut request).await;
+                *count.lock().unwrap() += 1;
+                match status {
+                    Some(status) => {
+                        let reply = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
+                        let _ = stream.write_all(reply.as_bytes()).await;
+                    }
+                    None => held.push(stream),
+                }
+            }
+        });
+        (endpoint(addr), asked)
+    }
+
+    async fn ask(
+        endpoint: Endpoint,
+        gate: Arc<Gate>,
+        cancel: CancelToken,
+    ) -> Result<Vec<Vec<f32>>, String> {
+        let runtime = tokio::runtime::Handle::current();
+        tokio::task::spawn_blocking(move || {
+            embed(&runtime, &gate, &endpoint, "m", &["text".into()], &cancel)
+        })
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_failure_that_cannot_change_is_not_repeated() {
+        for (status, attempts, reason) in [
+            ("404 Not Found", 1, NOT_INSTALLED),
+            ("400 Bad Request", 1, REFUSED),
+            ("503 Busy", 3, NO_ANSWER),
+        ] {
+            let (endpoint, asked) = server(Some(status)).await;
+            let got = ask(endpoint, Arc::default(), CancelToken::new()).await;
+            assert_eq!(got.unwrap_err(), reason);
+            assert_eq!(*asked.lock().unwrap(), attempts, "{status}");
+        }
+    }
+
+    #[tokio::test]
+    async fn an_import_waits_behind_a_question_and_cancel_drops_its_request() {
+        let (endpoint, asked) = server(None).await;
+        let gate: Arc<Gate> = Arc::default();
+        let question = gate.acquire(false, &CancelToken::new()).await.unwrap();
+        let cancel = CancelToken::new();
+        let import = tokio::spawn(ask(endpoint, gate.clone(), cancel.clone()));
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(
+            *asked.lock().unwrap(),
+            0,
+            "nothing is sent while a question generates"
+        );
+        drop(question);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(*asked.lock().unwrap(), 1);
+        cancel.cancel(docket_proto::task::CancelSource::User);
+        let ended = tokio::time::timeout(Duration::from_secs(5), import).await;
+        assert!(ended.expect("the request is dropped").unwrap().is_err());
+    }
+
+    #[tokio::test]
+    async fn a_server_that_refuses_connections_is_left_alone_for_a_moment() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        drop(listener);
+        let endpoint = endpoint(addr);
+        for _ in 0..3 {
+            assert!(!endpoint.unavailable());
+            assert!(endpoint.post("/api/embed", "{}", 1024).await.is_err());
+        }
+        assert!(endpoint.unavailable());
+    }
 }

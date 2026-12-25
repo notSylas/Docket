@@ -1,6 +1,9 @@
 //! One HTTP request on one connection. Dropping the future closes the connection, which stops a generation.
 
 use super::{Auth, Endpoint};
+use std::collections::HashMap;
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio_rustls::rustls::pki_types::ServerName;
@@ -34,7 +37,63 @@ impl Fault {
     }
 }
 
+/// Connections refused in a row before a server is taken to be down.
+const TRIP: u32 = 3;
+/// How long a server that is down is not tried again; then one attempt finds out.
+const COOLDOWN: Duration = Duration::from_secs(5);
+
+/// Per `(host, port)`: refused connections in a row, and when the last one was.
+static DOWN: Mutex<Option<Refusals>> = Mutex::new(None);
+
+type Refusals = HashMap<(String, u16), (u32, Instant)>;
+
+fn down<T>(with: impl FnOnce(&mut Refusals) -> T) -> T {
+    let mut held = DOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    with(held.get_or_insert_default())
+}
+
+/// The status of a raw HTTP reply.
+pub fn http_status(raw: &[u8]) -> Option<u16> {
+    let line = raw.split(|b| *b == b'\r').next()?;
+    std::str::from_utf8(line)
+        .ok()?
+        .split_whitespace()
+        .nth(1)?
+        .parse()
+        .ok()
+}
+
 impl Endpoint {
+    fn key(&self) -> (String, u16) {
+        (self.host.clone(), self.port)
+    }
+
+    /// The server refused several connections a moment ago; nothing is tried until the pause is over.
+    pub fn unavailable(&self) -> bool {
+        down(|d| {
+            d.get(&self.key())
+                .is_some_and(|(n, at)| *n >= TRIP && at.elapsed() < COOLDOWN)
+        })
+    }
+
+    /// A connection that records whether the server takes any.
+    async fn reach(&self) -> Result<TcpStream, Fault> {
+        if self.unavailable() {
+            return Err(Fault::Dropped);
+        }
+        let connected = self.connect().await;
+        down(|d| match &connected {
+            Ok(_) => {
+                d.remove(&self.key());
+            }
+            Err(_) => {
+                let entry = d.entry(self.key()).or_insert((0, Instant::now()));
+                *entry = (entry.0.saturating_add(1), Instant::now());
+            }
+        });
+        connected.map_err(|_| Fault::Dropped)
+    }
+
     fn token(&self) -> Result<Option<String>, Fault> {
         let value = match &self.auth {
             Auth::None => return Ok(None),
@@ -66,6 +125,21 @@ impl Endpoint {
 
     /// The raw reply (head and body) of one `POST`, at most `limit` bytes. A redirect is just a reply that is not 200.
     pub async fn post(&self, path: &str, body: &str, limit: usize) -> Result<Vec<u8>, Fault> {
+        self.request("POST", path, body, limit).await
+    }
+
+    /// The raw reply of one `GET`.
+    pub async fn get(&self, path: &str, limit: usize) -> Result<Vec<u8>, Fault> {
+        self.request("GET", path, "", limit).await
+    }
+
+    async fn request(
+        &self,
+        method: &str,
+        path: &str,
+        body: &str,
+        limit: usize,
+    ) -> Result<Vec<u8>, Fault> {
         let auth = match self.token()? {
             Some(t) => format!("Authorization: Bearer {t}\r\n"),
             None => String::new(),
@@ -76,12 +150,12 @@ impl Endpoint {
             self.host.clone()
         };
         let head = format!(
-            "POST {}{path} HTTP/1.1\r\nHost: {host}:{}\r\nContent-Type: application/json\r\n{auth}Content-Length: {}\r\nConnection: close\r\n\r\n",
+            "{method} {}{path} HTTP/1.1\r\nHost: {host}:{}\r\nContent-Type: application/json\r\n{auth}Content-Length: {}\r\nConnection: close\r\n\r\n",
             self.prefix,
             self.port,
             body.len()
         );
-        let stream = self.connect().await.map_err(|_| Fault::Dropped)?;
+        let stream = self.reach().await?;
         let Some(tls) = &self.tls else {
             return exchange(stream, &head, body, limit).await;
         };

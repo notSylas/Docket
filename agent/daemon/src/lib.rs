@@ -11,6 +11,7 @@ pub mod ingest;
 pub mod kernel;
 pub mod library_reads;
 mod library_writes;
+mod lines;
 pub mod query;
 pub mod socket;
 pub mod tasks;
