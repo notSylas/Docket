@@ -2,7 +2,7 @@
 //! uncited sentence is attributed only to a passage that holds all its figures and most of its words. What is cited, and
 //! which tags name nothing, is decided by `docket_core::citations`.
 
-use super::text::{find_all, re, segments, CITATION_TAG};
+use super::text::{find_all, re, replace_all, sentence_spans, CITATION_TAG};
 use docket_core::citations::{validate, CitationRequest, CitationResult, Offered};
 use docket_core::query::{Boundary, Passage};
 use std::collections::BTreeSet;
@@ -81,16 +81,23 @@ pub fn compile(answer: &str, offered: &[Passage]) -> String {
     if answer.trim().is_empty() || answer.trim() == ABSTENTION {
         return answer;
     }
-    segments(&answer)
-        .into_iter()
-        .map(|sentence| {
-            if offered.iter().any(|p| sentence.contains(&p.citation_label)) {
-                return sentence;
+    answer
+        .split('\n')
+        .map(|line| {
+            let mut line = line.to_string();
+            // from the end, so that the earlier positions stay true
+            for (start, end) in sentence_spans(&line).into_iter().rev() {
+                let sentence = &line[start..end];
+                if offered.iter().any(|p| sentence.contains(&p.citation_label)) {
+                    continue;
+                }
+                // the number of a list item is not a figure of the sentence
+                let said = replace_all(re!(r"^(?:[-*•]\s+|\d{1,3}[.)]\s+)"), sentence, "");
+                if let Some(label) = attribute(&said, offered) {
+                    line.insert_str(end, &format!(" {label}"));
+                }
             }
-            match attribute(&sentence, offered) {
-                Some(label) => format!("{sentence} {label}"),
-                None => sentence,
-            }
+            line
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -111,4 +118,26 @@ pub fn check(answer: &str, offered: &[Passage], boundary: &Boundary) -> Citation
         abstention_phrase: ABSTENTION.to_string(),
         authorized_versions: Some(boundary.version_ids.clone()),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::query::fakes::passage;
+
+    /// A03: tags are added where the sentence ends and the answer's own lines are kept.
+    #[test]
+    fn a_numbered_list_keeps_its_lines() {
+        let source = passage(
+            "c1",
+            "v1",
+            "Switch off the mains supply. Open the front panel carefully.",
+        );
+        let draft =
+            "The steps are:\n\n1. Switch off the mains supply.\n2. Open the front panel carefully.";
+        assert_eq!(
+            compile(draft, &[source]),
+            "The steps are:\n\n1. Switch off the mains supply. [policy.txt #c1]\n2. Open the front panel carefully. [policy.txt #c1]"
+        );
+    }
 }

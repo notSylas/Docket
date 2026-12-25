@@ -23,13 +23,51 @@ const RESTATE: &str = "\n\nYour previous answer could not be verified against th
 statement using the words of a sentence in the cited chunk, one statement per sentence, each followed by its citation \
 tag. Keep every qualifier and answer every part of the question. Add nothing the context does not say.";
 /// What says a draft was not borne out, as opposed to the sources themselves leaving something open.
-const UNPROVEN: [&str; 3] = ["prose_limited", "claim_unsupported", "figure_withheld"];
+const UNPROVEN: [&str; 4] = [
+    "prose_limited",
+    "claim_unsupported",
+    "figure_withheld",
+    "claim_omitted",
+];
 const NUM_CTX: usize = 8192;
 const ANSWER_RESERVE: usize = 1024;
 
-/// An upper estimate of tokens: the daemon has no tokenizer, and overestimating only drops the weakest passage sooner.
+/// Room kept for the words of a second request.
+const REPAIR_RESERVE: usize = 256;
+
+/// An estimate of tokens that errs high: the daemon has no tokenizer, and overestimating only drops the weakest passage
+/// sooner. Letters run several to a token; a digit is often one each, and other scripts about two bytes each.
 fn tokens(text: &str) -> usize {
-    text.chars().count().div_ceil(3)
+    let sixths: usize = text
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphabetic() || c.is_ascii_whitespace() {
+                2
+            } else if c.is_ascii_digit() {
+                6
+            } else if c.is_ascii() {
+                3
+            } else {
+                3 * c.len_utf8()
+            }
+        })
+        .sum();
+    sixths.div_ceil(6)
+}
+
+/// The first request followed by the draft and what was wrong with it. The draft is left out when both would not leave
+/// room for an answer.
+fn repair_prompt(request: &Generation, draft: &str, instruction: &str) -> String {
+    let asked = request
+        .prompt
+        .strip_suffix("\n\nAnswer:")
+        .unwrap_or(&request.prompt);
+    let with = format!("{asked}\n\nAnswer: {draft}{instruction}\n\nAnswer:");
+    if tokens(&request.system) + tokens(&with) <= NUM_CTX - ANSWER_RESERVE {
+        with
+    } else {
+        format!("{asked}{instruction}\n\nAnswer:")
+    }
 }
 
 /// The passage as the model sees it. The stored location line already says what it is ("Section: …" or "Location: …",
@@ -57,7 +95,7 @@ pub struct Additions {
     pub context: String,
 }
 
-/// The request and the passages it holds (a prefix of the ranking). `None` when not even the best one fits. `additions`
+/// The request and the passages it holds, in ranking order; one too long to fit is passed over. `None` when none fits. `additions`
 /// is asked about all the passages to leave room for them, then about those that fit.
 pub fn prompt(
     screener: &Screener,
@@ -65,7 +103,7 @@ pub fn prompt(
     history: &[Turn],
     passages: &[Passage],
     additions: impl Fn(&[Passage]) -> Additions,
-) -> Option<(Generation, usize)> {
+) -> Option<(Generation, Vec<Passage>)> {
     let mut system = SYSTEM.to_string();
     let mut head = String::new();
     if !history.is_empty() {
@@ -80,20 +118,21 @@ pub fn prompt(
         + tokens(&all.system)
         + tokens(&all.context)
         + 16;
-    let mut blocks = vec![];
+    let (mut blocks, mut kept) = (vec![], vec![]);
     for passage in passages {
         let text = block(screener, passage);
-        used += tokens(&text) + 1;
-        if used > NUM_CTX - ANSWER_RESERVE {
-            break;
+        let with = used + tokens(&text) + 1;
+        if with > NUM_CTX - ANSWER_RESERVE - REPAIR_RESERVE {
+            continue;
         }
+        used = with;
         blocks.push(text);
+        kept.push(passage.clone());
     }
-    let kept = blocks.len();
-    if kept == 0 {
+    if kept.is_empty() {
         return None;
     }
-    let added = additions(&passages[..kept]);
+    let added = additions(&kept);
     system.push_str(&added.system);
     let prompt = format!(
         "{head}Context:\n{}\n\n{}Question: {question}\n\nAnswer:",
@@ -351,6 +390,16 @@ enum Wanted {
 
 /// `checking` is called once the draft exists and before it is examined.
 pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Reply, QueryError> {
+    answer_timed(ask, checking, |_| {}).await
+}
+
+/// [`answer`], also telling when a second generation starts (`true`) and ends, so that its time is not counted as
+/// checking.
+pub async fn answer_timed(
+    ask: Ask<'_>,
+    checking: impl FnOnce() + Send,
+    mut regenerating: impl FnMut(bool) + Send,
+) -> Result<Reply, QueryError> {
     if ask.passages.is_empty() {
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence).because("NO_EVIDENCE"));
     }
@@ -380,7 +429,7 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
                 added
             });
             built.map(|(request, kept)| {
-                let trusted = trusted(s, &passages[..kept]);
+                let trusted = trusted(s, &kept);
                 let rows = table_rows::named_rows(&question, &trusted);
                 (request, kept, rows)
             })
@@ -391,7 +440,7 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence)
             .because("CONTEXT_BUDGET_EXCEEDED"));
     };
-    let offered = ask.passages[..kept].to_vec();
+    let offered = kept;
     let mut readable: Vec<String> = offered
         .iter()
         .map(|p| p.version_id.clone())
@@ -418,6 +467,7 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         screen::off_thread(&screener, move |s| case.judge(s, &draft))
     };
     let strayed = case.strays(&rows, &draft);
+    let first = draft.clone();
     let (mut published, mut report) = judge(draft).await?;
     // One further generation at most, for the first of: a number taken from another row, an answer about another
     // subject, a draft not borne out as worded, an omitted document.
@@ -438,8 +488,11 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
     };
     let mut repaired = false;
     if let Some(instruction) = instruction {
-        request.prompt.push_str(&instruction);
-        let again = match ask.model.generate(&request).await {
+        request.prompt = repair_prompt(&request, without_thinking(&first), &instruction);
+        regenerating(true);
+        let generated = ask.model.generate(&request).await;
+        regenerating(false);
+        let again = match generated {
             Ok(again) if case.strays(&rows, &again).is_none() => Some(judge(again).await?),
             Ok(_) => None,
             Err(stop @ (QueryError::Cancelled | QueryError::TimedOut)) => return Err(stop),
@@ -476,4 +529,39 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         reply.completeness = Some(report.metadata());
     }
     Ok(case.annotated(case.held_to_subject(reply)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::query::fakes::passage;
+
+    /// A28, PERF-016: one passage too long to fit does not keep out the ones after it.
+    #[test]
+    fn an_oversized_passage_is_passed_over() {
+        let long = passage("big", "v1", &"word ".repeat(20_000));
+        let short = passage("c1", "v1", "The fee is 5 GBP.");
+        let built = prompt(&Screener::default(), "Fee?", &[], &[long, short], |_| {
+            Additions::default()
+        });
+        let (request, kept) = built.unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].chunk_id, "c1");
+        assert!(request.prompt.contains("The fee is 5 GBP."));
+        // A26: the second request holds the draft it is about, and ends where an answer is expected
+        let again = repair_prompt(&request, "The fee is 9 GBP.", "\n\nTry again.");
+        assert!(
+            again.ends_with("Answer: The fee is 9 GBP.\n\nTry again.\n\nAnswer:"),
+            "{again}"
+        );
+    }
+
+    /// PERF-013, EVAL-56: figures and other scripts are not counted three to a token.
+    #[test]
+    fn dense_text_is_not_underestimated() {
+        assert_eq!(tokens("abc def"), 3);
+        assert_eq!(tokens(&"1".repeat(300)), 300);
+        assert!(tokens(&"社".repeat(100)) >= 100);
+        assert!(tokens(&"क".repeat(100)) >= 100);
+    }
 }

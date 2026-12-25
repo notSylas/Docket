@@ -147,9 +147,20 @@ impl Draft<'_> {
     }
 }
 
+/// The answer's claim lines, a date that a cited passage or the question prints reduced to its year.
+fn lines_of(question: &str, answer: &str, cited: &[&Evidence]) -> Vec<String> {
+    let mut printed: Vec<&str> = cited.iter().map(|p| p.trusted.as_str()).collect();
+    printed.push(question);
+    text::claim_lines(answer)
+        .iter()
+        .map(|line| dates::printed_dates_as_years(line, &printed))
+        .map(|line| text::in_evidence_spelling(&line, &printed))
+        .collect()
+}
+
 /// The figures of `lines` that no cited passage, question or proof accounts for, before any derivation is tried.
 pub fn stray_figures(question: &str, answer: &str, cited: &[&Evidence]) -> Vec<Decimal> {
-    let lines = text::claim_lines(answer);
+    let lines = lines_of(question, answer, cited);
     let asked = text::asked(question);
     let constants = text::scale_constants(&lines);
     let boundary = dates::boundary_days(&lines, question, cited);
@@ -174,7 +185,7 @@ pub fn audit(
     proofs: &[Proof],
     versions: &[VersionRecord],
 ) -> Audit {
-    let lines = text::claim_lines(answer);
+    let lines = lines_of(question, answer, cited);
     let mut seen: Vec<&Evidence> = cited.to_vec();
     seen.extend(
         offered
