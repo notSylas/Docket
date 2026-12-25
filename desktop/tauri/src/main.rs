@@ -95,8 +95,8 @@ async fn evidence(app: State<'_, App>, task_id: String, chunk_id: String) -> Res
 }
 
 #[tauri::command]
-async fn documents(app: State<'_, App>) -> Result<Value, String> {
-    request(app, "GET", "/v1/documents?limit=200&offset=0".into(), None).await
+async fn documents(app: State<'_, App>, offset: Option<u32>) -> Result<Value, String> {
+    request(app, "GET", format!("/v1/documents?limit=200&offset={}", offset.unwrap_or(0)), None).await
 }
 
 #[tauri::command]
@@ -151,9 +151,13 @@ async fn confirm(handle: tauri::AppHandle, app: State<'_, App>, id: String, read
     if !approval::available() {
         return Err("This window cannot approve: the service did not open it. Start it with ./docket.".into());
     }
-    app.gate.enter(Instant::now())?;
+    let pause = app.gate.enter(Instant::now())?;
     let socket = app.socket.clone();
-    let out = work(move || review(&handle, &socket, &id, read)).await;
+    let out = work(move || {
+        std::thread::sleep(pause);
+        review(&handle, &socket, &id, read)
+    })
+    .await;
     app.gate.leave(Instant::now());
     out
 }
@@ -244,7 +248,7 @@ fn main() {
     builder
         .setup(|app| {
             let window = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
-                .title("Docket")
+                .title("Kivon")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(640.0, 520.0)
                 .on_navigation(local)

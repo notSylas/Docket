@@ -112,16 +112,15 @@ pub struct Gate {
 pub const PAUSE: Duration = Duration::from_secs(2);
 
 impl Gate {
-    pub fn enter(&self, now: Instant) -> Result<(), String> {
+    /// Claims the one place for a dialog and says how long to wait before opening it, so that two confirmations in a
+    /// row are paced instead of failing.
+    pub fn enter(&self, now: Instant) -> Result<Duration, String> {
         let mut s = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if s.0 {
             return Err("A confirmation is already open.".into());
         }
-        if s.1.is_some_and(|closed| now.duration_since(closed) < PAUSE) {
-            return Err("Wait a moment before opening another confirmation.".into());
-        }
         s.0 = true;
-        Ok(())
+        Ok(s.1.map_or(Duration::ZERO, |closed| PAUSE.saturating_sub(now.duration_since(closed))))
     }
 
     pub fn leave(&self, now: Instant) {
@@ -215,8 +214,10 @@ mod tests {
         assert!(gate.enter(t).is_ok());
         assert!(gate.enter(t).is_err());
         gate.leave(t);
-        assert!(gate.enter(t + Duration::from_millis(500)).is_err());
-        assert!(gate.enter(t + PAUSE).is_ok());
+        assert_eq!(gate.enter(t + Duration::from_millis(500)).unwrap(), PAUSE - Duration::from_millis(500));
+        assert!(gate.enter(t + PAUSE).is_err(), "the place is taken while one waits");
+        gate.leave(t);
+        assert_eq!(gate.enter(t + PAUSE).unwrap(), Duration::ZERO);
     }
 
     #[test]

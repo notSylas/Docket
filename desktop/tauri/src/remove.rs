@@ -20,10 +20,10 @@ fn name_of(list: &Value, id: &str) -> Option<String> {
 }
 
 fn ask(parent: Option<&gtk::ApplicationWindow>, name: &str, answer: mpsc::Sender<bool>) {
-    let dialog = gtk::MessageDialog::new(parent, gtk::DialogFlags::MODAL, gtk::MessageType::Question, gtk::ButtonsType::None, "Remove this document from Docket?");
+    let dialog = gtk::MessageDialog::new(parent, gtk::DialogFlags::MODAL, gtk::MessageType::Question, gtk::ButtonsType::None, "Remove this document from Kivon?");
     // Plain text: a file name is never read as markup.
     dialog.set_secondary_text(Some(&format!(
-        "{name}\n\nDocket forgets what it indexed, and answers that cited it are withdrawn. Your file is not deleted."
+        "{name}\n\nKivon forgets what it indexed, and answers that cited it are withdrawn. Your file is not deleted."
     )));
     dialog.add_button("Keep it", gtk::ResponseType::Cancel);
     dialog.add_button("Remove", gtk::ResponseType::Accept);
@@ -40,7 +40,7 @@ fn ask(parent: Option<&gtk::ApplicationWindow>, name: &str, answer: mpsc::Sender
 
 fn run(handle: &tauri::AppHandle, socket: &Path, id: String) -> Result<Value, String> {
     use tauri::Manager;
-    let list = daemon::call(socket, "GET", "/v1/documents?limit=200&offset=0", None)?;
+    let list = daemon::call(socket, "GET", &format!("/v1/documents?ids={id}&limit=1"), None)?;
     let name = name_of(&list, &id).ok_or("That document is no longer in the library.")?;
     let (tx, rx) = mpsc::channel();
     let open = handle.clone();
