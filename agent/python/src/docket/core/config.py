@@ -48,10 +48,25 @@ def default_parse_workers() -> int:
     return max(1, min(by_cpu, (free - PARSE_RESERVE_BYTES) // PARSE_WORKER_BYTES))
 
 
+def default_data_dir() -> Path:
+    """The library used when ``DOCKET_DATA_DIR`` is not set.
+
+    ``./docket start`` records the library its window opened in ``<config>/docket/library``, so the ``docket``
+    command works on the same one. Without that record (or when the folder is gone) it is the standard place."""
+    config = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+    try:
+        named = Path((Path(config) / "docket" / "library").read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        named = None
+    if named is not None and named.is_absolute() and named.is_dir():
+        return named
+    return Path.home() / ".local" / "share" / "docket"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="DOCKET_")
 
-    data_dir: Path = Path.home() / ".local" / "share" / "docket"
+    data_dir: Path = Field(default_factory=default_data_dir)
     # Explicit local opt-in. No capture, export, logging or training happens automatically.
     feedback_enabled: bool = False
 

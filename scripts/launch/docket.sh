@@ -7,6 +7,9 @@
 #   ./docket config [--all]    the running service's effective configuration, its sources and findings (read only)
 #   ./docket chat|voice        a terminal conversation, or the voice companion, against the running service
 #   ./docket audio             list microphones and speakers (read only; records nothing)
+#   ./docket backup [DEST]     save documents, imported files, conversations, memory and reminders (new folder or .zip)
+#   ./docket restore SRC [--force]   put a backup back; the current library is kept beside it. Close the window first.
+#                              Both use the library the window last opened, or --data DIR.
 #   ./docket version
 #
 #   --demo       made-up mail, portal, workspace, test applications and sample documents, with changes switched on
@@ -15,6 +18,7 @@
 #   --encrypt    seal conversations, memory, reminders, tasks and action records with a key in your desktop keyring.
 #                Once used for a data folder it stays on.
 #   --data DIR   default ~/docket-product (or ~/docket-demo with --demo). Never your real Docket library.
+#                Starting without --demo also makes the `docket` command work on this library.
 #   --ui NAME    egui (default, the fallback) or web: the experimental KIVON window (Tauri; needs `npm ci` in frontend).
 #   --no-app     leave the service running without a window.
 #   --rust-query EXPERIMENTAL: document questions are answered by the Rust service itself; the Python worker starts only
@@ -37,7 +41,14 @@ while [ $# -gt 0 ]; do case "$1" in
   --embed-model) [ -n "${2:-}" ] || die "--embed-model needs a name"; export KERNEL_EMBED_MODEL="$2"; shift 2 ;;
   --allow-remote) export KERNEL_ALLOW_REMOTE_INFERENCE=true; shift ;; *) rest+=("$1"); shift ;; esac; done
 case "$ui" in egui|web) export KERNEL_UI="$ui" ;; *) die "--ui must be egui or web" ;; esac
-if [ -z "$data" ]; then data="$HOME/docket-product"; [ "$demo" = 1 ] && data="$HOME/docket-demo"; fi
+# Where the window's library is recorded for the `docket` command (docket.core.config.default_data_dir).
+pointer="${XDG_CONFIG_HOME:-$HOME/.config}/docket/library"
+if [ -z "$data" ]; then
+  data="$HOME/docket-product"
+  case "$cmd" in backup|restore) [ -s "$pointer" ] && [ -d "$(cat "$pointer")" ] && data="$(cat "$pointer")" ;; esac
+  [ "$demo" = 1 ] && data="$HOME/docket-demo"
+fi
+data="$(realpath -m "$data")"
 . "$here/inference.sh"
 models="${QWEN4_DIR:-$HOME/docket-m7-models}"; llama="${LLAMA_SERVER:-$HOME/docket-m7-llama/bin/llama-server}"
 run_qwen="${XDG_RUNTIME_DIR:-/tmp}/docket-qwen4"
@@ -102,6 +113,11 @@ status)
   [ -f "$run_qwen/llama.pid" ] && kill -0 "$(cat "$run_qwen/llama.pid")" 2>/dev/null && echo "Qwen4 server: running (pid $(cat "$run_qwen/llama.pid"))"
   exit 0 ;;
 stop) stop; exit $? ;;
+backup|restore)
+  py="${DOCKET_WORKER_PYTHON:-$repo/.venv-docket/bin/python}"
+  [ -x "$py" ] || py="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"
+  [ -x "$py" ] || die "no Python environment (scripts/launch/make-venv.sh)"
+  DOCKET_DATA_DIR="$data" PYTHONPATH="$repo/agent/python/src" exec "$py" -m docket "$cmd" "${rest[@]}" ;;
 config) exec "$here/kernel.sh" config --data "$data" "${rest[@]}" ;;
 chat) exec "$here/kernel.sh" chat --data "$data" ;;
 voice) exec "$here/kernel.sh" voice --data "$data" "${rest[@]}" ;;
@@ -136,6 +152,16 @@ fi
 # A partial start leaves nothing behind.
 kernel "${args[@]}" || { [ "$qwen4" = 1 ] && kernel stop --data "$data" >/dev/null 2>&1; "$here/kernel.sh" stop --data "$data" >/dev/null 2>&1; die "it did not start"; }
 if [ "$qwen4" = 1 ]; then echo qwen4 > "$data/.kernel/model"; else echo default > "$data/.kernel/model"; fi
+# One library for the window and the `docket` command. Demo and temporary folders are not recorded.
+if [ "$demo" = 0 ]; then
+  case "$data/" in
+    /tmp/*|"$(realpath -m "${TMPDIR:-/tmp}")"/*) ;;
+    *) mkdir -p "$(dirname "$pointer")" && printf '%s\n' "$data" > "$pointer"
+       echo "docket: library $data (the \`docket\` command uses it too)"
+       other="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
+       [ ! -f "$other/docket.sqlite3" ] || echo "docket: an older library is still at $other, untouched. To use it: DOCKET_DATA_DIR=$other docket ..." ;;
+  esac
+fi
 if [ "$demo" = 1 ]; then
   mkdir -p "$data/.kernel/records/portal-state" "$data/workspace/data"
   [ -f "$data/.kernel/records/portal-state/visual.json" ] || echo '{}' > "$data/.kernel/records/portal-state/visual.json"
