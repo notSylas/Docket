@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Docket Private Alpha 01: one launcher for the desktop app, docketd, the Python worker and the KIVON gateway/voice companion.
+# LEGACY, kept for reference: use ./docket (its `voice` command is expected to fail). Docket Private Alpha 01: one launcher for the desktop app, docketd, the Python worker and the KIVON gateway/voice companion.
 # Experimental (Candidate C settings). Supervised private-alpha use only; not for consequential decisions.
-#   app/alpha.sh start  [--data DIR] [--mode private|connected|hybrid] [--no-app] [--sample]   (--sample imports app/alpha/sample-docs into an empty library)
-#   app/alpha.sh check                                 (preflight: models, engines, Ollama, GPU memory; runs nothing heavy)
+#   scripts/launch/alpha.sh start  [--data DIR] [--mode private|connected|hybrid] [--no-app] [--sample]   (--sample imports scripts/alpha/sample-docs into an empty library)
+#   scripts/launch/alpha.sh check                                 (preflight: models, engines, Ollama, GPU memory; runs nothing heavy)
 #   (start keeps the local model loaded for 20 minutes at a time so the first question is not a cold load; --no-warm turns that off)
-#   app/alpha.sh voice  [--mic ID] [--no-wake] [--proactivity off|low|balanced|high] [--rate 0.8..1.4] [--barge-in]        (second terminal; attaches to the running alpha, never starts a daemon)
-#   app/alpha.sh voices [list|preview NAME|use NAME]   (choose and hear the spoken voice; no model runs)
-#   app/alpha.sh prefs [show|clear]                    (inspect or reset saved preferences)
-#   app/alpha.sh diag                                  (latencies, levels, wake results and confirmation reasons from the last voice session)
-#   app/alpha.sh mic    [--mic ID]                    (microphone check: 3 s of silence, then 6 s of you talking; changes nothing)
-#   app/alpha.sh type   "question" ...                (typed through the same KIVON gateway)
-#   app/alpha.sh status | stop | gens
+#   scripts/launch/alpha.sh voice  [--mic ID] [--no-wake] [--proactivity off|low|balanced|high] [--rate 0.8..1.4] [--barge-in]        (second terminal; attaches to the running alpha, never starts a daemon)
+#   scripts/launch/alpha.sh voices [list|preview NAME|use NAME]   (choose and hear the spoken voice; no model runs)
+#   scripts/launch/alpha.sh prefs [show|clear]                    (inspect or reset saved preferences)
+#   scripts/launch/alpha.sh diag                                  (latencies, levels, wake results and confirmation reasons from the last voice session)
+#   scripts/launch/alpha.sh mic    [--mic ID]                    (microphone check: 3 s of silence, then 6 s of you talking; changes nothing)
+#   scripts/launch/alpha.sh type   "question" ...                (typed through the same KIVON gateway)
+#   scripts/launch/alpha.sh status | stop | gens
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"; vr="$repo/voice"
 SETTINGS="$repo/config/kernel-settings.json"
@@ -18,6 +18,7 @@ PY="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"        
 REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
 die() { echo "alpha: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
+echo "note: scripts/launch/alpha.sh is a legacy launcher; use ./docket (./docket help)." >&2
 tts=""; vname=""; rest=(); data="${ALPHA_DATA:-$HOME/docket-alpha-scratch}"; mode=private; app=1; sample=0; mic=""; wake=on; proactivity=low; barge=0; warm=20; rate=""
 while [ $# -gt 0 ]; do case "$1" in
   --data) data="$2"; shift 2 ;; --mode) mode="$2"; shift 2 ;; --no-app) app=0; shift ;; --sample) sample=1; shift ;;
@@ -50,13 +51,13 @@ check)
   for m in qwen3:14b qwen3-embedding:0.6b; do grep -q "^$m" <<<"$models" && ok "model $m" || no "model $m"; done
   exit $bad ;;
 status)
-  [ -d "$st" ] || die "no alpha at $data (start it with: app/alpha.sh start --data $data)"
+  [ -d "$st" ] || die "no alpha at $data (start it with: scripts/launch/alpha.sh start --data $data)"
   for s in docketd gateway; do alive $s && echo "$s: running (pid $(cat "$st/$s.pid"))" || echo "$s: stopped"; done
   echo "data: $data  mode: $(cat "$st/mode" 2>/dev/null)  indexed documents: $(docs)"; echo "generations used: $(cat "$st/generations.jsonl" 2>/dev/null | wc -l)"; exit 0 ;;
 diag)   # what the voice companion did, from its own log (no audio is kept or read)
-  [ -s "$st/voice.jsonl" ] || die "no voice log yet: run  app/alpha.sh voice  and talk first"
+  [ -s "$st/voice.jsonl" ] || die "no voice log yet: run  scripts/launch/alpha.sh voice  and talk first"
   python3 "$vr/tools/voice_diag.py" "$st/voice.jsonl"
-  echo; echo "microphone right now:  app/alpha.sh mic      (silence, then speech, with a plain verdict)"; exit 0 ;;
+  echo; echo "microphone right now:  scripts/launch/alpha.sh mic      (silence, then speech, with a plain verdict)"; exit 0 ;;
 gens) wc -l < "$st/generations.jsonl" 2>/dev/null || echo 0; exit 0 ;;
 stop)
   for s in gateway docketd; do
@@ -86,7 +87,7 @@ print(f"silence: loudest {qa['loudest_dbfs']} dBFS, speech score {qa['best_speec
 print(f"speech : loudest {la['loudest_dbfs']} dBFS, speech score {la['best_speech_score']:.2f}, speech frames {l['speech_frames']}, clipped {la['clipped_samples']}")
 margin = la["loudest_dbfs"] - qa["loudest_dbfs"]
 if l["speech_frames"] < 3:
-    print("verdict: no speech was detected while you spoke. Check the right microphone is selected (app/alpha.sh mic --mic <part of its name>), that it is not muted, and that you spoke during step 2.")
+    print("verdict: no speech was detected while you spoke. Check the right microphone is selected (scripts/launch/alpha.sh mic --mic <part of its name>), that it is not muted, and that you spoke during step 2.")
 elif la["clipped_samples"] > 20:
     print("verdict: the speech is clipping. Lower the input volume in system sound settings (not changed here).")
 elif la["loudest_dbfs"] < -45 or margin < 15:
@@ -109,13 +110,13 @@ voices)
   case "$sub" in
   list) echo "current: $(cat "$vp" 2>/dev/null || echo 'pocket george (default)')"; echo
         for k in "${!eng[@]}"; do printf '  %-22s %s\n' "${eng[$k]}" "${info[$k]}"; done | sort
-        echo; echo "preview:  app/alpha.sh voices preview <supertonic-F1|supertonic-M1|pocket-george|kokoro-af_heart|kitten-mini-Eleanor|kitten-mini-Danny>"
-        echo "choose:   app/alpha.sh voices use <name>     (takes effect the next time you run: app/alpha.sh voice)"
-        echo "or one run only:  app/alpha.sh voice --tts kokoro --voice af_heart"; exit 0 ;;
-  preview) k="${rest[1]:-}"; [ -n "${eng[$k]:-}" ] || die "unknown voice '$k' (app/alpha.sh voices)"
+        echo; echo "preview:  scripts/launch/alpha.sh voices preview <supertonic-F1|supertonic-M1|pocket-george|kokoro-af_heart|kitten-mini-Eleanor|kitten-mini-Danny>"
+        echo "choose:   scripts/launch/alpha.sh voices use <name>     (takes effect the next time you run: scripts/launch/alpha.sh voice)"
+        echo "or one run only:  scripts/launch/alpha.sh voice --tts kokoro --voice af_heart"; exit 0 ;;
+  preview) k="${rest[1]:-}"; [ -n "${eng[$k]:-}" ] || die "unknown voice '$k' (scripts/launch/alpha.sh voices)"
         f="$(ls "$newer/$k"/*.wav 2>/dev/null | sed -n '1p;4p;9p')"; [ -n "$f" ] || f="$(ls "$samples/$k"/*.wav 2>/dev/null | head -3)"; [ -n "$f" ] || die "no preview audio for $k"
         for w in $f; do echo "playing $(basename "$w")"; (command -v paplay >/dev/null && paplay "$w") || aplay -q "$w"; done; exit 0 ;;
-  use) k="${rest[1]:-}"; [ -n "${eng[$k]:-}" ] || die "unknown voice '$k' (app/alpha.sh voices)"
+  use) k="${rest[1]:-}"; [ -n "${eng[$k]:-}" ] || die "unknown voice '$k' (scripts/launch/alpha.sh voices)"
         mkdir -p "$st"; echo "${eng[$k]}" > "$vp"; echo "saved: ${eng[$k]} (restart the voice companion to hear it)"; exit 0 ;;
   *) die "voices [list|preview NAME|use NAME]" ;; esac ;;
 prefs)
@@ -124,21 +125,21 @@ prefs)
   case "$sub" in
   show) echo "voice:           $(cat "$st/voice.pref" 2>/dev/null || echo '(default)')"
         echo "stored chats:    $(ls "$st/conversations" 2>/dev/null | wc -l) (text and citation references only; no audio)"
-        echo "clear with:      app/alpha.sh prefs clear     (resets the voice choice; conversations are deleted from the desktop menu)"; exit 0 ;;
+        echo "clear with:      scripts/launch/alpha.sh prefs clear     (resets the voice choice; conversations are deleted from the desktop menu)"; exit 0 ;;
   clear) rm -f "$st/voice.pref"; echo "voice choice cleared"; exit 0 ;;
   *) die "prefs [show|clear]" ;; esac ;;
 voice)
-  alive docketd && alive gateway || die "alpha is not running; start it first (app/alpha.sh start)."
+  alive docketd && alive gateway || die "alpha is not running; start it first (scripts/launch/alpha.sh start)."
   bin="$vr/runtime/target/release/docket-voice-rd"; [ -x "$bin" ] || die "voice runtime not built: (cd voice-rd/runtime && . ./env.sh && cargo build --release)"
   names="$("$vr/.venv-kivon/bin/python" -c "import tomllib;print(','.join(tomllib.load(open('$vr/kivon/kivon.toml','rb'))['identity']['wake_names']))")"
   : > "$st/voice.jsonl"
   n="$(docs)"; echo "alpha: library $data  |  indexed documents: $n  |  desktop and voice share this daemon" >&2
-  [ "$n" = "0" ] && echo "alpha: the library is empty. Import documents in the desktop app first (Import, then app/alpha/sample-docs/); until then KIVON will say so." >&2
+  [ "$n" = "0" ] && echo "alpha: the library is empty. Import documents in the desktop app first (Import, then scripts/alpha/sample-docs/); until then KIVON will say so." >&2
   cd "$vr/runtime" && . ./env.sh
   case "$proactivity" in off|low|balanced|high) ;; *) die "--proactivity must be off, low, balanced or high" ;; esac
   : > "$st/voice.cmd"
   [ -f "$st/voice.default" ] && read -r d_engine d_voice < "$st/voice.default"
-  pref=(); [ -f "$st/voice.pref" ] && read -r -a pref < "$st/voice.pref"       # the voice chosen with: app/alpha.sh voices use NAME
+  pref=(); [ -f "$st/voice.pref" ] && read -r -a pref < "$st/voice.pref"       # the voice chosen with: scripts/launch/alpha.sh voices use NAME
   echo "alpha: voice ${tts:-${pref[0]:-default}} ${vname:-${pref[1]:-}}" >&2
   # Barge-in (interrupting KIVON while it is speaking) needs echo cancellation and is experimental: untested with a person on real speakers.
   bargeopts=(); [ "$barge" = 1 ] && { bargeopts=(--barge-in --aec speex); echo "alpha: barge-in is experimental (speex echo cancellation); use headphones if it cuts itself off." >&2; }
@@ -146,13 +147,13 @@ voice)
      --tts "${tts:-${pref[0]:-${KIVON_ENGINE:-${d_engine:-$(cfg identity voice_engine)}}}}" --voice "${vname:-${pref[1]:-${KIVON_VOICE:-${d_voice:-$(cfg identity voice)}}}}" --wake "$wake" --wake-names "$names" ${rate:+--rate "$rate"} \
      --sleep-after "$(cfg conversation sleep_after_s)" ${mic:+--mic "$mic"} ;;
 start) ;;
-*) die "unknown command '$cmd' (try: app/alpha.sh help)" ;;
+*) die "unknown command '$cmd' (try: scripts/launch/alpha.sh help)" ;;
 esac
 
 # ---------------- start ----------------
 guard
 mkdir -p "$data" "$st"; touch "$data/.docket-private-alpha"
-for p in docketd gateway; do alive $p && die "alpha already running for $data (app/alpha.sh stop --data $data)"; done
+for p in docketd gateway; do alive $p && die "alpha already running for $data (scripts/launch/alpha.sh stop --data $data)"; done
 [ -x "$PY" ] || die "worker python missing: $PY"
 [ -x "$repo/agent/python/.venv/bin/docket" ] || die "backend venv missing"
 [ -x "$vr/.venv-kivon/bin/python" ] || die "KIVON venv missing: voice-rd/.venv-kivon"
@@ -198,7 +199,7 @@ trap 'exit 0' INT TERM        # leave the script (the EXIT trap then cleans up);
 count="?"
 if [ "$sample" = 1 ]; then   # the worker may still be starting: wait for a real count rather than skipping the import
   for _ in $(seq 120); do count="$(docs)"; [ "$count" != "?" ] && break; sleep 0.5; done
-  [ "$count" = "?" ] && echo "alpha: the library did not answer in time; samples not imported (import app/alpha/sample-docs/ in the app)" >&2
+  [ "$count" = "?" ] && echo "alpha: the library did not answer in time; samples not imported (import scripts/alpha/sample-docs/ in the app)" >&2
 fi
 if [ "$count" = "0" ]; then
   echo "alpha: importing the sample documents..." >&2
@@ -216,7 +217,7 @@ cat >&2 <<B
 === Docket Private Alpha 01 (experimental, Candidate C settings; not for consequential use) ===
  library (scratch): $data        mode: $mode
  daemon: $sock   KIVON gateway: $gsock   logs: $st/
- voice companion (other terminal):  app/alpha.sh voice --data $data    (release candidate: app/kivon-rc.sh voice)
+ voice companion (other terminal):  scripts/launch/alpha.sh voice --data $data    (release candidate: scripts/launch/kivon-rc.sh voice)
 B
 export DOCKET_DEFAULT_VOICE="${KIVON_ENGINE:-$(cfg identity voice_engine)} ${KIVON_VOICE:-$(cfg identity voice)}"
 echo "$DOCKET_DEFAULT_VOICE" > "$st/voice.default"   # a voice started from another terminal uses the same one

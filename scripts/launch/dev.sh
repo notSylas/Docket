@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run docketd + docket-app against a scratch data dir.
-# Usage: app/dev.sh [data_dir]   (default: a fresh dir under ${TMPDIR:-/tmp})
+# Usage: scripts/launch/dev.sh [data_dir]   (default: a fresh dir under ${TMPDIR:-/tmp})
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"

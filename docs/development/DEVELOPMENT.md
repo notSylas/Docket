@@ -58,7 +58,7 @@ make dev ARGS="--demo --ui web"
 make stop ARGS="--demo"
 ```
 
-`./docket help` lists every launch option, including `--qwen4`, `--encrypt`, `--data` and `--no-app`. The egui window is the default; `--ui web` selects the Tauri window. The old `app/*.sh` commands still work and forward to `scripts/launch/`.
+`./docket help` lists every launch option, including `--qwen4`, `--encrypt`, `--data` and `--no-app`. The egui window is the default; `--ui web` selects the Tauri window. There is no `app/` folder any more; the launchers are in `scripts/launch/`, and `alpha.sh` and `kivon-rc.sh` there are legacy.
 
 One Qwen4 server is shared per user: stopping a data folder that was started with `--qwen4` stops it for every session.
 
@@ -84,7 +84,7 @@ No suite calls a model. Evaluations that do are under `evals/` and are run delib
 
 ## Release and packaging
 
-`packaging/build-dev-preview.sh` builds the release binaries, a wheel of the document worker and the pinned wheelhouse from a clean tree; `packaging/install.sh` installs the result. It refuses to run while tracked files are modified. The Tauri window is not part of the package yet.
+`packaging/build-dev-preview.sh` builds the release binaries, a wheel of the document worker and the pinned wheelhouse from a clean tree; `packaging/install.sh` installs the result. It refuses to run while tracked files are modified. The package contains both the Tauri window and the egui fallback.
 
 ## Reproducing earlier results
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# KIVON Private Release Candidate 02: one command. Desktop, daemon, worker and gateway on its own scratch library with the
+# LEGACY, kept for reference: use ./docket. KIVON Private Release Candidate 02: one command. Desktop, daemon, worker and gateway on its own scratch library with the
 # sample documents; start voice from the app ("Voice: off" -> "Start listening"). Experimental; not for consequential use.
-#   app/kivon-rc.sh [--mode private|connected]      start (Ctrl-C or closing the window stops it)
-#   app/kivon-rc.sh stop|status|diag|check          the same commands as app/alpha.sh, on the release-candidate library
+#   scripts/launch/kivon-rc.sh [--mode private|connected]      start (Ctrl-C or closing the window stops it)
+#   scripts/launch/kivon-rc.sh stop|status|diag|check          the same commands as scripts/launch/alpha.sh, on the release-candidate library
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export ALPHA_DATA="${KIVON_RC_DATA:-$HOME/docket-kivon-rc1}"
