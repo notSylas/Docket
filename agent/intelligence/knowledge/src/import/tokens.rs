@@ -26,14 +26,14 @@ impl Counter {
     /// As the index manifest records it.
     pub fn name(&self) -> String {
         match self {
-            Self::Heuristic => "heuristic:chars/3".into(),
+            Self::Heuristic => "heuristic:chars/3,symbols/2,bytes/2".into(),
             Self::Exact(_) => format!("hf:{DEFAULT_EMBED_TOKENIZER}"),
         }
     }
 
     pub(crate) fn count(&self, text: &str) -> Result<usize, Unsure> {
         match self {
-            Self::Heuristic => Ok(text.chars().count().div_ceil(3)),
+            Self::Heuristic => Ok(crate::office::heuristic(text)),
             Self::Exact(tokenizer) => tokenizer.count(text).ok_or(Unsure("tokenizer_count")),
         }
     }

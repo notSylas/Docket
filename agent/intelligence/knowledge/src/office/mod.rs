@@ -16,6 +16,8 @@ use serde_json::{json, Value};
 
 use crate::tokens::EmbeddingTokenizer;
 
+pub(crate) use text::heuristic;
+
 /// The parser identity the Python importer stamps (the installed library versions its recipes are made from).
 pub const XLSX_PARSER: (&str, &str) = ("openpyxl", "3.1.5");
 pub const PPTX_PARSER: (&str, &str) = ("python-pptx", "1.0.2");
@@ -29,10 +31,11 @@ pub(crate) fn refuse(reason: impl Into<String>) -> Refusal {
 }
 
 /// How chunk sizes are counted. Python uses the embedding model's tokenizer ([`crate::tokens`]).
+#[derive(Clone, Copy)]
 pub enum Counter<'a> {
     /// No tokenizer: a unit that certainly fits under the cap is emitted; a longer one refuses the file.
     Bounded,
-    /// `ceil(characters / 3)`, Python's fallback when it has no tokenizer.
+    /// An over-estimate from the characters, Python's fallback when it has no tokenizer.
     Heuristic,
     /// The embedding tokenizer itself.
     Exact(&'a EmbeddingTokenizer),
@@ -50,6 +53,7 @@ impl<'a> Counter<'a> {
     }
 }
 
+#[derive(Clone, Copy)]
 pub struct Options<'a> {
     pub max_tokens: usize,
     pub counter: Counter<'a>,

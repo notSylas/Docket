@@ -253,7 +253,8 @@ impl TurnTiming {
                 "asr": gap(self.endpoint_decided, self.asr_final),
                 "intent": gap(self.asr_final, self.intent),
                 "llm_first_token": gap(self.intent, self.first_token),
-                "tts_first_audio": gap(self.first_token, self.tts_first_audio),
+                // An answer published whole streams no text first: its audio is then timed from the request.
+                "tts_first_audio": gap(self.first_token.or(self.intent), self.tts_first_audio),
                 // What the speaker experiences: end of speech to the first sound back.
                 "response_latency": gap(self.speech_end, self.tts_first_audio),
             },

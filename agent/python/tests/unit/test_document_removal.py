@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from docket.core.db.models import EvidenceVersion, VersionStatus
+from sqlalchemy import select
+
+from docket.core.db.models import Chunk, EvidenceVersion, VersionStatus
 from docket.knowledge.sources import removal
 from docket.knowledge.sources.documents import list_documents
 
@@ -137,3 +139,24 @@ def test_unknown_and_malformed_ids_change_nothing(ctx, tmp_path):
     for bad in ("doc_" + "0" * 32, "../../etc/passwd", "doc_x", ""):
         assert removal.remove_document(ctx, bad).outcome == "not_found"
     assert len(list_documents(ctx.session_factory)["documents"]) == 2
+
+
+def test_removal_destroys_feedback_that_quoted_the_document(ctx, tmp_path):
+    """SAF-31: saved questions and answers kept the removed document's content."""
+    from docket.operations.feedback import FeedbackStore
+
+    library(ctx, tmp_path)
+    store = FeedbackStore(ctx.settings.data_dir, enabled=True)
+    with ctx.session_factory() as session:
+        rows = session.execute(select(Chunk.id, Chunk.evidence_version_id, Chunk.text)).all()
+    for chunk_id, version_id, body in rows:
+        store.capture("what does it say", "it says " + body, [{"chunk_id": chunk_id, "evidence_version_id": version_id}], "good")
+    target = store.items()[0]
+    removed_version = target["citations"][0]["evidence_version_id"]
+    with ctx.session_factory() as session:
+        name = Path(session.get(EvidenceVersion, removed_version).file_path).name
+    before = len(store.items())
+    assert removal.remove_document(ctx, doc_id(ctx, name)).outcome == "removed"
+    left = store.items()
+    assert len(left) < before and all(i["citations"][0]["evidence_version_id"] != removed_version for i in left)
+    assert target["answer"][:40] not in store.path.read_text()

@@ -35,6 +35,7 @@ if [ -z "${DOCKET_WORKER_PYTHON:-}" ] && [ -x "$repo/.venv-docket/bin/python" ];
 PY="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"
 case "$PY" in /*) ;; */*) PY="$PWD/$PY" ;; *) PY="$(command -v "$PY" || echo "$PY")" ;; esac   # PDFium is located from this path
 . "$here/inference.sh"
+. "$here/build.sh"
 target="$(realpath -m "${CARGO_TARGET_DIR:-$repo/target}")"
 web_target="$(realpath -m "${CARGO_TARGET_DIR:-$repo/desktop/tauri/target}")"
 REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
@@ -168,7 +169,11 @@ esac
 gen_model="${KERNEL_GEN_MODEL:-${DOCKET_GEN_MODEL:-}}"; embed_model="${KERNEL_EMBED_MODEL:-${DOCKET_EMBED_MODEL:-}}"
 pdfium="${DOCKET_PDFIUM_LIB:-}"; auth_env="${DOCKET_INFERENCE_AUTH_ENV:-}"; auth_file="${DOCKET_INFERENCE_AUTH_FILE:-}"
 [ -z "$pdfium" ] || [ -f "$pdfium" ] || die "DOCKET_PDFIUM_LIB names no file: $pdfium"
-docket_model_answers "$model_url" || die "no model server answers at $model_url (start Ollama, or name another with --ollama URL / OLLAMA_HOST)"
+# A model server that is down stops answers, not the application: saved conversations, documents and settings stay usable,
+# and the service reaches the server again once it is up.
+model_up=1
+docket_model_answers "$model_url" || { model_up=0; echo "kernel: WARNING: no model server answers at $model_url. Starting without it: questions and imports fail until it is up (start Ollama, or name another with --ollama URL / OLLAMA_HOST)." >&2; }
+[ "$model_up" = 1 ] || [ "$sample" = 0 ] || die "--sample imports documents, which needs the model server at $model_url"
 if [ -z "$model_addr" ]; then
   echo "kernel: REMOTE model server $model_url: document questions and retrieved passages leave this machine." >&2
   echo "kernel: the conversation planner and memory search stay on this machine and use 127.0.0.1:11434." >&2
@@ -178,7 +183,9 @@ if [ "${KERNEL_BUILD:-1}" = 0 ]; then
   [ -x "$target/release/docketd" ] && [ -x "$cli" ] && [ -x "$(app_bin)" ] || die "--no-build: nothing built yet; start once without it"
 else
   echo "building (offline, release)..." >&2
-  (cd "$repo" && cargo build --release --offline -q -p docketd -p docket-app -p docket-proto) || die "cargo build failed (a fresh clone needs \`cargo fetch\` once; see the README)"
+  protoc="$(docket_system_protoc)"; [ -z "$protoc" ] || export PROTOC="$protoc"
+  read -ra build_args <<< "$(docket_build_args "${KERNEL_UI:-egui}" "$protoc")"
+  (cd "$repo" && cargo build --release --offline -q "${build_args[@]}") || die "cargo build failed (a fresh clone needs \`cargo fetch\` once; see the README)"
   [ "${KERNEL_UI:-egui}" != web ] || build_web
 fi
 for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
@@ -243,7 +250,8 @@ fi
 if [ "$acts" = 1 ]; then
   export DOCKET_KERNEL_ACTIONS=on
   if [ -n "${KERNEL_APPROVAL_TEST:-}" ]; then
-    export DOCKET_KERNEL_APPROVAL=http-test
+    # the service accepts socket approval only in an isolated run, which refuses default and installed paths
+    export DOCKET_KERNEL_APPROVAL=http-test DOCKET_ISOLATED=1
     echo "kernel: TEST MODE - any local process can approve actions. Fixtures only." >&2
   else
     # Only the window the service itself starts can approve; it inherits this environment.

@@ -327,28 +327,14 @@ def _column_names(candidates) -> list[str]:
     return names
 
 
+_DEFAULT_OPERATIONS = frozenset({"lookup", "filter", "sum", "average", "min", "max", "row_sum", "row_average",
+                                 "row_min", "row_max", "count", "difference", "compare"})
+
+
 def _plan_schema(tables: int) -> dict:
-    flt = {
-        "type": "object",
-        "properties": {
-            "column": {"type": "string"}, "op": {"enum": ["eq", "ne", "gt", "gte", "lt", "lte", "in"]},
-            "value": {"type": "string"}, "values": {"type": "array", "items": {"type": "string"}},
-        },
-        "required": ["column", "op"],
-    }
-    filters = {"type": "array", "items": flt}
-    side = {"type": "object", "properties": {"filters": filters, "column": {"type": "string"}}, "required": ["column"]}
-    return {
-        "type": "object",
-        "properties": {
-            "operation": {"enum": ["lookup", "filter", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count",
-                                   "difference", "compare", "none"]},
-            "table": {"enum": [f"T{n}" for n in range(1, max(tables, 1) + 1)]},
-            "filters": filters, "columns": {"type": "array", "items": {"type": "string"}},
-            "column": {"type": "string"}, "left": side, "right": side,
-        },
-        "required": ["operation"],
-    }
+    """The default planner schema: the same operations as ever, one branch each, so that a field of another operation
+    (``left``/``right`` on a sum) cannot be written and then refused by `parse_plan`."""
+    return plan_json_schema(tables, operations=_DEFAULT_OPERATIONS)
 
 
 class _AlternativesMixin:

@@ -34,6 +34,12 @@ def main(argv) -> None:
             conversation = "-"
             for qid in block:
                 if (run / "raw" / f"{qid}.json").exists():
+                    saved = real_run.recorded_conversation(run, qid)
+                    if qs[qid].get("conversation"):
+                        if not saved and qid != block[-1]:
+                            print("not resumed, no saved conversation; run the block whole in a new run folder:", block, flush=True)
+                            break
+                        conversation = saved or conversation
                     continue
                 q = qs[qid]
                 argv_ = ["ask_turn.sh", conversation, q["text"], *q["authorized"]] if q.get("conversation") else ["ask_single.sh", q["text"], *q["authorized"]]

@@ -19,6 +19,7 @@ import httpx
 
 from docket.core.config import settings
 from docket.inference.providers.gateway import (
+    checked_vectors,
     call_with_retry, GenerationRefusedError, InferenceConfigError, InferenceError, InferenceUnavailableError, ModelNotFoundError,
     ThinkStreamFilter, _generation_refused, require_model_id, strip_think_block,
 )
@@ -178,9 +179,7 @@ class OpenAICompatibleGateway:
             vectors = [[float(x) for x in row["embedding"]] for row in rows]
         except (ValueError, KeyError, TypeError) as exc:
             raise InferenceUnavailableError("The provider answered the embedding request without vectors.") from exc
-        if len(vectors) != len(texts):
-            raise InferenceError(f"embeddings returned {len(vectors)} vectors for {len(texts)} texts")
-        return vectors
+        return checked_vectors(vectors, len(texts))
 
     def describe_image(self, image_bytes: bytes, *, prompt: str, model: str, **opts) -> str:
         model = require_model_id(model, "vision model")

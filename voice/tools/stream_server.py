@@ -3,11 +3,13 @@
 POST /feed?utterance=N with the newly captured 16 kHz mono PCM16 as the body; the reply is the text heard so far in that
 utterance. A new N starts a new utterance and drops the previous one, so only one stream is ever held. Nothing is stored.
 The text is for showing only: the final transcript comes from the runtime's final recogniser."""
-import argparse, json, pathlib, urllib.parse
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import argparse, json, pathlib, sys, urllib.parse
 
 import numpy as np
 import sherpa_onnx
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import local_server as ls
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -49,26 +51,19 @@ def main():
         raise SystemExit("no streaming model under models/streaming")
     live = Live(load(d))
 
-    class H(BaseHTTPRequestHandler):
-        def log_message(self, *_):
-            pass
-
-        def reply(self, body: bytes):
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def do_GET(self):
-            self.reply(b"")
+    class H(ls.Handler):
+        max_body = 4 << 20
 
         def do_POST(self):
+            body = self.body()
+            if body is None:
+                return
             u = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("utterance", ["0"])[0]
-            text = live.feed(u, self.rfile.read(int(self.headers["Content-Length"])))
-            self.reply(json.dumps({"text": text}).encode())
+            with self.server.work:          # one stream is held, so one request touches it at a time
+                text = live.feed(u, body)
+            self.reply(200, json.dumps({"text": text}).encode())
 
-    HTTPServer(("127.0.0.1", args.port), H).serve_forever()
+    ls.Server(args.port, H).serve_forever()
 
 
 if __name__ == "__main__":

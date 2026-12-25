@@ -436,15 +436,22 @@ def _split_row_by_cells(
     """Last resort for a single row too big for ``cap``: pack its cells into
     narrower tables, each with the matching slice of the header and separator
     so columns stay labelled. A single oversized cell is cut by words."""
-    head, sep, body = _cells(header), _cells(separator), _cells(row)
+    head, sep, body = (
+        [c.strip() for c in _UNESCAPED_PIPE_RE.split(r.strip().removeprefix("|").removesuffix("|"))]
+        for r in (header, separator, row)
+    )
     sep += ["---"] * (len(body) - len(sep))
     head += [""] * (len(body) - len(head))
 
+    # Every later slice repeats the first column, which names what the row is about, unless it is too large to repeat.
+    keyed = len(body) > 1 and bool(body[0]) and counter.count(_render_row([head[0], body[0]])) <= cap // 4
+
     def render(lo: int, hi: int, cells: list[str] | None = None) -> str:
-        return "\n".join(
-            _render_row(part)
-            for part in (head[lo:hi], sep[lo:hi], cells if cells is not None else body[lo:hi])
-        )
+        values = cells if cells is not None else body[lo:hi]
+        labels, rules = head[lo:hi], sep[lo:hi]
+        if keyed and lo > 0:
+            labels, rules, values = [head[0], *labels], [sep[0], *rules], [body[0], *values]
+        return "\n".join(_render_row(part) for part in (labels, rules, values))
 
     out: list[str] = []
     lo = 0
@@ -517,9 +524,14 @@ def _table_chunks(
         # A header that is long only because every heading repeats the same unit text is repeated without it.
         compact = "\n".join([_compact_header(texts[0]), texts[1]])
         repeat = compact if counter.count(compact) <= cap // 2 else ""
+    out: list[tuple[str, int | None, int | None]] = []
+    if not repeat and len(texts) > 2:
+        # Headings too long to repeat whole: each row is cut into column groups, each under its own headings.
+        for row_text, row_page in rows[2:]:
+            out.extend((piece, row_page, row_page) for piece in _split_row_by_cells(texts[0], texts[1], row_text, counter, cap))
+        return out, page
     start = 2 if repeat else 0
     parts = texts[start:]
-    out: list[tuple[str, int | None, int | None]] = []
     index = start
     for group in pack_parts(parts, "\n", counter, cap, repeat):
         # The first part also covers the header row's page.

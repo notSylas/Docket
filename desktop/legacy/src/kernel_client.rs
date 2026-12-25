@@ -644,6 +644,10 @@ pub fn memory(
     command: Option<(&str, &str, Option<&str>)>,
     limit: std::time::Duration,
 ) -> Result<Value, String> {
+    // Agreeing to keep something is not taken over the ordinary socket (SAF-05).
+    if let Some(("accept", id, shown)) = command {
+        return accept_memory(socket, id, shown.unwrap_or(""), limit);
+    }
     let (method, path, body) = match command {
         Some((verb, id, value)) => (
             "POST",
@@ -677,6 +681,47 @@ pub fn memory(
         return Err("unexpected response from the service".into());
     }
     Ok(v)
+}
+
+/// Agree to a proposal the only two ways the service takes it: over this window's private approval channel, bound to the
+/// digest of what was shown; otherwise by asking for the confirmation window, which decides nothing by itself.
+fn accept_memory(
+    socket: &std::path::Path,
+    id: &str,
+    shown: &str,
+    limit: std::time::Duration,
+) -> Result<Value, String> {
+    let said = match decide_privately(id, "consent", shown, limit) {
+        Some(reply) => {
+            let (code, v) = reply?;
+            let words = if code == 200 {
+                v["message"].as_str()
+            } else {
+                v["error"]["message"].as_str()
+            };
+            words.unwrap_or("That did not work.").to_string()
+        }
+        None => {
+            let opened = docket_proto::client::request(
+                socket,
+                "POST",
+                "/v1/kernel/approver",
+                &[],
+                None,
+                Some(limit),
+            )
+            .map_err(|_| "Could not reach the assistant.".to_string())?;
+            if opened.status == 200 {
+                "Confirm it in the confirmation window, or say \u{201c}save it\u{201d} in the conversation.".to_string()
+            } else {
+                "This window cannot confirm that. Say \u{201c}save it\u{201d} in the conversation."
+                    .to_string()
+            }
+        }
+    };
+    let mut state = memory(socket, None, limit)?;
+    state["message"] = Value::String(said);
+    Ok(state)
 }
 
 /// The private channel to the service that started this window: the only place an approval is accepted.
@@ -1177,5 +1222,77 @@ mod tests {
         v.apply("result", &json!({"turn": {"status": "denied"}}));
         v.apply("error", &json!(null));
         assert_eq!(v.outcome.as_deref(), Some("Refused: not permitted"));
+    }
+}
+
+#[cfg(test)]
+mod memory_accept_tests {
+    use super::*;
+    use std::io::{BufRead, Read, Write};
+    use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn agreeing_goes_by_the_private_channel_or_the_confirmation_window_never_the_plain_route() {
+        let path = std::env::temp_dir().join(format!("legacy-accept-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let server = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let asked: Arc<Mutex<Vec<String>>> = Default::default();
+        let log = asked.clone();
+        std::thread::spawn(move || {
+            for mut stream in server.incoming().flatten() {
+                let mut head = [0u8; 2048];
+                let n = stream.read(&mut head).unwrap_or(0);
+                let line = String::from_utf8_lossy(&head[..n])
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .to_string();
+                log.lock().unwrap().push(line);
+                let body = r#"{"records":[]}"#;
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+            }
+        });
+        let wait = std::time::Duration::from_secs(5);
+        let reply = memory(&path, Some(("accept", "p1", Some("d1"))), wait).unwrap();
+        assert!(
+            reply["message"]
+                .as_str()
+                .unwrap()
+                .contains("confirmation window"),
+            "{reply}"
+        );
+        {
+            let seen = asked.lock().unwrap();
+            assert!(seen[0].starts_with("POST /v1/kernel/approver"), "{seen:?}");
+            assert!(
+                !seen.iter().any(|l| l.contains("/memory/accept")),
+                "{seen:?}"
+            );
+        }
+        // With the channel the service handed over: the decision goes there, with what was shown.
+        let (mine, theirs) = std::os::unix::net::UnixStream::pair().unwrap();
+        *APPROVALS.lock().unwrap() = Some(mine);
+        let service = std::thread::spawn(move || {
+            let mut line = String::new();
+            std::io::BufReader::new(&theirs)
+                .read_line(&mut line)
+                .unwrap();
+            (&theirs)
+                .write_all(b"{\"status\":200,\"body\":{\"message\":\"Saved.\"}}\n")
+                .unwrap();
+            serde_json::from_str::<Value>(&line).unwrap()
+        });
+        let reply = memory(&path, Some(("accept", "p1", Some("d1"))), wait);
+        *APPROVALS.lock().unwrap() = None;
+        assert_eq!(reply.unwrap()["message"], "Saved.");
+        assert_eq!(
+            service.join().unwrap(),
+            serde_json::json!({"op": "consent", "id": "p1", "digest": "d1"})
+        );
+        let _ = std::fs::remove_file(&path);
     }
 }

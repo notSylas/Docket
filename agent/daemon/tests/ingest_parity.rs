@@ -83,14 +83,13 @@ fn discovery_finds_what_python_finds() {
         r#"{"exclude":["*.csv","B.*"],"ignored_files":["gone.txt","notes\\b.md"]}"#,
         r#"{"include":["notes/keep/*"]}"#,
         r#"{"include":["*.md","sub"]}"#,
-        "not json",
     ];
     for rules in rules {
         let Some(expected) = python(dir.path(), &["discover", root.to_str().unwrap(), rules])
         else {
             return;
         };
-        let found = discover(&root, Some(rules), true);
+        let found = discover(&root, Some(rules), true).unwrap();
         let relative = |paths: &[PathBuf]| -> Vec<String> {
             paths
                 .iter()

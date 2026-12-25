@@ -1,9 +1,11 @@
 """Kitten and Chatterbox voices behind the same protocol as `pocket-tts serve` (--tts kitten-mini|chatterbox-nano|chatterbox-turbo).
 Sentences are synthesized one at a time; these engines cannot abandon a sentence already being generated."""
 import argparse, json, pathlib, re, struct, sys, urllib.parse
-from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import local_server as ls
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -40,27 +42,17 @@ assert RATE == 24000, "the runtime expects 24 kHz"
 synth("Ready.")
 
 
-class H(BaseHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
-
-    def do_GET(self):
-        self.send_response(200)
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+class H(ls.Handler):
+    max_body = 64 * 1024
 
     def do_POST(self):
-        text = urllib.parse.parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())["text"][0]
-        self.send_response(200)
-        self.send_header("Content-Type", "audio/wav")
-        self.end_headers()
-        try:
-            self.wfile.write(HEADER)
-            for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
-                self.wfile.write((np.clip(synth(sentence), -1, 1) * 32767).astype("<i2").tobytes())
-                self.wfile.flush()
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        body = self.body()
+        if body is None:
+            return
+        text = urllib.parse.parse_qs(body.decode())["text"][0]
+        with self.server.work:
+            self.stream_audio(HEADER, ((np.clip(synth(sentence), -1, 1) * 32767).astype("<i2").tobytes()
+                                       for sentence in re.split(r"(?<=[.!?])\s+", text.strip())))
 
 
-HTTPServer(("127.0.0.1", args.port), H).serve_forever()
+ls.Server(args.port, H).serve_forever()

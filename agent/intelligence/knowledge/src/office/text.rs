@@ -163,7 +163,7 @@ impl Options<'_> {
         match &self.counter {
             // A byte-level tokenizer never makes more tokens than bytes; twice that for text its normalizer may expand.
             Counter::Bounded => bound(text),
-            Counter::Heuristic => text.chars().count().div_ceil(3),
+            Counter::Heuristic => heuristic(text),
             Counter::Exact(tokenizer) => tokenizer.count(text).unwrap_or(usize::MAX),
         }
     }
@@ -174,6 +174,16 @@ impl Options<'_> {
         let certain = matches!(self.counter, Counter::Exact(_)) && bound(text) <= self.max_tokens;
         certain || self.count(text) <= self.max_tokens
     }
+}
+
+/// `HeuristicTokenCounter`: ASCII letters and white space at three characters a token, everything else (digits,
+/// symbols, other scripts) by its UTF-8 bytes at two a token.
+pub(crate) fn heuristic(text: &str) -> usize {
+    let plain = text
+        .bytes()
+        .filter(|b| b.is_ascii_alphabetic() || matches!(b, b' ' | b'\t' | b'\r' | b'\n'))
+        .count();
+    (2 * plain + 3 * (text.len() - plain)).div_ceil(6)
 }
 
 fn bound(text: &str) -> usize {
@@ -281,12 +291,26 @@ pub(super) fn split_to_fit(
     options: &Options,
     prefix: &str,
 ) -> Result<Vec<String>, Refusal> {
-    // A label line that alone fills the cap leaves nothing to split.
-    if options.fits(&joined(prefix, text))
-        || (!prefix.is_empty() && options.count(prefix) >= options.max_tokens)
-    {
+    if options.fits(&joined(prefix, text)) {
         return Ok(vec![text.to_string()]);
     }
+    // A label line that alone takes over half the cap still leaves half the cap for each body.
+    let cap = options.max_tokens;
+    let taken = if prefix.is_empty() {
+        0
+    } else {
+        options.count(prefix)
+    };
+    let widened;
+    let options = if taken > cap / 2 {
+        widened = Options {
+            max_tokens: taken + (cap / 2).max(1),
+            ..*options
+        };
+        &widened
+    } else {
+        options
+    };
     let mut out = Vec::new();
     let mut work = SPLIT_WORK;
     split_level(text, 0, options, prefix, &mut work, &mut out)?;

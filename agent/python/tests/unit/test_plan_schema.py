@@ -116,3 +116,14 @@ def test_schema_validity_is_not_semantic_correctness():
                      "right": {"filters": [{"column": "Year", "op": "eq", "value": "FY2024"}], "column": "Cost"}}
     for plan in (wrong_measure, reversed_pair):
         assert _parser_ok(plan) and _schema_ok(plan)
+
+
+def test_default_planner_schema_cannot_write_another_operations_fields():
+    """A20: `left`/`right` on a sum was writable, and then refused as an invalid plan."""
+    from docket.intelligence.tables.query import _plan_schema
+
+    validator = jsonschema.Draft202012Validator(_plan_schema(1))
+    good = {"operation": "sum", "table": "T1", "column": "Amount"}
+    assert not list(validator.iter_errors(good))
+    assert list(validator.iter_errors({**good, "left": {"column": "Amount"}}))
+    assert list(validator.iter_errors({"operation": "group_by", "table": "T1", "group_by": "A", "aggregate": "sum"}))

@@ -25,7 +25,7 @@ pub mod envelope;
 pub mod execute;
 mod followup;
 mod fsafe;
-mod gate;
+pub(crate) mod gate;
 pub mod gmail;
 mod hub;
 mod interpret;
@@ -88,6 +88,8 @@ const CHAT_TURNS: usize = 4;
 const CHAT_CHARS: usize = 900;
 /// How many checked answers one recall quotes.
 const RECALL: usize = 4;
+/// Saved items one turn embeds before answering; the rest are left to a background pass.
+const FOREGROUND_EMBEDDINGS: usize = 32;
 
 #[derive(Debug, Clone)]
 pub struct KernelConfig {
@@ -163,7 +165,9 @@ impl KernelConfig {
                     .and_then(|v| v.trim().parse::<u64>().ok())
                     .map_or(approval::TTL_MS, |s| s.clamp(5, 900) * 1000),
                 approver: var("DOCKET_KERNEL_APPROVER").map(PathBuf::from),
-                http_approval: var("DOCKET_KERNEL_APPROVAL").as_deref() == Some("http-test"),
+                // The bypass is for tests, so it needs the isolation that keeps a test away from anything real.
+                http_approval: var("DOCKET_KERNEL_APPROVAL").as_deref() == Some("http-test")
+                    && var("DOCKET_ISOLATED").as_deref() == Some("1"),
                 timeout: var("DOCKET_KERNEL_ACTION_TIMEOUT_MS")
                     .and_then(|v| v.trim().parse::<u64>().ok())
                     .map(Duration::from_millis),
@@ -243,6 +247,8 @@ impl KernelConfig {
 
 /// A turn that is still being worked on.
 struct Active {
+    /// The words of the request.
+    said: String,
     turn: String,
     request: String,
     /// Fires on an explicit cancel.
@@ -272,6 +278,7 @@ pub struct Kernel {
     vault_on: bool,
     /// Changes to memory that have been shown and not yet agreed. They do not outlive the service.
     pending_memory: Mutex<HashMap<String, Vec<memory_turn::Pending>>>,
+    vault: vault::Vault,
     clock: clock::Clock,
     schedule: schedule::Schedule,
     /// One pass of due jobs at a time.
@@ -567,6 +574,37 @@ fn strip_recall_lead(answer: &str) -> &str {
 }
 
 /// What a recorded action was about: the words that asked for it and its arguments.
+/// The number a word stands for: the 2 of "half of that", the 3 of "a third of it".
+fn implied(said: &str, number: &str) -> bool {
+    let words: &[&str] = match number {
+        "2" => &["half", "halve", "halved", "double", "doubled", "twice"],
+        "3" => &["third", "thirds", "triple", "thrice"],
+        "4" => &["quarter", "quarters", "quadruple"],
+        _ => return false,
+    };
+    said.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| words.contains(&w))
+}
+
+/// The last few document questions and answers of this conversation, oldest first and clipped.
+fn earlier_answers(context: &Context) -> Vec<docket_proto::api::Turn> {
+    let mut found: Vec<_> = context
+        .turns
+        .iter()
+        .rev()
+        .filter(|t| !t.unpublished && !t.answer.is_empty())
+        .filter(|t| matches!(t.grounding.as_str(), "documents" | "computed"))
+        .take(3)
+        .map(|t| docket_proto::api::Turn {
+            question: t.original.chars().take(500).collect(),
+            answer: t.answer.chars().take(1_000).collect(),
+        })
+        .collect();
+    found.reverse();
+    found
+}
+
 fn about_text(t: &Turn, a: &Action) -> String {
     format!(
         "{} {}",
@@ -643,6 +681,59 @@ fn plain_inventory(text: &str) -> bool {
             | "what documents do i have"
             | "which documents do i have"
     )
+}
+
+const NOT_KEPT: &str = "[not kept: looked like a secret]";
+
+/// "Remember that my password is …": a request to keep something that must not be kept.
+fn asks_to_keep_a_secret(said: &str) -> bool {
+    let low = said.to_lowercase();
+    let low = ["please ", "can you ", "could you ", "hey ", "kivon "]
+        .iter()
+        .fold(low.trim(), |t, p| t.strip_prefix(p).unwrap_or(t));
+    let keeps = [
+        "remember",
+        "save",
+        "note ",
+        "keep in mind",
+        "make a note",
+        "store",
+        "memorise",
+        "memorize",
+        "for future reference",
+    ]
+    .iter()
+    .any(|p| low.starts_with(p))
+        || [" remember that", " remember my", " save it", " save this"]
+            .iter()
+            .any(|p| low.contains(p));
+    keeps && memory::secret(said)
+}
+
+/// Whether a new request means the running ones are no longer wanted.
+fn replaces_running(req: &TurnRequest) -> bool {
+    if req.channel.as_deref() == Some("voice") {
+        return true;
+    }
+    let low = req.utterance.trim().to_lowercase();
+    let first: String = low
+        .chars()
+        .take_while(|c| c.is_alphabetic() || *c == '\'')
+        .collect();
+    matches!(
+        first.as_str(),
+        "actually" | "no" | "wait" | "sorry" | "stop" | "cancel" | "instead" | "scratch"
+    ) || [
+        "i meant",
+        "i mean",
+        "never mind",
+        "nevermind",
+        "forget it",
+        "forget that",
+        "not that",
+    ]
+    .iter()
+    .any(|p| low.starts_with(p))
 }
 
 fn said_stop(text: &str) -> bool {
@@ -761,7 +852,7 @@ impl Kernel {
             work,
             running: Mutex::new(HashMap::new()),
             wake: Arc::new(tokio::sync::Notify::new()),
-            gate: Arc::new(gate::Gate::default()),
+            gate: tasks.gate.clone(),
             page_by_task: AtomicBool::new(false),
             myself: std::sync::OnceLock::new(),
             model: cfg.model,
@@ -782,7 +873,8 @@ impl Kernel {
             embed: cfg.embed,
             dir: cfg.dir.clone(),
             vault_on: vault.on(),
-            pending_memory: Default::default(),
+            pending_memory: Mutex::new(Self::load_pending(&cfg.dir, &vault)),
+            vault: vault.clone(),
             clock: clock::Clock::new(&cfg.dir),
             schedule,
             scheduling: AtomicBool::new(false),
@@ -878,6 +970,7 @@ impl Kernel {
                     .entry(session.to_string())
                     .or_default()
                     .retain(|p| !gone.contains(&p.id));
+                self.save_pending();
                 self.store
                     .journal("memory_forgotten", json!({"count": gone.len()}));
                 if gone.is_empty() {
@@ -904,6 +997,8 @@ impl Kernel {
     /// The daemon removed documents: nothing answered from them may be shown or used again.
     pub fn revoke(&self, version_ids: &[String]) {
         let n = self.store.revoke_versions(version_ids);
+        // What was saved out of those documents goes with them.
+        self.memory.withdraw_versions(version_ids);
         self.revoke_tasks(version_ids);
         self.store.journal("revoked", json!({"answers": n}));
     }
@@ -920,7 +1015,7 @@ impl Kernel {
     ) -> Result<Value, &'static str> {
         let started = Instant::now();
         if req.utterance.trim().is_empty() || req.utterance.chars().count() > MAX_UTTERANCE_CHARS {
-            return Err("utterance must be 1 to 8000 characters");
+            return Err("a message holds 1 to 8000 characters; import longer text as a document and ask about it");
         }
         let session = req.session_id.clone().unwrap_or_else(|| "local".into());
         let request = req.request_id.clone().unwrap_or_else(|| self.id("r"));
@@ -931,11 +1026,22 @@ impl Kernel {
             return Err("that session needs its own key");
         }
         // A client that names no conversation continues the session's current one.
-        let conv = req
+        let mut conv = req
             .conversation_id
             .clone()
             .or_else(|| self.store.current(&session))
             .unwrap_or_else(|| self.id("c"));
+        // A client that only ever continues "the current one" is moved on to a new conversation when that one is full.
+        let mut rolled_over = false;
+        if req.conversation_id.is_none()
+            && self
+                .store
+                .load(&conv)
+                .is_some_and(|c| c.turns.len() >= store::MAX_TURNS)
+        {
+            conv = self.id("c");
+            rolled_over = true;
+        }
         if !store::valid_id(&conv) {
             return Err("ids may hold letters, digits, - and _");
         }
@@ -963,6 +1069,7 @@ impl Kernel {
         }
 
         let active = Arc::new(Active {
+            said: req.utterance.clone(),
             turn: self.id("tr"),
             request: request.clone(),
             stop: CancelToken::new(),
@@ -973,8 +1080,12 @@ impl Kernel {
         {
             let mut map = lock(&self.active);
             let live = map.entry(conv.clone()).or_default();
+            // A second question does not throw the first one's answer away. Only a correction, a re-ask or (in speech,
+            // where talking over an answer means it is not wanted) any new request replaces what is running.
             for older in live.iter() {
-                self.supersede(older);
+                if replaces_running(&req) || older.said == req.utterance {
+                    self.supersede(older);
+                }
             }
             live.push(active.clone());
         }
@@ -1018,6 +1129,15 @@ impl Kernel {
             thread: None,
             diagnostic_trace: None,
         };
+        // A secret somebody asked to have kept is refused before it is written anywhere.
+        let secret = asks_to_keep_a_secret(&turn.original);
+        if secret {
+            turn.original = NOT_KEPT.into();
+            turn.normalized = NOT_KEPT.into();
+            turn.heard = None;
+            req.utterance = NOT_KEPT.into();
+            req.heard = None;
+        }
         // A spoken request names no documents. It is held to the ones ticked in the window, which only narrows what is read.
         let spoken = turn.channel == "voice";
         let mut inherited = false;
@@ -1030,7 +1150,7 @@ impl Kernel {
             }
             c.turns.push(turn.clone())
         });
-        if saved.is_ok() && self.store.current(&session).is_none() {
+        if saved.is_ok() && (rolled_over || self.store.current(&session).is_none()) {
             let _ = self.store.set_current(&session, &conv);
         }
         self.store.journal(
@@ -1047,6 +1167,7 @@ impl Kernel {
             progress,
             drafts: req.stream && req.drafts,
             draft: None,
+            cut_off: false,
             background: false,
             chosen: None,
             reading: Default::default(),
@@ -1062,9 +1183,15 @@ impl Kernel {
             turn.notes
                 .push("only the documents ticked in the window were searched".into());
         }
-        if saved.is_ok() {
+        if saved.is_ok() && secret {
+            run.end(&mut turn, Status::Denied, "That looks like a password, key or token. I don't store those, and I haven't kept the message either.");
+        } else if saved.is_ok() {
             run.turn(&req, &mut turn).await;
-            run.lookup_instead(&mut turn).await;
+            if run.cut_off && turn.grounding == "model" && turn.status == Status::Answered {
+                turn.answer.push_str("\n\n(This reply reached its length limit and stops early. Ask me to continue for the rest.)");
+                turn.notes
+                    .push("the reply was cut off at its length limit".into());
+            }
             run.memory_against_live(&mut turn);
         } else {
             run.end(
@@ -1612,6 +1739,8 @@ struct Run<'a> {
     /// The waiting client asked for drafts; `draft` is set while a reply that may be shown early is being written.
     drafts: bool,
     draft: Option<Arc<draft::Draft>>,
+    /// The last generation of this turn stopped at its length limit.
+    cut_off: bool,
     /// A task's step, which gives way to requests a person is waiting on.
     background: bool,
     /// The one argument a clarification supplied: what was missing, and the candidate chosen.
@@ -1710,14 +1839,39 @@ impl Run<'_> {
         if !self.k.memory.enabled(&self.session) || self.k.memory.all(&self.session).is_empty() {
             return;
         }
-        for batch in self.k.memory.unembedded(&self.session, now).chunks(128) {
-            let texts: Vec<String> = batch.iter().map(|b| b.1.clone()).collect();
+        // A turn embeds only a few itself. After a restart there may be hundreds, and nobody should wait for them all.
+        let mut missing = self.k.memory.unembedded(&self.session, now);
+        let rest = missing.split_off(missing.len().min(FOREGROUND_EMBEDDINGS));
+        if !missing.is_empty() {
+            let texts: Vec<String> = missing.iter().map(|b| b.1.clone()).collect();
             let Some(vectors) = e.embed(&texts).await else {
                 return;
             };
             self.k
                 .memory
-                .put_vectors(batch.iter().map(|b| b.0.clone()).zip(vectors).collect());
+                .put_vectors(missing.into_iter().map(|b| b.0).zip(vectors).collect());
+        }
+        if !rest.is_empty() && !self.k.memory.filling.swap(true, Ordering::SeqCst) {
+            match self.arc() {
+                Some(k) => {
+                    tokio::spawn(async move {
+                        if let Some(e) = k.embed.as_ref() {
+                            for batch in rest.chunks(FOREGROUND_EMBEDDINGS) {
+                                let texts: Vec<String> =
+                                    batch.iter().map(|b| b.1.clone()).collect();
+                                let Some(vectors) = e.embed(&texts).await else {
+                                    break;
+                                };
+                                k.memory.put_vectors(
+                                    batch.iter().map(|b| b.0.clone()).zip(vectors).collect(),
+                                );
+                            }
+                        }
+                        k.memory.filling.store(false, Ordering::SeqCst);
+                    });
+                }
+                None => self.k.memory.filling.store(false, Ordering::SeqCst),
+            }
         }
         if let Some(q) = e.question(words).await {
             self.near = self.k.memory.near(&self.session, words, &q, now);
@@ -1731,11 +1885,16 @@ impl Run<'_> {
             .k
             .memory
             .recall(&self.session, words, self.k.clock.now());
-        if found.is_empty() {
+        let (mut found, meant) = if found.is_empty() {
             (self.near.clone(), true)
         } else {
             (found, false)
+        };
+        // Something saved out of a document cannot be shown to be inside a selection, so a selection leaves it out.
+        if self.authz.selected() {
+            found.retain(|r| r.source.version.is_none());
         }
+        (found, meant)
     }
 
     /// A lifecycle event for the waiting client. Only what has actually happened is sent.
@@ -1811,22 +1970,28 @@ impl Run<'_> {
                             .chat_live(messages, schema, max_tokens, cancel, &seen)
                             .await
                     }
-                    None => model.chat(messages, schema, max_tokens, cancel).await,
+                    None => model.chat_full(messages, schema, max_tokens, cancel).await,
                 }
             }
-            None => Err(ModelError::Cancelled),
+            None if self.active.model.is_cancelled() => Err(ModelError::Cancelled),
+            None => Err(ModelError::Busy),
         };
         if sent && !matches!(got, Err(ModelError::Budget)) {
             self.calls += 1;
         }
         match got {
-            Ok(text) => Some(text),
+            Ok(reply) => {
+                self.cut_off = reply.truncated;
+                Some(reply.text)
+            }
             Err(e) => {
                 let (status, text) = match e {
                     ModelError::Budget => (Status::BudgetExhausted, "The local model's generation allowance is used up, so I haven't done anything."),
                     ModelError::Cancelled => (Status::Cancelled, "That was cancelled, so there is no answer."),
                     ModelError::Timeout => (Status::Failed, "The local model did not answer in time, so I did nothing."),
-                    ModelError::Failed => (Status::Failed, "The local model is not available, so I did nothing."),
+                    ModelError::Failed => (Status::Failed, "The local model is not available, so I did nothing. Check that Ollama is running and the model is installed, then ask again."),
+                    ModelError::Busy => (Status::Failed, "I'm busy with other requests and couldn't get to this one in time, so I did nothing. Please ask again."),
+                    ModelError::TooLong => (Status::Failed, "That is too much text for me to read in one go, so I did nothing. Try a shorter message, or import it as a document and ask about it."),
                 };
                 self.end(turn, status, text);
                 None
@@ -1988,11 +2153,6 @@ impl Run<'_> {
                     .actions_here()
                     .iter()
                     .any(|r| r.state == actions::State::AwaitingApproval)
-                && self
-                    .k
-                    .memory
-                    .preferences(&self.session, self.k.clock.now())
-                    .is_empty()
             {
                 turn.grounding = "model".into();
                 return self.end(turn, Status::Answered, answer);
@@ -2025,7 +2185,11 @@ impl Run<'_> {
             .map(|t| t.original.clone())
             .collect();
         earlier.reverse();
-        if self.lookup_turn(turn, &earlier).await {
+        let asked_where = context
+            .turns
+            .last()
+            .is_some_and(|t| t.answer == lookup::WHERE);
+        if self.lookup_turn(turn, &earlier, asked_where).await {
             return;
         }
         // One resolver reads every other request. The paths below it are the previous configuration, kept for rollback.
@@ -2085,6 +2249,7 @@ impl Run<'_> {
                 state["browser_page_untrusted"] = json!({"title": provenance::untrusted(&o.title, 120), "links": o.elements.iter().filter(|e| e.context != "navigation").map(|e| provenance::untrusted(&e.name, 80)).take(20).collect::<Vec<_>>()});
             }
         }
+        let facts = self.k.self_facts();
         let system = adapter::system_prompt(
             &Value::Array(listed),
             &state,
@@ -2092,7 +2257,7 @@ impl Run<'_> {
             web,
             turn.channel == "voice",
         );
-        let messages = adapter::messages(system, &turn.original);
+        let messages = adapter::messages(format!("{system}\n{facts}"), &turn.original);
         let Some(text) = self
             .model(
                 messages,
@@ -2343,6 +2508,7 @@ impl Run<'_> {
             .map(|m| m.statement())
             .collect();
         draft::Gate {
+            asked: turn.original.clone(),
             mine: context
                 .turns
                 .iter()
@@ -2695,7 +2861,8 @@ impl Run<'_> {
                         .as_ref()
                         .map_or_else(|| t.id.clone(), |a| a.id.clone()),
                 }
-            } else if v.number == "100"
+            } else if implied(&turn.original, &v.number)
+                || v.number == "100"
                 || (v.number == (operands.len() - 1).to_string()
                     && compact.ends_with(&format!("/{}", v.number)))
             {
@@ -3080,12 +3247,18 @@ impl Run<'_> {
             return;
         }
         let scope = (scope.source_id.is_some() || scope.documents.is_some()).then_some(scope);
-        // No history: the worker answers this question and does not reinterpret the conversation.
+        // A short follow-up ("and for the South?") only means something beside what came before it, so the earlier
+        // questions and answers go with it, as fields of their own. A question that stands alone takes none.
+        let history = if semantics::leans(&turn.original, context.pending().is_some()) {
+            earlier_answers(context)
+        } else {
+            vec![]
+        };
         let ask = AskRequest {
             question: question.clone(),
             scope,
             stream: false,
-            history: vec![],
+            history,
         };
         let ran =
             match self.worker_ask(turn, ask).await {
@@ -3584,6 +3757,7 @@ async fn delete_conversation(
         .entry(session.clone())
         .or_default()
         .retain(|p| p.conversation != id);
+    k.save_pending();
     if !k.store.delete(&id) {
         return error(StatusCode::NOT_FOUND, "no such conversation");
     }

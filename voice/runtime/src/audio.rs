@@ -95,6 +95,7 @@ pub struct Player {
     ducked: std::sync::atomic::AtomicBool,
     /// RMS of the last callback's audio, as f32 bits: what the loudspeaker is actually receiving.
     level: std::sync::atomic::AtomicU32,
+    stops: std::sync::atomic::AtomicU64,
 }
 
 impl Player {
@@ -107,7 +108,13 @@ impl Player {
             prebuffer: rate as usize / 10,
             ducked: Default::default(),
             level: Default::default(),
+            stops: Default::default(),
         }
+    }
+
+    /// How many times everything has been stopped. Audio prepared before a stop must not be queued after it.
+    pub fn stops(&self) -> u64 {
+        self.stops.load(Ordering::SeqCst)
     }
 
     /// RMS of what was last handed to the loudspeaker (0 when silent).
@@ -142,8 +149,13 @@ impl Player {
 
     /// Queue audio that survives `flush` and `begin`: an approval prompt. Accepted whichever turn is playing, because
     /// it was produced for a turn that may since have been interrupted; the caller decides whether it is still wanted.
-    pub fn push_protected(&self, samples: &[f32]) {
+    /// `stops` is what `stops()` said when the audio was asked for.
+    pub fn push_protected(&self, samples: &[f32], stops: u64) {
         let mut s = self.state.lock().unwrap();
+        // Read under the lock that `flush_all` holds while it counts, so a stop cannot fall between the two.
+        if self.stops() != stops {
+            return;
+        }
         s.queue.extend(samples);
         s.add_run(samples.len(), true);
         s.open = true;
@@ -197,6 +209,7 @@ impl Player {
         self.duck(false);
         let mut s = self.state.lock().unwrap();
         if everything {
+            self.stops.fetch_add(1, Ordering::SeqCst);
             s.queue.clear();
             s.runs.clear();
         } else {
@@ -285,12 +298,46 @@ pub fn list_devices() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Which channel of a capture device to listen to: the strongest, changed only when another is clearly stronger. Averaging them
+/// cancels a voice that arrives in opposite phase and dilutes one that reaches only one channel.
+struct ChannelPick {
+    energy: Vec<f32>,
+    fresh: Vec<f32>,
+    current: usize,
+}
+
+impl ChannelPick {
+    fn new(channels: usize) -> Self {
+        ChannelPick { energy: vec![0.0; channels], fresh: vec![0.0; channels], current: 0 }
+    }
+
+    fn choose<F: Iterator<Item = f32>>(&mut self, frames: impl Iterator<Item = F>) -> usize {
+        self.fresh.iter_mut().for_each(|e| *e = 0.0);
+        let mut n = 0u32;
+        for frame in frames {
+            n += 1;
+            for (e, x) in self.fresh.iter_mut().zip(frame) {
+                *e += x * x;
+            }
+        }
+        for (held, e) in self.energy.iter_mut().zip(&self.fresh) {
+            *held = 0.9 * *held + 0.1 * e / n.max(1) as f32;
+        }
+        let best = (0..self.energy.len()).max_by(|a, b| self.energy[*a].total_cmp(&self.energy[*b])).unwrap_or(0);
+        if self.energy[best] > 2.0 * self.energy[self.current] {
+            self.current = best;
+        }
+        self.current
+    }
+}
+
 fn input_stream<T>(dev: &cpal::Device, cfg: cpal::StreamConfig, tx: Sender<Chunk>, stats: Arc<DeviceStats>) -> anyhow::Result<cpal::Stream>
 where
     T: SizedSample,
     f32: FromSample<T>,
 {
     let ch = cfg.channels as usize;
+    let mut pick = ChannelPick::new(ch);
     let st = stats.clone();
     Ok(dev.build_input_stream(
         cfg,
@@ -298,7 +345,8 @@ where
             let ts = info.timestamp();
             let age = ts.callback.saturating_duration_since(ts.capture);
             st.input_latency_us.store(age.as_micros() as u64, Ordering::Relaxed);
-            let samples = data.chunks_exact(ch).map(|f| f.iter().map(|&s| f32::from_sample(s)).sum::<f32>() / ch as f32).collect();
+            let listen_to = pick.choose(data.chunks_exact(ch).map(|f| f.iter().map(|&s| f32::from_sample(s))));
+            let samples = data.chunks_exact(ch).map(|f| f32::from_sample(f[listen_to])).collect();
             let now = Instant::now();
             if tx.try_send(Chunk { samples, captured: now.checked_sub(age).unwrap_or(now) }).is_err() {
                 st.capture_dropped.fetch_add(1, Ordering::Relaxed);
@@ -502,7 +550,7 @@ mod tests {
         let stats = DeviceStats::default();
         p.begin(1);
         assert!(p.push(1, &[0.3; 400]));
-        p.push_protected(&[0.7; 300]);
+        p.push_protected(&[0.7; 300], p.stops());
         assert!(p.push(1, &[0.3; 200]));
         assert_eq!(p.queued(), 900);
         p.flush(); // the person talks over the reply
@@ -515,7 +563,7 @@ mod tests {
         p.pull(&mut out, Duration::ZERO, &stats);
         assert!(out.iter().all(|&v| (v - 0.7).abs() < 1e-6), "the prompt plays first and whole");
         assert_eq!((p.queued(), p.protected_queued()), (100, 0));
-        p.push_protected(&[0.7; 50]);
+        p.push_protected(&[0.7; 50], p.stops());
         p.flush_all(); // "stop" silences everything
         assert_eq!((p.queued(), p.protected_queued()), (0, 0));
     }
@@ -525,10 +573,26 @@ mod tests {
         let p = Player::new(1000);
         let stats = DeviceStats::default();
         p.begin(1);
-        p.push_protected(&[0.7; 300]);
+        p.push_protected(&[0.7; 300], p.stops());
         let mut out = [0.0; 100];
         p.pull(&mut out, Duration::ZERO, &stats);
         p.flush();
         assert_eq!(p.protected_queued(), 200);
+    }
+}
+
+#[cfg(test)]
+mod channel_tests {
+    #[test]
+    fn the_channel_with_the_voice_is_listened_to() {
+        let mut pick = super::ChannelPick::new(2);
+        let mut feed = |a: f32, b: f32| pick.choose((0..160).map(|_| [a, b].into_iter()));
+        assert_eq!(feed(0.001, 0.5), 1, "speech on the second channel only");
+        assert_eq!(feed(0.5, 0.5), 1, "no change between equals");
+        assert_eq!(feed(0.3, -0.3), 1, "opposite phase does not cancel: one channel is taken");
+        for _ in 0..40 {
+            feed(0.8, 0.01);
+        }
+        assert_eq!(feed(0.8, 0.01), 0);
     }
 }

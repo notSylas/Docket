@@ -121,6 +121,10 @@ impl State {
 pub struct Telemetry {
     /// Audio frames are arriving from the microphone right now.
     pub capture: bool,
+    /// A request opened by talking is in progress.
+    pub ptt: bool,
+    /// The person muted the microphone. Kept apart from the mode, which stays what it was.
+    pub muted: bool,
     /// Input level in dBFS, only while what is captured is being listened to.
     pub level_db: Option<i32>,
     /// Level of what is being sent to the loudspeaker, only while it is audible.
@@ -142,12 +146,24 @@ pub struct Telemetry {
 /// Levels are published at most this often; anything else that changes goes out at once.
 const LEVEL_EVERY: Duration = Duration::from_millis(66);
 
+const PUBLISH_GIVE_UP: Duration = Duration::from_secs(3);
+
+/// The state holds what was last heard: only its owner may read it.
+fn write_private(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).custom_flags(libc::O_NOFOLLOW).open(path)?;
+    f.write_all(text.as_bytes())
+}
+
 /// Writes the state file: on every change, and every 2 s so that a reader can tell the program is alive.
 #[derive(Default)]
 pub struct Publisher {
     path: Option<PathBuf>,
     last: Option<(State, &'static str)>,
     written: Option<Instant>,
+    /// Since when every write has failed.
+    failing: Option<Instant>,
     pub telemetry: Telemetry,
     sent: Telemetry,
 }
@@ -159,12 +175,17 @@ impl Publisher {
         p
     }
 
+    /// Writing has failed for long enough that readers have given the state up.
+    pub fn broken(&self) -> bool {
+        self.failing.is_some_and(|t| t.elapsed() > PUBLISH_GIVE_UP)
+    }
+
     /// Returns true when the state or mode changed (the caller logs it).
     pub fn set(&mut self, state: State, mode: Mode) -> bool {
         let now = Instant::now();
         let changed = self.last != Some((state, mode.name()));
         let t = &self.telemetry;
-        let told = t.capture != self.sent.capture || t.phase != self.sent.phase || t.fault != self.sent.fault || t.heard != self.sent.heard || t.partial != self.sent.partial || t.notice != self.sent.notice || t.asking != self.sent.asking
+        let told = t.capture != self.sent.capture || t.ptt != self.sent.ptt || t.muted != self.sent.muted || t.phase != self.sent.phase || t.fault != self.sent.fault || t.heard != self.sent.heard || t.partial != self.sent.partial || t.notice != self.sent.notice || t.asking != self.sent.asking
             || t.level_db.is_some() != self.sent.level_db.is_some() || t.output_db.is_some() != self.sent.output_db.is_some();
         let every = if *t == self.sent { Duration::from_secs(1) } else { LEVEL_EVERY };
         if !changed && !told && self.written.is_some_and(|w| now.duration_since(w) < every) {
@@ -176,7 +197,7 @@ impl Publisher {
         if let Some(path) = &self.path {
             let ms = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
             let text = json!({"version": 1, "state": state.name(), "mode": mode.name(), "continuous_remaining_s": mode.remaining_s(now),
-                              "pid": std::process::id(), "updated_ms": ms, "capture": t.capture, "level_db": t.level_db,
+                              "pid": std::process::id(), "updated_ms": ms, "capture": t.capture, "ptt": t.ptt, "muted": t.muted, "level_db": t.level_db,
                               "output_db": t.output_db, "phase": t.phase, "partial": t.partial, "notice": t.notice,
                               "asking": t.asking.as_ref().map(|(proposed, other)| json!({"proposed": proposed, "other": other})),
                               "error": t.fault.as_ref().map(|(code, message)| json!({"code": code, "message": message})),
@@ -185,9 +206,15 @@ impl Publisher {
             if let Some(dir) = path.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }
-            if std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, path)).is_err() {
-                eprintln!("cannot write the listening state to {}", path.display());
-                self.path = None;
+            // Tried again at the next write: one failure must not leave the window blind for the rest of the session.
+            match write_private(&tmp, &text).and_then(|_| std::fs::rename(&tmp, path)) {
+                Ok(()) => self.failing = None,
+                Err(e) => {
+                    if self.failing.is_none() {
+                        eprintln!("cannot write the listening state to {}: {e}", path.display());
+                        self.failing = Some(now);
+                    }
+                }
             }
         }
         changed
@@ -222,6 +249,37 @@ mod tests {
         assert_eq!(c.expired(now + Duration::from_secs(CONTINUOUS_MAX_S)), Some(Mode::Ptt));
         assert_eq!(c.ended(), Mode::Ptt);
         assert_eq!(m.command("mode continuous", now).unwrap().remaining_s(now), Some(CONTINUOUS_DEFAULT_S));
+    }
+
+    #[test]
+    fn nothing_that_was_said_is_left_in_the_state_file_after_a_normal_end() {
+        use std::os::unix::fs::PermissionsExt;
+        let path = std::env::temp_dir().join(format!("voice-state-clear-{}.json", std::process::id()));
+        let mut p = Publisher::new(path.to_str());
+        p.telemetry.partial = Some("the payroll figure".into());
+        p.telemetry.heard = Some((1, "taken", "what is the payroll figure".into()));
+        p.telemetry.asking = Some(("pay the invoice".into(), None));
+        p.set(State::Activated, Mode::Ptt);
+        assert!(std::fs::read_to_string(&path).unwrap().contains("payroll"));
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        drop(p);
+        let after = std::fs::read_to_string(&path).unwrap();
+        assert!(!after.contains("payroll") && !after.contains("invoice"), "{after}");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn a_failed_write_is_retried_and_only_a_lasting_one_counts() {
+        let dir = std::env::temp_dir().join(format!("voice-state-fail-{}", std::process::id()));
+        std::fs::write(&dir, "a file where the folder should be").unwrap();
+        let path = dir.join("state.json");
+        let mut p = Publisher::new(path.to_str());
+        p.set(State::Standby, Mode::Wake);
+        assert!(!p.broken(), "one failure is not yet a fault");
+        std::fs::remove_file(&dir).unwrap();
+        p.set(State::Activated, Mode::Wake);
+        assert!(path.is_file() && p.failing.is_none());
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

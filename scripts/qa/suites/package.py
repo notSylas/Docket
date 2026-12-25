@@ -15,8 +15,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import qalib
 
 ROOT = qalib.ROOT
-ARTIFACTS = pathlib.Path("/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Artifacts/packages")
-RESOURCES = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
+ARTIFACTS = pathlib.Path(os.environ.get("DOCKET_QA_ARTIFACTS") or ROOT.parent / "Artifacts/packages")
+RESOURCES = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or ROOT)
 XVFB = os.environ.get("DOCKET_QA_XVFB") or str(RESOURCES / "computer-control/visual/vendor/usr/bin/Xvfb")
 VERIFY = ROOT / "packaging/verify"
 PACKAGED = ["agent", "desktop", "frontend", "computer-control", "browser", "voice", "packaging", "config", "Cargo.toml", "Cargo.lock"]

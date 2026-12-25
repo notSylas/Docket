@@ -740,10 +740,14 @@ def _sheet_table(sheet: SheetData) -> dict:
         rows.append(entry)
     table = {
         "sheet": sheet.name, "columns": columns, "rows": rows,
-        "header_basis": "first_non_empty_row", "header_row": sheet.header_row,
+        "header_basis": "first_non_empty_row" if sheet.header_row is not None else "none", "header_row": sheet.header_row,
         "merged_ranges": sheet.merged_ranges, "hidden_columns": sheet.hidden_columns,
         "filtered": sheet.filtered,
     }
+    if sheet.hidden:
+        table["hidden_sheet"] = True
+    if sheet.unsupported:
+        table["not_indexed"] = list(sheet.unsupported)
     if band is not None:
         table.update(
             header_basis="sheet_header_band", header_rows=band["band_rows"], title_rows=[sheet.header_row],
@@ -754,7 +758,7 @@ def _sheet_table(sheet: SheetData) -> dict:
 
 def extract_workbook(workbook: ParsedWorkbook) -> dict:
     """One table per sheet that has content."""
-    tables = [_sheet_table(s) for s in workbook.sheets if s.header_row is not None]
+    tables = [_sheet_table(s) for s in workbook.sheets if s.header_row is not None or s.rows]
     return {"blocks": [], "sections": [], "tables": tables}
 
 

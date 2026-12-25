@@ -2,6 +2,8 @@
 //! index coverage statement). They say what was verified or could not be; they never change a claim or a citation.
 
 use super::text::{find_all, is_match, re, regex, replace_all, without_tags};
+use docket_core::audit::dates::printed_dates_as_years;
+use docket_core::audit::text::canonical_numbers;
 use docket_core::query::{IndexCoverage, Passage};
 use std::collections::BTreeSet;
 
@@ -18,6 +20,7 @@ fn numbers(text: &str) -> BTreeSet<String> {
 /// Passage text with number spacing undone ("28 . 4" as "28.4") and thousands commas removed.
 fn plain(text: &str) -> String {
     let joined = replace_all(re!(r"(?<=\d)\s*\.\s*(?=\d)"), text, ".");
+    let joined = canonical_numbers(&joined);
     replace_all(re!(r"(?<=\d),(?=\d{3}(?!\d))"), &joined, "")
 }
 
@@ -63,7 +66,9 @@ pub fn source_note(question: &str, answer: &str, cited: &[Passage]) -> String {
         );
         stated = replace_all(&regex(&pattern), &stated, " ");
     }
-    let asked = numbers(question);
+    let asked = numbers(&canonical_numbers(question));
+    let held: Vec<&str> = cited.iter().map(|p| p.text.as_str()).collect();
+    let stated = canonical_numbers(&printed_dates_as_years(&stated, &held));
     let figures: Vec<String> = numbers(&replace_all(re!(r"(?i)\bpages?\s+\d+"), &stated, " "))
         .into_iter()
         .filter(|f| !asked.contains(f))
@@ -71,7 +76,7 @@ pub fn source_note(question: &str, answer: &str, cited: &[Passage]) -> String {
     let holds = |passage: &Passage| {
         let text = plain(&passage.text);
         figures.iter().any(|f| {
-            let pattern = format!(r"(?<![\w.,]){}(?!\w)", fancy_regex::escape(f));
+            let pattern = format!(r"(?<![\w.,]){}(?!\d|[.,]\d)", fancy_regex::escape(f));
             is_match(&regex(&pattern), &text)
         })
     };
@@ -156,6 +161,11 @@ mod tests {
             "{note}"
         );
         assert!(source_note("?", "The depot is open.", &[held]).is_empty());
+        // A21: a figure with its unit attached is the same figure in the answer and in the passage
+        let hours = passage("c3", "v1", "Core hours are 10am to 4pm on 16GB laptops.");
+        assert!(
+            source_note("?", "Core hours are 10am to 4pm on 16GB laptops.", &[hours]).is_empty()
+        );
         assert!(source_note("?", "It has 9.", &[passage("c2", "v1", "x")])
             .contains("none of the cited"));
     }

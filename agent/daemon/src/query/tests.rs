@@ -439,25 +439,55 @@ async fn what_the_planner_will_not_compute_is_shown_and_never_answered_from_pros
     }
 }
 
-#[tokio::test]
-async fn a_follow_up_reworded_into_another_figure_is_asked_back() {
-    let model = Arc::new(Script::saying(&[
-        "What is the total gross sales for South?",
-    ]));
+/// "And for South?" after a question about gross sales, reworded by the model as `rewrite`.
+async fn south_after_gross_north(rewrite: &str) -> AskResult {
+    let model = Arc::new(Script::saying(&[rewrite]));
     let mut request = ask("And for South?");
     request.history = vec![Turn {
         question: "What is the total gross sales for North?".into(),
         answer: "250".into(),
     }];
     let done = run_with(with_sales(), model, request, 5000, None).await;
-    let r = done.result.unwrap();
+    done.result.unwrap()
+}
+
+#[tokio::test]
+async fn an_elliptical_follow_up_is_read_from_a_faithful_rewording_and_says_so() {
+    let r = south_after_gross_north("What is the total gross sales for South?").await;
     assert_eq!(
         r.answer_outcome.as_deref(),
-        Some("clarification_required"),
+        Some("complete"),
         "{}",
         r.answer
     );
-    assert!(!r.answer.contains("150"));
+    assert!(r.answer.contains("150"), "{}", r.answer);
+    assert!(
+        r.answer
+            .ends_with("Read as: What is the total gross sales for South?"),
+        "{}",
+        r.answer
+    );
+}
+
+#[tokio::test]
+async fn a_follow_up_reworded_into_another_figure_is_asked_back() {
+    for rewrite in [
+        // another measure than the conversation was about
+        "What is the total net sales for South?",
+        // the person's own word is dropped
+        "What is the total gross sales for North?",
+        // a period nobody mentioned
+        "What is the total gross sales for South in February?",
+    ] {
+        let r = south_after_gross_north(rewrite).await;
+        assert_eq!(
+            r.answer_outcome.as_deref(),
+            Some("clarification_required"),
+            "{rewrite}: {}",
+            r.answer
+        );
+        assert!(r.citations.is_empty(), "{rewrite}");
+    }
 }
 
 #[test]

@@ -10,6 +10,7 @@
 //! * Only a bounded tail of events is kept, and only a bounded number of
 //!   finished tasks.
 
+use crate::kernel::gate::{Gate, Permit as Turn};
 use crate::query::run::{Event, Failure};
 use crate::query::{NativeQuery, QueryExecution};
 use crate::worker::{CallError, CallOpts, CancelToken, Progress, WorkerHandle};
@@ -20,6 +21,7 @@ use docket_proto::task::{
     CancelSource, FailureReason, InferenceStatus, TaskEvent, TaskEventBody, TaskId, TaskInfo,
     TaskKind, TaskState,
 };
+use futures_util::FutureExt;
 use serde_json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -569,6 +571,8 @@ pub struct Tasks {
     worker: WorkerHandle,
     /// One running question at a time.
     pub slot: Arc<Semaphore>,
+    /// The one model slot. The kernel and imports take the same one, so that nothing generates alongside a question.
+    pub(crate) gate: Arc<Gate>,
     max_deadline: Duration,
     /// Whether the worker's opt-in diagnostic trace may be passed on (`Config::diag_trace`).
     diag_trace: bool,
@@ -592,6 +596,7 @@ impl Tasks {
             registry,
             worker,
             slot,
+            gate: Arc::default(),
             max_deadline,
             diag_trace,
             execution: QueryExecution::from_env(),
@@ -604,16 +609,47 @@ impl Tasks {
         self
     }
 
-    /// Create an `ask` task and start driving it. With `allow_queue` a task
-    /// may wait (bounded) behind the running one; without it a busy daemon
-    /// refuses, exactly as `/v1/ask` always did.
+    /// A question the caller already holds the model slot for (a kernel turn).
     pub fn submit(
         &self,
         req: AskRequest,
         deadline_ms: Option<u64>,
         allow_queue: bool,
     ) -> Result<(TaskId, CancelToken), SubmitError> {
-        let permit = self.slot.clone().try_acquire_owned().ok();
+        self.create(req, deadline_ms, allow_queue, false)
+    }
+
+    /// A question from a client: it also waits for the model slot. With `allow_queue` it may wait (bounded) behind the
+    /// running one; without it a busy daemon refuses, exactly as `/v1/ask` always did.
+    pub fn submit_direct(
+        &self,
+        req: AskRequest,
+        deadline_ms: Option<u64>,
+        allow_queue: bool,
+    ) -> Result<(TaskId, CancelToken), SubmitError> {
+        self.create(req, deadline_ms, allow_queue, true)
+    }
+
+    fn create(
+        &self,
+        req: AskRequest,
+        deadline_ms: Option<u64>,
+        allow_queue: bool,
+        admit: bool,
+    ) -> Result<(TaskId, CancelToken), SubmitError> {
+        // Both or neither: the order is always the model slot first, then the question slot.
+        let turn = admit
+            .then(|| self.gate.acquire(false, &CancelToken::new()).now_or_never())
+            .map(Option::flatten);
+        let permit = match turn {
+            Some(None) => None,
+            turn => self
+                .slot
+                .clone()
+                .try_acquire_owned()
+                .ok()
+                .map(|slot| (turn.flatten(), slot)),
+        };
         if permit.is_none() && !allow_queue {
             return Err(SubmitError::Busy);
         }
@@ -625,13 +661,22 @@ impl Tasks {
             .registry
             .create(deadline, permit.is_none())
             .map_err(|Busy| SubmitError::Busy)?;
-        tokio::spawn(self.clone().run_ask(
+        let run = self.clone().run_ask(
             id.0.clone(),
             cancel.clone(),
             req,
             tokio::time::Instant::now() + deadline,
             permit,
-        ));
+            admit,
+        );
+        let (registry, task) = (self.registry.clone(), id.0.clone());
+        tokio::spawn(async move {
+            let submitted = tokio::time::Instant::now();
+            run.await;
+            // Waiting included, whatever the outcome.
+            info!(target: "docketd::tasks", task = %task, state = ?registry.state(&task),
+                total_ms = submitted.elapsed().as_millis() as u64, "question finished");
+        });
         Ok((id, cancel))
     }
 
@@ -641,9 +686,11 @@ impl Tasks {
         cancel: CancelToken,
         req: AskRequest,
         deadline: tokio::time::Instant,
-        permit: Option<OwnedSemaphorePermit>,
+        permit: Option<(Option<Turn>, OwnedSemaphorePermit)>,
+        admit: bool,
     ) {
         let reg = &self.registry;
+        let waiting = tokio::time::Instant::now();
         let permit = match permit {
             Some(p) => Some(p),
             None => tokio::select! {
@@ -654,9 +701,18 @@ impl Tasks {
                     reg.finish(&id, state, events);
                     return;
                 }
-                p = self.slot.clone().acquire_owned() => p.ok(),
+                p = async {
+                    let turn = match admit {
+                        true => Some(self.gate.acquire(false, &cancel).await?),
+                        false => None,
+                    };
+                    let slot = self.slot.clone().acquire_owned().await.ok()?;
+                    Some((turn, slot))
+                } => p,
             },
         };
+        debug!(target: "docketd::tasks", task = %id, queued_ms = waiting.elapsed().as_millis() as u64,
+            "question admitted");
         // The permit is held until the worker call is over, including the
         // termination of a cancelled worker, and released on every exit.
         let Some(_permit) = permit else {
@@ -924,6 +980,47 @@ mod tests {
                 Pull::Gap => panic!("gap"),
             }
         }
+    }
+
+    #[tokio::test]
+    async fn a_direct_question_waits_for_the_model_and_a_kernel_one_does_not() {
+        let registry = Registry::new(64, 8, 1);
+        let (worker, calls) =
+            WorkerHandle::scripted(json!({"answer":"safe", "abstained":false}), Duration::ZERO);
+        let tasks = Tasks::new(
+            registry.clone(),
+            worker,
+            Arc::new(Semaphore::new(1)),
+            Duration::from_secs(5),
+            false,
+        );
+        let request = || AskRequest {
+            question: "scratch".into(),
+            scope: None,
+            stream: false,
+            history: vec![],
+        };
+        // Something else is generating: a kernel turn, or an import's batch.
+        let turn = tasks.gate.acquire(false, &CancelToken::new()).await;
+        assert!(tasks.submit_direct(request(), None, false).is_err());
+        let (direct, _) = tasks
+            .submit_direct(request(), None, true)
+            .unwrap_or_else(|_| panic!("submit"));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(registry.state(&direct.0), Some(TaskState::Queued));
+        assert_eq!(tasks.slot.available_permits(), 1, "it holds neither slot");
+        // The kernel's own question runs under the turn it already holds.
+        let (own, _) = tasks
+            .submit(request(), None, true)
+            .unwrap_or_else(|_| panic!("submit"));
+        let mut sub = registry.subscribe(&own.0, 0).unwrap();
+        drain(&mut sub).await;
+        assert_eq!(registry.state(&own.0), Some(TaskState::Succeeded));
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+        drop(turn);
+        let mut sub = registry.subscribe(&direct.0, 0).unwrap();
+        drain(&mut sub).await;
+        assert_eq!(registry.state(&direct.0), Some(TaskState::Succeeded));
     }
 
     #[tokio::test]

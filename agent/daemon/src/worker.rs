@@ -12,6 +12,7 @@
 //! invocation already goes through this one function.
 
 use crate::config::{Config, WorkerLifecycle};
+use crate::lines::{read_line, Line};
 use docket_proto::api::{WorkerInfo, WorkerState, WorkerStatus};
 use docket_proto::rpc::{self, Incoming, Request, RpcError};
 use docket_proto::task::{CancelSource, WorkerExit};
@@ -20,7 +21,7 @@ use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::{timeout_at, Instant};
@@ -29,6 +30,10 @@ use tracing::{debug, info, warn};
 /// Cooperative cancel flag for one call. The first `cancel` wins and records
 /// who asked. Cancelling never touches the worker by itself: the supervisor
 /// observes the token while it owns the call.
+/// The longest protocol line and log line a worker may send.
+const MAX_REPLY_BYTES: usize = 32 << 20;
+const MAX_LOG_BYTES: usize = 16 << 10;
+
 #[derive(Clone)]
 pub struct CancelToken(Arc<watch::Sender<Option<CancelSource>>>);
 
@@ -669,10 +674,10 @@ impl Supervisor {
             let mut r = BufReader::new(stdout);
             let mut buf = Vec::new();
             loop {
-                buf.clear();
-                match r.read_until(b'\n', &mut buf).await {
-                    Ok(0) | Err(_) => break,
-                    Ok(_) => {
+                // A worker that sends a longer line has lost the protocol: it is replaced, as after a crash.
+                match read_line(&mut r, &mut buf, MAX_REPLY_BYTES).await {
+                    Ok(Line::End | Line::Cut) | Err(_) => break,
+                    Ok(Line::Whole) => {
                         let s = String::from_utf8_lossy(&buf).into_owned();
                         if ltx.send(s).await.is_err() {
                             break;
@@ -682,9 +687,12 @@ impl Supervisor {
             }
         });
         tokio::spawn(async move {
-            let mut r = BufReader::new(stderr).lines();
-            while let Ok(Some(line)) = r.next_line().await {
-                info!(target: "worker", "{line}");
+            let (mut r, mut line) = (BufReader::new(stderr), Vec::new());
+            while let Ok(read) = read_line(&mut r, &mut line, MAX_LOG_BYTES).await {
+                if read == Line::End {
+                    break;
+                }
+                info!(target: "worker", "{}", String::from_utf8_lossy(&line));
             }
         });
         self.generation += 1;

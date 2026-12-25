@@ -24,6 +24,9 @@ from docket.inference.providers.gateway import InferenceGateway, embed_texts
 
 logger = logging.getLogger(__name__)
 
+# Chunks embedded and written before the next are embedded: a large file never holds all its vectors at once.
+_WRITE_WINDOW = 256
+
 
 class IndexManager:
     def __init__(
@@ -66,17 +69,24 @@ class IndexManager:
         to_write = [r for r in records if r.chunk_id not in present]
         if not to_write:
             return 0
-        embeddings = embed_texts(
-            self._gateway,
-            [r.index_text or r.text for r in to_write],
-            batch_size=self._embed_batch_size,
-            sleep=self._sleep,
-            between_batches=self.batch_hook,
-        )
-        if self._manifest_guard is not None:
-            self._manifest_guard.check_write(len(embeddings[0]))
-        self._vector.upsert(to_write, embeddings)
+        for window, embeddings in self._embedded_windows(to_write):
+            self._vector.upsert(window, embeddings)
         return len(to_write)
+
+    def _embedded_windows(self, records: list[ChunkRecord]):
+        for start in range(0, len(records), _WRITE_WINDOW):
+            window = records[start : start + _WRITE_WINDOW]
+            embeddings = embed_texts(
+                self._gateway,
+                [r.index_text or r.text for r in window],
+                batch_size=self._embed_batch_size,
+                sleep=self._sleep,
+                between_batches=self.batch_hook,
+            )
+            # After embedding (the dimension is only known now), before any write.
+            if self._manifest_guard is not None:
+                self._manifest_guard.check_write(len(embeddings[0]))
+            yield window, embeddings
 
     def upsert_chunks(self, records: Sequence[ChunkRecord]) -> IndexWriteStats:
         """Upsert `records` into both indexes, embedding only what's missing
@@ -98,19 +108,9 @@ class IndexManager:
         if not to_write:
             return IndexWriteStats(upserted=0, skipped_unchanged=skipped, deleted=0)
 
-        embeddings = embed_texts(
-            self._gateway,
-            [r.index_text or r.text for r in to_write],
-            batch_size=self._embed_batch_size,
-            sleep=self._sleep,
-            between_batches=self.batch_hook,
-        )
-        # After embedding (the dimension is only known now), before any write.
-        if self._manifest_guard is not None:
-            self._manifest_guard.check_write(len(embeddings[0]))
-
-        self._fts.upsert(to_write, embeddings)
-        self._vector.upsert(to_write, embeddings)
+        for window, embeddings in self._embedded_windows(to_write):
+            self._fts.upsert(window, embeddings)
+            self._vector.upsert(window, embeddings)
 
         return IndexWriteStats(upserted=len(to_write), skipped_unchanged=skipped, deleted=0)
 

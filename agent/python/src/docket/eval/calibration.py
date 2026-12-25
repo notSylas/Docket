@@ -68,7 +68,9 @@ def export_labels(
     """Write the labels YAML; returns the number of items exported."""
     questions = gold.by_id()
     by_key = {(r.question_id, r.repeat): r for r in records}
-    candidates = [j for j in judged if (j.question_id, j.repeat) in by_key and j.question_id in questions]
+    # Acceptance (test) cases are never used to calibrate the judge that grades them.
+    candidates = [j for j in judged if (j.question_id, j.repeat) in by_key and j.question_id in questions
+                  and questions[j.question_id].split.value == "dev"]
     items = []
     for run in sample_runs(candidates, n, seed):
         question: Question = questions[run.question_id]
@@ -114,6 +116,8 @@ class CalibrationResult(ReviewResult):
     verified_judge_items: int = 0
     judge_label_classes: int = 0
     judge_models: list[str] = field(default_factory=list)
+    judge_question_ids: list[str] = field(default_factory=list)  # for the disjointness check
+    judge_contract: str | None = None  # None when unrecorded or mixed
 
     @property
     def meets_target(self) -> bool:
@@ -144,6 +148,7 @@ def score_labels(labels_path: Path, judged: list[JudgedRun]) -> CalibrationResul
     unlabeled = verified_judge_items = 0
     judge_questions: set[str] = set()
     judge_models: set[str] = set()
+    contracts: set[str | None] = set()
     for item in load_labels(labels_path):
         if item.get("correct") is None:
             unlabeled += 1
@@ -160,6 +165,7 @@ def score_labels(labels_path: Path, judged: list[JudgedRun]) -> CalibrationResul
         if run.source == "judge":
             judge_questions.add(run.question_id)
             judge_models.update(run.judge_models)
+            contracts.add(run.judge_contract)
             verified_judge_items += run.record_fingerprint is not None
             j_judge.append(auto)
             j_user.append(user)
@@ -184,6 +190,8 @@ def score_labels(labels_path: Path, judged: list[JudgedRun]) -> CalibrationResul
         verified_judge_items=verified_judge_items,
         judge_label_classes=len(set(j_user)),
         judge_models=sorted(judge_models),
+        judge_question_ids=sorted(judge_questions),
+        judge_contract=contracts.pop() if len(contracts) == 1 else None,
     )
 
 

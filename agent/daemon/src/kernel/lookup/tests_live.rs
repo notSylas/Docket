@@ -94,6 +94,7 @@ fn net_for(dir: &Path, web: SocketAddr, private: &[&str], names: &[&str]) -> Net
         );
     }
     let mut net = Net::new(dir.join("outbound.jsonl"));
+    (net.log_content, net.plain_http) = (true, true);
     net.fake = Some((map, web));
     net
 }
@@ -311,6 +312,7 @@ async fn a_search_is_answered_only_from_quoted_page_text() {
         start: None,
         geonames: None,
         obscura: None,
+        gate: None,
     };
     let question = "What is the Freedonia policy rate?";
     let log = d.path().join("gen.jsonl");
@@ -364,6 +366,7 @@ async fn what_must_not_leave_is_not_sent_and_a_missing_search_service_is_said() 
         start: None,
         geonames: None,
         obscura: None,
+        gate: None,
     };
     let m = model(search, Some(0), None);
     for q in [
@@ -403,6 +406,7 @@ async fn weather_needs_no_model_and_sends_only_coordinates() {
         start: None,
         geonames: Some(d.path().to_path_buf()),
         obscura: None,
+        gate: None,
     };
     let got = live::answer(
         &config,
@@ -447,7 +451,11 @@ async fn parity_dump() {
             weather::say(
                 w["body"].to_string().as_bytes(),
                 &p,
-                w["tomorrow"] == true,
+                if w["tomorrow"] == true {
+                    weather::When::Ahead(1)
+                } else {
+                    weather::When::Now
+                },
                 utc,
                 &url,
                 "NOW",
@@ -530,4 +538,98 @@ async fn parity_dump() {
         .unwrap(),
     )
     .unwrap();
+}
+
+/// SAF-18: a plain address is fetched over TLS, and a redirect back down is refused.
+#[tokio::test]
+async fn evidence_is_fetched_over_tls_and_never_downgraded() {
+    let d = tempfile::tempdir().unwrap();
+    let (web, _) = server(|req| match req.split_whitespace().nth(1) {
+        Some("/down") => http("302 Found", "Location: http://ok.example/fine\r\n", b""),
+        _ => page("text/plain", "fine"),
+    })
+    .await;
+    let mut net = net_for(d.path(), web, &[], &["ok.example"]);
+    net.plain_http = false;
+    let got = net.fetch("http://ok.example/fine", "page").await.unwrap();
+    assert_eq!(got.url, "https://ok.example/fine");
+    assert!(net.fetch("http://ok.example/down", "page").await.is_err());
+}
+
+fn source(text: &str) -> web::Page {
+    web::Page {
+        url: "https://rates.gov/a".into(),
+        title: "Policy rate".into(),
+        text: text.into(),
+        published: None,
+        retrieved: "now".into(),
+        host: "rates.gov".into(),
+        authority: 2,
+    }
+}
+
+/// SAF-22: a later figure found on a page is checked like the model's own claims, and dropped if it does not pass.
+#[tokio::test]
+async fn a_later_figure_is_shown_only_if_it_passes_the_check() {
+    let page_text = "The Freedonia policy rate was 5.50% on 6 August 2026. The Freedonia policy rate was 6.25% on 1 December 2026.";
+    let claim = json!({"claims": [{"text": "The Freedonia policy rate is 5.50%", "source": 1,
+        "quote": "The Freedonia policy rate was 5.50% on 6 August 2026", "as_of": "6 August 2026"}]})
+    .to_string();
+    let (ollama, prompts) = server(move |req| {
+        if req.contains("You check claims against quotes") {
+            chat(r#"{"verdicts":[{"n":1,"quote_supports_claim":true,"answers_question":true},{"n":2,"quote_supports_claim":false,"answers_question":true}]}"#)
+        } else {
+            chat(&claim)
+        }
+    })
+    .await;
+    let got = web::answer(
+        vec![source(page_text)],
+        false,
+        "What is the Freedonia policy rate?",
+        &model(ollama, None, None),
+        &CancelToken::new(),
+    )
+    .await
+    .unwrap();
+    let asked = prompts.lock().unwrap().clone();
+    assert!(
+        asked
+            .iter()
+            .any(|p| p.contains("You check claims") && p.contains("6.25%")),
+        "{asked:?}"
+    );
+    let said = got["answer"].as_str().unwrap();
+    assert!(said.contains("5.50%") && !said.contains("6.25%"), "{got}");
+}
+
+/// SAF-21: a date the model supplies for a claim is dropped unless the quoted words hold it.
+#[tokio::test]
+async fn a_date_nobody_quoted_does_not_make_a_claim_the_latest() {
+    let page_text = "The Freedonia policy rate was 5.50% on 6 August 2026. The Freedonia policy rate stood at 4.00% for savers.";
+    let claim = json!({"claims": [
+        {"text": "The Freedonia policy rate is 5.50%", "source": 1,
+         "quote": "The Freedonia policy rate was 5.50% on 6 August 2026", "as_of": "6 August 2026"},
+        {"text": "The Freedonia policy rate is 4.00%", "source": 1,
+         "quote": "The Freedonia policy rate stood at 4.00% for savers", "as_of": "1 December 2026"},
+    ]})
+    .to_string();
+    let (ollama, _) = server(move |req| {
+        if req.contains("You check claims against quotes") {
+            chat(r#"{"verdicts":[{"n":1,"quote_supports_claim":true,"answers_question":true},{"n":2,"quote_supports_claim":true,"answers_question":true}]}"#)
+        } else {
+            chat(&claim)
+        }
+    })
+    .await;
+    let got = web::answer(
+        vec![source(page_text)],
+        false,
+        "What is the Freedonia policy rate?",
+        &model(ollama, None, None),
+        &CancelToken::new(),
+    )
+    .await
+    .unwrap();
+    assert!(!got.to_string().contains("December"), "{got}");
 }

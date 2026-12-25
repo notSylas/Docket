@@ -299,7 +299,7 @@ def start_folder(
             plan.folder, display_name=Path(plan.folder).name or None
         )
     if excluded_subfolders:
-        rules = parse_rules_json(source.rules_json)
+        rules = parse_rules_json(source.rules_json, strict=True)
         for name in excluded_subfolders:
             pattern = subfolder_exclude_pattern(name)
             if pattern not in rules["exclude"]:

@@ -243,8 +243,51 @@ fn closing(s: &str, from: usize, name: &str) -> usize {
     s.len()
 }
 
-fn hidden(attrs: &[(String, String)]) -> bool {
+/// Class and id selectors the page's own style sheets hide: `.x { display: none }`. Outside sheets are not fetched.
+fn hidden_by_style(html: &str) -> Vec<String> {
+    let low = html.to_ascii_lowercase();
+    let mut out = vec![];
+    for sheet in low.split("<style").skip(1) {
+        let Some(sheet) = sheet.split_once('>').map(|s| s.1) else {
+            continue;
+        };
+        let sheet = sheet.split("</style").next().unwrap_or("");
+        for rule in sheet.split('}') {
+            let Some((selectors, body)) = rule.rsplit_once('{') else {
+                continue;
+            };
+            let body: String = body.chars().filter(|c| !c.is_whitespace()).collect();
+            if !body.contains("display:none") && !body.contains("visibility:hidden") {
+                continue;
+            }
+            let selectors = selectors.rsplit('{').next().unwrap_or("");
+            out.extend(
+                selectors
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|s| {
+                        s.len() > 1
+                            && s.starts_with(['.', '#'])
+                            && s[1..]
+                                .chars()
+                                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+                    })
+                    .map(String::from),
+            );
+        }
+    }
+    out
+}
+
+fn hidden(attrs: &[(String, String)], by_style: &[String]) -> bool {
+    const UNSEEN: [&str; 4] = ["hidden", "sr-only", "visually-hidden", "d-none"];
     attrs.iter().any(|(k, v)| match k.as_str() {
+        "class" => v.to_ascii_lowercase().split_whitespace().any(|c| {
+            UNSEEN.contains(&c) || by_style.iter().any(|s| s.strip_prefix('.') == Some(c))
+        }),
+        "id" => by_style
+            .iter()
+            .any(|s| s.strip_prefix('#') == Some(v.to_ascii_lowercase().as_str())),
         "hidden" => true,
         "aria-hidden" => v.eq_ignore_ascii_case("true"),
         "style" => {
@@ -268,6 +311,7 @@ fn day(value: &str) -> Option<String> {
 
 pub fn extract(html: &str) -> Article {
     let b = html.as_bytes();
+    let by_style = hidden_by_style(html);
     let mut out = Out::default();
     let mut stack: Vec<Open> = Vec::new();
     let (mut title, mut og_title, mut date, mut time) = (None, None, None, None);
@@ -406,7 +450,7 @@ pub fn extract(html: &str) -> Article {
             dropped: under.is_some_and(|o| o.dropped)
                 || DROPPED.contains(&name.as_str())
                 || boiler
-                || hidden(&attrs),
+                || hidden(&attrs, &by_style),
             main: under.is_some_and(|o| o.main) || matches!(name.as_str(), "article" | "main"),
             link: under.is_some_and(|o| o.link) || name == "a",
             name,
@@ -445,6 +489,16 @@ mod tests {
         );
         assert_eq!(a.title.as_deref(), Some("Old & new"));
         assert_eq!(a.date.as_deref(), Some("2026-03-04"));
+    }
+
+    #[test]
+    fn text_a_style_sheet_hides_is_left_out() {
+        let a = extract(
+            "<html><head><style>.gone { display: none } #x{visibility:hidden}</style></head><body>\
+             <p class=\"gone\">HIDDEN-ONE</p><p id=\"x\">HIDDEN-TWO</p><p class=\"sr-only\">HIDDEN-THREE</p>\
+             <p>Shown to the reader.</p></body></html>",
+        );
+        assert_eq!(a.text, "Shown to the reader.\n");
     }
 
     #[test]

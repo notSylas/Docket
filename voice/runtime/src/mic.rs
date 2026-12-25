@@ -9,9 +9,16 @@ use crate::audio::{self, DeviceStats};
 use crate::dsp::{dbfs, wav_bytes};
 use crate::frontend::{FrontEnd, Levels};
 
+/// The device list in one language: its field names are read back.
+fn listing(kind: &str) -> Command {
+    let mut c = Command::new("pactl");
+    c.env("LC_ALL", "C").args(["list", kind]);
+    c
+}
+
 /// (name, description) of PulseAudio/PipeWire sources or sinks. Monitors are playback loopbacks, not microphones.
 pub fn pulse_devices(kind: &str) -> anyhow::Result<Vec<(String, String)>> {
-    let out = Command::new("pactl").args(["list", kind]).output()?;
+    let out = listing(kind).output()?;
     anyhow::ensure!(out.status.success(), "pactl list {kind} failed");
     let mut found: Vec<(String, String)> = Vec::new();
     for line in String::from_utf8_lossy(&out.stdout).lines() {
@@ -24,6 +31,22 @@ pub fn pulse_devices(kind: &str) -> anyhow::Result<Vec<(String, String)>> {
     }
     found.retain(|(n, _)| !n.ends_with(".monitor"));
     Ok(found)
+}
+
+/// The capture streams of process `pid` in `pactl list source-outputs`.
+fn streams_of(listing: &str, pid: u32) -> Vec<String> {
+    let ours = format!("application.process.id = \"{pid}\"");
+    listing.split("Source Output #").skip(1).filter(|block| block.lines().any(|l| l.trim() == ours))
+        .filter_map(|block| block.lines().next().map(|n| n.trim().to_string())).collect()
+}
+
+/// Move this program's capture back to `source`. False when that could not be done, and nothing should then be taken as heard
+/// from the chosen microphone.
+pub fn reclaim(source: &str) -> bool {
+    let pactl = |args: &[&str]| Command::new("pactl").env("LC_ALL", "C").args(args).output().ok().filter(|o| o.status.success());
+    let Some(listing) = pactl(&["list", "source-outputs"]) else { return false };
+    let ours = streams_of(&String::from_utf8_lossy(&listing.stdout), std::process::id());
+    !ours.is_empty() && ours.iter().all(|stream| pactl(&["move-source-output", stream, source]).is_some())
 }
 
 /// The device meant by `wanted`: an exact identifier or description first, else the one that contains it. None when
@@ -121,5 +144,21 @@ mod tests {
         assert_eq!(super::pick(&all, "two").unwrap().unwrap().0, "usb.2");
         assert!(super::pick(&all, "headset").unwrap().is_none());
         assert_eq!(super::pick(&all, "mic").unwrap_err(), 2);
+    }
+}
+
+#[cfg(test)]
+mod reclaim_tests {
+    #[test]
+    fn the_device_list_is_asked_for_untranslated() {
+        assert!(super::listing("sources").get_envs().any(|(k, v)| k == "LC_ALL" && v.is_some_and(|v| v == "C")));
+    }
+
+    #[test]
+    fn only_our_own_capture_streams_are_moved() {
+        let listing = "Source Output #41\n\tSource: 2\n\tProperties:\n\t\tapplication.process.id = \"100\"\n\nSource Output #57\n\tSource: 3\n\tProperties:\n\t\tapplication.process.id = \"1000\"\n";
+        assert_eq!(super::streams_of(listing, 100), ["41"]);
+        assert_eq!(super::streams_of(listing, 1000), ["57"]);
+        assert!(super::streams_of(listing, 1).is_empty());
     }
 }

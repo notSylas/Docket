@@ -29,7 +29,7 @@ use crate::contract::{Aggregate, Operation, Pick};
 
 pub use bind::bind;
 pub use candidates::{decide, headerless_scope, shortlist};
-pub use elsewhere::{text_need, TextNeed};
+pub use elsewhere::{faithful, text_need, TextNeed};
 pub use phrase::{phrase, Line, Phrased};
 pub use select::{accept, Selection};
 pub use value::{

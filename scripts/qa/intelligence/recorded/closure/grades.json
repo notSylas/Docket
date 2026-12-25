@@ -1,82 +1,102 @@
 {
  "NC02": {
   "grade": "strict_correct",
-  "why": "392.8 thousand passengers, Terminal 1, 2024 table, cited, complete (unit was missing in the earlier run)"
+  "why": "392.8 thousand passengers, Terminal 1, 2024 table, cited, complete (unit was missing in the earlier run)",
+  "answer_sha256": "dfa57cb48d65f0f5102fec443d160849dd3e43be5e59af9a66cb7db90e03cedf"
  },
  "LD03": {
   "grade": "strict_correct",
-  "why": "4,000 operating hours, cited, complete (unit taken from the table caption)"
+  "why": "4,000 operating hours, cited, complete (unit taken from the table caption)",
+  "answer_sha256": "60437173a82a6c1f78cf3c54e6510539335f7a47875b83e68a9f58af9b31af0a"
  },
  "MT04": {
   "grade": "strict_correct",
-  "why": "context turn: 5,018 USD thousands, original report, cited"
+  "why": "context turn: 5,018 USD thousands, original report, cited",
+  "answer_sha256": "0b2248e96cec98d813265f9cc568ec1908bcc289688bb01d066a631012bb7ad9"
  },
  "MT05": {
   "grade": "strict_correct",
-  "why": "context turn: 3,015 USD thousands, revised report, cited"
+  "why": "context turn: 3,015 USD thousands, revised report, cited",
+  "answer_sha256": "0769a72b80d3a8da358c53a87d0f125f3e398263b4824aa8a1b83605246dd14a"
  },
  "MT06": {
   "grade": "false_refusal",
-  "why": "needs_clarification: the kernel read no unit from '5,018 (USD thousands)' in the earlier turn, so two figures were not resolved. Fixed afterwards in the kernel (unit test only); not run again"
+  "why": "needs_clarification: the kernel read no unit from '5,018 (USD thousands)' in the earlier turn, so two figures were not resolved. Fixed afterwards in the kernel (unit test only); not run again",
+  "answer_sha256": "200055938a81ab3f2a962e4e1090f25bd45e120e4db6aa2bc37842f08f2360fc"
  },
  "NC15": {
   "grade": "strict_correct",
-  "why": "25,949.54 GBP over the 40 rows of the H1 2025 register, total line set aside, cited, complete; the period is carried by the register, not restated"
+  "why": "25,949.54 GBP over the 40 rows of the H1 2025 register, total line set aside, cited, complete; the period is carried by the register, not restated",
+  "answer_sha256": "9553dceb7275eac162b8b6f2801ae52faee317d490112fb726bca3dd0458bf0b"
  },
  "NC10": {
   "grade": "false_refusal",
-  "why": "the table path says the sheet does not establish that January to March falls in 2025 although its caption says 'January to June 2025'; the proposed plan also summed only the Jan column, so no figure was the safe outcome. Open"
+  "why": "the table path says the sheet does not establish that January to March falls in 2025 although its caption says 'January to June 2025'; the proposed plan also summed only the Jan column, so no figure was the safe outcome. Open",
+  "answer_sha256": "b83deaf775ad9f042bc54a7e0acea13b66fb586f28cae8010f66ac30df5c7f53"
  },
  "DX02": {
   "grade": "strict_correct",
-  "why": "83,200 GBP per year, Grade 6, cited, complete"
+  "why": "83,200 GBP per year, Grade 6, cited, complete",
+  "answer_sha256": "ae1c6b448e88a990f131d14b1a4d48d0d3147149c2e19a1a858b8e496de6209e"
  },
  "DX03": {
   "grade": "strict_correct",
-  "why": "Carrick Vehicles, 1,650 GBP thousands, cited, complete (unobserved in the earlier round)"
+  "why": "Carrick Vehicles, 1,650 GBP thousands, cited, complete (unobserved in the earlier round)",
+  "answer_sha256": "60884e69de5ebc0fabbaebc11d0a966cf3158202e402a0b0f4483eab7674a480"
  },
  "TV10": {
   "grade": "strict_correct",
-  "why": "221 days with both dates stated, cited, complete, 2 generations (not run in the earlier round); the trailing 'Cited source' line names a table of the same page, not the sentences"
+  "why": "221 days with both dates stated, cited, complete, 2 generations (not run in the earlier round); the trailing 'Cited source' line names a table of the same page, not the sentences",
+  "answer_sha256": "9a2f2ddfb8e0ecc3385a86ecf027914783d626789218ddc09a8759ac7d4dc1ec"
  },
  "LEAVE": {
   "grade": "strict_correct",
-  "why": "18 days, Staff-Handbook.pdf, complete, in the mixed sample library (2 generations)"
+  "why": "18 days, Staff-Handbook.pdf, complete, in the mixed sample library (2 generations)",
+  "answer_sha256": "eaa4de559ef218a5dd6f088b5d6ff3c3d280f204d341d17f0d16582741b8678b"
  },
  "AU02": {
   "grade": "strict_correct",
-  "why": "2,372 GBP thousands, July, Environment and Highways subtotal, cited, complete"
+  "why": "2,372 GBP thousands, July, Environment and Highways subtotal, cited, complete",
+  "answer_sha256": "023377147d4439989266a07d206d02c6cf4d4a37cb3b905daccf4cc8f625895a"
  },
  "MX05": {
   "grade": "false_refusal",
-  "why": "the model returned an empty answer after 87 s of generation on the text route; the retrieved passages are byte-identical to the earlier strict-correct run (text hashes equal). Model output variance or thinking budget; open"
+  "why": "the model returned an empty answer after 87 s of generation on the text route; the retrieved passages are byte-identical to the earlier strict-correct run (text hashes equal). Model output variance or thinking budget; open",
+  "answer_sha256": "e68ea1ef1d3876cccff62d0d4acc055cbdc3346a500092e9a459ed363d0cc17a"
  },
  "TV04": {
   "grade": "false_refusal",
-  "why": "the verifier withdrew the answer: a scale word was read as the figure 1,000, which a cited table happens to print. Fixed afterwards (reproduced by a unit test); not run again"
+  "why": "the verifier withdrew the answer: a scale word was read as the figure 1,000, which a cited table happens to print. Fixed afterwards (reproduced by a unit test); not run again",
+  "answer_sha256": "9c3bf36d1acf80d23b28509dbe93fee87aab5d12bda470dd4902f15dc671e1c3"
  },
  "MX10": {
   "grade": "strict_correct",
-  "why": "GBP 18,552,000 = 773 x 24,000, end of 2024, both documents cited, complete"
+  "why": "GBP 18,552,000 = 773 x 24,000, end of 2024, both documents cited, complete",
+  "answer_sha256": "eb7606a075268e82dde55851aebdcc5872f931c9267cbba2d3919e8003aad298"
  },
  "MP10": {
   "grade": "strict_correct",
-  "why": "110.21 admissions per bed, 2024, cited, complete"
+  "why": "110.21 admissions per bed, 2024, cited, complete",
+  "answer_sha256": "834217f55d6fdd03f931e3ec4a287bf3ba76fb7e9c77f2b2d1cbdf6f2358643f"
  },
  "MT09": {
   "grade": "strict_correct",
-  "why": "context turn: 65.0 EUR million, cited"
+  "why": "context turn: 65.0 EUR million, cited",
+  "answer_sha256": "552cace2d67be9ee6fa02cbf2a3957e21c30b0b8b5ba08f97fffa43bb6f76833"
  },
  "MT10": {
   "grade": "strict_correct",
-  "why": "9.78 percent (9.8 at one place), Q3 2024, cited"
+  "why": "9.78 percent (9.8 at one place), Q3 2024, cited",
+  "answer_sha256": "cfeec94ff57cddb7bd05789bc286f6c3330dc5dd5f55a7c0b9d405d8bed4036e"
  },
  "DX01": {
   "grade": "strict_correct",
-  "why": "1,002 MWh (printed 'mwh', as in the earlier run), April, K-07, cited, complete"
+  "why": "1,002 MWh (printed 'mwh', as in the earlier run), April, K-07, cited, complete",
+  "answer_sha256": "a9a89dbe761486f277bcb61061086f41f3d934bbc5128e57d361772548f332a6"
  },
  "NC04": {
   "grade": "strict_correct",
-  "why": "+12.3 percent, Q1 to Q2 2025, net interest income 351 to 394 USD millions, cited, complete"
+  "why": "+12.3 percent, Q1 to Q2 2025, net interest income 351 to 394 USD millions, cited, complete",
+  "answer_sha256": "c6ebe61c2e4150143939d3bc048de4aec3a3e108ebc067222e0677ae1dfa8d62"
  }
 }

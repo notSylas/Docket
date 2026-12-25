@@ -3,7 +3,7 @@
 
 use super::memory::{self, Category};
 use super::memory_turn::Change;
-use super::schedule::{self, Job, Kind, State};
+use super::schedule::{self, Job, Kind, Repeat, State};
 use super::web::WebError;
 use super::{clock, Kernel, Run, Status, Turn};
 use crate::worker::CancelToken;
@@ -27,6 +27,39 @@ const UNCLEAR: &str = "Morning or evening?";
 /// The question about an hour that could be either. Nothing is set until it is answered.
 pub(super) fn unclear(hour: u32) -> String {
     format!("{UNCLEAR} Did you mean {hour} am or {hour} pm? Say \u{201c}am\u{201d} or \u{201c}pm\u{201d}.")
+}
+
+/// Asking to see what is scheduled, in any of the usual ways.
+fn lists_reminders(words: &str) -> bool {
+    let asks = [
+        "do i have",
+        "show ",
+        "list ",
+        "what reminder",
+        "what timer",
+        "what alarm",
+        "what are my",
+        "what s my",
+        "which reminder",
+        "any reminder",
+        "any timer",
+        "any alarm",
+        "tell me my",
+        "have i got",
+        "are there any",
+        "what have you scheduled",
+        "what is scheduled",
+        "what s scheduled",
+    ]
+    .iter()
+    .any(|a| words.starts_with(a));
+    let about = words.split(' ').any(|w| {
+        matches!(
+            w,
+            "reminder" | "reminders" | "timer" | "timers" | "alarm" | "alarms" | "scheduled"
+        )
+    });
+    asks && about && !words.contains("due") && !words.contains("how to")
 }
 
 /// What follows "remind me" is a question about something, with no "to" to make it a task.
@@ -87,6 +120,7 @@ impl Run<'_> {
             scope,
             next_ms: at,
             every_days: every,
+            repeat: None,
             runs_left: runs,
             expires_ms: at.saturating_add(EXPIRY_MS),
             state: State::Active,
@@ -100,6 +134,23 @@ impl Run<'_> {
         }
     }
 
+    /// A job for a time that was read, with its repeat.
+    fn job_at(&self, purpose: String, w: &schedule::When) -> Job {
+        let mut job = self.job(
+            Kind::Reminder,
+            purpose,
+            String::new(),
+            w.at_ms,
+            w.every_days,
+            w.runs,
+        );
+        job.repeat = w.repeat;
+        if matches!(w.repeat, Some(Repeat::Months { every, .. }) if every >= 12) {
+            job.expires_ms = w.at_ms.saturating_add(5 * EXPIRY_MS);
+        }
+        job
+    }
+
     fn offer_job(&mut self, turn: &mut Turn, job: Job) {
         let what = match job.kind {
             Kind::Summary if job.report => format!("Read the workspace files about {0}, prepare a report on it, and ask you to approve the exact file before writing it", job.scope),
@@ -108,6 +159,12 @@ impl Run<'_> {
             Kind::Summary => format!("Put together what I have on {} and notify you", job.scope),
         };
         let when = match job.every_days {
+            _ if job.repeat.is_some() => format!(
+                "{} from {}, {} times at most",
+                job.repeat.map(Repeat::say).unwrap_or_default(),
+                clock::date_time(job.next_ms),
+                job.runs_left
+            ),
             0 => format!("on {}", clock::date_time(job.next_ms)),
             1 => format!(
                 "every day from {}, {} times at most",
@@ -204,14 +261,7 @@ impl Run<'_> {
             );
             return true;
         }
-        let job = self.job(
-            Kind::Reminder,
-            purpose,
-            String::new(),
-            w.at_ms,
-            w.every_days,
-            w.runs,
-        );
+        let job = self.job_at(purpose, &w);
         self.offer_job(turn, job);
         true
     }
@@ -282,42 +332,316 @@ impl Run<'_> {
         true
     }
 
+    /// The earlier request with this answer added, when the last thing said was a question about when.
+    fn answers_when(&self, turn: &Turn, said: &str, now: u64) -> Option<String> {
+        let held = self.k.store.load(&self.conv)?;
+        let before = held.turns.iter().rev().find(|t| t.id != turn.id)?;
+        let asked = before.answer.as_str();
+        if !["When should I remind you", "For how long?", "What time?"]
+            .iter()
+            .any(|q| asked.starts_with(q))
+        {
+            return None;
+        }
+        // Only a time, give or take a few words: anything longer is a new request.
+        let timed = |words: &str| {
+            schedule::when(words, now)
+                .filter(|w| w.rest.split_whitespace().count() <= 1)
+                .map(|_| words.to_string())
+        };
+        let answer = said.trim_end_matches(['.', '!']);
+        if asked.starts_with("For how long?") {
+            let length = answer.trim_start_matches("for ");
+            timed(&format!("in {length}"))?;
+            return Some(format!("set a timer for {length}"));
+        }
+        if asked.starts_with("What time?") {
+            let at = answer.trim_start_matches("at ").trim_start_matches("for ");
+            timed(&format!("at {at}"))?;
+            return Some(format!("set an alarm for {at}"));
+        }
+        let answer = timed(answer)?;
+        let about = asked
+            .split_once('\u{201c}')
+            .and_then(|(_, r)| r.split_once('\u{201d}'))
+            .map(|(about, _)| about.to_string())
+            .filter(|a| !a.starts_with("remember that"));
+        Some(match about {
+            Some(about) => format!("remind me about {about} {answer}"),
+            None => format!("{} {answer}", before.normalized),
+        })
+    }
+
+    fn open_jobs(&self) -> Vec<Job> {
+        self.k
+            .schedule
+            .jobs(Some(&self.session))
+            .into_iter()
+            .filter(Job::open)
+            .collect()
+    }
+
+    /// What is scheduled, from the record of it and nowhere else.
+    pub(super) fn list_jobs(&mut self, turn: &mut Turn) {
+        let jobs = self.open_jobs();
+        let mut text = if jobs.is_empty() {
+            "Nothing is scheduled.".to_string()
+        } else {
+            jobs.iter()
+                .map(|j| format!("\u{2022} {}", j.say()))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let unconfirmed = self.unconfirmed_jobs();
+        if !unconfirmed.is_empty() {
+            text.push_str(&format!(
+                "\nNot set yet, still waiting for your yes:\n{}",
+                unconfirmed.join("\n")
+            ));
+        }
+        self.end(turn, Status::Answered, &text);
+    }
+
+    /// "Move the call mom reminder to 8pm", "snooze it", "delete all my reminders".
+    fn change_request(&mut self, turn: &mut Turn, words: &str) -> bool {
+        let verb = words.split(' ').next().unwrap_or("");
+        let verb = match verb {
+            "cancel" | "delete" | "remove" | "clear" => "cancel",
+            "pause" | "resume" | "stop" | "snooze" => verb,
+            "move" | "reschedule" | "change" | "push" | "postpone" => "move",
+            _ => return false,
+        };
+        let kinds = [
+            "reminder",
+            "reminders",
+            "timer",
+            "timers",
+            "alarm",
+            "alarms",
+            "check",
+            "summary",
+            "watching",
+            "monitoring",
+        ];
+        let named_kind = words.split(' ').any(|w| kinds.contains(&w));
+        let pointed = matches!(words.split(' ').nth(1), Some("it" | "that")) || words == "snooze";
+        if !named_kind && !(verb == "snooze" && (pointed || words.starts_with("snooze for "))) {
+            return false;
+        }
+        let said = turn
+            .normalized
+            .trim_end_matches(['.', '!', '?'])
+            .to_string();
+        let now = self.k.clock.now();
+        // Snoozing something that has just gone off.
+        if verb == "snooze" {
+            let fired = self
+                .k
+                .schedule
+                .notices(&self.session)
+                .into_iter()
+                .rev()
+                .find(|n| !n.dismissed && n.snoozed_until.is_none_or(|t| t <= now));
+            let until = schedule::when(&said.replacen(" for ", " in ", 1), now)
+                .map_or(now + 600_000, |w| w.at_ms);
+            if let Some(n) = fired {
+                let done = self
+                    .k
+                    .schedule
+                    .settle_notice(&self.session, &n.id, Some(until));
+                let text = if done {
+                    format!("Snoozed until {}: {}", clock::date_time(until), n.text)
+                } else {
+                    "I couldn't change it.".to_string()
+                };
+                self.end(turn, Status::Answered, &text);
+                return true;
+            }
+        }
+        let (what, to) = match (verb, said.rsplit_once(" to ")) {
+            ("move", Some((what, to))) => (what.to_string(), Some(to.to_string())),
+            _ => (said.clone(), None),
+        };
+        let everything = what
+            .to_lowercase()
+            .split(' ')
+            .any(|w| w == "all" || w == "every");
+        let kind = if ["reminder", "timer", "alarm"]
+            .iter()
+            .any(|w| words.contains(w))
+            || !named_kind
+        {
+            Kind::Reminder
+        } else if words.contains("summary") {
+            Kind::Summary
+        } else {
+            Kind::Check
+        };
+        let generic = [
+            "cancel",
+            "delete",
+            "remove",
+            "clear",
+            "pause",
+            "resume",
+            "stop",
+            "snooze",
+            "move",
+            "reschedule",
+            "change",
+            "push",
+            "postpone",
+            "remind",
+            "check",
+            "summar",
+            "watchi",
+            "monito",
+            "timer",
+            "timers",
+            "alarm",
+            "alarms",
+            "the",
+            "all",
+            "it",
+            "that",
+            "my",
+            "for",
+            "every",
+        ];
+        let wanted: Vec<String> = memory::terms(&what)
+            .into_iter()
+            .filter(|t| {
+                !generic
+                    .iter()
+                    .any(|g| t == g || memory::terms(g).contains(t))
+            })
+            .collect();
+        let found: Vec<Job> = self
+            .open_jobs()
+            .into_iter()
+            .filter(|j| j.kind == kind)
+            .filter(|j| {
+                wanted
+                    .iter()
+                    .all(|t| memory::terms(&format!("{} {}", j.purpose, j.scope)).contains(t))
+            })
+            .collect();
+        let many = everything && matches!(verb, "cancel" | "pause" | "resume");
+        if found.is_empty() || found.len() > 1 && !many {
+            let text = if found.is_empty() {
+                "I have nothing scheduled that matches.".to_string()
+            } else {
+                format!(
+                    "Which one?\n{}",
+                    found
+                        .iter()
+                        .map(|j| format!("\u{2022} {}", j.say()))
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                )
+            };
+            self.end(turn, Status::NeedsClarification, &text);
+            return true;
+        }
+        // A new time is shown and agreed to, like the first one. The job keeps its name, so yes replaces the old time.
+        if matches!(verb, "move" | "snooze") {
+            let mut job = found[0].clone();
+            let at = match (&to, verb) {
+                (Some(to), _) => {
+                    schedule::when(to, now).or_else(|| schedule::when(&format!("at {to}"), now))
+                }
+                (None, "snooze") => schedule::when(&said.replacen(" for ", " in ", 1), now),
+                _ => None,
+            };
+            let at = match at {
+                Some(w) if w.unclear_hour.is_some() => {
+                    let hour = w.unclear_hour.unwrap_or(0);
+                    self.end(
+                        turn,
+                        Status::NeedsClarification,
+                        &format!("Morning or evening? Say it again with {hour} am or {hour} pm."),
+                    );
+                    return true;
+                }
+                Some(w) => w.at_ms,
+                None if verb == "snooze" => job.next_ms.max(now) + 600_000,
+                None => {
+                    self.end(turn, Status::NeedsClarification, "Move it to when?");
+                    return true;
+                }
+            };
+            if at <= now {
+                self.end(
+                    turn,
+                    Status::NeedsClarification,
+                    "That time has passed. When should it be?",
+                );
+                return true;
+            }
+            job.next_ms = at;
+            job.expires_ms = job.expires_ms.max(at.saturating_add(EXPIRY_MS));
+            self.offer_job(turn, job);
+            return true;
+        }
+        let (to, done) = match verb {
+            "pause" => (State::Paused, "Paused"),
+            "resume" => (State::Active, "Resumed"),
+            _ => (State::Cancelled, "Cancelled"),
+        };
+        let changed: Vec<String> = found
+            .iter()
+            .filter_map(|j| {
+                self.k
+                    .schedule
+                    .update(&self.session, &j.id, |j| j.state = to)
+            })
+            .map(|j| j.purpose)
+            .collect();
+        let text = if changed.is_empty() {
+            "I couldn't change it.".to_string()
+        } else {
+            format!("{done}: {}.", changed.join(", "))
+        };
+        self.end(turn, Status::Answered, &text);
+        true
+    }
+
+    /// The resolver's reading of a change to a reminder, put into the words the rule above understands. The name and
+    /// the time are checked there like the user's own.
+    pub(super) fn change_job(&mut self, turn: &mut Turn, item: &str, value: &str) {
+        let item = item.trim();
+        let words = match value.trim().to_lowercase().as_str() {
+            "cancel" | "delete" => format!("cancel the {item} reminder"),
+            "snooze" | "" => format!("snooze the {item} reminder"),
+            _ => format!("move the {item} reminder to {}", value.trim()),
+        };
+        // Cancelling everything has to have been said, not inferred.
+        let said_all = bare(&turn.original)
+            .split(' ')
+            .any(|w| w == "all" || w == "every");
+        if item.eq_ignore_ascii_case("all") && !said_all {
+            return self.end(turn, Status::NeedsClarification, "Which one do you mean?");
+        }
+        let said = std::mem::replace(&mut turn.normalized, words);
+        if !self.change_request(turn, &bare(&turn.normalized.clone())) {
+            self.end(
+                turn,
+                Status::NeedsClarification,
+                "Which reminder do you mean, and what should happen to it?",
+            );
+        }
+        turn.normalized = said;
+    }
+
     /// Whether this turn was about something scheduled, and has now been answered.
     pub(super) fn schedule_turn(&mut self, turn: &mut Turn) -> bool {
         let said = turn.normalized.clone();
         let words = bare(&said);
         let words = words.strip_prefix("please ").unwrap_or(&words).to_string();
         let now = self.k.clock.now();
-        let mine = || {
-            self.k
-                .schedule
-                .jobs(Some(&self.session))
-                .into_iter()
-                .filter(Job::open)
-                .collect::<Vec<_>>()
-        };
 
-        let listing = [
-            "what reminders are active",
-            "what reminders do i have",
-            "list my reminders",
-            "show my reminders",
-            "what is scheduled",
-            "what s scheduled",
-            "what have you scheduled",
-            "what are my reminders",
-        ];
-        if listing.contains(&words.as_str()) {
-            let jobs = mine();
-            let text = if jobs.is_empty() {
-                "Nothing is scheduled.".to_string()
-            } else {
-                jobs.iter()
-                    .map(|j| format!("\u{2022} {}", j.say()))
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            };
-            self.end(turn, Status::Answered, &text);
+        if lists_reminders(&words) {
+            self.list_jobs(turn);
             return true;
         }
         if [
@@ -346,82 +670,7 @@ impl Run<'_> {
             return true;
         }
 
-        let verb = words.split(' ').next().unwrap_or("").to_string();
-        if matches!(verb.as_str(), "cancel" | "pause" | "resume" | "stop")
-            && [
-                "reminder",
-                "timer",
-                "alarm",
-                "check",
-                "summary",
-                "watching",
-                "monitoring",
-            ]
-            .iter()
-            .any(|w| words.contains(w))
-        {
-            let named = memory::terms(&words);
-            let kind = if ["reminder", "timer", "alarm"]
-                .iter()
-                .any(|w| words.contains(w))
-            {
-                Some(Kind::Reminder)
-            } else if words.contains("summary") {
-                Some(Kind::Summary)
-            } else {
-                Some(Kind::Check)
-            };
-            let jobs: Vec<Job> = mine()
-                .into_iter()
-                .filter(|j| Some(j.kind) == kind)
-                .collect();
-            let generic = |t: &String| {
-                [
-                    "cancel", "pause", "resume", "stop", "remind", "check", "summar", "watchi",
-                    "monito", "the",
-                ]
-                .contains(&t.as_str())
-            };
-            let wanted: Vec<&String> = named.iter().filter(|t| !generic(t)).collect();
-            let found: Vec<&Job> = jobs
-                .iter()
-                .filter(|j| {
-                    wanted
-                        .iter()
-                        .all(|t| memory::terms(&format!("{} {}", j.purpose, j.scope)).contains(t))
-                })
-                .collect();
-            // "That reminder" is the one just spoken of; otherwise it must be the only one.
-            let [job] = found.as_slice() else {
-                let text = if found.is_empty() {
-                    "I have nothing scheduled that matches.".to_string()
-                } else {
-                    format!(
-                        "Which one?\n{}",
-                        found
-                            .iter()
-                            .map(|j| format!("\u{2022} {}", j.say()))
-                            .collect::<Vec<_>>()
-                            .join("\n")
-                    )
-                };
-                self.end(turn, Status::NeedsClarification, &text);
-                return true;
-            };
-            let (to, done) = match verb.as_str() {
-                "pause" => (State::Paused, "Paused"),
-                "resume" => (State::Active, "Resumed"),
-                _ => (State::Cancelled, "Cancelled"),
-            };
-            let changed = self
-                .k
-                .schedule
-                .update(&self.session, &job.id, |j| j.state = to);
-            let text = changed.map_or_else(
-                || "I couldn't change it.".to_string(),
-                |j| format!("{done}: {}.", j.purpose),
-            );
-            self.end(turn, Status::Answered, &text);
+        if self.change_request(turn, &words) {
             return true;
         }
 
@@ -440,7 +689,10 @@ impl Run<'_> {
                 .then(|| before.normalized.clone())
         });
         let half = half.filter(|_| asked.is_some());
-        let said = asked.unwrap_or(said);
+        // "In 10 minutes", said to "When should I remind you?", finishes the request that was asked about.
+        let said = asked
+            .or_else(|| self.answers_when(turn, &said, now))
+            .unwrap_or(said);
 
         if self.timer_or_alarm(turn, &said, now, half) {
             return true;
@@ -477,6 +729,30 @@ impl Run<'_> {
                     purpose = purpose[p.len()..].to_string();
                 }
             }
+            // "… and also what is the capital of France" is a second request, not part of the reminder.
+            let mut aside = None;
+            let low = purpose.to_ascii_lowercase();
+            if let Some(at) = [
+                " and also ",
+                " and what ",
+                " and who ",
+                " and how ",
+                " and when is ",
+                ", also ",
+                " also what ",
+            ]
+            .iter()
+            .filter_map(|p| low.find(p).map(|i| (i, p.len())))
+            .min()
+            {
+                let rest = purpose[at.0..].trim_start_matches(',').trim();
+                aside = Some(
+                    rest.trim_start_matches("and ")
+                        .trim_start_matches("also ")
+                        .to_string(),
+                );
+                purpose.truncate(at.0);
+            }
             if purpose.is_empty() {
                 self.end(turn, Status::NeedsClarification, "Remind you of what?");
                 return true;
@@ -502,14 +778,7 @@ impl Run<'_> {
                         );
                         return true;
                     }
-                    let mut job = self.job(
-                        Kind::Reminder,
-                        purpose,
-                        String::new(),
-                        w.at_ms,
-                        w.every_days,
-                        w.runs,
-                    );
+                    let mut job = self.job_at(purpose, &w);
                     job.memory_id = known.map(|r| r.id);
                     job
                 }
@@ -539,6 +808,11 @@ impl Run<'_> {
             };
             turn.memories.extend(job.memory_id.clone());
             self.offer_job(turn, job);
+            if let Some(rest) = aside {
+                turn.answer.push_str(&format!(
+                    "\nI have only taken the reminder. Ask me the other part on its own: \u{201c}{rest}\u{201d}."
+                ));
+            }
             return true;
         }
 

@@ -4,11 +4,12 @@ server address points at a closed port."""
 import os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from qalib import ROOT, Suite  # noqa: E402
+from qalib import ROOT, Suite, counts  # noqa: E402
 
 suite = Suite("engineering")
-MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
-VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "agent/python/.venv")
+MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or ROOT)
+own = MAIN / "agent/python/.venv"
+VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or (own if own.exists() else sys.prefix))
 PY = str(VENV / "bin/python")
 scratch = pathlib.Path(tempfile.mkdtemp(prefix="qa-eng-"))
 home = pathlib.Path.home()
@@ -26,7 +27,7 @@ for key in ("DISPLAY", "WAYLAND_DISPLAY"):
     env.pop(key, None)
 
 
-def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None, counted=True):
+def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None, counted=True, excluded=0):
     """One test command as one case: PASS on exit 0; the detail carries the tool's own counts when it prints any."""
     missing = [str(n) for n in needs if not pathlib.Path(n).exists() and not shutil.which(str(n))]
     if missing:
@@ -42,22 +43,13 @@ def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None, c
             code = "timeout"
     seconds = round(time.time() - start, 1)
     text = log.read_text(errors="replace")
-    rust = re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored", text)
-    if rust:
-        tally = "{} passed, {} failed, {} ignored".format(*(sum(int(r[i]) for r in rust) for i in range(3)))
-        ran = sum(int(r[0]) for r in rust)
-    elif node := re.search(r"(?m)^\S+ pass (\d+)\n\S+ fail (\d+)", text):
-        tally, ran = f"{node[1]} passed, {node[2]} failed", int(node[1])
-    elif unit := re.search(r"(?m)^Ran (\d+) tests? in", text):
-        skipped = re.search(r"(?m)^OK \(skipped=(\d+)", text)
-        ran = int(unit[1]) - (int(skipped[1]) if skipped else 0)
-        tally = f"{ran} passed" + (f", {skipped[1]} skipped" if skipped else "") if code == 0 else f"{unit[1]} ran"
-    else:
-        found = re.findall(r"(\d+) (passed|failed|skipped|errors?)\b", "\n".join(text.splitlines()[-40:]))
-        tally = ", ".join(f"{n} {w}" for n, w in found)
-        ran = sum(int(n) for n, w in found if w == "passed") or len(re.findall(r"(?m)^(?:ok\b|PASS\b)", text))
+    tally, ran, not_run = counts(text, code)
     if code == 0 and counted and not ran:  # exit 0 with nothing executed proves nothing
         suite.case(case_id, title, "BLOCKED", "deterministic", f"exit 0 but no test ran ({tally or 'no count found'})", seconds, [log])
+    elif code == 0 and not_run > excluded:  # a check that was required and never performed
+        suite.case(case_id, title, "BLOCKED", "deterministic",
+                   f"incomplete: {tally}; {not_run - excluded} check(s) not performed beyond the {excluded} declared exclusions",
+                   seconds, [log])
     elif code == 0:
         suite.case(case_id, title, "PASS", "deterministic", tally or f"exit 0 ({ran or 'no'} counted tests)", seconds, [log])
     else:
@@ -67,14 +59,22 @@ def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None, c
     print(f"  {case_id}: {suite.cases[-1]['status']} {tally} ({seconds} s)", flush=True)
 
 
+def declared_ignored(*folders):
+    """Tests marked `#[ignore]` in these sources: exclusions written down where the test is."""
+    return sum(len(re.findall(r"(?m)^\s*#\[ignore\b", path.read_text(errors="replace")))
+               for folder in folders for path in (ROOT / folder).rglob("*.rs") if "target" not in path.parts)
+
+
 cargo = ["cargo", "test", "--offline", "--locked", "--no-fail-fast"]
-run("rust-workspace", "Rust workspace tests", [*cargo, "--workspace"], needs=["cargo"])
+run("rust-workspace", "Rust workspace tests", [*cargo, "--workspace"], needs=["cargo"],
+    excluded=declared_ignored("agent", "desktop/legacy"))
 run("python-unit", "Python worker unit tests", [PY, "-m", "pytest", "tests/unit", "-q", "-p", "no:cacheprovider"],
     cwd=ROOT / "agent/python", needs=[PY])
 web = ROOT / "frontend"
 run("web-unit", "Web window unit tests", ["npm", "test"], cwd=web, needs=["npm", web / "node_modules"])
 run("web-types", "Web window type check", ["npx", "--no-install", "tsc", "--noEmit"], cwd=web, needs=["npx", web / "node_modules"], counted=False)
-run("tauri-rust", "Web window shell (Tauri) Rust tests", cargo, cwd=ROOT / "desktop" / "tauri", needs=["cargo"])
+run("tauri-rust", "Web window shell (Tauri) Rust tests", cargo, cwd=ROOT / "desktop" / "tauri", needs=["cargo"],
+    excluded=declared_ignored("desktop/tauri"))
 run("inference-gate", "Inference gate tests", [sys.executable, "agent/inference/test_gate.py"])
 # A pytest module: run as a script it defines its tests, runs none and exits 0.
 run("ledger", "Generation ledger tests", [PY, "-m", "pytest", "scripts/alpha/test_ledger.py", "-q", "-p", "no:cacheprovider"], needs=[PY])

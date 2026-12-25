@@ -3,7 +3,7 @@
 //! warned, incomplete or qualified answer is never shortened; a refusal says what the user can do.
 use std::collections::{HashMap, HashSet};
 
-use super::clean::source_phrase;
+use super::clean::{distinct_phrases, source_phrase};
 use super::number::ONES;
 use super::text::{all, found, group, re, rep, split, Regex};
 
@@ -54,7 +54,7 @@ fn inventory(text: &str) -> anyhow::Result<Option<Vec<String>>> {
     if group(&c, 1).to_lowercase() == "no" || names.is_empty() {
         return Ok(None);
     }
-    let phrases = names.iter().map(|n| source_phrase(n)).collect::<anyhow::Result<Vec<_>>>()?;
+    let phrases = distinct_phrases(&names)?;
     let n = phrases.len();
     if n <= 6 {
         let count = if n <= 12 { ONES[n].to_string() } else { n.to_string() };
@@ -85,9 +85,16 @@ fn bullets(text: &str) -> anyhow::Result<Option<Vec<String>>> {
             return Ok(None);
         }
     }
+    // A second passage beside the list is usually its qualification. Reading one of them would drop the other.
+    if intro.len() > 1 {
+        return Ok(None);
+    }
     if items.len() > 6 {
         let lead = intro.first().cloned().unwrap_or_else(|| "There are several items.".into());
-        let first = sentences(&lead)?.into_iter().next().unwrap_or(lead);
+        if sentences(&lead)?.len() > 1 {
+            return Ok(None);
+        }
+        let first = lead;
         return Ok(Some(vec![first, FULL_LIST.into()]));
     }
     if items.iter().any(|i| i.split_whitespace().count() > 14) {
@@ -202,7 +209,8 @@ pub fn faithful(spoken: &str, original: &str) -> anyhow::Result<bool> {
         return Ok(false);
     }
     let negation = re!(r"(?i)\b(?:not|no|never|none|neither|nor|cannot|can't|won't|isn't|aren't|wasn't|weren't|doesn't|don't|without|unless|except)\b");
-    if all(negation, spoken)?.len() > all(negation, original)?.len() {
+    // Neither added nor lost: a shortening that drops "except" says something else.
+    if all(negation, spoken)?.len() != all(negation, original)?.len() {
         return Ok(false);
     }
     let original_near = near(original, 4)?;

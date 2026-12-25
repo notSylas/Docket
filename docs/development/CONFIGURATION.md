@@ -159,6 +159,13 @@ New settings (all `DOCKET_*`, read through `Settings`; shown by `docket config`)
 | `inference_auth_file` | path of a file holding a bearer token (not together with `inference_auth_env`; `docket config` warns if group or others can read it) |
 | `allow_remote_inference` | `DOCKET_ALLOW_REMOTE_INFERENCE=true`. Without it any host that is not loopback (`127.0.0.0/8`, `::1`, `localhost`) is REFUSED, including a remote `OLLAMA_HOST`: `InferenceConfigError`, no request sent, the worker's start-up preflight exits with status 2, `docket doctor` reports BLOCK. |
 
+Two environment variables that are not `Settings` fields loosen a safety rule, and are off unless set:
+
+| Variable | Meaning |
+|---|---|
+| `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE=true` | needed on top of the remote opt-in before a remote server is used over plain `http` (document text crosses the network unencrypted). A bearer token is never sent that way. |
+| `DOCKET_ALLOW_UNSANDBOXED_CONVERTER=1` | legacy Office files are converted by LibreOffice inside bubblewrap (no network, only the one input file). Where bubblewrap cannot run they are refused; this runs the converter with your own privileges instead. |
+
 Behaviour:
 - Default behaviour is unchanged: with none of these set and a loopback address the gateway uses the `ollama` package exactly as before.
 - With the opt-in, `docket config` prints a warning `remote_inference_enabled` ("documents, retrieved passages and questions leave this machine and are sent to HOST", plus a cleartext warning for a token over http), `docket doctor` shows `Remote inference: WARN`, and preflight details carry `leaves_machine`.
@@ -176,7 +183,9 @@ Environment couplings are reported as findings by `docket config` and `docket do
 | `DOCKET_QUERY_EXECUTION` | `rust` (launcher default; the bare service defaults to `python`) or `python`: who answers document questions, lists documents and opens citations. Launcher: `KERNEL_QUERY_EXECUTION`. |
 | `DOCKET_WORKER_LIFECYCLE` | `always` (default) or `on_demand`: start the Python worker only when something needs it; stop it after `DOCKET_WORKER_IDLE_MS` (default 300000; 0 never). Launcher: `KERNEL_WORKER_LIFECYCLE`. |
 | `DOCKET_INFERENCE_HOST`, `DOCKET_ALLOW_REMOTE_INFERENCE` | as for the Python path (above). Launcher: `KERNEL_INFERENCE_HOST`, `KERNEL_ALLOW_REMOTE_INFERENCE`. |
-| `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE` | native path only, in addition to the opt-in: allow plain `http://` to a remote server (document text crosses the network unencrypted; a token is never sent this way). Launcher: `KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE`. |
+| `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE` | as above. Launcher: `KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE`. |
+| `DOCKET_NUM_CTX`, `DOCKET_NUM_PREDICT` | context window (default 8192, at least 2048) and longest answer (default 1024, at most half the window) of the daemon's own model calls. |
+| `DOCKET_MODEL_KEEP_ALIVE` | how long the model server keeps a model loaded after a call (defaults: 30m generation, 10m embedding). |
 | `DOCKET_QUERY_MODEL_ADDR` | a loopback `ip:port` override for the native path. |
 
 A remote server over `https` is verified against the built-in roots, or `SSL_CERT_FILE` for a private authority. Not

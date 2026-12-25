@@ -63,14 +63,15 @@ fn ort_lib(root: &Path) -> String {
 fn components(root: &Path) -> Vec<Value> {
     let has = |p: &str| root.join(p).exists();
     let gpu = has("build/whisper.cpp/build-hip/bin/whisper-server") && has(&format!("models/whisper/{}", engines::GPU_STT));
-    let parakeet = has("models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt") && has(".venv/bin/python");
+    let parakeet = has("models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt") && has(".venv/bin/python") && has("tools/parakeet_server.py");
     let small = has("build/whisper.cpp/build/bin/whisper-server") && has(&format!("models/whisper/{}", engines::CPU_STT));
     let item = |id: &str, title: &str, ok: bool, missing: &str| json!({"id": id, "title": title, "ok": ok, "detail": if ok { "" } else { missing }});
     vec![
         item("vad", "Speech detector", has("models/silero_vad.onnx") && Path::new(&ort_lib(root)).exists(), "models/silero_vad.onnx or ONNX Runtime is missing"),
         item("stt", "Speech recognition", gpu || parakeet || small, "no recognition model is installed (whisper.cpp or Parakeet)"),
-        item("check", "Second recogniser (wake phrase)", parakeet || small, "the Parakeet model is missing"),
-        item("tts", "Speaking voice", has(".venv-supertonic/bin/python") && has("tools/supertonic_server.py"), "the Supertonic voice is not installed"),
+        item("check", "Second recogniser (wake phrase)", parakeet, "the Parakeet model is missing"),
+        item("tts", "Speaking voice", has(".venv-supertonic/bin/python") && has("tools/supertonic_server.py") && has("tools/local_server.py") && has("models/supertonic3"),
+             "the Supertonic voice or its model is not installed"),
     ]
 }
 
@@ -158,6 +159,13 @@ fn mic(root: &Path, opts: &HashMap<String, String>, gain: f32) -> anyhow::Result
     Ok(())
 }
 
+/// The voice and speed asked for, as the runtime itself would take them.
+fn chosen_voice(opts: &HashMap<String, String>) -> (String, f32) {
+    let name = opts.get("voice").filter(|v| !v.is_empty() && v.len() <= 32 && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
+    let rate = opts.get("rate").and_then(|r| r.parse::<f32>().ok()).filter(|r| r.is_finite()).unwrap_or(1.0);
+    (name.map_or_else(|| "F1".to_string(), Clone::clone), rate.clamp(0.8, 1.4))
+}
+
 fn speaker(root: &Path, opts: &HashMap<String, String>, gain: f32) -> anyhow::Result<()> {
     let output = choose(opts, "speaker", "sinks", "PULSE_SINK")?;
     let (_stream, player, _reference) = match audio::playback(output, gain, Arc::new(DeviceStats::default())) {
@@ -171,8 +179,9 @@ fn speaker(root: &Path, opts: &HashMap<String, String>, gain: f32) -> anyhow::Re
     }).collect();
     play(&player, 1, &tone, 24000);
     say(json!({"event": "synthesising"}));
+    let (voice_name, rate) = chosen_voice(opts);
     let voice = || -> anyhow::Result<(Vec<f32>, u32)> {
-        let tts = engines::HttpTts::start(root, "supertonic", "F1", 1.0)?;
+        let tts = engines::HttpTts::start(root, "supertonic", &voice_name, rate)?;
         let mut pcm = Vec::new();
         tts.synthesize("This is Kivon. If you can hear this sentence, speech output works.", &Cancel::default(), &mut |part| {
             pcm.extend_from_slice(part);
@@ -224,5 +233,38 @@ mod tests {
     fn monitors_are_not_microphones_and_mute_and_default_are_read() {
         let text = "Source #1\n\tName: a.monitor\n\tDescription: Loopback\nSource #2\n\tName: usb\n\tDescription: USB Mic\n\tMute: yes\n";
         assert_eq!(parse_devices(text, "usb"), vec![json!({"id": "usb", "name": "USB Mic", "muted": true, "default": true})]);
+    }
+}
+
+#[cfg(test)]
+mod voice_choice_tests {
+    use super::*;
+
+    #[test]
+    fn readiness_asks_for_what_startup_loads() {
+        let root = std::env::temp_dir().join(format!("voice-probe-{}", std::process::id()));
+        let put = |p: &str| {
+            std::fs::create_dir_all(root.join(p).parent().unwrap()).unwrap();
+            std::fs::write(root.join(p), "").unwrap();
+        };
+        let ok = |id: &str| components(&root).iter().find(|c| c["id"] == id).unwrap()["ok"] == true;
+        put("build/whisper.cpp/build/bin/whisper-server");
+        put(&format!("models/whisper/{}", engines::CPU_STT));
+        put(".venv-supertonic/bin/python");
+        put("tools/supertonic_server.py");
+        put("tools/local_server.py");
+        assert!(ok("stt") && !ok("check"), "small.en is not the second recogniser that is started");
+        assert!(!ok("tts"), "the script without its model");
+        put("models/supertonic3/config.json");
+        assert!(ok("tts"));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn the_speaker_test_uses_the_chosen_voice_and_speed() {
+        let opts = |v: &str, r: &str| HashMap::from([("voice".to_string(), v.to_string()), ("rate".to_string(), r.to_string())]);
+        assert_eq!(chosen_voice(&opts("M2", "1.2")), ("M2".to_string(), 1.2));
+        assert_eq!(chosen_voice(&opts("../x", "9")), ("F1".to_string(), 1.4));
+        assert_eq!(chosen_voice(&HashMap::new()), ("F1".to_string(), 1.0));
     }
 }

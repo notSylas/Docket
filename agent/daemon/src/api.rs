@@ -80,14 +80,16 @@ impl AppState {
             .unwrap_or(0);
         let ask_slot = Arc::new(Semaphore::new(1));
         let registry = Registry::new(cfg.task_tail, cfg.retained_tasks, cfg.max_queued);
+        let tasks = Tasks::new(
+            registry,
+            worker.clone(),
+            ask_slot.clone(),
+            cfg.ask_timeout,
+            cfg.diag_trace,
+        );
+        let imports = Imports::new(cfg, boot, tasks.gate.clone());
         Self {
-            tasks: Tasks::new(
-                registry,
-                worker.clone(),
-                ask_slot.clone(),
-                cfg.ask_timeout,
-                cfg.diag_trace,
-            ),
+            tasks,
             worker,
             ask_slot,
             tasks_enabled: cfg.tasks_enabled,
@@ -97,10 +99,17 @@ impl AppState {
             boot,
             cfg: Arc::new(cfg.clone()),
             health: HealthCache::default(),
-            imports: Imports::new(cfg, boot),
+            imports,
             kernel: None,
             library: NativeReads::from_env(cfg.data_dir.as_deref()),
         }
+    }
+
+    /// Who answers document questions, chosen here instead of by the environment. Set before [`Self::with_kernel`],
+    /// which keeps its own copy.
+    pub fn with_execution(mut self, execution: crate::query::QueryExecution) -> Self {
+        self.tasks = self.tasks.with_execution(execution);
+        self
     }
 
     /// `new` reads the setting from the environment; this chooses it directly.
@@ -262,8 +271,8 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
     let info = st.worker.info();
     let meta = st.worker.meta();
     let busy = st.ask_slot.available_permits() == 0;
-    let v2 =
-        !st.cfg.health_interval.is_zero() && meta.features.iter().any(|f| f == health::FEATURE);
+    let v2 = !st.cfg.health_interval.is_zero()
+        && (meta.features.iter().any(|f| f == health::FEATURE) || st.health.has_models());
     let mut capabilities = Vec::new();
     if st.kernel.is_some() {
         capabilities.push("kernel.v1".to_string());
@@ -499,7 +508,7 @@ async fn ask(
     };
     // `/v1/ask` is a thin adapter over a task. No waiting: busy means 429.
     let registry = st.registry();
-    let (id, _) = match st.tasks.submit(req, None, false) {
+    let (id, _) = match st.tasks.submit_direct(req, None, false) {
         Ok(t) => t,
         Err(SubmitError::Busy) => return busy(&rid.0),
     };
@@ -604,7 +613,7 @@ async fn create_task(
     if let Err(m) = parse_ask(&Bytes::from(serde_json::to_vec(&ask).unwrap_or_default())) {
         return api_error(StatusCode::BAD_REQUEST, "bad_request", m, &rid.0);
     }
-    match st.tasks.submit(ask, req.deadline_ms, true) {
+    match st.tasks.submit_direct(ask, req.deadline_ms, true) {
         Ok((id, _)) => {
             let state = st.tasks.registry.state(&id.0).unwrap_or(TaskState::Queued);
             (

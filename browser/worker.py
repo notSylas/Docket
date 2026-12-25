@@ -12,6 +12,7 @@ import asyncio
 import json
 import os
 import re
+import signal
 import sys
 import time
 from urllib.parse import urlsplit
@@ -93,10 +94,17 @@ class Adapter:
             self.add_page(await self.context.new_page())
         return await self.navigate(path)
 
+    def scrub(self):
+        """The pictures taken for looking at the page do not outlive it. A screenshot someone asked for (`screenshot`,
+        or `--shots`) is kept."""
+        for old in glob.glob(os.path.join(self.args.session, "view-*.png")):
+            os.remove(old)
+
     async def close(self):
         if self.browser:
             await self.browser.close()
             await self.play.stop()
+        self.scrub()
         self.browser = self.context = self.play = None
         self.pages, self.refs, self.current = {}, {}, None
         return {"closed": True}
@@ -447,7 +455,10 @@ async def main():
     args = p.parse_args()
     portal.serve(args.site, os.path.join(args.session, "events.jsonl"), args.state)
     adapter = Adapter(args)
+    adapter.scrub()  # left by a browser that was killed in this session folder
     loop = asyncio.get_running_loop()
+    # A stop request ends the input, so that the close below runs.
+    loop.add_signal_handler(signal.SIGTERM, lambda: reader.feed_eof())
     reader = asyncio.StreamReader(limit=1 << 16)
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
 

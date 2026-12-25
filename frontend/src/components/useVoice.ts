@@ -5,7 +5,7 @@ import { bridge } from '../ipc/bridge.ts';
 import type { VoiceCommand, VoiceState } from '../ipc/contract.ts';
 import { earcon } from '../state/earcon.ts';
 import { levels } from '../state/levels.ts';
-import { isMuted, micAction, NOT_RUNNING, sending, unmute, voiceMode, type KeptMode } from '../state/voice.ts';
+import { holdCommands, isMuted, micAction, NOT_RUNNING, sending, unmute, voiceMode, type KeptMode } from '../state/voice.ts';
 
 export function useVoice({ sounds, say, onStartFailed }: { sounds: boolean; say: (text: string) => void; onStartFailed: () => void }) {
   const [voice, setVoice] = useState<VoiceState>(NOT_RUNNING);
@@ -54,16 +54,27 @@ export function useVoice({ sounds, say, onStartFailed }: { sounds: boolean; say:
     return bridge.startVoice().catch(e => { setWanted(false); setSince(0); setProblem(String(e)); onStartFailed(); });
   }, [onStartFailed]);
 
-  const onMic = () => {
+  // Space held down: nothing is sent until it is let go, and a release before voice is ready opens nothing.
+  const holding = useRef(false);
+  const press = (held: boolean) => {
+    holding.current = held;
     if (sounds) earcon('prime');
     const mic = micAction(voice, pressed.current, before.current);
     if (mic) {
       pressed.current = mic.commands.includes('ptt start');
-      return void tell(...mic.commands);
+      return void tell(...(held ? holdCommands(mic.commands) : mic.commands));
     }
     if (voice.running || voice.starting) return;
     setWanted(true);
     void start();
+  };
+  const onMic = () => press(false);
+  const hold = () => press(true);
+  const release = () => {
+    if (!holding.current) return;
+    holding.current = false;
+    if (voice.running) void tell('ptt end');
+    else setWanted(false);
   };
   const mute = () => {
     if (!voice.running) return;
@@ -89,7 +100,7 @@ export function useVoice({ sounds, say, onStartFailed }: { sounds: boolean; say:
     // Never open the microphone behind the person's back after a long wait.
     if (Date.now() - since > 20000 && !(document.hasFocus() && !document.hidden)) return say('Voice is ready. Press the microphone to talk.');
     pressed.current = true;
-    void tell('ptt start');
+    void tell(holding.current ? 'ptt hold' : 'ptt start');
   }, [voice, wanted, since, say, tell]);
   useEffect(() => {
     if (!wanted) return;
@@ -116,7 +127,7 @@ export function useVoice({ sounds, say, onStartFailed }: { sounds: boolean; say:
   useEffect(() => { if (failed && sounds) earcon('error'); }, [failed, sounds]);
 
   return {
-    voice, problem, activity, since, onMic, mute, tell, start, cancelStart,
+    voice, problem, activity, since, onMic, hold, release, mute, tell, start, cancelStart,
     pressed: pressed.current && sending(voice, true), before: before.current,
     starting: !voice.running && voice.starting === true,
   };

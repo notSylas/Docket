@@ -8,7 +8,7 @@ from pathlib import Path
 
 from docket.eval.judge import JudgedRun, JudgeVerdict, judged_index, load_judged
 from docket.eval.report import resolve_scores
-from docket.eval.schema import GoldSet, GoldSetError, load_records
+from docket.eval.schema import GoldSet, GoldSetError, fingerprint, load_records
 from docket.eval.scoring import Verdict
 from docket.eval.stats import (
     CI_METHOD,
@@ -74,10 +74,49 @@ def load_repeat_outcomes(path: Path, gold: GoldSet | None) -> dict[str, list[boo
         return repeat_outcomes_from_judged(load_judged(path))
     if gold is None:
         raise GoldSetError(f"{path} is a raw run file; pass --gold so it can be scored")
+    records = load_records(path)
+    unknown = sorted({r.question_id for r in records} - set(gold.by_id()))
+    if unknown:
+        raise GoldSetError(f"{path}: questions not in the gold set: {', '.join(unknown)}")
     runs: dict[str, list[bool]] = {}
-    for question, _, score in resolve_scores(gold, load_records(path)):
+    for question, _, score in resolve_scores(gold, records):
         runs.setdefault(question.id, []).append(score.verdict is Verdict.PASS)
     return runs
+
+
+def _bindings(path: Path) -> dict[str, set]:
+    """What a run file was measured and graded against. Judged files are checked for duplicate keys here too."""
+    if is_judged_file(path):
+        judged = load_judged(path)
+        judged_index(judged)
+        by_judge = [r for r in judged if r.source == "judge"]
+        return {
+            "gold set": {r.gold_fingerprint for r in judged if r.gold_fingerprint},
+            "judge models": {tuple(sorted(r.judge_models)) for r in by_judge},
+            "judge contract": {r.judge_contract for r in by_judge if r.judge_contract},
+        }
+    records = load_records(path)
+    return {
+        "gold set": {r.gold_fingerprint for r in records if r.gold_fingerprint},
+        "benchmark": {r.benchmark_fingerprint for r in records if r.benchmark_fingerprint},
+    }
+
+
+def check_comparable(a_path: Path, b_path: Path, gold: GoldSet | None = None) -> None:
+    """Refuse to pair measurements made against different gold, judges, grading rules or benchmarks."""
+    a, b = _bindings(a_path), _bindings(b_path)
+    for key in sorted(set(a) | set(b)):
+        va, vb = a.get(key, set()), b.get(key, set())
+        for name, values in ((a_path, va), (b_path, vb)):
+            if len(values) > 1:
+                raise GoldSetError(f"{name}: mixes more than one {key}")
+        if va and vb and va != vb:
+            raise GoldSetError(f"the two runs were produced with a different {key}; they are not comparable")
+    if gold is not None:
+        digest = fingerprint(gold)
+        for name, bound in ((a_path, a), (b_path, b)):
+            if bound["gold set"] - {digest}:
+                raise GoldSetError(f"{name}: recorded against a different gold set than --gold")
 
 
 def describe_judging(path: Path) -> dict:
@@ -119,20 +158,31 @@ class Comparison:
     judging_b: dict | None = None
 
     def regressed(self, alpha: float = 0.05, fail_on: str = "significant") -> bool:
-        if self.a_only <= self.b_only:
-            return False
-        return True if fail_on == "any" else self.p_value < alpha
+        if fail_on == "any":
+            return self.a_only > 0  # any lost question, however many others were gained
+        return self.a_only > self.b_only and self.p_value < alpha
 
 
 def compare_outcomes(
     a: dict[str, bool | list[bool]], b: dict[str, bool | list[bool]],
-    *, n_boot: int = 10000, seed: int = 0,
+    *, n_boot: int = 10000, seed: int = 0, partial: bool = False,
 ) -> Comparison:
     """Values are a question's majority pass (bool) or the list of its repeat
     passes (preferred: the bootstrap then resamples questions with repeats)."""
     shared = sorted(set(a) & set(b))
     if not shared:
         raise GoldSetError("the two runs share no question ids")
+    if not partial:
+        only = sorted(set(a) ^ set(b))
+        if only:
+            raise GoldSetError(
+                f"the runs do not cover the same questions (in one run only: {', '.join(only)}); "
+                "rerun the missing cases, or compare descriptively with partial mode"
+            )
+        repeats = lambda v: len(v) if isinstance(v, (list, tuple)) else 1
+        uneven = [q for q in shared if repeats(a[q]) != repeats(b[q])]
+        if uneven:
+            raise GoldSetError(f"the runs have different repeat counts for: {', '.join(uneven)}")
     ra = {q: list(a[q]) if isinstance(a[q], (list, tuple)) else [bool(a[q])] for q in shared}
     rb = {q: list(b[q]) if isinstance(b[q], (list, tuple)) else [bool(b[q])] for q in shared}
     pa = {q: pass_majority(ra[q]) for q in shared}

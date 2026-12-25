@@ -8,7 +8,7 @@ use super::publish::{notes as answer_notes, originals};
 use super::request::Question;
 use super::respond::{Outcome, Reply};
 use super::{
-    context, contradiction, discussed, investigate, prose, retrieve, structured, NativeQuery,
+    context, contradiction, discussed, investigate, prose, retrieve, structured, turn, NativeQuery,
 };
 use crate::worker::CancelToken;
 use docket_core::query::{Boundary, Knowledge, Passage, QueryError, ScopeRequest};
@@ -74,13 +74,56 @@ impl Clock {
         self.enter("done");
         let spent = self.spent.lock().unwrap_or_else(|p| p.into_inner());
         let round = |s: f64| (s * 1000.0).round() / 1000.0;
-        let by_phase: serde_json::Map<String, Value> = spent
-            .done
-            .iter()
-            .map(|(name, s)| (name.to_string(), json!(round(*s))))
+        // a phase entered twice (checking, around a second draft) is the sum of its spans
+        let mut total: std::collections::BTreeMap<&str, f64> = Default::default();
+        for (name, s) in &spent.done {
+            *total.entry(name).or_default() += s;
+        }
+        let by_phase: serde_json::Map<String, Value> = total
+            .into_iter()
+            .map(|(name, s)| (name.to_string(), json!(round(s))))
             .collect();
         json!({"total_s": round(self.started.elapsed().as_secs_f64()), "by_phase": by_phase})
     }
+}
+
+/// Files named when an answer was not found, so that there is somewhere to look.
+const CLOSEST_FILES: usize = 3;
+
+/// The reply with what this turn learned about its own shortfalls. Added after the checks and the authorization check:
+/// nothing here is a claim about a document.
+fn said_about(mut reply: Reply) -> Reply {
+    turn::read(|n| {
+        if n.truncated && !reply.abstained {
+            reply.outcome = Outcome::Partial;
+            reply.warnings.push("answer_truncated");
+            reply.answer.push_str(
+                "\n\nNote: the answer reached its length limit and may be incomplete. Ask for one part at a time.",
+            );
+        }
+        if n.keyword_only {
+            reply.warnings.push("keyword_search_only");
+            reply.answer.push_str(
+                "\n\nNote: meaning-based search was unavailable, so only the words of the question were searched.",
+            );
+        }
+        if n.rewrite_failed {
+            reply.warnings.push("rewrite_failed");
+        }
+        if n.no_visual_search {
+            reply.warnings.push("visual_search_unavailable");
+        }
+        let not_found = reply.abstained
+            && reply.outcome == Outcome::InsufficientEvidence
+            && reply.answer.starts_with(ABSTENTION);
+        if not_found && !n.closest.is_empty() {
+            reply.answer.push_str(&format!(
+                "\nThe closest passages were in: {}. None of them settled it; try the wording the file uses.",
+                n.closest.join(", ")
+            ));
+        }
+    });
+    reply
 }
 
 /// The reply when the scope holds nothing to read, or names something that is not available.
@@ -141,9 +184,15 @@ impl Turn<'_> {
             model,
             question,
             standalone.as_deref(),
+            &history,
+            self.question.follows.is_some(),
             &focus,
         )
         .await?;
+        turn::trace(
+            "turn",
+            || json!({"question": question, "standalone": standalone, "versions": boundary.version_ids}),
+        );
         match route {
             // both may repeat column names, row labels and values from the documents
             Route::Clarify(text) => Ok(Reply::abstain(
@@ -162,7 +211,13 @@ impl Turn<'_> {
             })),
             Route::Table(planned) => {
                 self.clock.enter("compute");
-                Ok(structured::answer(&planned.0, &planned.1, boundary))
+                let mut reply = structured::answer(&planned.0, &planned.1, boundary);
+                if let Some(read_as) = turn::read(|n| n.read_as.clone()) {
+                    if !reply.abstained && showable(&read_as) {
+                        reply.answer = format!("{}\nRead as: {read_as}", reply.answer);
+                    }
+                }
+                Ok(reply)
             }
             Route::Text(passages) => {
                 self.investigated(&history, passages, standalone.as_deref(), &focus)
@@ -213,7 +268,23 @@ impl Turn<'_> {
         .await?;
         let mut reply = self.prose(history, &passages, focus).await?;
         if !reply.abstained && investigate::asks_for_a_list(wording) {
-            reply.answer = format!("{}\n\n{}", reply.answer, investigate::LIST_NOTE);
+            let documents: std::collections::BTreeSet<&str> =
+                passages.iter().map(|p| p.version_id.as_str()).collect();
+            reply.answer = format!(
+                "{}\n\n{} Passages from {} of {} files in scope were read.",
+                reply.answer,
+                investigate::LIST_NOTE,
+                documents.len(),
+                focus.boundary.version_ids.len()
+            );
+        }
+        if reply.abstained {
+            let names: std::collections::BTreeSet<String> = passages
+                .iter()
+                .map(|p| p.source_name.clone())
+                .filter(|n| showable(n))
+                .collect();
+            turn::note(|n| n.closest = names.into_iter().take(CLOSEST_FILES).collect());
         }
         Ok(reply)
     }
@@ -239,10 +310,20 @@ impl Turn<'_> {
             boundary: &focus.boundary,
             period_open: focus.documents.is_empty(),
         };
-        let reply = prose::answer(ask, || {
-            self.clock.enter("citation_validation");
-            (self.emit)(Event::Phase(Phase::Validating));
-        })
+        let reply = prose::answer_timed(
+            ask,
+            || {
+                self.clock.enter("citation_validation");
+                (self.emit)(Event::Phase(Phase::Validating));
+            },
+            |writing| {
+                self.clock.enter(if writing {
+                    "regeneration"
+                } else {
+                    "citation_validation"
+                });
+            },
+        )
         .await?;
         // The person's own wording, never a rewrite, decides whether one reading was picked for them.
         let reply = super::referent::review(&self.question.text, reply);
@@ -290,7 +371,10 @@ impl Turn<'_> {
         let reply = match reply {
             Ok(reply) => reply,
             Err(QueryError::Unsupported(what)) => Reply::abstain(
-                format!("This question is not supported by the native engine yet: {what}."),
+                format!(
+                    "Docket cannot work this out yet: {what}. You can ask for a total, average, highest, lowest, count \
+or difference, naming the column and rows as the file prints them."
+                ),
                 Outcome::UnsupportedOperation,
             ),
             Err(QueryError::Unauthorized) => {
@@ -301,6 +385,18 @@ impl Turn<'_> {
             }
             Err(e) => return Err(e),
         };
+        let reply = said_about(reply);
+        if reply.outcome != Outcome::AuthorizationFailure {
+            if let (Some(folder), Some(events)) =
+                (std::env::var_os(turn::TRACE_DIR_ENV), turn::take_trace())
+            {
+                let mut events = events;
+                events.push(json!({"event": "reply", "detail": {"answer": reply.answer,
+                    "outcome": reply.outcome.code(), "reason": reply.abstention_reason,
+                    "violations": reply.violations, "warnings": reply.warnings}}));
+                turn::write(std::path::Path::new(&folder), events);
+            }
+        }
         if self.question.stream {
             (self.emit)(Event::Delta(reply.answer.clone()));
         }
@@ -351,7 +447,35 @@ impl NativeQuery {
             biased;
             _ = cancel.cancelled() => Err(QueryError::Cancelled.into()),
             _ = tokio::time::sleep_until(deadline) => Err(QueryError::TimedOut.into()),
-            reply = retrieve::once_per_turn(turn.answer()) => Ok(reply?),
+            reply = turn::scoped(retrieve::once_per_turn(turn.answer())) => Ok(reply?),
         }
+    }
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+
+    #[test]
+    fn a_phase_entered_twice_is_summed_and_a_second_draft_is_its_own() {
+        let clock = Clock::new();
+        for phase in [
+            "generation",
+            "citation_validation",
+            "regeneration",
+            "citation_validation",
+        ] {
+            clock.enter(phase);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let by_phase = &clock.timings()["by_phase"];
+        assert!(
+            by_phase["citation_validation"].as_f64().unwrap() >= 0.009,
+            "{by_phase}"
+        );
+        assert!(
+            by_phase["regeneration"].as_f64().unwrap() >= 0.004,
+            "{by_phase}"
+        );
     }
 }

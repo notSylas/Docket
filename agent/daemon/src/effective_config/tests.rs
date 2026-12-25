@@ -74,3 +74,28 @@ fn a_remote_server_and_secrets_are_shown_safely() {
     assert!(codes.contains(&"model_server_not_loopback"), "{codes:?}");
     assert!(!report.to_string().contains("client.json"));
 }
+
+#[test]
+fn settings_that_native_answers_ignore_are_marked_and_their_real_values_shown() {
+    let set = [("DOCKET_NUM_CTX", "32768"), ("DOCKET_ANSWER_THINK", "on")];
+    let python = report(&env(&set)).unwrap();
+    assert!(python["native_answers"].is_null());
+    assert!(setting(&python, "num_ctx")["applies"].is_null());
+    let mut native = set.to_vec();
+    native.push(("DOCKET_QUERY_EXECUTION", "rust"));
+    let native = report(&env(&native)).unwrap();
+    assert_eq!(native["native_answers"]["values"]["num_ctx"], 32768);
+    assert_eq!(
+        native["native_answers"]["values"]["answer_num_predict"],
+        1024
+    );
+    assert_ne!(setting(&native, "num_ctx")["applies"], false);
+    assert!(native["execution_path"]
+        .to_string()
+        .contains("with no thinking"));
+    for name in IGNORED_BY_NATIVE {
+        assert_eq!(setting(&native, name)["applies"], false, "{name}");
+    }
+    // The values reported are the ones the query code holds.
+    assert!(include_str!("../query/context.rs").contains("const REWRITE_TOKENS: u32 = 128;"));
+}

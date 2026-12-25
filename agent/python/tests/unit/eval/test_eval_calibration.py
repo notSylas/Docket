@@ -26,7 +26,7 @@ def _setup(make_record, n=12):
     for i in range(n):
         qid = f"q{i}"
         questions.append(Question(id=qid, type="single_fact", question=f"Q{i}?", answerable=True,
-                                  must_contain=["25"], gold_spans=[SPAN]))
+                                  must_contain=["25"], gold_spans=[SPAN], split="dev"))
         records.append(make_record(question_id=qid, answer=f"answer {i} [f #c0]", chunks=[CHUNK], cited=[0]))
         verdict, source = kinds[i % len(kinds)]
         judged.append(_run(qid, verdict, source))

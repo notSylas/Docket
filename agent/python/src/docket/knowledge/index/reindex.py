@@ -20,10 +20,14 @@ then are the live tables swapped: each is replaced by one atomic
 `create_table(mode="overwrite")` commit (LanceDB keeps the previous version),
 then FTS5 is rewritten in a single SQLite transaction, and the manifest is
 written LAST. If any swap step fails, the live LanceDB tables are restored
-to their previous versions and the old manifest is untouched. A hard crash
-(kill -9) between swap steps is not rolled back automatically, but the
-manifest still names the old model, so queries refuse (rather than serve
-mixed spaces) until `docket reindex` is re-run.
+to their previous versions and the old manifest is put back. Before the first
+swap a journal records the live versions and the manifest, and the manifest is
+replaced by one no query accepts; a run that is killed between steps therefore
+leaves an index that refuses to answer, and the next `docket reindex` first
+restores what the journal records.
+
+Memory: rows are read, embedded, staged and published in batches, so a rebuild
+does not hold the library in memory.
 
 Resumable: the scratch tables live in a separate LanceDB directory next to the
 live one (`<lancedb>-reindex`), with a small checkpoint file beside it
@@ -39,13 +43,14 @@ starts clean. They are removed after a successful swap.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
 import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import pyarrow as pa
 from sqlalchemy import Engine, bindparam, text
@@ -70,7 +75,7 @@ _ELIGIBLE_CHUNKS_SQL = text(
     "LEFT JOIN evidence_units ON evidence_units.id = chunks.evidence_unit_id "
     "JOIN sources ON sources.id = chunks.source_id "
     "WHERE evidence_versions.status = :ready AND sources.status IN :source_statuses "
-    "ORDER BY chunks.id"
+    "AND chunks.id > :after ORDER BY chunks.id LIMIT :page"
 ).bindparams(bindparam("source_statuses", expanding=True))
 
 _ELIGIBLE_VERSIONS_SQL = text(
@@ -80,6 +85,8 @@ _ELIGIBLE_VERSIONS_SQL = text(
 ).bindparams(bindparam("source_statuses", expanding=True))
 
 _INDEXED_SOURCE_STATUSES = [SourceStatus.ACTIVE.name, SourceStatus.MISSING.name]
+_PAGE_ROWS = 500  # rows held at a time while reading, staging and publishing
+_UNPUBLISHED = "(index publication unfinished: run docket reindex)"
 
 
 @dataclass(frozen=True)
@@ -129,71 +136,153 @@ def _row_digest(hasher: Any, key: tuple, index_text: str) -> None:
     hasher.update(b"\n")
 
 
+def _eligible(conn: Any, status: VersionStatus):
+    """`(row, index text)` for every eligible chunk of `status`, a page at a time, in chunk id order."""
+    after = ""
+    while True:
+        rows = conn.execute(
+            _ELIGIBLE_CHUNKS_SQL,
+            {"ready": status.name, "source_statuses": _INDEXED_SOURCE_STATUSES, "after": after, "page": _PAGE_ROWS},
+        ).all()
+        if not rows:
+            return
+        for r in rows:
+            row = {"chunk_id": r[0], "source_id": r[1], "text": r[3], "evidence_version_id": r[2]}
+            # What is embedded and FTS-indexed carries the context prefix (same function as ingestion); the stored
+            # `text` columns stay verbatim.
+            yield row, index_text_for_chunk(r[4], r[5], r[6], r[3])
+        after = rows[-1][0]
+
+
+def _scan(table: Any, columns: list[str] | None = None):
+    """Record batches of a whole Lance table (never the table as one object)."""
+    query = table.search()
+    if columns:
+        query = query.select(columns)
+    return query.limit(max(table.count_rows(), 1)).to_batches(_PAGE_ROWS)
+
+
+def _batched(pairs, size: int):
+    batch = []
+    for pair in pairs:
+        batch.append(pair)
+        if len(batch) == size:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
+
+
 def _build_staging(
     db: Any,
     name: str,
-    rows: list[dict],
-    texts: list[str],
+    pairs: Callable[[], Iterator[tuple[dict, str]]],
     gateway: InferenceGateway,
     batch_size: int,
     sleep: Callable[[float], None],
     *,
     key_columns: tuple[str, ...] = ("chunk_id",),
     checkpoint: _Checkpoint | None = None,
-) -> tuple[int | None, int]:
-    """Embed `texts` batch by batch into a scratch table `name` (rows[i] gets
-    the vector of texts[i]). Returns `(vector dimension or None if there was
-    nothing to embed, rows resumed from an earlier interrupted run)`.
+) -> tuple[int | None, int, int]:
+    """Embed the `(row, text)` pairs batch by batch into a scratch table `name`.
+    `pairs()` starts the same ordered sequence again each time it is called.
+    Returns `(vector dimension or None if there was nothing to embed, rows,
+    rows resumed from an earlier interrupted run)`.
 
     With a `checkpoint`, a scratch table left by an interrupted run is reused
-    when its recorded prefix still matches `rows`/`texts` exactly; otherwise it
+    when its recorded prefix still matches the sequence exactly; otherwise it
     is dropped and the build starts from the first row."""
     hasher = hashlib.sha256()
-    keys = [tuple(row[c] for c in key_columns) for row in rows]
     dimension: int | None = None
     staging = None
     start = 0
+    source = pairs()
     saved = checkpoint.tables.get(name) if checkpoint is not None else None
     existing = _open(db, name)
     if existing is not None:
         usable = False
-        if saved and 0 < saved["rows"] <= len(rows):
+        if saved and saved["rows"] > 0 and existing.count_rows() == saved["rows"]:
             n = saved["rows"]
             prefix = hashlib.sha256()
-            for key, index_text in zip(keys[:n], texts[:n]):
-                _row_digest(prefix, key, index_text)
-            if prefix.hexdigest() == saved["digest"] and existing.count_rows() == n:
-                staged = existing.to_arrow().select(list(key_columns)).to_pylist()
-                usable = [tuple(r[c] for c in key_columns) for r in staged] == keys[:n]
+            keys = []
+            for row, index_text in itertools.islice(source, n):
+                keys.append(tuple(row[c] for c in key_columns))
+                _row_digest(prefix, keys[-1], index_text)
+            if len(keys) == n and prefix.hexdigest() == saved["digest"]:
+                staged = [tuple(r[c] for c in key_columns)
+                          for batch in _scan(existing, list(key_columns)) for r in batch.to_pylist()]
+                usable = staged == keys
                 if usable:
                     staging, start = existing, n
                     dimension = existing.schema.field("vector").type.list_size
                     hasher = prefix
         if not usable:
             db.drop_table(name)
-    for start_at in range(start, len(rows), batch_size):
-        batch_rows = rows[start_at : start_at + batch_size]
-        vectors = embed_texts(
-            gateway,
-            texts[start_at : start_at + batch_size],
-            batch_size=batch_size,
-            sleep=sleep,
-        )
+            source = pairs()
+    end = start
+    for batch in _batched(source, batch_size):
+        vectors = embed_texts(gateway, [index_text for _, index_text in batch], batch_size=batch_size, sleep=sleep)
         if dimension is None:
             dimension = len(vectors[0])
         if any(len(v) != dimension for v in vectors):
             raise ValueError("embedding model returned vectors of differing dimensions")
-        data = [{**row, "vector": vector} for row, vector in zip(batch_rows, vectors)]
+        data = [{**row, "vector": vector} for (row, _), vector in zip(batch, vectors)]
         if staging is None:
             staging = db.create_table(name, data=data, mode="overwrite")
         else:
             staging.add(data)
-        end = start_at + len(batch_rows)
-        for key, index_text in zip(keys[start_at:end], texts[start_at:end]):
-            _row_digest(hasher, key, index_text)
+        end += len(batch)
+        for row, index_text in batch:
+            _row_digest(hasher, tuple(row[c] for c in key_columns), index_text)
         if checkpoint is not None:
             checkpoint.record(name, end, hasher.copy().hexdigest())
-    return dimension, start
+    return dimension, end, start
+
+
+def _journal_path(manifest_path: Path) -> Path:
+    return manifest_path.with_name(manifest_path.name + ".publishing")
+
+
+def recover_publication(db_path: str | Path, manifest_path: Path) -> bool:
+    """Undo a publication that was interrupted between its steps. Caller holds the writer lock."""
+    import lancedb
+
+    journal = _journal_path(manifest_path)
+    if not journal.exists():
+        return False
+    saved = json.loads(journal.read_text(encoding="utf-8"))
+    db = lancedb.connect(str(db_path))
+    for name, version in saved["tables"].items():
+        table = _open(db, name)
+        if table is None:
+            continue
+        if version is None:
+            db.drop_table(name)
+        else:
+            table.restore(version)
+    if saved["manifest"] is None:
+        manifest_path.unlink(missing_ok=True)
+    else:
+        manifest_path.write_text(saved["manifest"], encoding="utf-8")
+    journal.unlink()
+    return True
+
+
+def _start_publication(db: Any, manifest_path: Path, dimension: int) -> None:
+    """Journal what is live, then make the index refuse queries until the new manifest is written."""
+    live = {name: _open(db, name) for name in (_CHUNKS, _PAGES)}
+    saved = {
+        "tables": {name: None if table is None else table.version for name, table in live.items()},
+        "manifest": manifest_path.read_text(encoding="utf-8") if manifest_path.exists() else None,
+    }
+    journal = _journal_path(manifest_path)
+    tmp = journal.with_name(journal.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(saved, handle)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, journal)
+    write_manifest(manifest_path, new_manifest(_UNPUBLISHED, dimension))
 
 
 def reindex(
@@ -205,6 +294,7 @@ def reindex(
     embed_model: str,
     batch_size: int = 32,
     sleep: Callable[[float], None] | None = None,
+    embed_digest: str | None = None,
     tokenizer: str | None = None,
     writer_lock: WriterLock | None = None,
 ) -> ReindexResult:
@@ -212,6 +302,7 @@ def reindex(
         return _reindex_unlocked(
             engine=engine, db_path=db_path, gateway=gateway, manifest_path=manifest_path,
             embed_model=embed_model, batch_size=batch_size, sleep=sleep, tokenizer=tokenizer,
+            embed_digest=embed_digest,
         )
 
 
@@ -224,11 +315,13 @@ def _reindex_unlocked(
     embed_model: str,
     batch_size: int = 32,
     sleep: Callable[[float], None] | None = None,
+    embed_digest: str | None = None,
     tokenizer: str | None = None,
 ) -> ReindexResult:
     import lancedb
 
     sleep = sleep or time.sleep
+    recover_publication(db_path, manifest_path)
     db = lancedb.connect(str(db_path))
     # Scratch tables live in their own directory so the live database never lists
     # them and an interrupted run can be resumed (see the module docstring).
@@ -239,16 +332,6 @@ def _reindex_unlocked(
     completed = False
 
     with engine.connect() as conn:
-        chunk_rows = conn.execute(
-            _ELIGIBLE_CHUNKS_SQL,
-            {"ready": VersionStatus.READY.name, "source_statuses": _INDEXED_SOURCE_STATUSES},
-        ).all()
-        # Tiered indexing: keyword-only (TEXT_READY) chunks have no vectors but
-        # keep their FTS rows through a rebuild.
-        provisional_rows = conn.execute(
-            _ELIGIBLE_CHUNKS_SQL,
-            {"ready": VersionStatus.TEXT_READY.name, "source_statuses": _INDEXED_SOURCE_STATUSES},
-        ).all()
         version_ids = {
             row[0]
             for row in conn.execute(
@@ -256,45 +339,29 @@ def _reindex_unlocked(
                 {"ready": VersionStatus.READY.name, "source_statuses": _INDEXED_SOURCE_STATUSES},
             )
         }
-
-    page_rows: list[dict] = []
     live_pages = _open(db, _PAGES)
-    if live_pages is not None:
+
+    def chunk_pairs():
+        with engine.connect() as conn:
+            yield from _eligible(conn, VersionStatus.READY)
+
+    def page_pairs():
+        if live_pages is None:
+            return
         columns = ["evidence_version_id", "source_id", "page_no", "description"]
-        page_rows = [
-            row
-            for row in live_pages.to_arrow().select(columns).to_pylist()
-            if row["evidence_version_id"] in version_ids
-        ]
+        for batch in _scan(live_pages, columns):
+            for row in batch.to_pylist():
+                if row["evidence_version_id"] in version_ids:
+                    yield row, row["description"]
 
     try:
         # Phase 1: build scratch tables. The live index is not touched.
-        chunk_dicts = [
-            {
-                "chunk_id": r[0],
-                "source_id": r[1],
-                "text": r[3],
-                "evidence_version_id": r[2],
-            }
-            for r in chunk_rows
-        ]
-        # What is embedded and FTS-indexed carries the context prefix (same
-        # function as ingestion); the stored `text` columns stay verbatim.
-        index_texts = [index_text_for_chunk(r[4], r[5], r[6], r[3]) for r in chunk_rows]
-        dimension, resumed_chunks = _build_staging(
-            scratch, chunks_staging, chunk_dicts, index_texts, gateway, batch_size, sleep,
-            checkpoint=checkpoint,
+        dimension, chunk_count, resumed_chunks = _build_staging(
+            scratch, chunks_staging, chunk_pairs, gateway, batch_size, sleep, checkpoint=checkpoint,
         )
-        page_dimension, resumed_pages = _build_staging(
-            scratch,
-            pages_staging,
-            page_rows,
-            [r["description"] for r in page_rows],
-            gateway,
-            batch_size,
-            sleep,
-            key_columns=("evidence_version_id", "page_no"),
-            checkpoint=checkpoint,
+        page_dimension, page_count, resumed_pages = _build_staging(
+            scratch, pages_staging, page_pairs, gateway, batch_size, sleep,
+            key_columns=("evidence_version_id", "page_no"), checkpoint=checkpoint,
         )
         if dimension is None:
             dimension = page_dimension
@@ -304,9 +371,10 @@ def _reindex_unlocked(
         if page_dimension is not None and page_dimension != dimension:
             raise ValueError("embedding model returned vectors of differing dimensions")
 
-        # Phase 2: swap. Each live table is replaced by one atomic commit;
-        # `undo` restores whatever was already swapped if a later step fails.
-        undo: list[Callable[[], None]] = []
+        # Phase 2: swap. Each live table is replaced by one atomic commit; the journal restores whatever was already
+        # swapped, at once if a later step fails and on the next run if the process is killed.
+        previous = read_manifest(manifest_path)
+        _start_publication(db, manifest_path, dimension)
         try:
             vector_type = pa.list_(pa.float32(), dimension)
             _swap(
@@ -324,7 +392,6 @@ def _reindex_unlocked(
                     ]
                 ),
                 always=True,
-                undo=undo,
             )
             _swap(
                 db,
@@ -341,15 +408,8 @@ def _reindex_unlocked(
                     ]
                 ),
                 always=live_pages is not None,
-                undo=undo,
             )
-            prov_dicts = [
-                {"chunk_id": r[0], "source_id": r[1], "text": r[3], "evidence_version_id": r[2]}
-                for r in provisional_rows
-            ]
-            prov_texts = [index_text_for_chunk(r[4], r[5], r[6], r[3]) for r in provisional_rows]
-            _rewrite_fts(engine, chunk_dicts + prov_dicts, index_texts + prov_texts)
-            previous = read_manifest(manifest_path)
+            _rewrite_fts(engine)
             write_manifest(
                 manifest_path,
                 new_manifest(
@@ -357,8 +417,10 @@ def _reindex_unlocked(
                     dimension,
                     created_at=previous.created_at if previous else None,
                     tokenizer=tokenizer or (previous.tokenizer if previous else None),
+                    embed_digest=embed_digest,
                 ),
             )
+            _journal_path(manifest_path).unlink()
             # The swapped-in table is a fresh flat one: rebuild the ANN index
             # when it is big enough. Best effort -- search is correct without it.
             try:
@@ -367,8 +429,7 @@ def _reindex_unlocked(
                 pass
             completed = True
         except BaseException:
-            for restore in reversed(undo):
-                restore()
+            recover_publication(db_path, manifest_path)
             raise
     finally:
         if completed:
@@ -376,8 +437,8 @@ def _reindex_unlocked(
             shutil.rmtree(scratch_dir, ignore_errors=True)
 
     return ReindexResult(
-        chunks=len(chunk_dicts),
-        pages=len(page_rows),
+        chunks=chunk_count,
+        pages=page_count,
         embed_model=embed_model,
         embed_dimension=dimension,
         resumed_rows=resumed_chunks + resumed_pages,
@@ -392,38 +453,30 @@ def _swap(
     empty_schema: pa.Schema,
     *,
     always: bool,
-    undo: list[Callable[[], None]],
 ) -> None:
     """Replace live table `name` with the scratch table's rows (or an empty
-    table when there are none), registering how to undo it. With `always`
-    False and no scratch rows, the live table is left alone (it may not
-    exist at all)."""
+    table when there are none). With `always` False and no scratch rows, the
+    live table is left alone (it may not exist at all)."""
     staging = _open(scratch, staging_name)
     if staging is None and not always:
         return
-    live = _open(db, name)
-    old_version = live.version if live is not None else None
     if staging is not None:
-        db.create_table(name, data=staging.to_arrow(), mode="overwrite")
+        db.create_table(name, data=_scan(staging), mode="overwrite")
     else:
         db.create_table(name, schema=empty_schema, mode="overwrite")
-    if old_version is None:
-        undo.append(lambda: db.drop_table(name))
-    else:
-        undo.append(lambda: db.open_table(name).restore(old_version))
 
 
-def _rewrite_fts(engine: Engine, chunk_dicts: list[dict], index_texts: list[str]) -> None:
+def _rewrite_fts(engine: Engine) -> None:
     """Replace the whole FTS5 table contents in one SQLite transaction, indexing
-    the prefixed `index_texts` rather than the verbatim chunk text."""
+    the prefixed index text rather than the verbatim chunk text."""
+    insert = text(
+        "INSERT INTO fts_chunks (chunk_id, text, evidence_version_id, source_id) "
+        "VALUES (:chunk_id, :text, :evidence_version_id, :source_id)"
+    )
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM fts_chunks"))
-        for row, index_text in zip(chunk_dicts, index_texts):
-            conn.execute(
-                text(
-                    "INSERT INTO fts_chunks (chunk_id, text, evidence_version_id, source_id) "
-                    "VALUES (:chunk_id, :text, :evidence_version_id, :source_id)"
-                ),
-                {**row, "text": index_text},
-            )
+        # Tiered indexing: keyword-only (TEXT_READY) chunks have no vectors but keep their FTS rows through a rebuild.
+        for status in (VersionStatus.READY, VersionStatus.TEXT_READY):
+            for row, index_text in _eligible(conn, status):
+                conn.execute(insert, {**row, "text": index_text})
         ensure_fts_chunk_map_in(conn)

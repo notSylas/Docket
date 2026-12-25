@@ -336,7 +336,29 @@ fn which(p: &std::path::Path) -> Option<PathBuf> {
     })
 }
 
-/// The bubblewrap command line. Read-only root, nothing of the user's home, run or tmp directories, private pid, ipc and
+/// What the reader needs of the host: programs, libraries and what name resolution and TLS read. Nothing else of the
+/// filesystem exists inside the sandbox.
+const RUNTIME: [&str; 17] = [
+    "/usr",
+    "/bin",
+    "/sbin",
+    "/lib",
+    "/lib64",
+    "/etc/alternatives",
+    "/etc/ssl",
+    "/etc/ca-certificates",
+    "/etc/pki",
+    "/etc/ld.so.cache",
+    "/etc/ld.so.conf",
+    "/etc/ld.so.conf.d",
+    "/etc/resolv.conf",
+    "/etc/hosts",
+    "/etc/host.conf",
+    "/etc/nsswitch.conf",
+    "/etc/gai.conf",
+];
+
+/// The bubblewrap command line. Only the runtime above, read-only, private tmp directories, pid, ipc and
 /// uts namespaces, dies with the kernel. `net` is shared only for a public address; a fixture gets none.
 fn sandbox_args(c: &PageReadConfig, obscura_args: Vec<String>, share_net: bool) -> Vec<String> {
     let mut a: Vec<String> = [
@@ -347,9 +369,6 @@ fn sandbox_args(c: &PageReadConfig, obscura_args: Vec<String>, share_net: bool) 
         "--unshare-cgroup-try",
         "--die-with-parent",
         "--new-session",
-        "--ro-bind",
-        "/",
-        "/",
         "--dev",
         "/dev",
         "--proc",
@@ -360,12 +379,11 @@ fn sandbox_args(c: &PageReadConfig, obscura_args: Vec<String>, share_net: bool) 
     if !share_net {
         a.push("--unshare-net".into());
     }
-    for d in [
-        "/home", "/root", "/run", "/tmp", "/var/tmp", "/media", "/mnt", "/srv",
-    ] {
-        if std::path::Path::new(d).is_dir() {
-            a.extend(["--tmpfs".into(), d.into()]);
-        }
+    for d in RUNTIME {
+        a.extend(["--ro-bind-try".into(), d.into(), d.into()]);
+    }
+    for d in ["/tmp", "/var/tmp", "/run"] {
+        a.extend(["--tmpfs".into(), d.into()]);
     }
     // The name service may be a stub under /run; keep only that.
     a.extend([
@@ -378,6 +396,9 @@ fn sandbox_args(c: &PageReadConfig, obscura_args: Vec<String>, share_net: bool) 
         "--ro-bind".into(),
         bin.clone(),
         bin,
+        // The sandbox's own root holds only those mount points; nothing can be added to it.
+        "--remount-ro".into(),
+        "/".into(),
         "--clearenv".into(),
         "--setenv".into(),
         "PATH".into(),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tomllib
 from pathlib import Path
 
@@ -31,7 +32,9 @@ def test_ci_workflow_is_valid_yaml_with_cpu_only_commands():
 def test_local_script_caps_memory_and_deselects_gpu():
     script = (REPO / "scripts" / "ci-local.sh").read_text()
     assert "systemd-run --user --scope -q -p MemoryMax=6G" in script
-    assert 'not gpu' in script and "cargo test --workspace" in script
+    checks = " ".join(c["command"] for c in json.loads((REPO / "scripts" / "ci_checks.json").read_text())["checks"])
+    assert "scripts/ci_run.py" in script
+    assert "not gpu" in checks and "cargo test --workspace" in checks
     assert "python -I" not in script.replace("never `python -I`", "")
     assert "--gpu" in script and "-m gpu" in script
 

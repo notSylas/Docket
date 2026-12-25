@@ -139,11 +139,11 @@ class DocumentLayer:
             logger.warning("field lookup failed; using normal retrieval", exc_info=True)
             return None
 
-    def family_filter(self, resolved: list) -> tuple[list, str | None]:
+    def family_filter(self, resolved: list, question: str = "") -> tuple[list, str | None]:
         if not self.family_on or len(resolved) < 2:
             return resolved, None
         try:
-            dec = family.apply_latest(self._sf, resolved, lambda c: c.text)
+            dec = family.apply_latest(self._sf, resolved, lambda c: c.text, question)
         except Exception:  # noqa: BLE001
             logger.warning("family filter failed", exc_info=True)
             return resolved, None

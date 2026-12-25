@@ -283,7 +283,7 @@ class Daemon:
                    DOCKET_KERNEL_MODEL="scripted", ALPHA_GEN_LOG=str(self.dir / "gens.jsonl"),
                    DOCKET_KERNEL_ACTIONS="on", DOCKET_KERNEL_MAILBOX=str(self.dir / "mailbox.json"),
                    # the harness plays the desktop's approve button over HTTP; the product default is the window only
-                   DOCKET_KERNEL_APPROVAL="http-test")
+                   DOCKET_KERNEL_APPROVAL="http-test", DOCKET_ISOLATED="1")
         env.pop("DOCKET_KERNEL_EMBED", None)
         self.p = subprocess.Popen([str(TARGET / "release/docketd")], env=env, stdout=open(logdir / "docketd.log", "a"),
                                   stderr=subprocess.STDOUT, start_new_session=True)

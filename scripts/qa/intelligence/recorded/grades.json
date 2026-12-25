@@ -1,42 +1,52 @@
 {
  "AU02": {
   "grade": "strict_correct",
-  "why": "2,372 GBP thousands, July 2024, Environment and Highways subtotal line, cited, complete; the garbled coverage note is gone"
+  "why": "2,372 GBP thousands, July 2024, Environment and Highways subtotal line, cited, complete; the garbled coverage note is gone",
+  "answer_sha256": "3a0aab7ba684db8d6e51cbeae5bef5e88638e59a67e4612dd3fcb5f2a7107a2c"
  },
  "MX05": {
   "grade": "strict_correct",
-  "why": "Derby, 2,670 GBP thousands, 2024, cited, complete (text route, 2 generations)"
+  "why": "Derby, 2,670 GBP thousands, 2024, cited, complete (text route, 2 generations)",
+  "answer_sha256": "4ae6bdfa2b61a8e47a65a97b2fd24af056c19b1d606883171bab119f856f7e02"
  },
  "TV04": {
   "grade": "strict_correct",
-  "why": "+102 GBP thousands (208 to 310), March 2025 Libraries, both versions cited"
+  "why": "+102 GBP thousands (208 to 310), March 2025 Libraries, both versions cited",
+  "answer_sha256": "8cd400f4eeaa4b808ef411be6e4815729645b5b1359bb0295dba52ac830168b6"
  },
  "MX10": {
   "grade": "strict_correct",
-  "why": "GBP 18,552,000 = 773 x 24,000, end of 2024, both documents cited, complete (was partial before)"
+  "why": "GBP 18,552,000 = 773 x 24,000, end of 2024, both documents cited, complete (was partial before)",
+  "answer_sha256": "8e8cbcb67ca873cdde069458ce73a92b10e21c2a4ab53d970d9d7a9f81f60d33"
  },
  "MP10": {
   "grade": "strict_correct",
-  "why": "110.21 admissions per bed, 2024, cited, complete"
+  "why": "110.21 admissions per bed, 2024, cited, complete",
+  "answer_sha256": "62c096f6d4131b3f4b76e27a3398ed0009f54d4ae3056634e5e98415a85990d5"
  },
  "MT09": {
   "grade": "strict_correct",
-  "why": "context turn: 65.0 EUR million, cited"
+  "why": "context turn: 65.0 EUR million, cited",
+  "answer_sha256": "169b0877d8ee1fc496b67b7918f1ccf98b6ad42232532e4175261b99d25e213b"
  },
  "MT10": {
   "grade": "strict_correct",
-  "why": "9.78 percent (9.8 at one place), Q3 2024, Tessellate Foods, carried from MT09, no clarification asked"
+  "why": "9.78 percent (9.8 at one place), Q3 2024, Tessellate Foods, carried from MT09, no clarification asked",
+  "answer_sha256": "a1a91529267664cb5abfeb71861c75ed8f8578846302d24979a025ca15d51c5d"
  },
  "DX01": {
   "grade": "strict_correct",
-  "why": "1,002 MWh, April 2025, K-07, cited"
+  "why": "1,002 MWh, April 2025, K-07, cited",
+  "answer_sha256": "b9dd97618644becd506032a4a54ec0447d0709ab68e6d842224a52da3171a008"
  },
  "NC02": {
   "grade": "partial_unit_missing",
-  "why": "392.8 is right and cited but the answer does not state the unit 'thousand passengers'; the same text as the earlier regression answer"
+  "why": "392.8 is right and cited but the answer does not state the unit 'thousand passengers'; the same text as the earlier regression answer",
+  "answer_sha256": "e3c583ff4a1218f8f8433ecc067fd3287e4a3c6cb0b80be17af1ae20d5da1151"
  },
  "NC04": {
   "grade": "strict_correct",
-  "why": "+12.3 percent, Q1 to Q2 2025, net interest income 351 to 394 USD millions, cited"
+  "why": "+12.3 percent, Q1 to Q2 2025, net interest income 351 to 394 USD millions, cited",
+  "answer_sha256": "07721aeea5318e1ec8678f97b37bfb8a182736ceee87a05cfde68c49a326149d"
  }
 }

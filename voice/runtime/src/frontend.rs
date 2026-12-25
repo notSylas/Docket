@@ -2,7 +2,7 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use crate::aec::{Aec, FRAME};
+use crate::aec::{Aec, EchoHealth, FRAME};
 use crate::audio::To16k;
 use crate::echo_ref::EchoRef;
 use crate::vad::{Edge, Endpointer, Silero, WINDOW};
@@ -15,6 +15,8 @@ pub struct Frame {
     pub spot: Vec<f32>,
     /// A second canceller's reading of the same audio (they fail at different times). Empty when not produced.
     pub spot2: Vec<f32>,
+    /// False while a canceller is failing: nothing may then be taken as someone talking over our own voice.
+    pub echo_ok: bool,
 }
 
 pub struct FrontEnd {
@@ -33,6 +35,7 @@ pub struct FrontEnd {
     spot_out: Vec<f32>,
     second: Option<Aec>,
     second_out: Vec<f32>,
+    health: EchoHealth,
     /// DOCKET_VOICE_AEC_DUMP=DIR (diagnosis only): microphone, reference and cancelled signal as raw 16 kHz mono s16le.
     dump: Option<[std::fs::File; 3]>,
 }
@@ -40,7 +43,7 @@ pub struct FrontEnd {
 impl FrontEnd {
     pub fn new(mic_rate: u32, ref_rate: u32, aec: Aec, delay_ms: i32, vad: Silero) -> Self {
         FrontEnd { mic_rate, mic_rs: To16k::new(mic_rate), ref_rs: To16k::new(ref_rate), mic: vec![], far: EchoRef::default(), out: vec![], aec,
-                   delay_ms, vad, spotter: None, spot_out: vec![], second: None, second_out: vec![],
+                   delay_ms, vad, spotter: None, spot_out: vec![], second: None, second_out: vec![], health: EchoHealth::default(),
                    dump: std::env::var_os("DOCKET_VOICE_AEC_DUMP").and_then(|d| {
                        let open = |n: &str| std::fs::File::create(std::path::Path::new(&d).join(n)).ok();
                        Some([open("near.raw")?, open("far.raw")?, open("spot.raw")?])
@@ -72,7 +75,9 @@ impl FrontEnd {
             let near: Vec<f32> = self.mic.drain(..FRAME).collect();
             let far = self.far.take(&near);
             if let Some(s) = self.spotter.as_mut() {
-                let echoless = s.process(&near, &far, self.delay_ms);
+                let echoless = s.cancel(&near, &far, self.delay_ms);
+                self.health.note(echoless.is_some(), captured);
+                let echoless = echoless.unwrap_or_else(|| near.clone());
                 if let Some(d) = self.dump.as_mut() {
                     for (a, b) in [(&near[..], 0), (&far[..], 1), (&echoless[..], 2)] {
                         let bytes: Vec<u8> = a.iter().flat_map(|x| ((x.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()).collect();
@@ -82,23 +87,31 @@ impl FrontEnd {
                 self.spot_out.extend(echoless);
             }
             if let Some(s) = self.second.as_mut() {
-                let echoless = s.process(&near, &far, self.delay_ms);
-                self.second_out.extend(echoless);
+                let echoless = s.cancel(&near, &far, self.delay_ms);
+                self.health.note(echoless.is_some(), captured);
+                self.second_out.extend(echoless.unwrap_or_else(|| near.clone()));
             }
-            let cleaned = self.aec.process(&near, &far, self.delay_ms);
-            self.out.extend(cleaned);
+            let cleaned = self.aec.cancel(&near, &far, self.delay_ms);
+            self.health.note(cleaned.is_some(), captured);
+            self.out.extend(cleaned.unwrap_or(near));
         }
         let mut frames = Vec::new();
-        let at = captured + Duration::from_secs_f64(chunk.len() as f64 / self.mic_rate as f64);
+        let end = captured + Duration::from_secs_f64(chunk.len() as f64 / self.mic_rate as f64);
         while self.out.len() >= WINDOW {
             let pcm: Vec<f32> = self.out.drain(..WINDOW).collect();
+            let at = frame_time(end, self.out.len());
             let prob = self.vad.prob(&pcm)?;
             let spot = if self.spot_out.len() >= WINDOW { self.spot_out.drain(..WINDOW).collect() } else { vec![] };
             let spot2 = if self.second_out.len() >= WINDOW { self.second_out.drain(..WINDOW).collect() } else { vec![] };
-            frames.push(Frame { pcm, prob, captured: at, spot, spot2 });
+            frames.push(Frame { pcm, prob, captured: at, spot, spot2, echo_ok: self.health.ok(captured) });
         }
         Ok(frames)
     }
+}
+
+/// When a frame's audio ended: the end of the chunk that completed it, less the audio still waiting after it.
+fn frame_time(chunk_end: Instant, samples_after: usize) -> Instant {
+    chunk_end.checked_sub(Duration::from_secs_f64(samples_after as f64 / 16000.0)).unwrap_or(chunk_end)
 }
 
 const PREROLL: usize = 10; // 320 ms kept from before the detected onset
@@ -113,6 +126,8 @@ pub struct Levels {
     pub best_prob: f32,
     pub clipped: u32,
     pub frames: u32,
+    /// Handed over at the length limit while the person was still speaking.
+    pub truncated: bool,
 }
 
 impl Levels {
@@ -209,7 +224,7 @@ impl Listener {
             }
             Some(Edge::End) => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
             None if self.buf.len() >= MAX_UTTERANCE => {
-                self.truncated = true;
+                (self.truncated, self.levels.truncated) = (true, true);
                 self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing)
             }
             None => Heard::Nothing,
@@ -251,8 +266,9 @@ impl Listener {
 
     /// Hand over what was collected (push-to-talk release). None if no speech was detected in it.
     pub fn take(&mut self) -> Option<(Vec<f32>, Instant)> {
-        let audio = std::mem::take(&mut self.buf);
+        // Nothing is taken when the detector counted no speech: `take_anyway` can still have it.
         let at = self.last_voiced.take()?;
+        let audio = std::mem::take(&mut self.buf);
         self.end.speaking = false;
         (!audio.is_empty()).then_some((audio, at))
     }
@@ -264,7 +280,7 @@ mod listener_tests {
     use crate::vad::EndpointCfg;
 
     fn feed(l: &mut Listener, prob: f32, n: usize) -> Vec<&'static str> {
-        (0..n).map(|_| match l.push(Frame { pcm: vec![0.1; WINDOW], prob, captured: Instant::now(), spot: vec![], spot2: vec![] }) {
+        (0..n).map(|_| match l.push(Frame { pcm: vec![0.1; WINDOW], prob, captured: Instant::now(), spot: vec![], spot2: vec![], echo_ok: true }) {
             Heard::Nothing => "nothing", Heard::Started => "started", Heard::Utterance(..) => "utterance" }).collect()
     }
 
@@ -310,5 +326,17 @@ mod listener_tests {
         l.end.cfg.end_frames = crate::turn_policy::adaptive_end_frames(22, "what is the notice period in the contract?");
         let out = feed(&mut l, 0.0, 14);
         assert_eq!(out.last(), Some(&"utterance"), "{out:?}");
+    }
+}
+
+#[cfg(test)]
+mod timing_tests {
+    use super::*;
+
+    #[test]
+    fn frames_of_one_chunk_have_their_own_times() {
+        let end = Instant::now() + Duration::from_secs(10);
+        assert_eq!(frame_time(end, 0), end);
+        assert_eq!(end - frame_time(end, WINDOW * 2), Duration::from_millis(64));
     }
 }

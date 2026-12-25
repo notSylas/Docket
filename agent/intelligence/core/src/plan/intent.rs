@@ -171,6 +171,16 @@ pub fn filler(word: &str) -> bool {
             | "give"
             | "list"
             | "please"
+            | "kindly"
+            | "hey"
+            | "hi"
+            | "hello"
+            | "could"
+            | "would"
+            | "whats"
+            | "came"
+            | "come"
+            | "comes"
             | "can"
             | "you"
             | "find"
@@ -230,6 +240,9 @@ pub fn cues(words: &[String], claimed: &mut [bool]) -> Cues {
             "average" | "averaged" | "mean" | "avg" => found.average = true,
             "total" | "totals" | "sum" | "combined" | "altogether" | "overall" | "aggregate"
             | "together" | "plus" => found.sum = true,
+            "add" | "adds" if next == "up" => found.sum = true,
+            // "sum up", "add up": elsewhere "up" is a condition ("up to March")
+            "up" if i > 0 && matches!(words[i - 1].as_str(), "sum" | "add" | "adds" | "total") => {}
             "count" | "number" => found.count = true,
             "many" if i > 0 && words[i - 1] == "how" => found.count = true,
             "highest" | "largest" | "greatest" | "biggest" | "maximum" | "max" | "peak"

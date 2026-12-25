@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use docket_core::query::{
-    Boundary, DocumentName, IndexCoverage, Knowledge, Passage, PassageContext, Pending, QueryError,
-    ScopeRequest, Table, TableInfo, VersionRecord,
+    Boundary, Cited, DocumentName, IndexCoverage, Knowledge, Passage, PassageContext, Pending,
+    QueryError, ScopeRequest, Table, TableInfo, VersionRecord, Wording,
 };
 use rusqlite::Connection;
 
@@ -25,6 +25,9 @@ pub struct Options {
     pub table_captions: bool,
     pub ann_nprobes: usize,
     pub ann_refine_factor: u32,
+    /// The model question vectors come from; `None` when the caller does not say. An index built with another model is
+    /// not searched with them, even where the sizes agree.
+    pub embed_model: Option<String>,
 }
 
 impl Default for Options {
@@ -35,6 +38,7 @@ impl Default for Options {
             table_captions: true,
             ann_nprobes: 50,
             ann_refine_factor: 20,
+            embed_model: None,
         }
     }
 }
@@ -59,6 +63,19 @@ fn within<'a>(boundary: &'a Boundary, servable: &BTreeSet<&str>) -> BTreeSet<&'a
         .map(String::as_str)
         .filter(|v| servable.contains(v))
         .collect()
+}
+
+/// Whether a passage ends on a word or a comma, so that its sentence goes on in the next one. A table row or a heading
+/// line is not prose.
+fn stops_mid_sentence(text: &str) -> bool {
+    let text = text.trim_end();
+    let last_line = text.lines().next_back().unwrap_or_default();
+    !last_line.contains(['|', '\t'])
+        && last_line.split_whitespace().count() > 3
+        && text
+            .chars()
+            .next_back()
+            .is_some_and(|c| c.is_alphanumeric() || matches!(c, ',' | '-' | '('))
 }
 
 struct Lexical {
@@ -265,23 +282,106 @@ impl Library {
         let allowed = within(boundary, &now.servable());
         let ready = within(boundary, &now.ready());
         let mut ranked = fusion::reciprocal_rank_fusion(lists);
-        ranked.truncate(limit);
+        // what the cut leaves out, to take the place of repeated passages
+        let spare = ranked.split_off(limit.min(ranked.len()));
         if self.options.named_tables {
             ranked = expand::explicit_tables(&connection, ranked, question, limit, &ready)?;
         }
         if self.options.table_captions {
             ranked = expand::table_captions(&connection, ranked, question, limit, &ready)?;
         }
-        let mut passages = Vec::with_capacity(ranked.len());
-        for (id, score) in ranked {
+        let wanted = ranked.len();
+        let mut passages: Vec<Passage> = Vec::with_capacity(wanted);
+        // The same words under the same heading again wait behind everything else, so that copies of one passage do
+        // not crowd out other evidence. They are still returned when there is room for them.
+        let mut said = BTreeSet::new();
+        let mut repeats = vec![];
+        for (position, (id, score)) in ranked.into_iter().chain(spare).enumerate() {
+            if position >= limit && passages.len() >= wanted {
+                break;
+            }
             match evidence::resolve(&connection, &[&id], &allowed) {
-                Ok(found) => passages.extend(found.into_iter().map(|p| Passage { score, ..p })),
+                Ok(found) => {
+                    for passage in found.into_iter().map(|p| Passage { score, ..p }) {
+                        let words = passage.text.split_whitespace().collect::<Vec<_>>();
+                        if said.insert((passage.section.clone(), words.join(" "))) {
+                            passages.push(passage);
+                        } else {
+                            repeats.push(passage);
+                        }
+                    }
+                }
                 // Removed or revoked between ranking and reading.
                 Err(QueryError::Unauthorized) => {}
                 Err(other) => return Err(other),
             }
         }
+        passages.extend(
+            repeats
+                .into_iter()
+                .take(wanted.saturating_sub(passages.len())),
+        );
         Ok(passages)
+    }
+
+    fn cited(&self, prefixes: &[String]) -> Result<Vec<Cited>> {
+        let connection = self.connect()?;
+        // a range over the primary key, not LIKE, so that it uses the index and takes the prefix literally
+        let mut statement = connection
+            .prepare(
+                "SELECT DISTINCT evidence_version_id FROM chunks WHERE id >= ?1 AND id < ?1 || char(1114111) LIMIT 2",
+            )
+            .map_err(storage)?;
+        let mut out = vec![];
+        for prefix in prefixes.iter().filter(|p| p.len() >= 8) {
+            let versions: Vec<String> = statement
+                .query_map([prefix], |r| r.get(0))
+                .map_err(storage)?
+                .collect::<std::result::Result<_, _>>()
+                .map_err(storage)?;
+            if let [version_id] = &versions[..] {
+                out.push(Cited {
+                    prefix: prefix.clone(),
+                    version_id: version_id.clone(),
+                });
+            }
+        }
+        Ok(out)
+    }
+
+    /// The next passage of each passage that stops inside a sentence.
+    fn following(
+        &self,
+        chunk_ids: &[String],
+        boundary: &Boundary,
+    ) -> Result<Vec<(String, Passage)>> {
+        let connection = self.connect()?;
+        let now = eligible(&connection, &self.data_dir)?;
+        let allowed = within(boundary, &now.servable());
+        let mut statement = connection
+            .prepare(
+                "SELECT n.id, c.text FROM chunks c JOIN chunks n ON n.evidence_version_id = c.evidence_version_id \
+                 AND n.ordinal = c.ordinal + 1 WHERE c.id = ?1 LIMIT 1",
+            )
+            .map_err(storage)?;
+        let mut out = vec![];
+        for id in chunk_ids {
+            let mut rows = statement.query([id]).map_err(storage)?;
+            let Some(row) = rows.next().map_err(storage)? else {
+                continue;
+            };
+            let next: String = row.get(0).map_err(storage)?;
+            let text: String = row.get(1).map_err(storage)?;
+            if !stops_mid_sentence(&text) {
+                continue;
+            }
+            match evidence::resolve(&connection, &[&next], &allowed) {
+                Ok(found) => out.extend(found.into_iter().map(|p| (id.clone(), p))),
+                Err(QueryError::Unauthorized) => {}
+                Err(other) => return Err(other),
+            }
+        }
+        Ok(out)
     }
 
     /// [`Knowledge::search`] over several wordings of one question (a follow-up and its standalone rewrite): every
@@ -306,6 +406,16 @@ impl Library {
             }
         }
         if let Some(space) = self.index_space()? {
+            let embedded = wordings.iter().any(|w| w.1.is_some());
+            if let Some(asked) = &self.options.embed_model {
+                if embedded && *asked != space.embed_model {
+                    return Err(storage(format!(
+                        "the index was built with embedding model {} but {asked} is configured; re-index the library \
+                         or restore the model",
+                        space.embed_model
+                    )));
+                }
+            }
             if wordings.iter().any(|w| {
                 w.1.as_ref()
                     .is_some_and(|v| v.len() != space.embed_dimension)
@@ -333,23 +443,35 @@ impl Library {
         let ready = lexical.now.ready();
         let allowed = within(boundary, &servable);
         let narrowed = (allowed != servable || lexical.now.filtered).then_some(&allowed);
-        let mut lists = Vec::new();
-        for ((_, vector), words) in wordings.iter().zip(&lexical.lists) {
-            lists.push(words.clone());
-            if let (Some(vector), Some(table)) = (vector, &table) {
-                let search = vectors::Search {
-                    dataset: table,
-                    vector,
-                    limit: leg,
-                    nprobes: self.options.ann_nprobes,
-                    refine_factor: self.options.ann_refine_factor,
-                    active_sources: &lexical.active_sources,
-                    all_sources_active: lexical.all_sources_active,
-                    scope: narrowed,
-                    ready: &ready,
-                };
-                lists.push(search.run().await?);
+        // the wordings' vector searches only read, so they run side by side
+        let searches = wordings.iter().map(|(_, vector)| {
+            let search =
+                vector
+                    .as_ref()
+                    .zip(table.as_ref())
+                    .map(|(vector, table)| vectors::Search {
+                        dataset: table,
+                        vector,
+                        limit: leg,
+                        nprobes: self.options.ann_nprobes,
+                        refine_factor: self.options.ann_refine_factor,
+                        active_sources: &lexical.active_sources,
+                        all_sources_active: lexical.all_sources_active,
+                        scope: narrowed,
+                        ready: &ready,
+                    });
+            async move {
+                match search {
+                    Some(search) => search.run().await.map(Some),
+                    None => Ok(None),
+                }
             }
+        });
+        let found = futures_util::future::try_join_all(searches).await?;
+        let mut lists = Vec::new();
+        for (words, nearest) in lexical.lists.iter().zip(found) {
+            lists.push(words.clone());
+            lists.extend(nearest);
         }
         let (library, question, bound) = (self.clone(), question.to_string(), boundary.clone());
         blocking(move || library.finish(&question, &bound, &lists, limit)).await
@@ -358,9 +480,9 @@ impl Library {
     fn list_tables(&self, boundary: &Boundary) -> Result<Vec<TableInfo>> {
         let connection = self.connect()?;
         let now = eligible(&connection, &self.data_dir)?;
+        let versions: Vec<&str> = within(boundary, &now.servable()).into_iter().collect();
         let mut found = Vec::new();
-        for version in within(boundary, &now.servable()) {
-            let listed = table_index::listed(&connection, &self.data_dir, version)?;
+        for listed in table_index::listed_all(&connection, &self.data_dir, &versions)? {
             found.extend(listed.iter().cloned());
         }
         Ok(found)
@@ -389,14 +511,14 @@ impl Library {
     fn read_headings(&self, table_id: &str, boundary: &Boundary) -> Result<Vec<Option<String>>> {
         let connection = self.connect()?;
         let now = eligible(&connection, &self.data_dir)?;
+        // only the record that holds the table is parsed
         for version in within(boundary, &now.servable()) {
+            let listed = table_index::listed(&connection, &self.data_dir, version)?;
+            if !listed.iter().any(|t| t.table_id == table_id) {
+                continue;
+            }
             if let Some(record) = tables::record(&connection, &self.data_dir, version)? {
-                if tables::infos(&record, version)?
-                    .iter()
-                    .any(|t| t.table_id == table_id)
-                {
-                    return tables::headings(&connection, &record, version, table_id);
-                }
+                return tables::headings(&connection, &record, version, table_id);
             }
         }
         Err(QueryError::Unauthorized)
@@ -411,6 +533,36 @@ impl Knowledge for Library {
     ) -> Pending<'a, Vec<Option<String>>> {
         let (library, boundary, id) = (self.clone(), boundary.clone(), table_id.to_string());
         Box::pin(blocking(move || library.read_headings(&id, &boundary)))
+    }
+
+    fn search_queries<'a>(
+        &'a self,
+        wordings: &'a [Wording<'a>],
+        boundary: &'a Boundary,
+        limit: usize,
+    ) -> Pending<'a, Vec<Passage>> {
+        Box::pin(Library::search_queries(self, wordings, boundary, limit))
+    }
+
+    fn cited_versions<'a>(&'a self, prefixes: &'a [String]) -> Pending<'a, Vec<Cited>> {
+        let (library, prefixes) = (self.clone(), prefixes.to_vec());
+        Box::pin(blocking(move || library.cited(&prefixes)))
+    }
+
+    fn amendments<'a>(&'a self, version_ids: &'a [String]) -> Pending<'a, Vec<(String, String)>> {
+        let (library, ids) = (self.clone(), version_ids.to_vec());
+        Box::pin(blocking(move || {
+            originals::amendments(&library.connect()?, &ids)
+        }))
+    }
+
+    fn continuations<'a>(
+        &'a self,
+        chunk_ids: &'a [String],
+        boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<(String, Passage)>> {
+        let (library, boundary, ids) = (self.clone(), boundary.clone(), chunk_ids.to_vec());
+        Box::pin(blocking(move || library.following(&ids, &boundary)))
     }
 
     fn boundary<'a>(&'a self, scope: &'a ScopeRequest) -> Pending<'a, Boundary> {

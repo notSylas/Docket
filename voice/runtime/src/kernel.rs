@@ -5,6 +5,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use docket_proto::api::{AskResult, Phase};
 use docket_proto::client::sse_events;
@@ -18,21 +19,29 @@ pub struct KernelAnswerer {
     socket: PathBuf,
     /// Chosen at start-up, never from speech.
     source: Option<String>,
+    /// `--documents`: chosen at start-up as well. The window's selection can only narrow it further.
+    documents: Option<Vec<String>>,
+    /// Where the window leaves the documents ticked in it (`DOCKET_VOICE_SCOPE`).
+    scope_file: Option<PathBuf>,
     /// What the recogniser delivered for the request about to be sent; absent for typed text.
     heard: Mutex<Option<Value>>,
     next: AtomicU64,
+    /// Document names, and when they were read.
+    names: Mutex<Option<(Instant, Vec<String>)>>,
     /// Chosen at start-up (`--conversation`), never learned from the reply: the daemon's "current conversation" is
     /// what keeps voice and desktop together when a conversation is started elsewhere.
     conversation: Option<String>,
 }
 
 impl KernelAnswerer {
-    pub fn connect(socket: &Path, source: Option<&str>, conversation: Option<&str>) -> anyhow::Result<Self> {
+    pub fn connect(socket: &Path, source: Option<&str>, documents: Option<&str>, conversation: Option<&str>) -> anyhow::Result<Self> {
+        let documents = documents.map(document_list).transpose()?;
         let mut r = http::unix_request(socket, "GET", "/v1/kernel/tools", "application/json", b"", None)?;
         let mut text = String::new();
         r.read_to_string(&mut text)?;
         anyhow::ensure!(r.status == 200, "the daemon has no agent kernel (start it with DOCKET_KERNEL=on): {}", r.status);
-        Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), heard: Mutex::new(None), next: AtomicU64::new(1), conversation: conversation.map(str::to_string) })
+        Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), documents,
+                  scope_file: std::env::var_os("DOCKET_VOICE_SCOPE").map(PathBuf::from), heard: Mutex::new(None), next: AtomicU64::new(1), names: Mutex::new(None), conversation: conversation.map(str::to_string) })
     }
 
     fn request_id(&self) -> String {
@@ -47,9 +56,57 @@ impl KernelAnswerer {
     }
 }
 
-fn chosen(file: &Path) -> Option<Vec<String>> {
-    let ids: Vec<String> = serde_json::from_str(&std::fs::read_to_string(file).ok()?).ok()?;
-    (!ids.is_empty()).then_some(ids)
+/// `--documents ID,ID`. Refused at start-up rather than ignored when it is not a usable selection.
+pub fn document_list(text: &str) -> anyhow::Result<Vec<String>> {
+    let ids: Vec<String> = text.split(',').map(str::trim).map(str::to_string).collect();
+    anyhow::ensure!(docket_proto::documents::valid_scope_documents(&ids), "--documents takes a list of document ids, ID,ID");
+    Ok(ids)
+}
+
+/// What the window says is ticked. An empty list is "no restriction"; a file that is absent or cannot be understood is
+/// not, and is an error.
+fn chosen(file: &Path) -> Result<Vec<String>, ()> {
+    let ids: Vec<String> = serde_json::from_str(&std::fs::read_to_string(file).map_err(|_| ())?).map_err(|_| ())?;
+    if ids.is_empty() || docket_proto::documents::valid_scope_documents(&ids) {
+        Ok(ids)
+    } else {
+        Err(())
+    }
+}
+
+const SCOPE_UNREADABLE: &str = "I couldn't read which documents are selected, so I didn't ask. Select them again in the window.";
+const SCOPE_EMPTY: &str = "The documents ticked in the window are outside the ones I was started with, so I didn't ask.";
+
+/// The documents a request is held to: the start-up list and the window's selection both restrict, neither widens.
+/// `Err` is what to say instead of sending the request.
+fn restriction(start: Option<&[String]>, window: Option<&Path>) -> Result<Vec<String>, &'static str> {
+    let ticked = window.map(chosen).transpose().map_err(|_| SCOPE_UNREADABLE)?.unwrap_or_default();
+    match start {
+        None => Ok(ticked),
+        Some(s) if ticked.is_empty() => Ok(s.to_vec()),
+        Some(s) => {
+            let both: Vec<String> = ticked.into_iter().filter(|d| s.contains(d)).collect();
+            if both.is_empty() { Err(SCOPE_EMPTY) } else { Ok(both) }
+        }
+    }
+}
+
+const VOCABULARY_FRESH: Duration = Duration::from_secs(30);
+const VOCABULARY_WAIT: Duration = Duration::from_secs(2);
+
+/// Where a request that names no conversation would go now. The window can change it between a question asked back and
+/// the reply to it. When it cannot be read the stamp differs, so the waiting question is withdrawn rather than sent.
+fn current_conversation(socket: &Path) -> Option<String> {
+    let mut r = http::unix_request_within(socket, "/v1/kernel/conversations", VOCABULARY_WAIT).ok()?;
+    let mut text = String::new();
+    r.read_to_string(&mut text).ok()?;
+    let v: Value = serde_json::from_str(&text).ok()?;
+    Some(v["current"].as_str().unwrap_or_default().to_string())
+}
+
+/// What a new draft adds to what has been said. None when it no longer begins with it (the daemon withdrew or rewrote it).
+fn unsaid<'a>(said: &str, draft: &'a str) -> Option<&'a str> {
+    draft.strip_prefix(said).filter(|rest| said.is_empty() || rest.is_empty() || rest.starts_with(char::is_whitespace))
 }
 
 /// The speakable result of a finished turn; `None` when nothing is to be said (replaced or cancelled).
@@ -86,29 +143,47 @@ pub fn split_notices<'a>(notices: impl Iterator<Item = &'a str>) -> (Vec<String>
 }
 
 impl Answerer for KernelAnswerer {
+    /// Read at most twice a minute, and never waited for long: a slow daemon must not hold up the turn that asks. What
+    /// was read last is used meanwhile.
     fn vocabulary(&self) -> Vec<String> {
+        let mut names = self.names.lock().unwrap();
+        if let Some((_, list)) = names.as_ref().filter(|(at, _)| at.elapsed() < VOCABULARY_FRESH) {
+            return list.clone();
+        }
         let get = || -> anyhow::Result<Vec<String>> {
-            let mut r = http::unix_request(&self.socket, "GET", "/v1/documents?limit=500", "application/json", b"", None)?;
+            let mut r = http::unix_request_within(&self.socket, "/v1/documents?limit=500", VOCABULARY_WAIT)?;
             let mut text = String::new();
             r.read_to_string(&mut text)?;
             Ok(serde_json::from_str::<Value>(&text)?["documents"].as_array().into_iter().flatten()
                 .filter_map(|d| d["name"].as_str().map(str::to_string)).collect())
         };
-        get().unwrap_or_default()
+        let list = get().unwrap_or_else(|_| names.as_ref().map(|n| n.1.clone()).unwrap_or_default());
+        *names = Some((Instant::now(), list.clone()));
+        list
+    }
+
+    fn context_stamp(&self) -> String {
+        let asked_in = match &self.conversation {
+            Some(c) => Some(c.clone()),
+            None => current_conversation(&self.socket),
+        };
+        format!("{:?} {:?}", restriction(self.documents.as_deref(), self.scope_file.as_deref()), asked_in)
     }
 
     fn owns_conversation(&self) -> bool {
         true
     }
 
-    fn heard(&self, heard: Value) {
-        *self.heard.lock().unwrap() = Some(heard);
+    fn heard(&self, heard: Option<Value>) {
+        *self.heard.lock().unwrap() = heard;
     }
 
     fn answer(&self, _history: &[(String, String)], question: &str, cancel: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
         let request = self.request_id();
         let heard = self.heard.lock().unwrap().take();
-        let mut body = json!({"utterance": question, "request_id": request, "stream": true,
+        // Drafts are whole sentences that already passed the checks the finished reply must pass; they are spoken as they
+        // come, so that speaking does not wait for the whole answer.
+        let mut body = json!({"utterance": question, "request_id": request, "stream": true, "drafts": true,
                               "channel": if heard.is_some() { "voice" } else { "typed" }});
         // The same conversation as the desktop: a client naming none continues the session's current one in the daemon's
         // one store. A conversation is named only when the person asked to join a particular one.
@@ -121,14 +196,21 @@ impl Answerer for KernelAnswerer {
         if let Some(s) = &self.source {
             body["source_id"] = json!(s);
         }
-        // The documents ticked in the window, when it started this program. The daemon checks every one.
-        if let Some(chosen) = std::env::var_os("DOCKET_VOICE_SCOPE").and_then(|p| chosen(Path::new(&p))) {
-            body["documents"] = json!(chosen);
+        // The documents this program was started with, and those ticked in the window. The daemon checks every one.
+        match restriction(self.documents.as_deref(), self.scope_file.as_deref()) {
+            Ok(ids) if ids.is_empty() => {}
+            Ok(ids) => body["documents"] = json!(ids),
+            // Nothing is sent: asking the whole library instead would answer from documents the person left out.
+            Err(why) => {
+                let refused = result_of(&json!({"status": "abstained", "answer": why}));
+                return Ok(Outcome { meta: json!({"request_id": request, "scope": "refused"}), verified: refused.map(Box::new), ..Default::default() });
+            }
         }
         if cancel.is_cancelled() {
             return Ok(Outcome::default());
         }
         let mut result: Option<Value> = None;
+        let mut said = String::new();
         let read = (|| -> anyhow::Result<()> {
             let mut r = http::unix_request(&self.socket, "POST", "/v1/kernel/turns", "text/event-stream", body.to_string().as_bytes(), Some(cancel))?;
             if r.status != 200 {
@@ -146,6 +228,13 @@ impl Answerer for KernelAnswerer {
                     "phase" => {
                         if let Some(p) = data["phase"].as_str().and_then(Phase::parse) {
                             on(Progress::Phase(p));
+                        }
+                    }
+                    "draft" => {
+                        let draft = data["text"].as_str().unwrap_or("").trim_end();
+                        if let Some(more) = unsaid(&said, draft).filter(|m| !m.trim().is_empty()) {
+                            on(Progress::Token(more));
+                            said = draft.to_string();
                         }
                     }
                     "result" => {
@@ -176,7 +265,7 @@ impl Answerer for KernelAnswerer {
             }
             Box::new(r)
         });
-        Ok(Outcome { meta, verified, approvals, asks: turn["status"] == "needs_clarification" })
+        Ok(Outcome { meta, verified, approvals, asks: turn["status"] == "needs_clarification", said })
     }
 }
 
@@ -185,9 +274,74 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_unreadable_selection_is_refused_and_both_restrictions_narrow() {
+        let dir = std::env::temp_dir().join(format!("voice-scope-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("scope");
+        assert_eq!(restriction(None, None), Ok(vec![]));
+        assert_eq!(restriction(None, Some(&file)), Err(SCOPE_UNREADABLE), "a missing file is not 'everything'");
+        for bad in ["", "[", "{}", "[\"a\", 3]", "[\"\"]"] {
+            std::fs::write(&file, bad).unwrap();
+            assert_eq!(restriction(None, Some(&file)), Err(SCOPE_UNREADABLE), "{bad:?}");
+        }
+        std::fs::write(&file, "[]").unwrap();
+        assert_eq!(restriction(None, Some(&file)), Ok(vec![]));
+        let start = document_list("doc_a, doc_b").unwrap();
+        assert_eq!(restriction(Some(&start), Some(&file)), Ok(start.clone()));
+        std::fs::write(&file, "[\"doc_b\",\"doc_c\"]").unwrap();
+        assert_eq!(restriction(Some(&start), Some(&file)), Ok(vec!["doc_b".to_string()]));
+        assert_eq!(restriction(None, Some(&file)), Ok(vec!["doc_b".to_string(), "doc_c".to_string()]));
+        std::fs::write(&file, "[\"doc_c\"]").unwrap();
+        assert_eq!(restriction(Some(&start), Some(&file)), Err(SCOPE_EMPTY));
+        for bad in ["", ",", "doc_a,"] {
+            assert!(document_list(bad).is_err(), "{bad:?}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn another_conversation_selected_in_the_window_changes_the_stamp() {
+        use std::io::Write;
+        let dir = std::env::temp_dir().join(format!("voice-conversation-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let socket = dir.join("d.sock");
+        let _ = std::fs::remove_file(&socket);
+        let listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+        let daemon = std::thread::spawn(move || {
+            for current in ["c1", "c2", "c2"] {
+                let (mut s, _) = listener.accept().unwrap();
+                let _ = s.read(&mut [0; 4096]).unwrap();
+                let body = format!("{{\"current\":\"{current}\"}}");
+                write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+            }
+        });
+        let voice = KernelAnswerer {
+            socket: socket.clone(), source: None, documents: None, scope_file: None, heard: Mutex::new(None),
+            next: AtomicU64::new(1), names: Mutex::new(None), conversation: None,
+        };
+        let asked = voice.context_stamp();
+        let switched = voice.context_stamp();
+        assert_ne!(asked, switched);
+        assert_eq!(switched, voice.context_stamp());
+        daemon.join().unwrap();
+        // A daemon that cannot be asked is not "the same conversation".
+        assert_ne!(voice.context_stamp(), switched);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn approval_notices_are_kept_apart_from_the_answer() {
         let (a, o) = split_notices(["Task 3 is waiting for your approval.", "Task 2 has finished."].into_iter());
         assert_eq!((a, o), (vec!["Task 3 is waiting for your approval.".to_string()], vec!["Task 2 has finished.".to_string()]));
+    }
+
+    #[test]
+    fn a_draft_adds_only_what_has_not_been_said() {
+        assert_eq!(unsaid("", "One."), Some("One."));
+        assert_eq!(unsaid("One.", "One. Two."), Some(" Two."));
+        assert_eq!(unsaid("One.", "One."), Some(""));
+        assert_eq!(unsaid("One.", ""), None);
+        assert_eq!(unsaid("It is 3.", "It is 3.5 now."), None);
     }
 
     #[test]
@@ -200,5 +354,41 @@ mod tests {
         let r = result_of(&json!({"status": "needs_clarification", "answer": "Which month?"})).unwrap();
         assert_eq!((r.answer.as_str(), r.abstained), ("Which month?", false));
         assert!(result_of(&json!({"status": "abstained", "answer": "I don't know."})).unwrap().abstained);
+    }
+}
+
+#[cfg(test)]
+mod vocabulary_tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    #[test]
+    fn document_names_are_asked_for_rarely_and_never_waited_on_for_long() {
+        let path = std::env::temp_dir().join(format!("voice-names-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let server = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let asked = std::sync::Arc::new(AtomicU64::new(0));
+        let count = asked.clone();
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for mut stream in server.incoming().flatten() {
+                let mut head = [0u8; 512];
+                let n = stream.read(&mut head).unwrap_or(0);
+                // The tool list answers; the document list never does.
+                if head[..n].starts_with(b"GET /v1/kernel/tools") {
+                    let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}");
+                } else {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    held.push(stream);
+                }
+            }
+        });
+        let k = KernelAnswerer::connect(&path, None, None, None).unwrap();
+        let from = Instant::now();
+        assert!(k.vocabulary().is_empty());
+        assert!(k.vocabulary().is_empty());
+        assert!(from.elapsed() < VOCABULARY_WAIT * 2, "{:?}", from.elapsed());
+        assert_eq!(asked.load(Ordering::SeqCst), 1);
+        let _ = std::fs::remove_file(&path);
     }
 }

@@ -159,7 +159,7 @@ from docket.documents.parsing.legacy_office import (
     LegacyConverter,
 )
 from docket.documents.parsing.filecheck import InvalidFileError, check_file_signature
-from docket.documents.ingestion.ignore import DiscoveryReport, IgnoreRules
+from docket.documents.ingestion.ignore import DiscoveryReport, IgnoreRules, escapes_root
 from docket.documents.ingestion.job_results import JobFiles
 
 from docket.documents.ingestion.failure import condense_error
@@ -206,6 +206,7 @@ XLSX_EXTENSION = ".xlsx"
 # Native python-pptx path (see
 # `docket.documents.parsing.pptx_wrapper`/`pptx_chunker`).
 PPTX_EXTENSION = ".pptx"
+_STRUCTURE_ATTEMPTS = 3
 
 SUPPORTED_EXTENSIONS = (
     DOCLING_EXTENSIONS | {XLSX_EXTENSION, PPTX_EXTENSION} | TEXT_EXTENSIONS | MAIL_EXTENSIONS | LEGACY_EXTENSIONS
@@ -601,14 +602,45 @@ class IngestionPipeline:
             return self._parse_converted(parse, source_id, path)
         return parse(source_id, path)
 
-    def _parse_docling(self, source_id: str, path: Path):
-        if path.suffix.lower() in LEGACY_EXTENSIONS:
-            return self._parse_converted(self._parser.parse, source_id, path)
-        if self._parse_pool is not None:
-            parsed = self._parse_pool.take(source_id, path)
-            if parsed is not None:
+    def _parse_docling(self, source_id: str, path: Path, version: EvidenceVersion):
+        legacy = path.suffix.lower() in LEGACY_EXTENSIONS
+        pool = self._parse_pool
+        if pool is not None and not legacy:
+            parsed = pool.take(source_id, path)
+            # A look-ahead result counts only when it was read from exactly the bytes stored for this version.
+            if parsed is not None and getattr(parsed, "source_digest", None) == version.content_hash:
                 return parsed
-        return self._parser.parse(source_id, path)
+        if legacy:
+            parse = lambda sid, p: self._parse_converted(self._parser.parse, sid, p)  # noqa: E731
+        else:
+            parse = pool.parse if pool is not None else self._parser.parse
+        return self._parse_snapshot(version, source_id, path, parse)
+
+    def _parse_snapshot(self, version: EvidenceVersion, source_id: str, path: Path, parse):
+        """`parse(source_id, file)` over the bytes stored for `version`, never whatever the live file has become: the
+        indexed text and the cited evidence are then the same bytes. In reference mode no copy is kept, so the live file
+        is read and must still hash to the version afterwards."""
+        store = self._evidence_manager.store
+        if not store.exists(version.content_hash):
+            parsed = parse(source_id, path)
+            self._require_same_bytes(version, path)
+            return parsed
+        with tempfile.TemporaryDirectory(prefix="docket-parse-") as tmp:
+            copy = Path(tmp) / path.name  # the same name: the spreadsheet context reads labels from it
+            copy.write_bytes(store.get(version.content_hash))
+            try:
+                parsed = parse(source_id, copy)
+            except Exception as exc:
+                if getattr(exc, "path", None) == copy and hasattr(exc, "cause"):
+                    raise type(exc)(source_id, path, exc.cause) from exc
+                raise
+        if dataclasses.is_dataclass(parsed) and hasattr(parsed, "source_path"):
+            parsed = dataclasses.replace(parsed, source_path=path)
+        return parsed
+
+    def _require_same_bytes(self, version: EvidenceVersion, path: Path) -> None:
+        if self._evidence_manager.store.hash_file(path)[0] != version.content_hash:
+            raise OSError(f"{path.name} changed while it was being read; it will be read again")
 
     def _check_file_size(self, path: Path) -> None:
         cap = getattr(self._settings, "max_file_bytes", 0)
@@ -716,6 +748,8 @@ class IngestionPipeline:
         the version to READY (see `ChunkWriter.replace_version_content`)."""
         recipe = self._recipe_for(family, getattr(parsed, "source_path", None))
         units, chunks = self._chunk_family(family, evidence_version_id, parsed, recipe)
+        if not chunks:
+            self._record_no_content(evidence_version_id)
         if self._version_status(evidence_version_id) == VersionStatus.TEXT_READY:
             records = self._upgrade_text_ready(source_id, evidence_version_id, units, chunks, recipe)
             self._capture_structure(evidence_version_id, parsed)
@@ -733,6 +767,31 @@ class IngestionPipeline:
         self._capture_structure(evidence_version_id, parsed)
         return records
 
+    def _record_no_content(self, evidence_version_id: str) -> None:
+        """Say so when a file was read and nothing in it can be searched (images only, an empty sheet)."""
+        with self._session_factory() as session:
+            original_hash = session.get(EvidenceVersion, evidence_version_id).content_hash
+        store = self._evidence_manager.store
+        manifest = store.read_manifest(original_hash)
+        manifest["coverage"] = "no_extractable_content"
+        store.write_manifest(original_hash, manifest)
+        logger.warning("no searchable text was extracted from version %s", evidence_version_id)
+
+    def _record_unread_shapes(self, evidence_version_id: str, presentation) -> None:
+        """Keep the parser's list of pictures, SmartArt and other shapes it could not read, so coverage can say so."""
+        unread = [{"slide": slide.slide_number, "shape": shape.shape_name, "type": shape.shape_type}
+                  for slide in presentation.slides for shape in slide.unextracted_shapes]
+        if not unread:
+            return
+        with self._session_factory() as session:
+            original_hash = session.get(EvidenceVersion, evidence_version_id).content_hash
+        store = self._evidence_manager.store
+        manifest = store.read_manifest(original_hash)
+        manifest["unread_shapes"] = unread[:500]
+        manifest["unread_shape_count"] = len(unread)
+        store.write_manifest(original_hash, manifest)
+        logger.warning("%d shapes in version %s could not be read", len(unread), evidence_version_id)
+
     def _capture_structure(self, evidence_version_id: str, parsed) -> None:
         """Structured-evidence record for a freshly chunked version (flag-gated;
         never raises: the chunks are the evidence, with or without it)."""
@@ -746,6 +805,42 @@ class IngestionPipeline:
             logger.warning(
                 "Could not store structured evidence for %s", evidence_version_id, exc_info=True
             )
+            self._note_structure_failure(evidence_version_id)
+
+    def _structure_manifest(self, evidence_version_id: str) -> tuple[str, dict]:
+        with self._session_factory() as session:
+            original_hash = session.get(EvidenceVersion, evidence_version_id).content_hash
+        return original_hash, self._evidence_manager.store.read_manifest(original_hash)
+
+    def _note_structure_failure(self, evidence_version_id: str) -> None:
+        """Remember that tables of this version are unavailable, so that a later pass tries again."""
+        try:
+            original_hash, manifest = self._structure_manifest(evidence_version_id)
+            manifest["structure_failures"] = int(manifest.get("structure_failures", 0)) + 1
+            self._evidence_manager.store.write_manifest(original_hash, manifest)
+        except Exception:  # noqa: BLE001
+            logger.warning("could not record the structure failure of %s", evidence_version_id, exc_info=True)
+
+    def _repair_structure(self, source_id: str, path: Path) -> None:
+        """For an unchanged file whose structure capture failed: build it again from the stored bytes, without
+        re-chunking or re-embedding. Gives up after `_STRUCTURE_ATTEMPTS`; never raises."""
+        if not getattr(self._settings, "structured_evidence", False):
+            return
+        version_id = self._chunk_writer.current_version_id(source_id, str(path))
+        if version_id is None:
+            return
+        try:
+            original_hash, manifest = self._structure_manifest(version_id)
+            if not 0 < int(manifest.get("structure_failures", 0)) < _STRUCTURE_ATTEMPTS:
+                return
+            from docket.documents.structure.build import build_for_version
+
+            build_for_version(self._session_factory, self._evidence_manager.store, version_id, settings=self._settings)
+            manifest.pop("structure_failures")
+            self._evidence_manager.store.write_manifest(original_hash, manifest)
+        except Exception:  # noqa: BLE001
+            logger.warning("structured evidence is still unavailable for %s", version_id, exc_info=True)
+            self._note_structure_failure(version_id)
 
     def _upgrade_text_ready(
         self, source_id: str, evidence_version_id: str, units, chunks, recipe: ChunkRecipe
@@ -820,6 +915,12 @@ class IngestionPipeline:
             raise ConverterUnavailable(self._legacy.unavailable_reason())
 
     def _ingest_one_file(self, source_id: str, path: Path) -> FileIngestResult:
+        result = self._ingest_file_by_family(source_id, path)
+        if result.status == "unchanged":
+            self._repair_structure(source_id, path)
+        return result
+
+    def _ingest_file_by_family(self, source_id: str, path: Path) -> FileIngestResult:
         suffix = path.suffix.lower()
         self._check_file_size(path)
         self._require_converter(path)
@@ -873,7 +974,7 @@ class IngestionPipeline:
                     # Only this branch re-parses (and so re-renders
                     # pages) -- something is genuinely missing that can
                     # only come from Docling.
-                    parsed = self._parse_docling(source_id, path)
+                    parsed = self._parse_docling(source_id, path, evidence_version)
                     if needs_formula_backfill:
                         self._formula_transcriber.save_regions(
                             evidence_version.id, parsed.formula_regions
@@ -924,7 +1025,7 @@ class IngestionPipeline:
                 self._evidence_manager.mark_version_status(evidence_version.id, VersionStatus.READY)
                 self._document_hook(evidence_version.id)
                 return FileIngestResult(path=path, status="ingested", chunks_written=cloned)
-            parsed = self._parse_docling(source_id, path)
+            parsed = self._parse_docling(source_id, path, evidence_version)
             self._formula_transcriber.save_regions(evidence_version.id, parsed.formula_regions)
             # Page images are only generated/stored when something consumes
             # them (`Settings.page_images_needed`); otherwise
@@ -987,7 +1088,8 @@ class IngestionPipeline:
             return FileIngestResult(path=path, status="unchanged")
 
         try:
-            workbook = self._parse_file(self._xlsx_parser.parse, source_id, path)
+            workbook = self._parse_snapshot(
+                evidence_version, source_id, path, lambda sid, p: self._parse_file(self._xlsx_parser.parse, sid, p))
             records = self._chunk_and_index_version(
                 FAMILY_XLSX, source_id, evidence_version.id, workbook
             )
@@ -1026,10 +1128,12 @@ class IngestionPipeline:
             return FileIngestResult(path=path, status="unchanged")
 
         try:
-            presentation = self._parse_file(self._pptx_parser.parse, source_id, path)
+            presentation = self._parse_snapshot(
+                evidence_version, source_id, path, lambda sid, p: self._parse_file(self._pptx_parser.parse, sid, p))
             records = self._chunk_and_index_version(
                 FAMILY_PPTX, source_id, evidence_version.id, presentation
             )
+            self._record_unread_shapes(evidence_version.id, presentation)
         except Exception as exc:
             self._evidence_manager.mark_version_status(
                 evidence_version.id, VersionStatus.FAILED, failure_reason=condense_error(exc)
@@ -1050,7 +1154,7 @@ class IngestionPipeline:
         if version.id == before_id and version.status == VersionStatus.READY:
             return FileIngestResult(path=path, status="unchanged")
         try:
-            parsed = self._text_parser.parse(source_id, path)
+            parsed = self._parse_snapshot(version, source_id, path, self._text_parser.parse)
             records = self._chunk_and_index_version(FAMILY_TEXT, source_id, version.id, parsed)
         except Exception as exc:
             self._evidence_manager.mark_version_status(
@@ -1058,7 +1162,10 @@ class IngestionPipeline:
             raise
         self._evidence_manager.mark_version_status(version.id, VersionStatus.READY)
         self._document_hook(version.id)
-        return FileIngestResult(path=path, status="ingested", chunks_written=len(records))
+        notice = None
+        if parsed.decoded.lossy:
+            notice = "The text encoding could not be established; some characters may be wrong."
+        return FileIngestResult(path=path, status="ingested", chunks_written=len(records), notice=notice)
 
     def _ingest_one_mail_file(self, source_id: str, path: Path) -> FileIngestResult:
         snapshot = self._mail_parser.snapshot(path)
@@ -1172,6 +1279,7 @@ class IngestionPipeline:
                 return FileIngestResult(path=path, status="no_fast_path")
             if self._evidence_manager.looks_unchanged(source_id, path):
                 return FileIngestResult(path=path, status="unchanged")
+            read_digest = self._evidence_manager.store.hash_file(path)[0]
             try:
                 parsed = fast_text.parse_fast(path, self._settings.parse_max_pages)
             except fast_text.NoTextLayer:
@@ -1196,6 +1304,8 @@ class IngestionPipeline:
             return FileIngestResult(path=path, status="unchanged")
         try:
             if family == FAMILY_DOCLING:
+                if read_digest != version.content_hash:
+                    raise OSError(f"{path.name} changed while it was being read; it will be read again")
                 cloned = self._try_clone_duplicate(source_id, path, version)
                 if cloned is not None:
                     self._evidence_manager.mark_version_status(version.id, VersionStatus.READY)
@@ -1204,7 +1314,8 @@ class IngestionPipeline:
                 parsed = (
                     self._mail_parser.parse(source_id, path, snapshot=snapshot)
                     if family == FAMILY_MAIL
-                    else self._parse_file(parser.parse, source_id, path)
+                    else self._parse_snapshot(
+                        version, source_id, path, lambda sid, p: self._parse_file(parser.parse, sid, p))
                 )
             units, chunks = self._chunk_family(family, version.id, parsed, recipe)
             self._chunk_writer.ensure_recipe_row(recipe)
@@ -1416,6 +1527,46 @@ class IngestionPipeline:
         supersede_and_deindex(self._evidence_manager, self._index_manager, version_id)
         return True
 
+    def _retire_missing(self, source: Source, discovered: list[Path]) -> None:
+        """After a full discovery, supersede indexed files that are gone or that discovery now excludes. A file that
+        cannot be examined (permissions) is kept, and so is everything when the whole folder looks empty (an unmounted
+        mount point)."""
+        root = Path(source.path)
+        rules = IgnoreRules.for_root(root, getattr(source, "rules_json", None))
+        if not getattr(self._settings, "ingest_ignore_enabled", True):
+            rules = IgnoreRules()
+        with self._session_factory() as session:
+            known = set(session.execute(select(EvidenceVersion.file_path).where(
+                EvidenceVersion.source_id == source.id, EvidenceVersion.file_path.is_not(None),
+                EvidenceVersion.status != VersionStatus.SUPERSEDED)).scalars())
+        unseen = known - {str(p) for p in discovered}
+        gone, excluded = [], []
+        for key in unseen:
+            path = Path(key)
+            if not path.is_relative_to(root):
+                continue
+            try:
+                path.stat()
+            except (FileNotFoundError, NotADirectoryError):
+                gone.append(path)
+                continue
+            except OSError:
+                continue
+            if (path.suffix.lower() not in DISCOVERABLE_EXTENSIONS or rules.path_ignored(path.relative_to(root))
+                    or escapes_root(path, root.resolve())):
+                excluded.append(path)
+                continue
+            try:
+                check_file_signature(path)
+            except InvalidFileError:
+                excluded.append(path)
+            except OSError:
+                pass
+        if not discovered and len(gone) == len(known):
+            gone = []
+        for path in (*gone, *excluded):
+            self._supersede_deleted_path(source.id, path)
+
     def _ingest_path(
         self,
         source_id: str,
@@ -1435,11 +1586,14 @@ class IngestionPipeline:
             if missing == "skip":
                 return FileIngestResult(path=path, status="skipped")
             raise FileNotFoundError(f"file not found: {path.name}")
-        if path.suffix.lower() not in DISCOVERABLE_EXTENSIONS or rules.path_ignored(rel):
+        if (path.suffix.lower() not in DISCOVERABLE_EXTENSIONS or rules.path_ignored(rel)
+                or escapes_root(path, root.resolve())):
+            self._supersede_deleted_path(source_id, path)
             return FileIngestResult(path=path, status="skipped", skip_reason=_skip_code_for_path(path, rules, root))
         try:
             check_file_signature(path)
         except InvalidFileError:
+            self._supersede_deleted_path(source_id, path)  # replaced by bytes that are not this kind of document
             return FileIngestResult(path=path, status="skipped", skip_reason=INVALID_FILE)
         except OSError:
             pass  # unreadable: reported per file by the ingest below
@@ -1662,6 +1816,8 @@ class IngestionPipeline:
                 job_files.update(job_id, path, result)
                 emit(ProgressEvent("done", index, total, path, result))
                 self._index_manager.note_file_done()
+
+            self._retire_missing(source, files)
 
             # Single end-of-run reconcile pass -- see module docstring for why
             # this must be whole-source, not per-file.

@@ -51,6 +51,8 @@ export interface VoiceTelemetry {
   capture?: boolean; level_db?: number; output_db?: number; phase?: 'speech' | 'transcribing'; error?: { code: string; message: string };
   /** The last speech recognised: taken as a request, not addressed to Kivon, or nothing intelligible. */
   partial?: string;
+  /** A request opened by talking is in progress: pressing again sends it. Absent from an older voice program. */
+  ptt?: boolean;
   /** A short sentence worth showing that is not a fault. */
   notice?: string;
   asking?: { proposed: string; other: string | null };
@@ -70,7 +72,7 @@ export type VoiceTestEvent =
   | { event: 'recording'; seconds: number } | { event: 'level' | 'output'; db: number } | { event: 'recorded'; loudest_db: number; quiet: boolean }
   | { event: 'playing'; what?: 'tone' | 'voice' } | { event: 'synthesising' | 'transcribing' | 'done' } | { event: 'transcript'; text: string }
   | { event: 'error'; code: string; message: string } | { event: 'notice'; message: string };
-export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt end' | 'x' | '1' | '2'
+export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt hold' | 'ptt end' | 'x' | '1' | '2'
   /** Toggles the microphone mute; the listening mode is kept. */
   | 'm' | 'speak on' | 'speak off';
 /** One feature line of `docket models list --json`. */

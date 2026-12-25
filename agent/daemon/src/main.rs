@@ -42,6 +42,10 @@ fn main() {
     if let Ok(program) = std::env::current_exe() {
         docket_knowledge::use_pdf_helper(program);
     }
+    // The library, its database, indexes and copies, the logs and the socket are their owner's alone, whatever umask
+    // the service was started with. Children (the worker, imports, helpers) inherit it.
+    // SAFETY: umask(2) only sets this process's file creation mask.
+    unsafe { libc::umask(0o077) };
     bound_allocator();
     run();
 }

@@ -164,6 +164,8 @@ pub fn answer(said: &str, now: u64) -> Option<String> {
         .join(" ");
     for lead in [
         "hey kivon ",
+        "hey ",
+        "so ",
         "ok kivon ",
         "kivon ",
         "please ",
@@ -212,7 +214,37 @@ pub fn answer(said: &str, now: u64) -> Option<String> {
         | "what is today"
         | "whats today"
         | "what day of the week is it" => Some(format!("Today is {}.", day_and_date(now))),
+        "what is tomorrows date"
+        | "whats tomorrows date"
+        | "what is the date tomorrow"
+        | "whats the date tomorrow"
+        | "what day is tomorrow"
+        | "what day is it tomorrow" => Some(format!(
+            "Tomorrow is {}.",
+            day_and_date(at(t.year, t.month, t.day + 1, 12, 0))
+        )),
+        "how many days until new year"
+        | "how many days until new years"
+        | "how many days till new year"
+        | "how many days to new year" => Some(days_to(now, t.year + 1, 1, 1, "New Year's Day")),
+        "how many days until christmas"
+        | "how many days till christmas"
+        | "how many days to christmas" => {
+            let next = i32::from((t.month, t.day) > (12, 25));
+            Some(days_to(now, t.year + next, 12, 25, "Christmas Day"))
+        }
         _ => None,
+    }
+}
+
+fn days_to(now: u64, year: i32, month: u32, day: u32, name: &str) -> String {
+    let t = local(now);
+    // Noon to noon, rounded, so that a clock change does not lose a day.
+    let gap = at(year, month, day, 12, 0).saturating_sub(at(t.year, t.month, t.day, 12, 0));
+    match (gap + 43_200_000) / 86_400_000 {
+        0 => format!("{name} is today."),
+        1 => format!("{name} is tomorrow."),
+        n => format!("{n} days until {name}."),
     }
 }
 
@@ -286,6 +318,20 @@ mod tests {
                 "{q}"
             );
         }
+        assert!(answer("hey what's the time", now).is_some());
+        assert!(answer("so what time is it", now).is_some());
+        assert_eq!(
+            answer("what is tomorrow's date?", now).unwrap(),
+            "Tomorrow is Saturday, 26 December 2026."
+        );
+        assert_eq!(
+            answer("how many days until new year", now).unwrap(),
+            "7 days until New Year's Day."
+        );
+        assert_eq!(
+            answer("how many days until christmas", now).unwrap(),
+            "Christmas Day is today."
+        );
         for q in [
             "what time is it in London",
             "what time is the meeting",

@@ -23,6 +23,8 @@ docket_prefix() {
 }
 PREFIX="${PREFIX:-$(docket_prefix)}"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/docket"
+# Whatever Docket writes (library, logs, state) is its owner's alone.
+umask 077
 # Persistent provider settings. Parsed, never sourced: only these names are read, nothing in the file is executed.
 docket_load_provider_env() {
   local f="$CONFIG_DIR/provider.env" k v
@@ -135,7 +137,12 @@ docket_apply_profile
 docket_private_data() {
   local new=0; [ -e "$DOCKET_DATA_DIR" ] || new=1
   mkdir -p "$DOCKET_DATA_DIR"
+  [ -O "$DOCKET_DATA_DIR" ] || docket_fail "the library folder $DOCKET_DATA_DIR belongs to another user."
   if [ "$new" = 1 ] || [ "$DOCKET_DATA_DIR" = "$HOME/.local/share/docket" ]; then chmod 700 "$DOCKET_DATA_DIR" 2>/dev/null || true; fi
+  local mode; mode="$(stat -c %a "$DOCKET_DATA_DIR")"
+  if (( 8#$mode & 8#077 )); then
+    echo "docket: warning: other users can open the library folder $DOCKET_DATA_DIR (mode $mode). Make it private with: chmod 700 '$DOCKET_DATA_DIR'" >&2
+  fi
 }
 # Keep the last three logs: restarting after a crash must not erase what explains it.
 docket_rotate_log() {

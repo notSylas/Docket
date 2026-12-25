@@ -11,6 +11,11 @@ use tokio::sync::Notify;
 /// A task's generation that has waited this long goes ahead of new interactive ones.
 const AGED: Duration = Duration::from_secs(20);
 
+/// How many requests a person is waiting on may queue, and how long one of them waits. A task has no such limit: it is
+/// meant to wait its turn.
+const MOST_WAITING: u32 = 8;
+const LONGEST_WAIT: Duration = Duration::from_secs(180);
+
 #[derive(Default)]
 struct Held {
     busy: bool,
@@ -28,6 +33,12 @@ pub struct Gate {
 }
 
 pub struct Permit(Arc<Gate>);
+
+impl std::fmt::Debug for Gate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Gate")
+    }
+}
 
 impl Drop for Permit {
     fn drop(&mut self) {
@@ -59,15 +70,28 @@ impl Gate {
         self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// `None` when cancelled while waiting.
+    /// `None` when cancelled while waiting, or, for a person's request, when the queue is full or the wait ran out.
+    /// The token tells which: it is cancelled only in the first case.
     pub async fn acquire(
         self: &Arc<Self>,
         background: bool,
         cancel: &CancelToken,
     ) -> Option<Permit> {
+        self.within(background, cancel, LONGEST_WAIT).await
+    }
+
+    async fn within(
+        self: &Arc<Self>,
+        background: bool,
+        cancel: &CancelToken,
+        longest: Duration,
+    ) -> Option<Permit> {
         let since = Instant::now();
         {
             let mut h = self.lock();
+            if !background && h.interactive >= MOST_WAITING {
+                return None;
+            }
             if background {
                 h.background.push(since);
             } else {
@@ -78,7 +102,7 @@ impl Gate {
         }
         let _waiting = Waiting(self, background, since);
         loop {
-            if cancel.is_cancelled() {
+            if cancel.is_cancelled() || (!background && since.elapsed() >= longest) {
                 return None;
             }
             let freed = self.freed.notified();
@@ -104,7 +128,7 @@ impl Gate {
                 _ = freed => {}
                 _ = cancel.cancelled() => return None,
                 // Ageing changes the order without anything being freed.
-                _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+                _ = tokio::time::sleep(Duration::from_secs(1).min(longest)) => {}
             }
         }
     }
@@ -162,5 +186,26 @@ mod tests {
         b.await.unwrap();
         assert_eq!(*order.lock().unwrap(), ["person", "task"]);
         assert_eq!(g.stats()["waiting_interactive"], 0);
+    }
+
+    #[tokio::test]
+    async fn a_persons_wait_is_bounded_in_length_and_in_number() {
+        let g = Arc::new(Gate::default());
+        let never = CancelToken::new();
+        let _held = g.acquire(false, &never).await.unwrap();
+        let short = Duration::from_millis(20);
+        assert!(g.within(false, &never, short).await.is_none());
+        assert_eq!(g.stats()["waiting_interactive"], 0);
+        let waiting: Vec<_> = (0..MOST_WAITING)
+            .map(|_| {
+                let g = g.clone();
+                tokio::spawn(async move { g.acquire(false, &CancelToken::new()).await.is_some() })
+            })
+            .collect();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        let started = Instant::now();
+        assert!(g.acquire(false, &never).await.is_none());
+        assert!(started.elapsed() < Duration::from_secs(1));
+        waiting.iter().for_each(|w| w.abort());
     }
 }

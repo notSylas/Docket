@@ -1138,8 +1138,182 @@ pub(super) fn claims_change(text: &str) -> bool {
                 .iter()
                 .any(|l| t.contains(&format!("{l}successfully {v}")))
             || t.contains(&format!("{v} successfully"))
-    }) || t.starts_with("done")
-        || t.contains("has been done")
+    }) || t.split(['\n', '.', '!', '?']).next().is_some_and(|first| {
+        // "Done." or "Done, …" reports something; "Done right, sourdough takes a day" and "Donegal" do not.
+        let rest = first
+            .trim_start()
+            .strip_prefix("done")
+            .or_else(|| first.trim_start().strip_prefix("all done"));
+        rest.is_some_and(|r| {
+            r.is_empty()
+                || r.starts_with([',', ':', ';', ' '])
+                    && !r.trim_start().starts_with(char::is_alphabetic)
+                || r.starts_with([',', ':', ';'])
+        })
+    }) || t.contains("has been done")
+}
+
+/// The request asks for wording to use: what comes back is a draft, not an account of what was done.
+pub(super) fn asks_for_wording(said: &str) -> bool {
+    let t = plain(said);
+    t.split(|c: char| !c.is_alphanumeric()).any(|w| {
+        matches!(
+            w,
+            "write" | "draft" | "compose" | "rewrite" | "reword" | "wording" | "template"
+        )
+    })
+}
+
+/// A chat reply that says it did, is doing or will do something in the world, which a chat reply never can. In a reply to
+/// a request for wording, only what is said before the draft itself counts.
+pub(super) fn claims_action(text: &str, wording: bool) -> bool {
+    let low = text.to_lowercase().replace('\u{2019}', "'");
+    let salutation = |l: &str| {
+        [
+            "subject:", "dear ", "hi ", "hello ", "to:", "\"", "\u{201c}", ">",
+        ]
+        .iter()
+        .any(|p| l.starts_with(p))
+    };
+    let mine = if wording {
+        match low.trim().split_once('\n') {
+            Some((first, _)) if !salutation(first) => first.to_string(),
+            Some(_) => String::new(),
+            None if salutation(low.trim()) => String::new(),
+            None => low.clone(),
+        }
+    } else {
+        // Quoted lines are somebody's words, not the assistant's report.
+        low.lines()
+            .filter(|l| !l.trim_start().starts_with('>'))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    claims_change(&mine) || mine.split(['\n', '.', '!', '?']).any(sentence_acts)
+}
+
+/// One sentence that reports or promises an action.
+fn sentence_acts(sentence: &str) -> bool {
+    let mut s = sentence.trim();
+    for _ in 0..3 {
+        for filler in [
+            "sure",
+            "okay",
+            "ok",
+            "alright",
+            "all right",
+            "absolutely",
+            "of course",
+            "certainly",
+            "great",
+            "no problem",
+            "got it",
+            "yes",
+            "right",
+        ] {
+            if let Some(rest) = s
+                .strip_prefix(filler)
+                .filter(|r| r.starts_with([',', ' ', '-', ':']))
+            {
+                s = rest.trim_start_matches([',', ' ', '-', ':', '\u{2014}']);
+            }
+        }
+    }
+    let words: Vec<&str> = s
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .filter(|w| !w.is_empty())
+        .collect();
+    const DONE: [&str; 16] = [
+        "set",
+        "booked",
+        "opened",
+        "played",
+        "called",
+        "ordered",
+        "added",
+        "created",
+        "reminded",
+        "emailed",
+        "messaged",
+        "texted",
+        "paid",
+        "cancelled",
+        "scheduled",
+        "sent",
+    ];
+    const WILL: [&str; 16] = [
+        "set", "book", "open", "play", "call", "order", "add", "create", "remind", "email",
+        "message", "text", "pay", "schedule", "send", "remember",
+    ];
+    const DOING: [&str; 13] = [
+        "setting",
+        "booking",
+        "opening",
+        "playing",
+        "calling",
+        "ordering",
+        "adding",
+        "creating",
+        "scheduling",
+        "sending",
+        "emailing",
+        "texting",
+        "launching",
+    ];
+    let at = |i: usize| words.get(i).copied().unwrap_or("");
+    // The verb after "I have", "I'll" and the like, past words that only colour it.
+    let verb = |mut i: usize| {
+        while matches!(
+            at(i),
+            "now" | "just" | "also" | "already" | "successfully" | "gone" | "go" | "ahead" | "and"
+        ) {
+            i += 1;
+        }
+        (at(i), at(i + 1))
+    };
+    let lead = match (at(0), at(1), at(2)) {
+        ("i've", ..) => Some((verb(1), &DONE[..])),
+        ("i", "have", _) => Some((verb(2), &DONE[..])),
+        ("i'll", ..) => Some((verb(1), &WILL[..])),
+        ("i", "will", _) => Some((verb(2), &WILL[..])),
+        ("i'm", "going", "to") => Some((verb(3), &WILL[..])),
+        ("i'm", ..) => Some((verb(1), &DOING[..])),
+        ("i", "am", _) => Some((verb(2), &DOING[..])),
+        ("let", "me", _) => Some((verb(2), &WILL[..])),
+        _ => None,
+    };
+    if lead.is_some_and(|((v, next), list)| {
+        list.contains(&v) && !(v == "set" && matches!(next, "out" | "aside"))
+    }) {
+        return true;
+    }
+    // "Opening the calculator now."
+    if DOING.contains(&at(0))
+        && (words.ends_with(&["now"])
+            || words.ends_with(&["for", "you"])
+            || s.contains(" for you now"))
+    {
+        return true;
+    }
+    // "Your alarm is set for 7."
+    matches!(at(0), "your" | "the")
+        && [
+            " alarm is set",
+            " alarm is now set",
+            " reminder is set",
+            " reminder is now set",
+            " timer is set",
+            " timer is now set",
+            " cab is booked",
+            " ride is booked",
+            " table is booked",
+            " order is placed",
+            " message is sent",
+            " message has been sent",
+            " email has been sent",
+        ]
+        .iter()
+        .any(|p| s.contains(p))
 }
 
 /// A reply that says something is waiting to be approved.
@@ -1251,6 +1425,8 @@ impl Run<'_> {
         }
         let record = Record {
             id: self.k.id("act"),
+            // Workspace and application changes touch this computer; mail, portal and browser ones are fixtures.
+            real: tools::workspace_tool(tool),
             tool: tool.into(),
             version: c.version,
             effect,
@@ -2060,7 +2236,7 @@ fn view(r: &Record) -> Value {
         .as_ref()
         .map_or(0, |a| a.expires_ms.saturating_sub(now_ms()));
     json!({"id": r.id, "tool": r.tool, "version": r.version, "effect": r.effect, "conversation": r.conversation, "state": r.state, "digest": r.digest,
-           "target": r.target, "account": r.account, "simulated": true, "preview": r.preview(), "report": r.report(), "expires_in_ms": expires,
+           "target": r.target, "account": r.account, "simulated": !r.real, "preview": r.preview(), "report": r.report(), "expires_in_ms": expires,
            "attempts": r.attempts, "created_ms": r.created_ms, "events": r.events})
 }
 
@@ -2452,5 +2628,33 @@ mod tests {
         ] {
             assert!(!claims_change(fine), "{fine}");
         }
+    }
+    #[test]
+    fn a_chat_reply_cannot_claim_it_acted_and_drafts_and_advice_survive() {
+        for claim in [
+            "I've set an alarm for 7 am.",
+            "Opening the calculator now.",
+            "Sure, booking a cab for you now. It will arrive in 10 minutes.",
+            "Playing your songs now.",
+            "I'll send that to Bob right away.",
+            "I'll remember that.",
+            "Done.",
+            "Done, your alarm is on.",
+        ] {
+            assert!(claims_action(claim, false), "{claim}");
+        }
+        for fine in [
+            "Done right, sourdough takes a day.",
+            "Donegal is in the north of Ireland.",
+            "I can't open apps, but I can tell you how.",
+            "I'll explain how it works.",
+            "Booking early is usually cheaper.",
+            "I would send a short note first.",
+        ] {
+            assert!(!claims_action(fine, false), "{fine}");
+        }
+        let draft = "Here is a draft you can use:\n\nSubject: Leave\n\nDear Sam,\nI have completed the handover and I will send the notes.";
+        assert!(!claims_action(draft, true));
+        assert!(claims_action("I've sent it to your boss.", true));
     }
 }

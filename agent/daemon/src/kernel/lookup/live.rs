@@ -2,6 +2,7 @@
 //! engines, or coordinates to MET Norway), never documents or mail. Weather needs no model; other questions go search,
 //! fetch, then claims checked against quoted page text.
 
+use super::super::gate::Gate;
 use super::super::model::{Model, ModelError, Retry};
 use super::net::Net;
 use super::places::Index;
@@ -12,7 +13,7 @@ use regex::Regex;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::process::Stdio;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 #[derive(Debug, Clone)]
@@ -25,6 +26,8 @@ pub struct Config {
     /// The folder with `cities15000.txt` and `IN.txt`.
     pub geonames: Option<PathBuf>,
     pub obscura: Option<PathBuf>,
+    /// The one generation slot, taken around each model call only, so that fetching pages holds up nothing else.
+    pub gate: Option<Arc<Gate>>,
 }
 
 fn var(name: &str) -> Option<String> {
@@ -43,16 +46,16 @@ impl Config {
             start: var("DOCKET_LOOKUP_SEARXNG_START").map(PathBuf::from),
             geonames: var("DOCKET_LOOKUP_GEONAMES").map(PathBuf::from),
             obscura: var("DOCKET_KERNEL_PAGEREAD_OBSCURA").map(PathBuf::from),
+            gate: None,
         })
+    }
+
+    pub fn gated(mut self, gate: Arc<Gate>) -> Self {
+        self.gate = Some(gate);
+        self
     }
 }
 
-static WEATHER: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(weather|temp\w{0,4}ture|forecast|humidity|umbrella|how (hot|cold|warm|humid) is it|rain|raining|rainy)\b")
-        .expect("fixed")
-});
-static TOMORROW: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\btomorrow\b").expect("fixed"));
 /// From voice/kivon/privacy.py: what looks like an address, a long number, a key or a path is not sent to a search engine.
 static SECRET: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
@@ -114,7 +117,7 @@ async fn searched(c: &Config, query: &str, model: &Model, cancel: &CancelToken) 
 
 pub async fn answer(c: &Config, question: &str, model: &Model, cancel: &CancelToken) -> Value {
     let question: String = question.trim().chars().take(500).collect();
-    if WEATHER.is_match(&question) {
+    if super::direct_weather(&question) {
         let Some(dir) = c.geonames.clone() else {
             return failed("the list of places for weather is not installed");
         };
@@ -123,9 +126,13 @@ pub async fn answer(c: &Config, question: &str, model: &Model, cancel: &CancelTo
             tokio::task::spawn_blocking(move || Index::load(&dir).map(|i| i.resolve(&asked))).await;
         match place {
             Ok(Ok(Some(place))) => {
-                return weather::run(&c.net, &place, TOMORROW.is_match(&question))
+                return weather::run(&c.net, &place, weather::When::of(&question))
                     .await
                     .unwrap_or_else(|| failed("the weather service did not answer"));
+            }
+            // No place named: ask, rather than search for the words.
+            Ok(Ok(None)) if !question.to_lowercase().contains(" in ") => {
+                return refuse(super::WHERE, "NEEDS_PLACE");
             }
             Ok(Ok(None)) => {}
             _ => return failed("the list of places for weather could not be read"),
@@ -134,5 +141,12 @@ pub async fn answer(c: &Config, question: &str, model: &Model, cancel: &CancelTo
     let mut model = model.clone();
     model.retry = Retry::NONE;
     model.timeout = Duration::from_secs(120);
-    searched(c, &question, &model, cancel).await
+    match &c.gate {
+        Some(gate) => {
+            web::SLOT
+                .scope(gate.clone(), searched(c, &question, &model, cancel))
+                .await
+        }
+        None => searched(c, &question, &model, cancel).await,
+    }
 }

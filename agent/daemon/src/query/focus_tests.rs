@@ -124,3 +124,94 @@ async fn a_required_document_with_nothing_to_offer_stops_the_comparison() {
         .unwrap();
     assert!(found.is_none());
 }
+
+/// What `question` (and its rewrite) searches among `files`, of which only `allowed` are in the boundary.
+async fn focus_over(
+    files: Vec<DocumentName>,
+    allowed: &[&str],
+    question: &str,
+    rewrite: Option<&str>,
+) -> Result<Focus, Box<Reply>> {
+    let library = Named {
+        library: Library::with(
+            files
+                .iter()
+                .map(|f| passage(&f.version_id, &f.version_id, "text"))
+                .collect(),
+        ),
+        names: files,
+        unavailable: vec![],
+    };
+    let boundary = Boundary {
+        version_ids: allowed.iter().map(|v| v.to_string()).collect(),
+    };
+    focus(
+        &library,
+        // a folder source, so that names outside the boundary are still known
+        &ScopeRequest::Source("s1".into()),
+        question,
+        rewrite,
+        &boundary,
+    )
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn two_files_of_one_name_in_one_source_are_not_searched_as_one() {
+    let mut files = vec![
+        name("v1", "annual-report.pdf"),
+        name("v2", "annual-report.pdf"),
+    ];
+    for file in &mut files {
+        file.source_id = "s1".into();
+    }
+    let refused = focus_over(
+        files,
+        &["v1", "v2"],
+        "What does annual-report.pdf say?",
+        None,
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        refused.answer.contains("Several different files"),
+        "{}",
+        refused.answer
+    );
+}
+
+#[tokio::test]
+async fn a_comparison_keeps_every_side_and_the_persons_own_names_win() {
+    let files = || {
+        vec![
+            name("va", "access-policy.txt"),
+            name("vb", "archive-policy.txt"),
+        ]
+    };
+    let compare = "Compare access-policy.txt with archive-policy.txt";
+    let refused = focus_over(files(), &["va"], compare, None)
+        .await
+        .unwrap_err();
+    assert!(
+        refused.answer.contains("Not every file"),
+        "{}",
+        refused.answer
+    );
+    // a rewrite that invents a file name does not veto the one the person named
+    let asked = "What does access-policy.txt say?";
+    let invented = Some("what \"access-rules-2024.txt\" says");
+    let found = focus_over(files(), &["va", "vb"], asked, invented).await;
+    assert_eq!(found.unwrap().boundary.version_ids, ["va"]);
+    // a typo is named as one, with the file it is closest to
+    let typo = "What does \"acces-policy.txt\" say?";
+    let refused = focus_over(files(), &["va", "vb"], typo, None)
+        .await
+        .unwrap_err();
+    assert!(
+        refused.answer.contains("No file named acces-policy.txt")
+            && refused.answer.contains("Did you mean access-policy.txt"),
+        "{}",
+        refused.answer
+    );
+}

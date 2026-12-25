@@ -16,6 +16,34 @@ pub enum ModelError {
     Cancelled,
     Timeout,
     Failed,
+    /// The request would not fit the context window, so the model would silently lose part of it. Not sent.
+    TooLong,
+    /// Too many requests were ahead of this one, or it waited its full time. Not sent.
+    Busy,
+}
+
+/// One finished call: the text, why it ended and what the service counted.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Reply {
+    pub text: String,
+    /// The service stopped at the output limit, so the text is not the whole answer.
+    pub truncated: bool,
+    pub prompt_tokens: Option<u64>,
+    pub output_tokens: Option<u64>,
+}
+
+/// A cautious guess at the tokens in some text. Latin text runs about four characters a token; other scripts and long
+/// runs of figures are far denser, so each such character counts as one.
+pub fn estimate_tokens(text: &str) -> usize {
+    let (mut letters, mut dense) = (0usize, 0usize);
+    for c in text.chars() {
+        if c.is_ascii() && !c.is_ascii_digit() {
+            letters += 1;
+        } else {
+            dense += 1;
+        }
+    }
+    letters / 4 + dense
 }
 
 /// How a call that never produced a reply is repeated: bounded, with a growing pause, and only for failures of the
@@ -68,8 +96,8 @@ fn keep_alive() -> String {
 
 /// What one attempt came to. Only `Transient` is ever repeated.
 enum Attempt {
-    Text(String),
-    /// The connection failed or dropped before any reply, the service answered 5xx/408/429, or the attempt timed out.
+    Text(Reply),
+    /// The connection failed or dropped before any reply, or the service answered 5xx/408/429.
     Transient(ModelError),
     /// Anything the service answered that repeating cannot change: a 4xx, a reply that is not a chat reply.
     Terminal,
@@ -96,11 +124,7 @@ impl Model {
         if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX) } != 0 {
             return Err(ModelError::Failed);
         }
-        let mut text = String::new();
-        f.seek(std::io::SeekFrom::Start(0))
-            .and_then(|_| f.read_to_string(&mut text))
-            .map_err(|_| ModelError::Failed)?;
-        let used = text.lines().filter(|l| !l.trim().is_empty()).count();
+        let used = counted(path, &mut f).map_err(|_| ModelError::Failed)?;
         if self.gen_cap.is_some_and(|cap| used >= cap) {
             return Err(ModelError::Budget);
         }
@@ -120,12 +144,12 @@ impl Model {
     pub fn used(&self) -> usize {
         self.gen_log
             .as_ref()
-            .and_then(|p| std::fs::read_to_string(p).ok())
-            .map_or(0, |t| t.lines().filter(|l| !l.trim().is_empty()).count())
+            .and_then(|p| counted(p, &mut std::fs::File::open(p).ok()?).ok())
+            .unwrap_or(0)
     }
 
-    /// One non-streaming chat call. Cancelling drops the connection, which stops the generation. A connection that fails or is
-    /// reset before any reply, a 5xx/408/429, or an attempt that times out is repeated up to `retry.repeats` times with a doubling
+    /// One non-streaming chat call, for callers that need only the text. Cancelling drops the connection, which stops the generation. A connection that fails or is
+    /// reset before any reply, or a 5xx/408/429, is repeated up to `retry.repeats` times with a doubling
     /// pause; the cap is checked and the call recorded before every attempt, and cancelling ends the pause. A refusal of the
     /// request (4xx), a reply that cannot be read, a spent budget and a cancellation are final.
     pub async fn chat(
@@ -135,7 +159,20 @@ impl Model {
         max_tokens: u32,
         cancel: &CancelToken,
     ) -> Result<String, ModelError> {
-        self.chat_over(messages, schema, max_tokens, cancel, |body| self.send(body))
+        self.chat_full(messages, schema, max_tokens, cancel)
+            .await
+            .map(|r| r.text)
+    }
+
+    /// `chat`, keeping why the reply ended and what was counted.
+    pub async fn chat_full(
+        &self,
+        messages: Value,
+        schema: Option<Value>,
+        max_tokens: u32,
+        cancel: &CancelToken,
+    ) -> Result<Reply, ModelError> {
+        self.chat_over_full(messages, schema, max_tokens, cancel, |body| self.send(body))
             .await
     }
 
@@ -148,8 +185,8 @@ impl Model {
         max_tokens: u32,
         cancel: &CancelToken,
         seen: &(dyn Fn(&str) + Send + Sync),
-    ) -> Result<String, ModelError> {
-        self.chat_over(messages, schema, max_tokens, cancel, |body| {
+    ) -> Result<Reply, ModelError> {
+        self.chat_over_full(messages, schema, max_tokens, cancel, |body| {
             self.send_live(body, seen)
         })
         .await
@@ -187,26 +224,38 @@ impl Model {
 
     /// `chat` over the caller's transport: the same request, counter, cap, timeout, repeats and cancellation. `send`
     /// posts the body and returns the raw HTTP reply, or `Err` with whether asking again could help.
-    pub(crate) async fn chat_over<F, Fut>(
+    pub(crate) async fn chat_over_full<F, Fut>(
         &self,
         messages: Value,
         schema: Option<Value>,
         max_tokens: u32,
         cancel: &CancelToken,
         send: F,
-    ) -> Result<String, ModelError>
+    ) -> Result<Reply, ModelError>
     where
         F: Fn(String) -> Fut,
         Fut: std::future::Future<Output = Result<Vec<u8>, bool>>,
     {
         // gpt-oss cannot switch reasoning off; its lowest level needs room beside the answer. Others run without it.
-        let (think, max_tokens) = if self.name.starts_with("gpt-oss") {
-            (json!("low"), max_tokens + 1200)
+        let (think, reasoning) = if self.name.starts_with("gpt-oss") {
+            (json!("low"), 1200)
         } else {
-            (json!(false), max_tokens)
+            (json!(false), 0)
         };
+        let max_tokens = max_tokens + reasoning;
+        let prompt: usize = messages.as_array().map_or(0, |all| {
+            all.iter()
+                .map(|m| estimate_tokens(m["content"].as_str().unwrap_or("")) + 4)
+                .sum()
+        });
+        let num_ctx = crate::inference::limits().0;
+        if prompt + 256 > num_ctx as usize {
+            return Err(ModelError::TooLong);
+        }
+        // Prompts are packed to the window less the answer, so what the reasoning takes is added to the window.
+        let num_ctx = num_ctx + reasoning;
         let mut body = json!({"model": self.name, "messages": messages, "stream": false, "think": think, "keep_alive": keep_alive(),
-                              "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": 8192, "num_predict": max_tokens}});
+                              "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": num_ctx, "num_predict": max_tokens}});
         if let Some(s) = schema {
             body["format"] = s;
         }
@@ -223,11 +272,16 @@ impl Model {
                     Ok(Ok(raw)) => classify(&raw),
                     Ok(Err(true)) => Attempt::Transient(ModelError::Failed),
                     Ok(Err(false)) => Attempt::Terminal,
-                    Err(_) => Attempt::Transient(ModelError::Timeout),
+                    // A model that took the whole allowance once would most likely take it again, holding the only slot.
+                    Err(_) => return Err(ModelError::Timeout),
                 },
             };
             match sent {
-                Attempt::Text(t) => return Ok(t),
+                // A prompt that filled the window was cut by the service, instructions first.
+                Attempt::Text(r) if r.prompt_tokens.is_some_and(|n| n + 8 >= num_ctx.into()) => {
+                    return Err(ModelError::TooLong)
+                }
+                Attempt::Text(r) => return Ok(r),
                 Attempt::Terminal => return Err(ModelError::Failed),
                 Attempt::Transient(e) if attempt == self.retry.repeats => return Err(e),
                 Attempt::Transient(_) => {
@@ -243,7 +297,14 @@ impl Model {
     }
 
     async fn post(&self, body: &str) -> Result<tokio::net::TcpStream, bool> {
-        let Ok(mut s) = tokio::net::TcpStream::connect(self.addr).await else {
+        // A server that just refused several connections is not tried again for a few seconds.
+        let server = (self.addr.ip().to_string(), self.addr.port());
+        if crate::inference::refused_lately(&server) {
+            return Err(true);
+        }
+        let taken = tokio::net::TcpStream::connect(self.addr).await;
+        crate::inference::connected(server, taken.is_ok());
+        let Ok(mut s) = taken else {
             return Err(true);
         };
         let head = format!("POST /api/chat HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", self.addr, body.len());
@@ -275,6 +336,8 @@ struct Live {
     line: Vec<u8>,
     content: String,
     done: bool,
+    /// The closing line of the stream: why it ended and what was counted.
+    last: Value,
 }
 
 impl Live {
@@ -321,7 +384,10 @@ impl Live {
         if let Some(c) = v["message"]["content"].as_str() {
             self.content.push_str(c);
         }
-        self.done |= v["done"] == true;
+        if v["done"] == true {
+            self.done = true;
+            self.last = v;
+        }
     }
 
     /// The reply in the shape `classify` reads. A stream that ended before the model said it was done was dropped.
@@ -342,7 +408,10 @@ impl Live {
         if !self.done {
             return Err(true);
         }
-        let body = json!({"message": {"content": self.content}}).to_string();
+        let mut body = json!({"message": {"content": self.content}});
+        for k in ["done_reason", "prompt_eval_count", "eval_count"] {
+            body[k] = self.last[k].clone();
+        }
         Ok(format!("HTTP/1.1 200 OK\r\n\r\n{body}").into_bytes())
     }
 }
@@ -372,14 +441,49 @@ fn classify(raw: &[u8]) -> Attempt {
     let Some(text) = body_of(raw) else {
         return Attempt::Terminal;
     };
-    match serde_json::from_slice::<Value>(&text).ok().and_then(|v| {
-        v["message"]["content"]
-            .as_str()
-            .map(|c| c.trim().to_string())
-    }) {
-        Some(c) => Attempt::Text(c),
+    let v = serde_json::from_slice::<Value>(&text).unwrap_or_default();
+    match v["message"]["content"].as_str() {
+        Some(c) => Attempt::Text(Reply {
+            text: c.trim().to_string(),
+            truncated: v["done_reason"] == "length",
+            prompt_tokens: v["prompt_eval_count"].as_u64(),
+            output_tokens: v["eval_count"].as_u64(),
+        }),
         None => Attempt::Terminal,
     }
+}
+
+/// How far a counter file has been read: its identity, the bytes up to the last whole line, and the lines in them.
+type Seen = (u64, u64, u64, usize);
+
+/// The non-empty lines in the counter, reading only what was appended since the last look. A file that was replaced or
+/// got shorter is read again from the start.
+fn counted(path: &std::path::Path, f: &mut std::fs::File) -> std::io::Result<usize> {
+    use std::os::unix::fs::MetadataExt;
+    static SEEN: std::sync::Mutex<std::collections::BTreeMap<PathBuf, Seen>> =
+        std::sync::Mutex::new(std::collections::BTreeMap::new());
+    let meta = f.metadata()?;
+    let mut seen = SEEN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (dev, ino, mut from, mut lines) = seen
+        .get(path)
+        .copied()
+        .filter(|s| (s.0, s.1) == (meta.dev(), meta.ino()) && s.2 <= meta.len())
+        .unwrap_or((meta.dev(), meta.ino(), 0, 0));
+    let mut tail = Vec::new();
+    f.seek(std::io::SeekFrom::Start(from))?;
+    f.read_to_end(&mut tail)?;
+    let whole = tail.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+    let count = |b: &[u8]| {
+        b.split(|c| *c == b'\n')
+            .filter(|l| !l.iter().all(u8::is_ascii_whitespace))
+            .count()
+    };
+    lines += count(&tail[..whole]);
+    from += whole as u64;
+    seen.insert(path.to_path_buf(), (dev, ino, from, lines));
+    Ok(lines + count(&tail[whole..]))
 }
 
 /// The body of a `200` response, undoing chunked encoding.
@@ -415,7 +519,59 @@ pub(super) fn body_of(raw: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn a_server_that_keeps_refusing_is_left_alone_for_a_moment() {
+        let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = free.local_addr().unwrap();
+        drop(free);
+        let model = Model {
+            addr,
+            name: "none".into(),
+            gen_log: None,
+            gen_cap: None,
+            timeout: Duration::from_secs(5),
+            retry: Retry::NONE,
+            temperature: 0.0,
+            seed: 7,
+        };
+        for _ in 0..3 {
+            assert!(model.post("{}").await.is_err());
+        }
+        // Listening again, and still not tried until the pause is over.
+        let _listening = std::net::TcpListener::bind(addr).unwrap();
+        assert!(model.post("{}").await.is_err());
+    }
+
     use super::*;
+
+    #[tokio::test]
+    async fn a_reasoning_model_gets_a_wider_window_as_well_as_a_longer_reply() {
+        let asked = async |name: &str| {
+            let model = Model {
+                addr: "127.0.0.1:1".parse().unwrap(),
+                name: name.into(),
+                gen_log: None,
+                gen_cap: None,
+                timeout: Duration::from_secs(5),
+                retry: Retry::NONE,
+                temperature: 0.0,
+                seed: 7,
+            };
+            let seen = std::sync::Mutex::new(String::new());
+            let _ = model
+                .chat_over_full(json!([]), None, 1000, &CancelToken::default(), |body| {
+                    *seen.lock().unwrap() = body;
+                    async { Err(false) }
+                })
+                .await;
+            let sent: serde_json::Value =
+                serde_json::from_str(&seen.into_inner().unwrap()).unwrap();
+            let option = |k: &str| sent["options"][k].as_u64().unwrap();
+            (option("num_ctx"), option("num_predict"))
+        };
+        let (window, reply) = asked("qwen3:14b").await;
+        assert_eq!(asked("gpt-oss:20b").await, (window + 1200, reply + 1200));
+    }
 
     #[test]
     fn reads_plain_and_chunked_bodies_and_refuses_errors() {
@@ -448,7 +604,9 @@ mod tests {
                 }
             }
             assert_eq!(grew.last().map(String::as_str), Some("Hello"), "{step}");
-            assert!(matches!(classify(&live.finish().unwrap()), Attempt::Text(t) if t == "Hello"));
+            assert!(
+                matches!(classify(&live.finish().unwrap()), Attempt::Text(t) if t.text == "Hello")
+            );
         }
         // Cut off before the model said it was done: a dropped connection, which may be asked again.
         let mut live = Live::default();
@@ -459,7 +617,7 @@ mod tests {
     #[tokio::test]
     async fn a_service_that_does_not_stream_is_still_read() {
         let dir = tempfile::tempdir().unwrap();
-        let (addr, _) = stub(vec![Reply::Json(OK)]).await;
+        let (addr, _) = stub(vec![Reply_::Json(OK)]).await;
         let m = with(
             addr,
             &dir.path().join("g"),
@@ -469,9 +627,57 @@ mod tests {
         );
         assert_eq!(
             m.chat_live(json!([]), None, 8, &CancelToken::new(), &|_| {})
-                .await,
+                .await
+                .map(|r| r.text),
             Ok("hello".to_string())
         );
+    }
+
+    #[test]
+    fn a_cut_off_reply_says_so_and_an_over_long_prompt_is_not_sent() {
+        let raw = b"HTTP/1.1 200 OK\r\n\r\n{\"message\":{\"content\":\"one, two\"},\"done_reason\":\"length\",\"eval_count\":5}";
+        assert!(
+            matches!(classify(raw), Attempt::Text(r) if r.truncated && r.output_tokens == Some(5))
+        );
+        // Non-Latin text is counted per character, not per four.
+        assert!(estimate_tokens(&"\u{4e00}".repeat(9000)) >= 9000);
+        assert!(estimate_tokens(&"word ".repeat(2000)) < 3000);
+    }
+
+    #[tokio::test]
+    async fn a_prompt_that_would_be_cut_is_refused_before_it_is_counted() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("g.jsonl");
+        let (addr, hits) = stub(vec![Reply_::Json(OK)]).await;
+        let m = with(addr, &log, None, Retry::NONE, Duration::from_secs(2));
+        let long = json!([{"role": "user", "content": "\u{4e00}".repeat(9000)}]);
+        assert_eq!(
+            m.chat(long, None, 8, &CancelToken::new()).await,
+            Err(ModelError::TooLong)
+        );
+        assert_eq!(
+            (hits.load(std::sync::atomic::Ordering::SeqCst), lines(&log)),
+            (0, 0)
+        );
+    }
+
+    #[test]
+    fn the_counter_follows_appends_and_replacement() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("g.jsonl");
+        std::fs::write(&log, "{}\n{}\n").unwrap();
+        let m = with(
+            "127.0.0.1:9".parse().unwrap(),
+            &log,
+            None,
+            Retry::NONE,
+            Duration::from_secs(1),
+        );
+        assert_eq!(m.used(), 2);
+        std::fs::write(&log, "{}\n{}\n{}\n{}").unwrap();
+        assert_eq!(m.used(), 4);
+        std::fs::write(&log, "{}\n").unwrap();
+        assert_eq!(m.used(), 1);
     }
 
     #[test]
@@ -495,7 +701,8 @@ mod tests {
     }
 
     /// A scripted stand-in for the model service: one entry per accepted connection, in order.
-    enum Reply {
+    #[allow(non_camel_case_types)]
+    enum Reply_ {
         /// Accept and close without a byte (a reset).
         Drop,
         Status(u16),
@@ -505,7 +712,7 @@ mod tests {
     }
 
     async fn stub(
-        script: Vec<Reply>,
+        script: Vec<Reply_>,
     ) -> (SocketAddr, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -522,15 +729,15 @@ mod tests {
                 )
                 .await;
                 let out = match reply {
-                    Reply::Drop => String::new(),
-                    Reply::Status(code) => format!(
+                    Reply_::Drop => String::new(),
+                    Reply_::Status(code) => format!(
                         "HTTP/1.1 {code} X\r\nContent-Length: 2\r\nConnection: close\r\n\r\nno"
                     ),
-                    Reply::Json(b) => format!(
+                    Reply_::Json(b) => format!(
                         "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}",
                         b.len()
                     ),
-                    Reply::Hang => {
+                    Reply_::Hang => {
                         // Held open in the background so that the next connection can still be accepted.
                         tokio::spawn(async move {
                             tokio::time::sleep(Duration::from_secs(5)).await;
@@ -581,7 +788,7 @@ mod tests {
     async fn a_reset_and_a_5xx_are_repeated_and_every_attempt_is_counted() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("g.jsonl");
-        let (addr, hits) = stub(vec![Reply::Drop, Reply::Status(503), Reply::Json(OK)]).await;
+        let (addr, hits) = stub(vec![Reply_::Drop, Reply_::Status(503), Reply_::Json(OK)]).await;
         let m = with(addr, &log, Some(10), quick(2), Duration::from_secs(2));
         assert_eq!(
             m.chat(json!([]), None, 8, &CancelToken::new()).await,
@@ -599,10 +806,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("g.jsonl");
         let (addr, hits) = stub(vec![
-            Reply::Status(502),
-            Reply::Status(500),
-            Reply::Status(503),
-            Reply::Json(OK),
+            Reply_::Status(502),
+            Reply_::Status(500),
+            Reply_::Status(503),
+            Reply_::Json(OK),
         ])
         .await;
         let m = with(addr, &log, None, quick(2), Duration::from_secs(2));
@@ -620,14 +827,14 @@ mod tests {
     #[tokio::test]
     async fn a_refused_request_or_an_unreadable_reply_is_never_repeated() {
         for reply in [
-            Reply::Status(400),
-            Reply::Status(404),
-            Reply::Json("not json"),
-            Reply::Json(r#"{"message":{}}"#),
+            Reply_::Status(400),
+            Reply_::Status(404),
+            Reply_::Json("not json"),
+            Reply_::Json(r#"{"message":{}}"#),
         ] {
             let dir = tempfile::tempdir().unwrap();
             let log = dir.path().join("g.jsonl");
-            let (addr, hits) = stub(vec![reply, Reply::Json(OK)]).await;
+            let (addr, hits) = stub(vec![reply, Reply_::Json(OK)]).await;
             let m = with(addr, &log, None, quick(2), Duration::from_secs(2));
             assert_eq!(
                 m.chat(json!([]), None, 8, &CancelToken::new()).await,
@@ -641,31 +848,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_timeout_before_any_reply_is_repeated_once_the_service_answers() {
+    async fn a_timeout_is_not_repeated() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("g.jsonl");
-        let (addr, hits) = stub(vec![Reply::Hang, Reply::Json(OK)]).await;
-        let m = with(addr, &log, None, quick(1), Duration::from_millis(150));
-        assert_eq!(
-            m.chat(json!([]), None, 8, &CancelToken::new()).await,
-            Ok("hello".to_string())
-        );
-        assert_eq!(
-            (hits.load(std::sync::atomic::Ordering::SeqCst), lines(&log)),
-            (2, 2)
-        );
-        // With nothing to repeat with, the timeout is what is reported.
-        let (addr, _) = stub(vec![Reply::Hang]).await;
-        let m = with(
-            addr,
-            &dir.path().join("h.jsonl"),
-            None,
-            Retry::NONE,
-            Duration::from_millis(100),
-        );
+        let (addr, hits) = stub(vec![Reply_::Hang, Reply_::Json(OK)]).await;
+        let m = with(addr, &log, None, quick(2), Duration::from_millis(150));
         assert_eq!(
             m.chat(json!([]), None, 8, &CancelToken::new()).await,
             Err(ModelError::Timeout)
+        );
+        assert_eq!(
+            (hits.load(std::sync::atomic::Ordering::SeqCst), lines(&log)),
+            (1, 1)
         );
     }
 
@@ -673,7 +867,7 @@ mod tests {
     async fn the_cap_stops_repeats_before_they_are_sent() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("g.jsonl");
-        let (addr, hits) = stub(vec![Reply::Status(503), Reply::Json(OK)]).await;
+        let (addr, hits) = stub(vec![Reply_::Status(503), Reply_::Json(OK)]).await;
         let m = with(addr, &log, Some(1), quick(2), Duration::from_secs(2));
         assert_eq!(
             m.chat(json!([]), None, 8, &CancelToken::new()).await,
@@ -690,7 +884,7 @@ mod tests {
     async fn cancelling_ends_the_pause_between_attempts() {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("g.jsonl");
-        let (addr, hits) = stub(vec![Reply::Status(503), Reply::Json(OK)]).await;
+        let (addr, hits) = stub(vec![Reply_::Status(503), Reply_::Json(OK)]).await;
         let m = with(
             addr,
             &log,

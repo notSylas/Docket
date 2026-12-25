@@ -39,13 +39,9 @@ trap 'rm -rf "$scratch"' EXIT
 export DOCKET_DATA_DIR="$scratch/data"
 export PYTHONPATH="$here/agent/python/src:$here/scripts/alpha${PYTHONPATH:+:$PYTHONPATH}"
 
-run_python() {
-  (cd "$here/agent/python" && "$py" -m pytest tests/unit -m "not gpu and not integration" -q)
-}
-run_rust() {
-  (cd "$here" && cargo fmt --all --check \
-    && cargo clippy --workspace --all-targets --locked -- -D warnings \
-    && cargo test --workspace --locked)
+# The commands are those of the hosted workflow: scripts/ci_checks.json.
+run_checks() {
+  (cd "$here" && DOCKET_CI_PYTHON="$py" "$py" scripts/ci_run.py "$@")
 }
 run_kag_eval() {
   if [ -z "${DOCKET_KAG_EVAL_DB:-}" ]; then
@@ -59,9 +55,9 @@ run_gpu() {
 }
 
 case "$mode" in
-  all) run_python; run_rust ;;
-  py) run_python ;;
-  rust) run_rust ;;
+  all) run_checks ;;
+  py) run_checks python ;;
+  rust) run_checks rust ;;
   gpu) run_gpu ;;
   kag) run_kag_eval ;;
 esac

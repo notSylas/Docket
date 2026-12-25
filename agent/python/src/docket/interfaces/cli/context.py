@@ -312,9 +312,9 @@ class AppContext:
 
     @cached_property
     def parse_pool(self):
-        """Process pool for parallel Docling parsing; `None` (sequential,
-        in-process) when `DOCKET_PARSE_WORKERS=1`."""
-        if self.settings.parse_workers <= 1:
+        """Isolated Docling parse processes with a per-file deadline, one or more (`DOCKET_PARSE_WORKERS`);
+        `None` (in-process, no deadline) only when that is 0."""
+        if self.settings.parse_workers < 1:
             return None
         from functools import partial
 
@@ -382,7 +382,15 @@ class AppContext:
                 self.visual_index_writer.vector_dimension(),
             ],
             tokenizer_name=lambda: get_token_counter().name,
+            embed_digest=lambda: self.embed_digest,
         )
+
+    @cached_property
+    def embed_digest(self) -> str | None:
+        """The configured provider's digest of the embedding model, `None` where it gives none. Asked through the
+        gateway, so provider settings apply and a substituted gateway opens no connection."""
+        ask = getattr(self.gateway, "embed_digest", None)
+        return ask() if callable(ask) else None
 
     @cached_property
     def index_manager(self) -> IndexManager:
@@ -470,6 +478,7 @@ class AppContext:
                 embed_model=self.settings.embed_model,
                 batch_size=self.settings.embed_batch_size,
                 tokenizer=get_token_counter().name,
+                embed_digest=self.embed_digest,
             )
 
         return LibraryMaintenance(

@@ -256,7 +256,7 @@ class SourceManager:
         rel = relative_path.replace("\\", "/").lstrip("/")
         if not rel:
             raise ValueError("a file path is required")
-        rules = parse_rules_json(self.get_source(source_id).rules_json)
+        rules = parse_rules_json(self.get_source(source_id).rules_json, strict=True)
         if rel not in rules["ignored_files"]:
             rules["ignored_files"].append(rel)
         return self.set_rules(source_id, rules)
@@ -291,7 +291,7 @@ class SourceManager:
                 raise ValueError(f"cannot read {source.path}: {exc}") from exc
         else:
             universe = sorted({n.strip("/") for n in all_subfolders if n and n.strip("/")})
-        rules = parse_rules_json(source.rules_json)
+        rules = parse_rules_json(source.rules_json, strict=True)
         excludes: list[str] = list(rules["exclude"])
         for name in universe:
             pattern = "/" + _glob_escape(name) + "/"

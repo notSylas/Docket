@@ -8,6 +8,7 @@ runner and tolerates missing tools.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import platform
 import subprocess
@@ -60,6 +61,16 @@ class BaselineManifest(BaseModel):
     packages: dict[str, str] = Field(default_factory=dict)
     hardware: dict[str, str] = Field(default_factory=dict)  # GPU name, VRAM, ROCm, Ollama versions
     gpu: dict[str, Any] | None = None  # GpuSummary of the run (lane=gpu), filled in when the run ends
+    # Everything else that changes an answer or the code that gave it.
+    effective_settings: dict[str, str] = Field(default_factory=dict)
+    model_digests: dict[str, str] = Field(default_factory=dict)  # role -> immutable id behind a mutable tag
+    prompt_hashes: dict[str, str] = Field(default_factory=dict)
+    lock_hashes: dict[str, str] = Field(default_factory=dict)
+    dirty_files: dict[str, str] = Field(default_factory=dict)  # repo path -> sha256 of its current content
+    engine: str = "python"
+    engine_binary_sha256: str | None = None
+    expected_questions: list[str] = Field(default_factory=list)  # what the run set out to ask
+    expected_repeats: int | None = None
 
     def fingerprint(self) -> str:
         """Digest of the identity-bearing fields (excludes timestamp)."""
@@ -145,6 +156,53 @@ def package_versions(names: Sequence[str] = PACKAGES) -> dict[str, str]:
     return out
 
 
+LOCK_FILES = ("Cargo.lock", "packaging/requirements-lock-cpu.txt", "packaging/requirements-lock.txt",
+              "frontend/package-lock.json", "voice/runtime/Cargo.lock")
+_PATH_SETTINGS = ("_dir", "_path", "_file", "_socket")
+
+
+def _sha(path: Path) -> str | None:
+    try:
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+    except OSError:
+        return None
+
+
+def effective_settings(settings: Any) -> dict[str, str]:
+    """Every setting in force except secrets and machine paths."""
+    dump = getattr(settings, "model_dump", None)
+    values = dump(mode="json") if dump else dict(vars(settings))
+    return {
+        name: str(value) for name, value in sorted(values.items())
+        if not any(w in name.upper() for w in _SECRET_WORDS) and not name.endswith(_PATH_SETTINGS)
+    }
+
+
+def dirty_hashes(repo: Path, run: Run = _default_run) -> dict[str, str]:
+    """Content hashes of everything that differs from HEAD, so a dirty commit still names exact code."""
+    root = _try(run, ["git", "-C", str(repo), "rev-parse", "--show-toplevel"])
+    out = _try(run, ["git", "-C", str(repo), "ls-files", "--full-name", "-z", "-m", "-o", "-d",
+                     "--exclude-standard", "--", ":/"])
+    if not root or not out:
+        return {}
+    return {name: _sha(Path(root) / name) or "deleted" for name in sorted(set(out.split("\0"))) if name}
+
+
+def model_digests(models: dict[str, str], run: Run = _default_run) -> dict[str, str]:
+    """The id Ollama holds for each tag now; a tag alone can change under a run."""
+    listed = _try(run, ["ollama", "list"])
+    ids = {}
+    for line in (listed or "").splitlines()[1:]:
+        parts = line.split()
+        if len(parts) >= 2:
+            ids[parts[0]] = parts[1]
+    return {
+        role: ids[full] for role, name in models.items()
+        if (full := name if ":" in name else f"{name}:latest") in ids
+    }
+
+
 def build_manifest(
     settings: Any,
     gold: GoldSet | None = None,
@@ -158,6 +216,11 @@ def build_manifest(
     run: Run = _default_run,
     env: dict[str, str] | None = None,
     probe_hardware: bool | None = None,
+    engine: str = "python",
+    engine_binary: Path | None = None,
+    probe_models: bool = False,
+    expected_questions: Sequence[str] = (),
+    expected_repeats: int | None = None,
 ) -> BaselineManifest:
     if lane not in LANES:
         raise ValueError(f"lane must be one of {LANES}")
@@ -182,7 +245,18 @@ def build_manifest(
     }
     if probe_hardware is None:
         probe_hardware = lane == "gpu"
+    package = Path(__file__).resolve().parents[1]
+    top = _try(run, ["git", "-C", str(repo), "rev-parse", "--show-toplevel"])
     return BaselineManifest(
+        effective_settings=effective_settings(settings),
+        model_digests=model_digests(models, run) if probe_models else {},
+        prompt_hashes={p.name: _sha(p) or "" for p in sorted((package / "prompts").glob("*.py"))},
+        lock_hashes={n: h for n in LOCK_FILES if top and (h := _sha(Path(top) / n))},
+        dirty_files=dirty_hashes(repo, run) if dirty else {},
+        engine=engine,
+        engine_binary_sha256=_sha(Path(engine_binary)) if engine_binary else None,
+        expected_questions=sorted(expected_questions),
+        expected_repeats=expected_repeats,
         lane=lane,
         created_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         code_commit=commit, git_dirty=dirty, git_branch=branch,

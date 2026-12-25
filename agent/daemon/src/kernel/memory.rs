@@ -76,6 +76,9 @@ pub struct Source {
     pub id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
+    /// The other document versions it was saved out of, when the answer quoted more than one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -105,6 +108,7 @@ impl Record {
     pub fn statement(&self) -> String {
         match self.attribute.as_str() {
             "note" | "preference" => self.value.clone(),
+            a if self.subject.eq_ignore_ascii_case("me") => format!("my {a}: {}", self.value),
             a => format!("{} {a}: {}", self.subject, self.value),
         }
     }
@@ -130,6 +134,8 @@ pub struct Memory {
     settings: Mutex<Settings>,
     /// By record id. Never written anywhere.
     vectors: Mutex<std::collections::HashMap<String, Vec<f32>>>,
+    /// Set while a background pass is embedding, so that turns do not start a second one.
+    pub filling: std::sync::atomic::AtomicBool,
 }
 
 /// Cosine below this is not "about" the question, and a candidate this far under the best one is left out.
@@ -169,6 +175,7 @@ impl Memory {
             held: Mutex::new(held),
             settings: Mutex::new(settings),
             vectors: Default::default(),
+            filling: Default::default(),
         })
     }
 
@@ -255,6 +262,25 @@ impl Memory {
     }
 
     /// Delete these and every earlier version they replaced. Returns the ids that are gone.
+    /// Stop using what was saved out of document versions that were removed or revoked.
+    pub fn withdraw_versions(&self, versions: &[String]) {
+        let gone: Vec<(String, String)> = self
+            .held()
+            .iter()
+            .filter(|r| {
+                r.source
+                    .version
+                    .iter()
+                    .chain(&r.source.also)
+                    .any(|v| versions.contains(v))
+            })
+            .map(|r| (r.owner.clone(), r.id.clone()))
+            .collect();
+        for (owner, id) in gone {
+            self.mark(&owner, &id, Validity::Withdrawn);
+        }
+    }
+
     pub fn forget(&self, owner: &str, ids: &[String]) -> Vec<String> {
         let mut held = self.held();
         let mut wanted: Vec<String> = ids.to_vec();
@@ -400,10 +426,26 @@ impl Memory {
         }
         let asked = terms(words);
         let held = self.held();
+        // "What's my name?": a fact about the person themselves needs only its attribute.
+        let of_me = semantics::words(words)
+            .iter()
+            .any(|w| matches!(w.as_str(), "my" | "i" | "me"));
+        let mine = |r: &Record| {
+            let about_me = of_me
+                && (r.subject.is_empty() || r.subject.eq_ignore_ascii_case("me"))
+                && r.attribute != "note"
+                && r.category != Category::Preference
+                && terms(&r.attribute).iter().any(|t| asked.contains(t));
+            about_me.then_some(8)
+        };
         let mut scored: Vec<(u32, u64, &Record)> = held
             .iter()
             .filter(|r| r.owner == owner && r.current(now))
-            .filter_map(|r| score(r, &asked).map(|s| (s, r.observed_ms, r)))
+            .filter_map(|r| {
+                score(r, &asked)
+                    .or_else(|| mine(r))
+                    .map(|s| (s, r.observed_ms, r))
+            })
             .collect();
         scored.sort_by_key(|x| std::cmp::Reverse((x.0, x.1)));
         scored
@@ -931,5 +973,26 @@ mod tests {
                 .sum();
             println!("n={n} save_each={:?} open={open:?} recall={recall:?} recall_miss={miss:?} forget_one={forget:?} file_bytes={bytes} recalled_context_chars={chars}", save / n as u32);
         }
+    }
+
+    #[test]
+    fn what_was_saved_from_a_document_goes_when_the_document_does() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Memory::open(dir.path().into(), Default::default()).unwrap();
+        let mut r = record("m1", "me", "the Atlas testing deadline is January 15");
+        r.source.version = Some("v_atlas".into());
+        store.save(r).unwrap();
+        assert!(!store.recall("me", "Atlas testing deadline", 2).is_empty());
+        store.withdraw_versions(&["v_atlas".into()]);
+        assert!(store.recall("me", "Atlas testing deadline", 2).is_empty());
+        assert_eq!(store.get("me", "m1").unwrap().validity, Validity::Withdrawn);
+
+        // Saved out of an answer that quoted two documents: losing the second one withdraws it too.
+        let mut both = record("m2", "me", "the Boreal audit date is March 3");
+        both.source.version = Some("v_first".into());
+        both.source.also = vec!["v_second".into()];
+        store.save(both).unwrap();
+        store.withdraw_versions(&["v_second".into()]);
+        assert_eq!(store.get("me", "m2").unwrap().validity, Validity::Withdrawn);
     }
 }

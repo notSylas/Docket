@@ -22,7 +22,11 @@ from docket.eval.stats import (
 
 def test_bootstrap_constant_data_is_degenerate():
     assert bootstrap_ci([1.0] * 20, n_boot=200) == (1.0, 1.0)
-    assert cluster_bootstrap_ci({f"q{i}": [True, True, True] for i in range(10)}, n_boot=200) == (1.0, 1.0)
+    # ten unanimous questions are not certainty, and ten questions about one document even less so
+    lo, hi = cluster_bootstrap_ci({f"q{i}": [True, True, True] for i in range(10)}, n_boot=200)
+    assert 0.7 < lo < 0.75 and hi == 1.0
+    one = cluster_bootstrap_ci({f"q{i}": [True] for i in range(10)}, clusters={f"q{i}": "d" for i in range(10)})
+    assert one[0] < 0.25
 
 
 def test_bootstrap_is_seed_deterministic_and_seed_sensitive():

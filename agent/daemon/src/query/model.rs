@@ -1,6 +1,7 @@
 //! `ModelProvider` over Ollama at the endpoint `crate::inference` accepts: this machine by default, a remote server only
 //! when opted in. Generation is counted and repeated by `kernel::Model`, exactly as the daemon's other model calls are.
 
+use super::turn;
 use crate::inference::{Endpoint, Fault};
 use crate::kernel::embed::Embedder;
 use crate::kernel::{Model, Retry};
@@ -9,12 +10,19 @@ use docket_core::query::{Generation, ModelProvider, Pending, QueryError};
 use serde_json::json;
 use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// `QUERY_INSTRUCTION` of the Python gateway (`embed_query_instruct`, default off); documents are never wrapped.
 const INSTRUCTION: &str = "Given a question, retrieve the passages that answer it";
 const EMBED_TIMEOUT: Duration = Duration::from_secs(20);
+/// The first embedding, and the first after the model has been let go, includes loading it.
+const EMBED_LOAD_TIMEOUT: Duration = Duration::from_secs(120);
+/// How long the server is asked to keep the embedding model (`keep_alive` below).
+const EMBED_KEPT: Duration = Duration::from_secs(600);
+/// Replies this short are choices and rewrites, not answers.
+const SHORT_REPLY_TOKENS: u32 = 128;
 /// Question vectors kept, in memory only, so that the same text is not sent for embedding twice.
 const REMEMBERED: usize = 64;
 
@@ -23,6 +31,7 @@ pub struct OllamaProvider {
     model: Model,
     embed_model: String,
     instruct: bool,
+    embedded_at: Mutex<Option<Instant>>,
     /// Newest last.
     vectors: Mutex<VecDeque<(String, Vec<f32>)>>,
 }
@@ -118,8 +127,26 @@ impl OllamaProvider {
             )?,
             instruct: var("DOCKET_EMBED_QUERY_INSTRUCT")
                 .is_some_and(|v| matches!(v.as_str(), "1" | "true" | "yes" | "on")),
+            embedded_at: Mutex::new(None),
             vectors: Mutex::new(VecDeque::new()),
         })
+    }
+
+    pub fn embed_model(&self) -> &str {
+        &self.embed_model
+    }
+
+    fn embed_timeout(&self) -> Duration {
+        let warm = self
+            .embedded_at
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_some_and(|at| at.elapsed() < EMBED_KEPT);
+        if warm {
+            EMBED_TIMEOUT
+        } else {
+            EMBED_LOAD_TIMEOUT
+        }
     }
 
     fn remembered(&self) -> std::sync::MutexGuard<'_, VecDeque<(String, Vec<f32>)>> {
@@ -127,17 +154,26 @@ impl OllamaProvider {
     }
 
     async fn request_vector(&self, text: &str) -> Result<Vec<f32>, QueryError> {
-        let body = json!({"model": self.embed_model, "input": [text], "keep_alive": "10m"});
+        let body = json!({"model": self.embed_model, "input": [text], "keep_alive": crate::inference::embed_keep_alive()});
         let body = body.to_string();
         let call = self.endpoint.post("/api/embed", &body, 8 << 20);
-        let raw = tokio::time::timeout(EMBED_TIMEOUT, call)
+        let raw = tokio::time::timeout(self.embed_timeout(), call)
             .await
             .map_err(|_| QueryError::Model("the embedding model did not answer in time".into()))?
             .map_err(|fault| QueryError::Model(fault.reason().into()))?;
-        Embedder::vectors(&raw, 1)
+        let vector = Embedder::vectors(&raw, 1)
             .and_then(|mut v| v.pop())
-            .ok_or_else(|| QueryError::Model("the embedding model did not answer".into()))
+            .ok_or_else(|| QueryError::Model("the embedding model did not answer".into()))?;
+        *self.embedded_at.lock().unwrap_or_else(|p| p.into_inner()) = Some(Instant::now());
+        Ok(vector)
     }
+}
+
+/// Whether the server stopped the reply at its token limit. The field is matched unescaped, which text inside the
+/// reply cannot produce.
+fn stopped_at_limit(raw: &[u8]) -> bool {
+    let needle = br#""done_reason":"length""#;
+    raw.windows(needle.len()).any(|w| w == needle)
 }
 
 impl ModelProvider for OllamaProvider {
@@ -173,20 +209,25 @@ impl ModelProvider for OllamaProvider {
                 {"role": "user", "content": request.prompt},
             ]);
             let fault: Mutex<Option<Fault>> = Mutex::new(None);
+            let cut = AtomicBool::new(false);
+            let started = Instant::now();
+            // What the server counted: the words read and written.
+            let counted = Mutex::new((None, None));
             // The caller cancels by dropping this future, which closes the connection.
             let reply = self
                 .model
-                .chat_over(
+                .chat_over_full(
                     messages,
                     request.schema.clone(),
                     request.max_tokens,
                     &CancelToken::new(),
                     |body| {
-                        let fault = &fault;
+                        let (fault, cut) = (&fault, &cut);
                         async move {
                             self.endpoint
                                 .post("/api/chat", &body, 4 << 20)
                                 .await
+                                .inspect(|raw| cut.store(stopped_at_limit(raw), Ordering::Relaxed))
                                 .map_err(|f| {
                                     *fault.lock().unwrap_or_else(|p| p.into_inner()) = Some(f);
                                     f.transient()
@@ -195,6 +236,22 @@ impl ModelProvider for OllamaProvider {
                     },
                 )
                 .await;
+            let reply = reply.map(|r| {
+                *counted.lock().unwrap_or_else(|p| p.into_inner()) =
+                    (r.prompt_tokens, r.output_tokens);
+                r.text
+            });
+            let (prompt_tokens, output_tokens) =
+                counted.into_inner().unwrap_or_else(|p| p.into_inner());
+            let cut = cut.into_inner();
+            if request.schema.is_none() && request.max_tokens > SHORT_REPLY_TOKENS {
+                turn::note(|n| n.truncated = cut);
+            }
+            turn::trace("generation", || {
+                json!({"system": request.system, "prompt": request.prompt, "reply": reply.as_ref().ok(),
+                    "cut_at_limit": cut,
+                    "prompt_tokens": prompt_tokens, "output_tokens": output_tokens, "seconds": started.elapsed().as_secs_f64()})
+            });
             reply.map_err(|e| {
                 let fault = fault.into_inner().unwrap_or_else(|p| p.into_inner());
                 QueryError::Model(match fault {
@@ -203,5 +260,28 @@ impl ModelProvider for OllamaProvider {
                 })
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_embedding_that_has_to_load_the_model_is_given_longer() {
+        let provider = OllamaProvider::from_vars(|_| None).unwrap();
+        assert_eq!(provider.embed_timeout(), EMBED_LOAD_TIMEOUT);
+        *provider.embedded_at.lock().unwrap() = Some(Instant::now());
+        assert_eq!(provider.embed_timeout(), EMBED_TIMEOUT);
+    }
+
+    #[test]
+    fn a_reply_cut_at_its_limit_is_told_from_a_finished_one() {
+        assert!(stopped_at_limit(
+            br#"{"message":{"content":"a"},"done":true,"done_reason":"length"}"#
+        ));
+        assert!(!stopped_at_limit(
+            br#"{"message":{"content":"\"done_reason\":\"length\""},"done_reason":"stop"}"#
+        ));
     }
 }

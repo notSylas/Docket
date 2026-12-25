@@ -13,12 +13,21 @@ impl Kernel {
     /// What the model is told about itself, so that it does not answer such questions from its training. Built from what
     /// is switched on; the model cannot find any of it out.
     pub(super) fn self_facts(&self) -> String {
-        let gmail = self.mail.configured()
-            && self.mail.active().is_ok_and(|(p, ..)| p.kind() == "gmail");
+        let gmail =
+            self.mail.configured() && self.mail.active().is_ok_and(|(p, ..)| p.kind() == "gmail");
         facts(
             &self.model.name,
             gmail,
             super::lookup::available() && super::lookup::enabled(),
+            &[
+                (self.workspace.is_some(), " You can also use a scratch folder of test files when this session is allowed to."),
+                (self.web.is_some(), " You can also read and propose changes in a sandboxed test portal."),
+                (self.actions.is_some(), " Changes happen only after the user approves them on screen."),
+            ]
+            .iter()
+            .filter(|(on, _)| *on)
+            .map(|(_, said)| *said)
+            .collect::<String>(),
         )
     }
 
@@ -76,7 +85,7 @@ impl Kernel {
     }
 }
 
-fn facts(model: &str, gmail: bool, lookup: bool) -> String {
+fn facts(model: &str, gmail: bool, lookup: bool, also: &str) -> String {
     let mail = if gmail {
         " and their Gmail (read only)"
     } else {
@@ -90,8 +99,12 @@ fn facts(model: &str, gmail: bool, lookup: bool) -> String {
     format!(
         "ABOUT YOU, to use when asked about yourself: you are Kivon, the assistant in Docket. You run on the user's own \
 computer on the open model {model}. You can read the documents the user imported into Docket{mail}. You have no access to \
-code repositories, to folders or files that were not imported, or to the user's desktop. {internet} You do not know your \
-training cut-off date; never state one."
+code repositories, to folders or files that were not imported, or to the user's desktop.{also} {internet} You do not know your \
+training cut-off date; never state one. What you can do: answer questions about imported documents with quotes; set \
+reminders and timers once the user confirms them; remember facts when asked; do arithmetic; tell the time; explain, write \
+drafts and talk things through. You cannot send messages or email, open apps or websites, play media, book, order, pay, \
+make calls or use a calendar, contacts or to-do list: never say or promise that you did or will. Your general knowledge may \
+be out of date; say so when that matters."
     )
 }
 
@@ -125,10 +138,10 @@ pub(super) async fn get_about(
 mod tests {
     #[test]
     fn the_model_is_told_what_it_is_and_what_it_cannot_reach() {
-        let said = super::facts("qwen3:14b", false, false);
+        let said = super::facts("qwen3:14b", false, false, "");
         assert!(said.contains("qwen3:14b") && said.contains("no access to code repositories"));
         assert!(said.contains("Internet lookup is off") && !said.contains("Gmail"));
-        assert!(super::facts("m", true, true).contains("Gmail (read only)"));
+        assert!(super::facts("m", true, true, "").contains("Gmail (read only)"));
     }
 
     #[test]

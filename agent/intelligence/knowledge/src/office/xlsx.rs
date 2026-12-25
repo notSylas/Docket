@@ -201,37 +201,63 @@ fn builtin(id: u32) -> Option<&'static str> {
     })
 }
 
-/// `xlsx_wrapper._scaling_hint`, refusing formats that scale in a way it does not see.
-fn scaling(format: &str) -> Result<Option<String>, Refusal> {
-    static QUOTED: LazyLock<Regex> = LazyLock::new(|| regex(r#""[^"]*""#));
-    static TRAILING: LazyLock<Regex> = LazyLock::new(|| regex(r"[0#](,+)[\s]*$"));
-    static SCALES: LazyLock<Regex> = LazyLock::new(|| regex(r"[0#?.](,+)(?![0#?,])"));
-    let hard = || refuse("number format too complex to read");
-    let mut first = None;
-    for (index, section) in format.split(';').enumerate() {
-        let stripped = QUOTED.replace_all(section, "");
-        let found = TRAILING.captures(&stripped).map_err(|_| hard())?;
-        let commas = found.and_then(|c| c.get(1)).map(|m| m.as_str().len());
-        let scales = SCALES.captures(&stripped).map_err(|_| hard())?;
-        let scales = scales.and_then(|c| c.get(1)).map(|m| m.as_str().len());
-        if index == 0 {
-            // Python reads the scale from the end of the first section only.
-            if scales != commas {
-                return Err(refuse(
-                    "number format with a scale the Python reading would miss",
-                ));
-            }
-            first = commas;
-        } else if stripped.contains(['0', '#', '?']) && scales != first {
-            // Every other section that shows digits must scale the same way.
-            return Err(refuse("number format whose sections scale differently"));
+/// The section of the format that displays `value`, without quoted text, escapes, padding and bracketed codes
+/// (`xlsx_wrapper._active_section`).
+fn active_section(format: &str, value: Option<&Val>) -> Result<String, Refusal> {
+    static LITERALS: LazyLock<Regex> = LazyLock::new(|| regex(r#""[^"]*"|\\.|[_*].|\[[^\]]*\]"#));
+    let stripped = LITERALS.replace_all(format, "");
+    let sections: Vec<&str> = stripped.split(';').collect();
+    let sign = match value {
+        Some(Val::Int(i)) => Some(i.cmp(&0)),
+        Some(Val::Float(f)) => f.partial_cmp(&0.0),
+        _ => None,
+    };
+    let at = match sign {
+        Some(std::cmp::Ordering::Less) if sections.len() > 1 => 1,
+        Some(std::cmp::Ordering::Equal) if sections.len() > 2 => 2,
+        _ => 0,
+    };
+    Ok(sections[at].to_string())
+}
+
+/// `xlsx_wrapper._scaling_hint`.
+fn scaling(format: &str, value: Option<&Val>) -> Result<Option<String>, Refusal> {
+    static SCALES: LazyLock<Regex> = LazyLock::new(|| regex(r"[0#?](,+)(?![0#?,])"));
+    if ["[<", "[>", "[="].iter().any(|c| format.contains(c)) {
+        return Ok(Some("conditional display format (not interpreted)".into()));
+    }
+    let section = active_section(format, value)?;
+    let found = SCALES
+        .captures(&section)
+        .map_err(|_| refuse("number format too complex to read"))?;
+    Ok(found
+        .and_then(|c| c.get(1))
+        .map(|m| match m.as_str().len() {
+            1 => "thousands".to_string(),
+            2 => "millions".to_string(),
+            n => format!("scaled_by_1000_pow_{n}"),
+        }))
+}
+
+/// `xlsx_wrapper._is_data_row`: a first row with a formula, or a number that is not a calendar year or a column
+/// numbering, holds data and names no columns.
+fn is_data_row<'a>(values: impl Iterator<Item = (bool, Option<&'a Val>)>) -> bool {
+    let mut numbers = Vec::new();
+    for (formula, value) in values {
+        if formula {
+            return true;
+        }
+        let number = match value {
+            Some(Val::Int(i)) => *i as f64,
+            Some(Val::Float(f)) => *f,
+            _ => continue,
+        };
+        if !(number.fract() == 0.0 && (1900.0..=2100.0).contains(&number)) {
+            numbers.push(number);
         }
     }
-    Ok(first.map(|n| match n {
-        1 => "thousands".to_string(),
-        2 => "millions".to_string(),
-        n => format!("scaled_by_1000_pow_{n}"),
-    }))
+    let counting = numbers.len() > 1 && numbers.windows(2).all(|w| w[1] - w[0] == 1.0);
+    !numbers.is_empty() && !counting
 }
 
 fn styles(package: &mut Package) -> Result<Vec<Style>, Refusal> {
@@ -669,6 +695,16 @@ impl Book {
             .collect();
         filled.dedup();
         let header_row = filled.first().copied();
+        // A headerless sheet is the Python reader's.
+        if header_row.is_some_and(|header| {
+            is_data_row(
+                cells
+                    .range((header, 0)..=(header, u32::MAX))
+                    .map(|c| (c.1.formula.is_some(), c.1.value.as_ref())),
+            )
+        }) {
+            return Err(refuse("a sheet without a heading row"));
+        }
 
         let mut headers = std::collections::BTreeMap::new();
         if let Some(header) = header_row {
@@ -750,7 +786,8 @@ impl Book {
                     _ => None,
                 };
                 // Python attaches the hint whatever the value is.
-                let scale = scaling(format)?;
+                let scale = scaling(format, raw.value.as_ref())?;
+                let percent = active_section(format, raw.value.as_ref())?.contains('%');
                 out.push(Cell {
                     row: number,
                     column,
@@ -758,7 +795,7 @@ impl Book {
                     formula: raw.formula,
                     error,
                     number_format: Some(format.to_string()),
-                    percent: format.contains('%'),
+                    percent,
                     scale,
                     merged: range,
                     covered: false,
@@ -774,21 +811,16 @@ impl Book {
             }
         }
 
-        let mut hidden_columns = Vec::new();
-        for list in root.children(Ns::Sheet, "cols") {
-            for column in list.children(Ns::Sheet, "col") {
-                if flag(column.attr("hidden")) {
-                    let min: u32 = column
-                        .attr("min")
-                        .and_then(|v| v.parse().ok())
-                        .filter(|m| (1..=16_384).contains(m))
-                        .ok_or_else(|| refuse("unreadable column range"))?;
-                    hidden_columns.push(letters(min));
-                }
-            }
+        // How hidden columns and ungathered graphics are said is the Python reader's.
+        if root.children(Ns::Sheet, "cols").any(|list| {
+            list.children(Ns::Sheet, "col")
+                .any(|column| flag(column.attr("hidden")))
+        }) {
+            return Err(refuse("hidden columns"));
         }
-        hidden_columns.sort();
-        hidden_columns.dedup();
+        if root.child(Ns::Sheet, "drawing").is_some() {
+            return Err(refuse("a sheet with charts or images"));
+        }
         merged.sort_by_key(|r| range_text(*r));
         Ok(Sheet {
             name: name.to_string(),
@@ -796,7 +828,7 @@ impl Book {
             header_row,
             rows,
             merged,
-            hidden_columns,
+            hidden_columns: Vec::new(),
             filtered: root
                 .child(Ns::Sheet, "autoFilter")
                 .and_then(|f| f.attr("ref"))
@@ -912,7 +944,7 @@ pub(super) fn parse(file_name: &str, bytes: &[u8], options: &Options) -> Result<
             chunk_size: 0,
             overlap: 0,
             splitter: format!(
-                "xlsx_row_tokcap2:max_tokens={}:period_context={}:context_v=2",
+                "xlsx_row_tokcap2:max_tokens={}:period_context={}:context_v=3",
                 options.max_tokens,
                 u8::from(options.period_context)
             ),
@@ -945,14 +977,40 @@ mod tests {
     }
 
     #[test]
-    fn scales_are_read_or_refused() {
-        assert_eq!(scaling("#,##0,").unwrap().as_deref(), Some("thousands"));
+    fn scales_and_percentages_follow_the_section_shown() {
+        let read = |format: &str, value: i64| {
+            let value = Val::Int(value);
+            (
+                scaling(format, Some(&value)).ok().unwrap(),
+                active_section(format, Some(&value))
+                    .ok()
+                    .unwrap()
+                    .contains('%'),
+            )
+        };
+        let thousands = Some("thousands".to_string());
+        assert_eq!(read("#,##0,", 1), (thousands.clone(), false));
+        assert_eq!(read("#,##0, \"K\"", 1), (thousands.clone(), false));
+        assert_eq!(read("0;#,##0,,", -1), (Some("millions".into()), false));
+        assert_eq!(read("0.0\" %\"", 1), (None, false));
+        assert_eq!(read("0\\%", 1), (None, false));
+        assert_eq!(read("0.0%", 1), (None, true));
         assert_eq!(
-            scaling("#,##0,,\"M\"").unwrap().as_deref(),
-            Some("millions")
+            read("[<1000]0;0,", 1).0.unwrap(),
+            "conditional display format (not interpreted)"
         );
-        assert_eq!(scaling("#,##0").unwrap(), None);
-        assert!(scaling("#,##0,_)").is_err());
-        assert!(scaling("0;(0,)").is_err());
+    }
+
+    #[test]
+    fn a_first_row_of_figures_is_not_a_heading() {
+        let row = |values: &[Val]| is_data_row(values.iter().map(|v| (false, Some(v))));
+        assert!(row(&[Val::Text("Total".into()), Val::Int(40)]));
+        assert!(!row(&[
+            Val::Text("Item".into()),
+            Val::Int(2024),
+            Val::Int(2025)
+        ]));
+        assert!(!row(&[Val::Int(1), Val::Int(2), Val::Int(3)]));
+        assert!(is_data_row([(true, None)].into_iter()));
     }
 }

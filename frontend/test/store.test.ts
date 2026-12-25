@@ -107,6 +107,12 @@ test('a partial answer says why, and a changed original is named', () => {
   assert.deepEqual(citationNotes([cite, { ...cite, chunk_id: 'd' }]), ['a.pdf: the original changed']);
 });
 
+test('every shortfall the engine reports has words', () => {
+  const codes = ['claim_omitted', 'answer_incomplete', 'answer_truncated', 'keyword_search_only', 'rewrite_failed', 'visual_search_unavailable'];
+  const turn = shownTurn({ ...record('answered', 'x'), grounding: 'documents', outcome: 'partial', warning_codes: codes.slice(2), citation_violations: codes.slice(0, 2) });
+  assert.equal(turn.details?.length, codes.length);
+});
+
 test('a draft is shown while it is written, can be withdrawn, and the result replaces it', () => {
   let s = reduce(initial, { type: 'asked', requestId: 'd1', question: 'hello' });
   const event = (e: Parameters<typeof reduce>[1] extends infer A ? A extends { type: 'event'; event: infer E } ? E : never : never) => { s = reduce(s, { type: 'event', requestId: 'd1', event: e }); };

@@ -425,64 +425,132 @@ fn ratio(n: i128, d: i128) -> i128 {
 
 const TOO_BIG: &str = "the numbers are outside what the calculator handles";
 
-/// `+ - * /`, parentheses and unary minus over decimals. Nothing else is evaluated.
+/// `+ - * /`, whole powers, square roots, percentages of something, parentheses and unary minus over decimals. Nothing
+/// else is evaluated.
 pub fn evaluate(expression: &str) -> Result<Decimal, String> {
     if expression.len() > MAX_EXPRESSION {
         return Err("the expression is too long".into());
     }
     let chars: Vec<char> = expression.chars().filter(|c| !c.is_whitespace()).collect();
-    let mut at = 0;
-    let v = sum(&chars, &mut at, 0)?;
+    let (mut at, mut rounded) = (0, false);
+    let mut v = sum(&chars, &mut at, 0, &mut rounded)?;
     if at != chars.len() {
         return Err("that is not an arithmetic expression".into());
+    }
+    // Rounding a quotient at eight places can leave a whole answer a hair short: 1/3 + 1/3 + 1/3 is 1.
+    let nearest = ratio(v.0, SCALE) * SCALE;
+    if rounded && (v.0 - nearest).abs() <= 3 {
+        v = Decimal(nearest);
     }
     Ok(v)
 }
 
-fn sum(c: &[char], i: &mut usize, depth: u8) -> Result<Decimal, String> {
-    let mut v = product(c, i, depth)?;
+fn sum(c: &[char], i: &mut usize, depth: u8, rounded: &mut bool) -> Result<Decimal, String> {
+    let mut v = product(c, i, depth, rounded)?;
     while let Some(op @ ('+' | '-')) = c.get(*i).copied() {
         *i += 1;
-        let r = product(c, i, depth)?;
+        let r = product(c, i, depth, rounded)?;
         v = bounded(if op == '+' { v.0 + r.0 } else { v.0 - r.0 }).ok_or(TOO_BIG)?;
     }
     Ok(v)
 }
 
-fn product(c: &[char], i: &mut usize, depth: u8) -> Result<Decimal, String> {
-    let mut v = atom(c, i, depth)?;
+fn times(a: Decimal, b: Decimal) -> Result<Decimal, String> {
+    bounded(ratio(a.0.checked_mul(b.0).ok_or(TOO_BIG)?, SCALE)).ok_or_else(|| TOO_BIG.into())
+}
+
+fn over(a: Decimal, b: Decimal, rounded: &mut bool) -> Result<Decimal, String> {
+    if b.0 == 0 {
+        return Err("that divides by zero".into());
+    }
+    let n = a.0.checked_mul(SCALE).ok_or(TOO_BIG)?;
+    *rounded |= n % b.0 != 0;
+    bounded(ratio(n, b.0)).ok_or_else(|| TOO_BIG.into())
+}
+
+fn product(c: &[char], i: &mut usize, depth: u8, rounded: &mut bool) -> Result<Decimal, String> {
+    let (mut v, mut bare_percent) = factor(c, i, depth, rounded)?;
     while let Some(op @ ('*' | '/')) = c.get(*i).copied() {
         *i += 1;
-        let r = atom(c, i, depth)?;
+        let (r, _) = factor(c, i, depth, rounded)?;
         v = if op == '*' {
-            bounded(ratio(v.0.checked_mul(r.0).ok_or(TOO_BIG)?, SCALE))
-        } else if r.0 == 0 {
-            return Err("that divides by zero".into());
+            times(v, r)?
         } else {
-            bounded(ratio(v.0.checked_mul(SCALE).ok_or(TOO_BIG)?, r.0))
-        }
-        .ok_or(TOO_BIG)?;
+            over(v, r, rounded)?
+        };
+        bare_percent = false;
+    }
+    // "200 + 15%" reads as a fifteen percent rise, which is not what a plain sum would give.
+    if bare_percent {
+        return Err("a percentage has to be of something".into());
     }
     Ok(v)
 }
 
-fn atom(c: &[char], i: &mut usize, depth: u8) -> Result<Decimal, String> {
+/// An atom with its power and percent sign, and whether it was written as a percentage.
+fn factor(
+    c: &[char],
+    i: &mut usize,
+    depth: u8,
+    rounded: &mut bool,
+) -> Result<(Decimal, bool), String> {
+    let mut v = atom(c, i, depth, rounded)?;
+    if c.get(*i) == Some(&'^') {
+        *i += 1;
+        let power = atom(c, i, depth, rounded)?;
+        if power.0 % SCALE != 0 || !(0..=64).contains(&(power.0 / SCALE)) {
+            return Err("only whole powers up to 64 are worked out".into());
+        }
+        let base = v;
+        v = Decimal(SCALE);
+        for _ in 0..power.0 / SCALE {
+            v = times(v, base)?;
+        }
+    }
+    let percent = c.get(*i) == Some(&'%');
+    if percent {
+        *i += 1;
+        v = over(v, Decimal(100 * SCALE), rounded)?;
+    }
+    Ok((v, percent))
+}
+
+fn root(v: Decimal, rounded: &mut bool) -> Result<Decimal, String> {
+    if v.0 < 0 {
+        return Err("a negative number has no square root here".into());
+    }
+    let n = v.0.checked_mul(SCALE).ok_or(TOO_BIG)?;
+    let (mut x, mut y) = (n, (n + 1) / 2);
+    while y < x {
+        x = y;
+        y = (x + n / x) / 2;
+    }
+    *rounded |= x * x != n;
+    bounded(x).ok_or_else(|| TOO_BIG.into())
+}
+
+fn atom(c: &[char], i: &mut usize, depth: u8, rounded: &mut bool) -> Result<Decimal, String> {
     if depth > 16 {
         return Err("too many brackets".into());
     }
     match c.get(*i) {
         Some('-') => {
             *i += 1;
-            Ok(Decimal(-atom(c, i, depth + 1)?.0))
+            Ok(Decimal(-atom(c, i, depth + 1, rounded)?.0))
         }
         Some('(') => {
             *i += 1;
-            let v = sum(c, i, depth + 1)?;
+            let v = sum(c, i, depth + 1, rounded)?;
             if c.get(*i) != Some(&')') {
                 return Err("a bracket is not closed".into());
             }
             *i += 1;
             Ok(v)
+        }
+        Some('s') if c[*i..].starts_with(&['s', 'q', 'r', 't', '(']) => {
+            *i += 4;
+            let v = atom(c, i, depth + 1, rounded)?;
+            root(v, rounded)
         }
         Some(d) if d.is_ascii_digit() => {
             let start = *i;
@@ -512,6 +580,13 @@ mod tests {
         assert_eq!(eval("15,200 + 14,100 + 17,850"), "47150");
         assert_eq!(eval("(18300 - 10400) / 18300 * 100"), "43.169399"); // the quotient is rounded to 8 places before it is multiplied
         assert_eq!(eval("2/3"), "0.66666667");
+        assert_eq!(eval("15% * 200"), "30");
+        assert_eq!(eval("2^10"), "1024");
+        assert_eq!(eval("sqrt(144)"), "12");
+        assert_eq!(eval("1/3 + 1/3 + 1/3"), "1");
+        assert_eq!(eval("0.99999999"), "0.99999999");
+        assert!(eval("200 + 15%").contains("of something"));
+        assert!(eval("2^1000").contains("whole powers"));
         assert_eq!(eval("-7/2"), "-3.5");
         assert!(eval("1/0").contains("zero"));
         assert!(eval("1000000000000 * 1000000000000").contains("outside"));

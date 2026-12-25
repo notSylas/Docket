@@ -85,8 +85,103 @@ fn number_word(word: &str) -> Option<(u64, u64)> {
     Some((0, scale))
 }
 
+/// `digits` times ten to the `zeros`, as digits: "1.5" by 6 is "1500000".
+fn shifted(digits: &str, zeros: usize) -> String {
+    let digits = digits.replace(',', "");
+    let (whole, fraction) = digits.split_once('.').unwrap_or((&digits, ""));
+    if fraction.len() > zeros {
+        return format!("{whole}{}.{}", &fraction[..zeros], &fraction[zeros..]);
+    }
+    let out = format!("{whole}{fraction}{}", "0".repeat(zeros - fraction.len()));
+    let trimmed = out.trim_start_matches('0');
+    if trimmed.is_empty() {
+        "0".into()
+    } else {
+        trimmed.into()
+    }
+}
+
+/// A figure written with a scale word, as digits.
+const SCALED: &str =
+    r"(?i)(?<![\w.,])(\d[\d,]*(?:\.\d+)?)[\s-]?(thousand|million|billion|lakhs?|crores?)\b";
+
+fn unscaled(c: &fancy_regex::Captures) -> String {
+    let zeros = match c[2].to_lowercase().as_str() {
+        "thousand" => 3,
+        "lakh" | "lakhs" => 5,
+        "million" => 6,
+        "crore" | "crores" => 7,
+        _ => 9,
+    };
+    shifted(&c[1], zeros)
+}
+
+/// One way of writing a figure: "1.5 million" as "1500000", "three months" as "3 months", "per cent" as "%". Applied to
+/// the draft and to the passages alike, so that how a number is written decides nothing.
+pub fn canonical_numbers(text: &str) -> String {
+    let text = re!(SCALED).replace_all(text, unscaled).into_owned();
+    canonical_words(&text)
+}
+
+/// A draft line with a figure written as the evidence writes it, where the two are the same value written two ways
+/// ("1,500,000" for a printed "1.5 million", or the reverse). Any other figure is left as the draft has it.
+pub(crate) fn in_evidence_spelling(line: &str, evidence: &[&str]) -> String {
+    let figure = re!(
+        r"(?i)(?<![\w.,])\d[\d,]*(?:\.\d+)?(?:[\s-]?(?:thousand|million|billion|lakhs?|crores?)\b)?(?![\w]|[.,]\d)"
+    );
+    let value = |spelled: &str| {
+        let digits = re!(SCALED).replace_all(spelled, unscaled).replace(',', "");
+        number(&digits).map(|v| v.to_string())
+    };
+    let printed: Vec<&str> = evidence
+        .iter()
+        .flat_map(|text| find(figure, text).map(|m| m.as_str()))
+        .collect();
+    figure
+        .replace_all(line, |c: &fancy_regex::Captures| {
+            let said = c[0].to_string();
+            let Some(want) = value(&said) else {
+                return said;
+            };
+            let same: Vec<&&str> = printed
+                .iter()
+                .filter(|p| value(p).as_ref() == Some(&want))
+                .collect();
+            let as_written = |p: &&&str| {
+                p.replace(',', "")
+                    .eq_ignore_ascii_case(&said.replace(',', ""))
+            };
+            match same.first() {
+                Some(first) if !same.iter().any(as_written) => first.to_string(),
+                _ => said,
+            }
+        })
+        .into_owned()
+}
+
+/// "three months" as "3 months" and "5 per cent" as "5%".
+fn canonical_words(text: &str) -> String {
+    let text = re!(
+        r"(?i)\b(?<!\d[\s-])((?:(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)(?:[\s-]+(?:and[\s-]+)?)?)+?)(?=[\s-]*(?:(?:working|business|calendar)\s+)?(?:days?|weeks?|months?|years?|hours?|minutes?|percent|per\s?cent)\b)"
+    )
+    .replace_all(text, |c: &fancy_regex::Captures| {
+        let run = c[1].trim_end_matches([' ', '-', '\t', '\n']);
+        match word_value(run) {
+            Some((value, _)) => format!("{value}{}", &c[1][run.len()..]),
+            None => c[1].to_string(),
+        }
+    })
+    .into_owned();
+    replace(re!(r"(?i)(?<=\d)\s*per\s?cent\b"), &text, "%")
+}
+
 /// The value of a run of number words, when it reads as a figure (20 or more, or with a scale word).
 fn parse_words(run: &str) -> Option<u64> {
+    word_value(run).and_then(|(value, scaled)| (value >= 20 || scaled).then_some(value))
+}
+
+/// The value of a run of number words, and whether it has a hundred or scale word.
+fn word_value(run: &str) -> Option<(u64, bool)> {
     let (mut total, mut current, mut scaled) = (0u64, 0u64, false);
     for word in run
         .to_lowercase()
@@ -108,13 +203,13 @@ fn parse_words(run: &str) -> Option<u64> {
             },
         }
     }
-    let value = total.checked_add(current)?;
-    (value >= 20 || scaled).then_some(value)
+    Some((total.checked_add(current)?, scaled))
 }
 
 /// Numbers in `text` as values (1,234.50 is 1234.5); dates and ISO periods count by their year only; number words count.
 pub fn figures(text: &str) -> Vec<Decimal> {
     let text = replace(re!(r"(?<=\d)\s*\.\s*(?=\d)"), text, ".");
+    let text = canonical_words(&text);
     let text = replace(
         re!(
             r"(?<![\w.,/-])((?:19|20)\d{2})[-/](?:0?[1-9]|1[0-2])(?:[-/](?:0?[1-9]|[12]\d|3[01]))?(?![\w]|[.,]\d)"

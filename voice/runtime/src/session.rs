@@ -57,7 +57,7 @@ pub struct Events {
     current: AtomicU64,
     next: AtomicU64,
     pub stale_rejected: AtomicU64,
-    log: Mutex<Option<File>>,
+    log: Mutex<Option<(std::path::PathBuf, File)>>,
     tap: Mutex<Option<crossbeam_channel::Sender<(u64, String, Value)>>>,
     pub verbose: bool,
     /// The conversation's turn-taking phase, as the production path moves through it (turn_policy::PhaseMachine).
@@ -78,6 +78,23 @@ pub enum Stage {
     TtsFirstAudio,
 }
 
+/// A log this long is set aside and a new one begun; with the one kept, twice this is the most ever held.
+const LOG_CAP: u64 = 8 << 20;
+
+/// A new log for the owner only. What was there is kept once, as `<name>.1`: restarting to recover from a fault must not
+/// destroy the record of it (V63). Append mode: the gateway empties the file when a document is removed, and later lines must
+/// start at the new end.
+fn open_log(path: &std::path::Path) -> std::io::Result<File> {
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    if std::fs::metadata(path).is_ok_and(|m| m.len() > 0) {
+        let mut kept = path.as_os_str().to_owned();
+        kept.push(".1");
+        std::fs::rename(path, &kept)?;
+        std::fs::set_permissions(&kept, std::fs::Permissions::from_mode(0o600))?;
+    }
+    File::options().create(true).append(true).mode(0o600).open(path)
+}
+
 impl Events {
     pub fn new(log: Option<&str>, verbose: bool) -> anyhow::Result<Arc<Self>> {
         Ok(Arc::new(Events {
@@ -86,7 +103,7 @@ impl Events {
             next: AtomicU64::new(1),
             stale_rejected: AtomicU64::new(0),
             // Append mode: the gateway empties this file when a document is removed, and later lines must start at the new end.
-            log: Mutex::new(log.map(|p| File::create(&p).and_then(|_| File::options().append(true).open(&p))).transpose()?),
+            log: Mutex::new(log.map(|p| open_log(std::path::Path::new(p)).map(|f| (p.into(), f))).transpose()?),
             tap: Mutex::new(None),
             verbose,
             phases: Mutex::new(PhaseMachine::new()),
@@ -132,7 +149,12 @@ impl Events {
             let _ = t.send((turn, kind.to_string(), data.clone()));
         }
         let line = json!({"t_ms": (self.t0.elapsed().as_secs_f64() * 1e4).round() / 10.0, "turn": turn, "event": kind, "data": data});
-        if let Some(f) = self.log.lock().unwrap().as_mut() {
+        if let Some((path, f)) = self.log.lock().unwrap().as_mut() {
+            if f.metadata().is_ok_and(|m| m.len() > LOG_CAP) {
+                if let Ok(fresh) = open_log(path) {
+                    *f = fresh;
+                }
+            }
             let _ = writeln!(f, "{line}");
         }
         if self.verbose {
@@ -360,5 +382,25 @@ mod tests {
         ev.cancel_turn(&t);
         assert!(h.join().unwrap());
         assert!(at.elapsed().as_millis() < 200);
+    }
+}
+
+#[cfg(test)]
+mod log_tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn the_previous_session_is_kept_once_and_both_are_private() {
+        let dir = std::env::temp_dir().join(format!("voice-log-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let log = dir.join("v.jsonl");
+        std::fs::write(&log, "first session\n").unwrap();
+        super::open_log(&log).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("v.jsonl.1")).unwrap(), "first session\n");
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "");
+        assert_eq!(std::fs::metadata(&log).unwrap().permissions().mode() & 0o777, 0o600);
+        super::open_log(&log).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("v.jsonl.1")).unwrap(), "first session\n", "an empty session replaces nothing");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
