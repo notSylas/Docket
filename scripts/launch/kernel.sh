@@ -138,7 +138,7 @@ voices) exec "$here/alpha.sh" voices "${rest[@]}" --data "$data" ;;
 voice) alive || die "not running; start it first"
   vr="$repo/voice"; bin="$vr/runtime/target/release/docket-voice-rd"; [ -x "$bin" ] || die "voice runtime not built"
   cfg() { "$vr/.venv-kivon/bin/python" -c "import tomllib,sys;c=tomllib.load(open('$vr/kivon/kivon.toml','rb'));v=c[sys.argv[1]][sys.argv[2]];print(','.join(v) if isinstance(v,list) else v)" "$1" "$2"; }
-  rotate "$st/voice.jsonl"; : > "$st/voice.jsonl"; : > "$st/voice.cmd"
+  : > "$st/voice.jsonl"; : > "$st/voice.cmd"
   bargeopts=(); [ "$barge" = 1 ] && { bargeopts=(--barge-in --aec speex); echo "kernel: barge-in is experimental; use headphones if it cuts itself off." >&2; }
   cd "$vr/runtime" && . ./env.sh
   exec "$bin" talk --answerer kernel --socket "$sock" --log "$st/voice.jsonl" --control "$st/voice.cmd" --partials on --hands-free \
