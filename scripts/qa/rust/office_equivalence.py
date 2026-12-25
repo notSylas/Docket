@@ -429,8 +429,8 @@ def python_reading(path: Path) -> dict:
     }
 
 
-def rust_readings(paths: list[Path], heuristic: bool) -> dict[str, dict]:
-    command = [ARGS.dump, *(["--heuristic"] if heuristic else []), *map(str, paths)]
+def rust_readings(paths: list[Path], mode: str) -> dict[str, dict]:
+    command = [ARGS.dump, *([f"--{mode}"] if mode != "exact" else []), *map(str, paths)]
     out = subprocess.run(command, check=True, capture_output=True, text=True, timeout=600).stdout
     return {r["path"]: r for r in map(json.loads, out.splitlines())}
 
@@ -460,12 +460,12 @@ def first_difference(a, b, where="") -> str:
     return f"{where}: python {a!r} / rust {b!r}"
 
 
-def compare(files: dict[str, Path], heuristic: bool, label: str) -> tuple[int, int, int]:
+def compare(files: dict[str, Path], mode: str, label: str) -> tuple[int, int, int]:
     """(equal, refused, different)"""
     tokens.get_token_counter.cache_clear()
-    settings.embed_tokenizer = "heuristic" if heuristic else "Qwen/Qwen3-Embedding-0.6B"
+    settings.embed_tokenizer = "heuristic" if mode == "heuristic" else "Qwen/Qwen3-Embedding-0.6B"
     print(f"\n== {label} (python tokenizer: {tokens.get_token_counter().name})")
-    rust = rust_readings(list(files.values()), heuristic)
+    rust = rust_readings(list(files.values()), mode)
     equal = refused = different = 0
     reasons: dict[str, int] = {}
     for name, path in files.items():
@@ -499,6 +499,67 @@ def compare(files: dict[str, Path], heuristic: bool, label: str) -> tuple[int, i
     return equal, refused, different
 
 
+def split_files() -> dict[str, Path]:
+    """Units well over the cap, in the scripts and shapes a tokenizer treats differently."""
+    pieces = {
+        "prose": "The supplier shall pay within thirty days. Late fees apply! Do they? ",
+        "digits": "1234567.89 2025-01-31 0x1F3A ",
+        "unicode": "Überweisung café naïve e\u0301 मूल्य क़ 价格为一百元。 \U0001f600\U0001f468\u200d\U0001f469 ",
+        "unbroken": "abcdefgh12345678",
+        "special": "<|endoftext|> <|im_start|> it's they'll   spaced\ttabbed ",
+    }
+    made: dict[str, Path] = {}
+    for name, piece in pieces.items():
+        long = (piece * 400)[:9000]
+        made[f"split_row_{name}"] = save(sheet_of([["id", "text", "n"], [1, long, 2], [2, "short", 3]]), f"split-{name}.xlsx")
+        made[f"split_wide_{name}"] = save(
+            sheet_of([[f"Column heading {i}" for i in range(60)], [piece.strip() + f" {i}" for i in range(60)]]),
+            f"wide-{name}.xlsx")
+
+        def build(prs, long=long, piece=piece):
+            slide = prs.slides.add_slide(prs.slide_layouts[1])
+            slide.shapes.title.text = piece.strip()
+            slide.placeholders[1].text = "\n".join(long[i:i + 700] for i in range(0, 4200, 700))
+            slide.notes_slide.notes_text_frame.text = long
+            table = slide.shapes.add_table(2, 3, 0, 0, Inches(4), Inches(2)).table
+            for column in range(3):
+                table.cell(0, column).text, table.cell(1, column).text = f"h{column}", long[:1500]
+            data = CategoryChartData()
+            data.categories = [f"category {piece.strip()[:30]} {i}" for i in range(60)]
+            data.add_series("s", tuple(i * 1234.5 for i in range(60)))
+            slide.shapes.add_chart(XL_CHART_TYPE.LINE, 0, 0, Inches(4), Inches(3), data)
+
+        made[f"split_deck_{name}"] = deck(f"split-{name}.pptx", build)
+    return made
+
+
+def token_counts(rng: random.Random, number: int) -> int:
+    """Differences between the Rust and Python token counts over random strings."""
+    tokens.get_token_counter.cache_clear()
+    settings.embed_tokenizer = "Qwen/Qwen3-Embedding-0.6B"
+    counter = tokens.get_token_counter()
+    assert counter.name.startswith("hf:"), counter.name
+    atoms = [*WORDS, *" \t\n\v\r.,:;!?'\"()[]{}<>|/\\-_=+*&^%$#@~`0123456789aAzZ", "'s", "'LL", "<|endoftext|>",
+             "<tool_call>", "é", "e\u0301", "\u0958", "\ufb2c", "ß", "İ", "ǅ", "²", "½", "Ⅻ", "١٢", "价", "の", "한",
+             "क", "ा", "\u00a0", "\u2003", "\u200b", "\u200d", "\u3000", "\u2028", "\x85", "\x1c", "\U0001f600",
+             "\U0001d15e", "\U000e0041", "\ue000", "\ufeff", "\ufffd", "\U00030000", "\u0345", "\u1fbe"]
+    def any_char() -> str:
+        while True:
+            point = rng.randrange(rng.choice([0x250, 0x3000, 0x10000, 0x32000]))
+            if not 0xD800 <= point < 0xE000:
+                return chr(point)
+
+    texts = ["".join(any_char() if rng.random() < 0.15 else rng.choice(atoms) for _ in range(rng.randint(0, 80)))
+             for _ in range(number)]
+    out = subprocess.run([ARGS.dump, "--count"], input=json.dumps(texts), check=True, capture_output=True, text=True,
+                         timeout=600).stdout
+    wrong = [(t, counter.count(t), ours) for t, ours in zip(texts, json.loads(out)) if counter.count(t) != ours]
+    for text, theirs, ours in wrong[:5]:
+        print(f"DIFFER  count of {text!r}: python {theirs}, rust {ours}")
+    print(f"\n== token counts: {len(texts) - len(wrong)} equal, {len(wrong)} different")
+    return len(wrong)
+
+
 def main() -> int:
     rng = random.Random(ARGS.seed)
     fixed = {**fixed_workbooks(), **fixed_decks()}
@@ -507,11 +568,15 @@ def main() -> int:
     generated |= {f"random-report-{i}": random_report(rng, i) for i in range(ARGS.random * 2)}
     generated |= {f"random-pptx-{i}": random_deck(rng, i) for i in range(ARGS.random)}
     total = 0
-    total += compare(fixed, False, "fixed files, rust without a tokenizer")[2]
-    total += compare(fixed, True, "fixed files, both on the character heuristic")[2]
+    splits = split_files()
+    total += token_counts(random.Random(ARGS.seed), 20_000)
+    total += compare(fixed, "exact", "fixed files, both on the embedding tokenizer")[2]
+    total += compare(splits, "exact", "units to split, both on the embedding tokenizer")[2]
+    total += compare(fixed, "heuristic", "fixed files, both on the character heuristic")[2]
+    total += compare(fixed | splits, "bounded", "fixed and split files, rust without the tokenizer file")[2]
     if generated:
-        total += compare(generated, False, "random files")[2]
-    rust = rust_readings(list(refusals.values()), False)
+        total += compare(generated, "exact", "random files")[2]
+    rust = rust_readings(list(refusals.values()), "exact")
     print("\n== files that must be refused")
     for name, path in refusals.items():
         reason = rust[str(path)].get("refused")
