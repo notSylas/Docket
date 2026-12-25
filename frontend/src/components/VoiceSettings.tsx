@@ -12,7 +12,7 @@ const SPEEDS = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4];
 const VOLUMES = [0, 0.2, 0.4, 0.6, 0.8, 1];
 
 const CHOICES: [VoiceCommand, string, string, string][] = [
-  ['mode ptt', 'ptt', 'Tap to talk', 'Listens when you press the microphone or hold Space. After Kivon asks you something, or while it answers, it also listens briefly for “yes”, “no” or “stop”.'],
+  ['mode ptt', 'ptt', 'Tap to talk', 'Listens when you press the microphone or hold Space. After Kivon asks you something it also listens briefly for your answer, and while it is working, speaking changes or cancels the request. Saying “stop” does not cut off a spoken reply; press Stop.'],
   ['mode wake', 'wake', 'Wake phrase', 'The microphone stays on; only “Hey Kivon …” starts a request.'],
   ['mode continuous', 'continuous', 'Continuous (2 minutes)', 'Everything said is taken as a request, then it goes back by itself.'],
 ];
@@ -167,7 +167,7 @@ export function VoiceSettings({ voice, readiness, send, problem, shell, onMute, 
             {VOLUMES.map(v => <option key={v} value={v}>{Math.round(v * 100)}%</option>)}
           </select>
         </Row>
-        <Row title="Diagnostic log" help="Writes what was heard and answered to a file on this computer, to find faults. Changing it restarts voice.">
+        <Row title="Diagnostic log" help="Writes what was heard and answered to a file on this computer, to find faults; the previous session is kept beside it. Without it, only the latest words are held while voice runs. Changing it restarts voice.">
           <Switch label="Diagnostic log" checked={kept.diagnostic_log} onChange={on => shell.save({ diagnostic_log: on })} />
         </Row>
       </>}

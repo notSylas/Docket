@@ -312,3 +312,39 @@ mod tests {
         assert!(result_of(&json!({"status": "abstained", "answer": "I don't know."})).unwrap().abstained);
     }
 }
+
+#[cfg(test)]
+mod vocabulary_tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    #[test]
+    fn document_names_are_asked_for_rarely_and_never_waited_on_for_long() {
+        let path = std::env::temp_dir().join(format!("voice-names-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let server = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let asked = std::sync::Arc::new(AtomicU64::new(0));
+        let count = asked.clone();
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            for mut stream in server.incoming().flatten() {
+                let mut head = [0u8; 512];
+                let n = stream.read(&mut head).unwrap_or(0);
+                // The tool list answers; the document list never does.
+                if head[..n].starts_with(b"GET /v1/kernel/tools") {
+                    let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}");
+                } else {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    held.push(stream);
+                }
+            }
+        });
+        let k = KernelAnswerer::connect(&path, None, None, None).unwrap();
+        let from = Instant::now();
+        assert!(k.vocabulary().is_empty());
+        assert!(k.vocabulary().is_empty());
+        assert!(from.elapsed() < VOCABULARY_WAIT * 2, "{:?}", from.elapsed());
+        assert_eq!(asked.load(Ordering::SeqCst), 1);
+        let _ = std::fs::remove_file(&path);
+    }
+}

@@ -1067,6 +1067,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 }
                 if let Some(l) = ptt.as_mut() {
                     let heard_now = l.push(f);
+                    if matches!(heard_now, Heard::Started) {
+                        core.events.speech_started();
+                    }
                     if l.nearly_full() {
                         let mut notice = core.events.notice.lock().unwrap();
                         if !notice.as_ref().is_some_and(|(at, n)| n == NEARLY_FULL && at.elapsed() < NOTICE_FOR) {
@@ -1658,10 +1661,14 @@ fn run() -> anyhow::Result<()> {
         };
         (stt.join().expect("recogniser loader"), checker.join().expect("checker loader"), tts)
     });
-    let (stt, mut checker, tts) = (Arc::new(stt?.with_prompt(prompt)), checker?.map(Arc::new), tts?);
+    let stt = stt?.with_prompt(prompt);
+    let (stt_is_parakeet, tts) = (stt.is_parakeet(), tts?);
+    let kept = |e: engines::WhisperServer| Arc::new(engines::Remembering::new(e)) as Arc<dyn engines::SttEngine>;
+    let stt = kept(stt);
+    let mut checker = checker?.map(kept);
     if share {
         // The recogniser fell back to something else: the checker is loaded after all.
-        checker = Some(if stt.is_parakeet() { stt.clone() } else { Arc::new(engines::WhisperServer::named(&root, "parakeet")?) });
+        checker = Some(if stt_is_parakeet { stt.clone() } else { kept(engines::WhisperServer::named(&root, "parakeet")?) });
     }
     eprintln!("Speech engines ready in {:.1} s", loading.elapsed().as_secs_f64());
     let core = Arc::new(Core {

@@ -9,9 +9,16 @@ use crate::audio::{self, DeviceStats};
 use crate::dsp::{dbfs, wav_bytes};
 use crate::frontend::{FrontEnd, Levels};
 
+/// The device list in one language: its field names are read back.
+fn listing(kind: &str) -> Command {
+    let mut c = Command::new("pactl");
+    c.env("LC_ALL", "C").args(["list", kind]);
+    c
+}
+
 /// (name, description) of PulseAudio/PipeWire sources or sinks. Monitors are playback loopbacks, not microphones.
 pub fn pulse_devices(kind: &str) -> anyhow::Result<Vec<(String, String)>> {
-    let out = Command::new("pactl").env("LC_ALL", "C").args(["list", kind]).output()?;
+    let out = listing(kind).output()?;
     anyhow::ensure!(out.status.success(), "pactl list {kind} failed");
     let mut found: Vec<(String, String)> = Vec::new();
     for line in String::from_utf8_lossy(&out.stdout).lines() {
@@ -142,6 +149,11 @@ mod tests {
 
 #[cfg(test)]
 mod reclaim_tests {
+    #[test]
+    fn the_device_list_is_asked_for_untranslated() {
+        assert!(super::listing("sources").get_envs().any(|(k, v)| k == "LC_ALL" && v.is_some_and(|v| v == "C")));
+    }
+
     #[test]
     fn only_our_own_capture_streams_are_moved() {
         let listing = "Source Output #41\n\tSource: 2\n\tProperties:\n\t\tapplication.process.id = \"100\"\n\nSource Output #57\n\tSource: 3\n\tProperties:\n\t\tapplication.process.id = \"1000\"\n";

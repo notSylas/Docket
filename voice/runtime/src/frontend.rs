@@ -96,9 +96,10 @@ impl FrontEnd {
             self.out.extend(cleaned.unwrap_or(near));
         }
         let mut frames = Vec::new();
-        let at = captured + Duration::from_secs_f64(chunk.len() as f64 / self.mic_rate as f64);
+        let end = captured + Duration::from_secs_f64(chunk.len() as f64 / self.mic_rate as f64);
         while self.out.len() >= WINDOW {
             let pcm: Vec<f32> = self.out.drain(..WINDOW).collect();
+            let at = frame_time(end, self.out.len());
             let prob = self.vad.prob(&pcm)?;
             let spot = if self.spot_out.len() >= WINDOW { self.spot_out.drain(..WINDOW).collect() } else { vec![] };
             let spot2 = if self.second_out.len() >= WINDOW { self.second_out.drain(..WINDOW).collect() } else { vec![] };
@@ -106,6 +107,11 @@ impl FrontEnd {
         }
         Ok(frames)
     }
+}
+
+/// When a frame's audio ended: the end of the chunk that completed it, less the audio still waiting after it.
+fn frame_time(chunk_end: Instant, samples_after: usize) -> Instant {
+    chunk_end.checked_sub(Duration::from_secs_f64(samples_after as f64 / 16000.0)).unwrap_or(chunk_end)
 }
 
 const PREROLL: usize = 10; // 320 ms kept from before the detected onset
@@ -260,8 +266,9 @@ impl Listener {
 
     /// Hand over what was collected (push-to-talk release). None if no speech was detected in it.
     pub fn take(&mut self) -> Option<(Vec<f32>, Instant)> {
-        let audio = std::mem::take(&mut self.buf);
+        // Nothing is taken when the detector counted no speech: `take_anyway` can still have it.
         let at = self.last_voiced.take()?;
+        let audio = std::mem::take(&mut self.buf);
         self.end.speaking = false;
         (!audio.is_empty()).then_some((audio, at))
     }
@@ -319,5 +326,17 @@ mod listener_tests {
         l.end.cfg.end_frames = crate::turn_policy::adaptive_end_frames(22, "what is the notice period in the contract?");
         let out = feed(&mut l, 0.0, 14);
         assert_eq!(out.last(), Some(&"utterance"), "{out:?}");
+    }
+}
+
+#[cfg(test)]
+mod timing_tests {
+    use super::*;
+
+    #[test]
+    fn frames_of_one_chunk_have_their_own_times() {
+        let end = Instant::now() + Duration::from_secs(10);
+        assert_eq!(frame_time(end, 0), end);
+        assert_eq!(end - frame_time(end, WINDOW * 2), Duration::from_millis(64));
     }
 }

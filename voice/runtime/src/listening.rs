@@ -252,6 +252,23 @@ mod tests {
     }
 
     #[test]
+    fn nothing_that_was_said_is_left_in_the_state_file_after_a_normal_end() {
+        use std::os::unix::fs::PermissionsExt;
+        let path = std::env::temp_dir().join(format!("voice-state-clear-{}.json", std::process::id()));
+        let mut p = Publisher::new(path.to_str());
+        p.telemetry.partial = Some("the payroll figure".into());
+        p.telemetry.heard = Some((1, "taken", "what is the payroll figure".into()));
+        p.telemetry.asking = Some(("pay the invoice".into(), None));
+        p.set(State::Activated, Mode::Ptt);
+        assert!(std::fs::read_to_string(&path).unwrap().contains("payroll"));
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        drop(p);
+        let after = std::fs::read_to_string(&path).unwrap();
+        assert!(!after.contains("payroll") && !after.contains("invoice"), "{after}");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
     fn a_failed_write_is_retried_and_only_a_lasting_one_counts() {
         let dir = std::env::temp_dir().join(format!("voice-state-fail-{}", std::process::id()));
         std::fs::write(&dir, "a file where the folder should be").unwrap();

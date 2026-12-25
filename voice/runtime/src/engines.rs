@@ -231,8 +231,43 @@ fn join_pieces(pieces: Vec<(String, f64)>) -> Vec<(String, f64)> {
     out
 }
 
+/// Readings kept by exact audio: the words that decided the turn had ended are the words that are submitted, and the same
+/// audio is not recognised again (V37).
+pub struct Remembering<E> {
+    engine: E,
+    held: std::sync::Mutex<std::collections::VecDeque<(Vec<f32>, Transcript)>>,
+}
+
+const READINGS_HELD: usize = 4;
+
+impl<E: SttEngine> Remembering<E> {
+    pub fn new(engine: E) -> Self {
+        Remembering { engine, held: Default::default() }
+    }
+}
+
+impl<E: SttEngine> SttEngine for Remembering<E> {
+    fn name(&self) -> String {
+        self.engine.name()
+    }
+    fn transcribe(&self, pcm: &[f32], cancel: &Cancel) -> anyhow::Result<Transcript> {
+        if let Some((_, t)) = self.held.lock().unwrap().iter().find(|(a, _)| a == pcm) {
+            return Ok(t.clone());
+        }
+        let t = self.engine.transcribe(pcm, cancel)?;
+        if !cancel.is_cancelled() {
+            let mut held = self.held.lock().unwrap();
+            held.push_back((pcm.to_vec(), t.clone()));
+            if held.len() > READINGS_HELD {
+                held.pop_front();
+            }
+        }
+        Ok(t)
+    }
+}
+
 /// One loaded recogniser serving two roles.
-impl<T: SttEngine> SttEngine for std::sync::Arc<T> {
+impl<T: SttEngine + ?Sized> SttEngine for std::sync::Arc<T> {
     fn name(&self) -> String {
         (**self).name()
     }
@@ -622,6 +657,25 @@ mod stt_choice_tests {
         say().unwrap();
         say().unwrap();
         assert_eq!(loads.load(Ordering::SeqCst), 2, "tried again, then kept");
+    }
+
+    #[test]
+    fn the_same_audio_is_recognised_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        struct Counted(AtomicUsize);
+        impl SttEngine for Counted {
+            fn name(&self) -> String { "counted".into() }
+            fn transcribe(&self, _: &[f32], _: &Cancel) -> anyhow::Result<Transcript> {
+                Ok(Transcript { text: self.0.fetch_add(1, Ordering::SeqCst).to_string(), words: vec![] })
+            }
+        }
+        let r = Remembering::new(Counted(AtomicUsize::new(0)));
+        let read = |pcm: &[f32]| r.transcribe(pcm, &Cancel::default()).unwrap().text;
+        assert_eq!((read(&[0.1]), read(&[0.1]), read(&[0.2])), ("0".into(), "0".into(), "1".into()));
+        let cancelled = Cancel::default();
+        cancelled.cancel();
+        r.transcribe(&[0.3], &cancelled).unwrap();
+        assert_eq!(read(&[0.3]), "3", "a cancelled reading is not kept");
     }
 
     #[test]

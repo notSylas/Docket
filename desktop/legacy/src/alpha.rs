@@ -605,6 +605,31 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn a_launched_voice_program_is_not_handed_a_closed_input() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("voice-stdin-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join(".alpha")).unwrap();
+        // Stands in for the runtime, which quits when its input ends: it notes that and nothing else.
+        let launcher = dir.join("launch.sh");
+        std::fs::write(&launcher, format!("#!/bin/sh\necho up > {0}/up\ncat > /dev/null\necho eof > {0}/eof\n", dir.display())).unwrap();
+        std::fs::set_permissions(&launcher, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let mut alpha = Alpha::from_env();
+        alpha.launch = Some((launcher, dir.clone()));
+        alpha.probe = Box::leak(format!("no-voice-program-{}-{:?}", std::process::id(), std::time::Instant::now()).into_boxed_str());
+        alpha.start_voice().unwrap();
+        for _ in 0..100 {
+            if dir.join("up").is_file() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(dir.join("up").is_file() && !dir.join("eof").exists(), "its input ended");
+        alpha.stop_voice();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn real_events_map_to_states() {
         assert_eq!(state_for("wake", &json!(null)).unwrap().0, "Listening");
         assert_eq!(

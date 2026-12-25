@@ -41,7 +41,7 @@ export function voiceCaption(v: VoiceState): string {
   const words = v.phase === 'speech' ? 'Hearing you' : v.state === 'activated' && v.capture === undefined ? 'Activated' : STATE_WORDS[v.state];
   if (v.mode === 'ptt') {
     if (v.state === 'standby') return 'Press the microphone or hold Space to talk · Also listens briefly after asking you something';
-    if (v.state === 'processing') return 'Working · Listening only for “stop”';
+    if (v.state === 'processing') return 'Working · Speaking now changes or cancels this request';
     return words;
   }
   if (v.mode === 'continuous') return `Continuous conversation · ${words}${v.continuous_remaining_s === null ? '' : ` · ${v.continuous_remaining_s}s left`}`;

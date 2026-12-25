@@ -738,7 +738,10 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                         s.entry(first).or_insert_with(|| json!(ms(origin, Instant::now())));
                         if !turn.cancel.is_cancelled() {
                             ev.enter(crate::turn_policy::Phase::Speaking);
-                            ev.stamp(Stage::TtsFirstAudio);
+                            // "One moment" is not the answer: it has its own timing above.
+                            if kind != "progress" {
+                                ev.stamp(Stage::TtsFirstAudio);
+                            }
                         }
                     };
                     if kind == "approval" {
@@ -806,7 +809,6 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 }
             }
             Progress::Phase(phase) => {
-                ev.stamp(Stage::FirstToken);
                 if !ev.content(turn, "phase", json!(phase)) {
                     return;
                 }
@@ -1271,5 +1273,14 @@ mod phrase_tests {
         for real in ["Who wrote please subscribe in the memo?", "Draft a line saying thanks for watching our demo", "Were the minutes transcribed by Priya or by the whole team yesterday?"] {
             assert!(!super::is_known_hallucination(real), "{real}");
         }
+    }
+}
+
+#[cfg(test)]
+mod notice_tests {
+    #[test]
+    fn a_notice_is_normalised_like_an_answer_before_it_is_spoken() {
+        let said = super::spoken_notice("Task 3 is **waiting** for your approval.", "instead");
+        assert!(!said.contains('*') && said.contains("waiting"), "{said}");
     }
 }
