@@ -5,23 +5,18 @@ import { bridge } from '../ipc/bridge.ts';
 import type { VoiceCommand, VoiceState } from '../ipc/contract.ts';
 import { earcon } from '../state/earcon.ts';
 import { levels } from '../state/levels.ts';
-import { isMuted, keptMode, micAction, NOT_RUNNING, sending, unmute, voiceMode, type KeptMode } from '../state/voice.ts';
+import { isMuted, micAction, NOT_RUNNING, sending, unmute, voiceMode, type KeptMode } from '../state/voice.ts';
 
-export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean; sounds: boolean; say: (text: string) => void; onStartFailed: () => void }) {
+export function useVoice({ sounds, say, onStartFailed }: { sounds: boolean; say: (text: string) => void; onStartFailed: () => void }) {
   const [voice, setVoice] = useState<VoiceState>(NOT_RUNNING);
-  const [polled, setPolled] = useState(false);
   const [problem, setProblem] = useState('');
-  const [kept, setKept] = useState<KeptMode>(() => keptMode(localStorage.getItem('docket.voiceMode')));
-  const [autostart, setAutostart] = useState(() => localStorage.getItem('docket.voiceAutostart') === 'yes');
-  useEffect(() => { localStorage.setItem('docket.voiceMode', kept); }, [kept]);
-  useEffect(() => { localStorage.setItem('docket.voiceAutostart', autostart ? 'yes' : 'no'); }, [autostart]);
-  const [speak, setSpeak] = useState(() => localStorage.getItem('docket.speakReplies') !== 'no');
-  useEffect(() => { localStorage.setItem('docket.speakReplies', speak ? 'yes' : 'no'); }, [speak]);
   // The microphone button was pressed before voice was running: start talking as soon as it is ready.
   const [wanted, setWanted] = useState(false);
   const [since, setSince] = useState(0);
   const pressed = useRef(false);
-  const before = useRef<KeptMode>(kept);
+  // The mode to go back to when listening was switched off altogether.
+  const before = useRef<KeptMode>('ptt');
+  if (voice.running && (voice.mode === 'ptt' || voice.mode === 'wake')) before.current = voice.mode;
 
   // The microphone indicator is read even while the window is not in use: it says whether the computer is listening.
   useEffect(() => {
@@ -40,7 +35,6 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
       }
       const key = JSON.stringify(rest);
       if (key !== shown) { shown = key; setVoice(rest); }
-      setPolled(true);
       // Quickly while there is a signal to follow, slowly otherwise.
       const live_signal = next.running && (next.level_db !== undefined || next.output_db !== undefined);
       timer = window.setTimeout(read, live_signal ? 70 : next.running || next.starting ? 250 : 2000);
@@ -73,64 +67,35 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
   };
   const mute = () => {
     if (!voice.running) return;
-    if (isMuted(voice)) return void tell(unmute(voice, before.current));
-    before.current = voice.mode === 'wake' ? 'wake' : 'ptt';
-    void tell('m');
-  };
-  /** A mode chosen in Settings, which may be before voice is running. */
-  const choose = (command: VoiceCommand) => {
-    if (command.startsWith('mode ')) {
-      const mode = command.slice(5);
-      if (mode !== 'continuous') setKept(keptMode(mode));
-      if (!voice.running) return;
-    }
-    void tell(command);
-  };
-  const speakReplies = (on: boolean) => {
-    setSpeak(on);
-    if (voice.running) void tell(on ? 'speak on' : 'speak off');
+    void tell(isMuted(voice) ? unmute(voice, before.current) : 'm');
   };
   const cancelStart = () => { setWanted(false); setSince(0); void bridge.stopVoice().catch(e => setProblem(String(e))); };
 
-  // Once voice that this window started answers: take up the kept mode, and open the request that was waiting.
-  const applied = useRef(false);
+  // Once voice that was asked for answers, open the request that was waiting. The window program has already started it
+  // in the chosen mode and with the chosen voice.
   const sawStarting = useRef(false);
   useEffect(() => {
     if (!voice.running) {
       pressed.current = false;
-      if (voice.starting) { sawStarting.current = true; applied.current = false; return; }
+      if (voice.starting) { sawStarting.current = true; return; }
       // Only a failure of this attempt ends it: the last one's message is still there when the button is pressed.
       if (wanted && sawStarting.current && voice.problem) { setWanted(false); setSince(0); }
       return;
     }
     sawStarting.current = false;
-    if (applied.current || !voice.started_here || voice.state !== 'standby') return;
-    applied.current = true;
-    const commands: VoiceCommand[] = [];
-    // The voice program starts with replies spoken and in tap-to-talk.
-    if (!speak) commands.push('speak off');
-    if (kept !== voice.mode) commands.push(`mode ${kept}`);
-    if (wanted) {
-      // Never open the microphone behind the person's back after a long wait.
-      if (Date.now() - since > 20000 && !(document.hasFocus() && !document.hidden)) say('Voice is ready. Press the microphone to talk.');
-      else { pressed.current = true; commands.push('ptt start'); }
-    }
+    if (!wanted || voice.state !== 'standby') return;
     setWanted(false);
     setSince(0);
-    if (commands.length) void tell(...commands);
-  }, [voice, wanted, kept, speak, since, say, tell]);
+    // Never open the microphone behind the person's back after a long wait.
+    if (Date.now() - since > 20000 && !(document.hasFocus() && !document.hidden)) return say('Voice is ready. Press the microphone to talk.');
+    pressed.current = true;
+    void tell('ptt start');
+  }, [voice, wanted, since, say, tell]);
   useEffect(() => {
     if (!wanted) return;
     const timer = window.setTimeout(() => { setWanted(false); setSince(0); say('Voice is taking too long to start. Press the microphone to try again.'); }, 180000);
     return () => clearTimeout(timer);
   }, [wanted, say]);
-
-  const autoDone = useRef(false);
-  useEffect(() => {
-    if (!ready || !polled || autoDone.current) return;
-    autoDone.current = true;
-    if (autostart && !voice.running && !voice.starting) void start();
-  }, [ready, polled, autostart, voice, start]);
 
   // A request this window opened is over once voice is no longer listening to it.
   const wasActive = useRef(false);
@@ -151,7 +116,7 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
   useEffect(() => { if (failed && sounds) earcon('error'); }, [failed, sounds]);
 
   return {
-    voice, problem, activity, kept, speak, speakReplies, autostart, setAutostart, since, onMic, mute, choose, tell, start, cancelStart,
+    voice, problem, activity, since, onMic, mute, tell, start, cancelStart,
     pressed: pressed.current && sending(voice, true), before: before.current,
     starting: !voice.running && voice.starting === true,
   };

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amplitude, answeringProblem, heardLine, keptMode, micAction, voiceCaption, voiceMode, voiceTrouble } from '../src/state/voice.ts';
+import { amplitude, answeringProblem, heardLine, micAction, voiceCaption, voiceMode, voiceTrouble } from '../src/state/voice.ts';
 import type { VoiceState } from '../src/ipc/contract.ts';
 
 const on = (state: string, mode: string, left: number | null = null) => ({ running: true, state, mode, continuous_remaining_s: left, capture: true }) as VoiceState;
@@ -34,18 +34,14 @@ test('the microphone button always talks or sends, in every mode', () => {
   assert.deepEqual(micAction(on('disabled', 'off'))?.commands, ['mode ptt', 'ptt start']);
 });
 
-test('only modes that can be kept are restored', () => {
-  assert.equal(keptMode('wake'), 'wake');
-  assert.equal(keptMode('continuous'), 'ptt');
-  assert.equal(keptMode(null), 'ptt');
-});
-
 test('talk not addressed to Kivon is not reported, and failures are put plainly', () => {
   const heard = (outcome: string) => ({ ...on('standby', 'wake'), heard: { at: 1, outcome, text: 'x' } }) as VoiceState;
   assert.equal(heardLine(heard('not_addressed')), '');
   assert.match(heardLine(heard('no_speech')), /No words/);
   assert.equal(voiceTrouble('Error: "alsa_input.usb" matches 0 of the sources: a, b').deviceMissing, true);
   assert.equal(voiceTrouble('thread panicked at x').text, 'Voice stopped unexpectedly.');
+  const put = voiceTrouble('The voice program stopped. There was not enough memory to load the speech models. (Details: CUDA out of memory (x))');
+  assert.deepEqual([put.text, put.detail], ['There was not enough memory to load the speech models.', 'CUDA out of memory (x)']);
   assert.equal(voiceMode({ ...on('standby', 'ptt'), error: { code: 'turn_failed', message: 'x' } } as VoiceState), null);
 });
 

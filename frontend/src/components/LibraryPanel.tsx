@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
-import type { Documents } from '../ipc/contract.ts';
+import type { Documents, LibraryInfo } from '../ipc/contract.ts';
 import { shown, typeName, type Sort } from '../state/library.ts';
 import { MAX_CHOSEN, type Chosen } from '../state/store.ts';
 import { ENDED, ENDINGS, type Import } from './useImport.ts';
+
+const PAGE = 100; // rows drawn at a time
 
 interface Props { ready: boolean; busy: boolean; selected: Chosen[]; importing: Import; onChoose: (d: Chosen) => void; onList: (ids: string[]) => void; onRemoved: () => void }
 
@@ -16,15 +18,27 @@ export function LibraryPanel({ ready, busy, selected, importing, onChoose, onLis
   const [sort, setSort] = useState<Sort>('recent');
   const { id: importId, progress, running } = importing;
 
-  const load = useCallback(() => {
-    bridge.documents().then(d => {
-      setList(d);
+  const [most, setMost] = useState(PAGE);
+  const [folder, setFolder] = useState<LibraryInfo | null>(null);
+  useEffect(() => { bridge.libraryInfo().then(setFolder, () => setFolder(null)); }, [progress && ENDED.includes(progress.state)]);
+
+  // Every page is read, so that search and sort cover the whole library.
+  const load = useCallback(async () => {
+    try {
+      const first = await bridge.documents();
+      let documents = first.documents;
+      setList({ ...first, documents });
       setError('');
-      // A partial page says nothing about the documents beyond it.
-      if (d.total <= d.documents.length) onList(d.documents.map(x => x.document_id));
-    }, e => setError(String(e)));
+      for (let next = first; next.documents.length && documents.length < first.total;) {
+        next = await bridge.documents(documents.length);
+        documents = [...documents, ...next.documents];
+        setList({ total: first.total, documents });
+      }
+      // A partial list says nothing about the documents beyond it.
+      if (documents.length >= first.total) onList(documents.map(x => x.document_id));
+    } catch (e) { setError(String(e)); }
   }, [onList]);
-  useEffect(load, [load, progress && ENDED.includes(progress.state)]);
+  useEffect(() => { void load(); }, [load, progress && ENDED.includes(progress.state)]);
 
   const remove = async (id: string) => {
     setRemoving(id);
@@ -41,8 +55,10 @@ export function LibraryPanel({ ready, busy, selected, importing, onChoose, onLis
   return (
     <>
       <div className="buttons section">
-        <button className="primary" onClick={importing.add} disabled={!ready || importing.choosing || running}>Add documents</button>
-        <span className="small">PDF, Word, Excel, PowerPoint, CSV, text, web pages and email files. Up to 200 at a time.</span>
+        <button className="primary" onClick={() => importing.add()} disabled={!ready || importing.choosing || running}>Add documents</button>
+        <button className="secondary" onClick={() => importing.add(true)} disabled={!ready || importing.choosing || running}>Add a folder</button>
+        {folder?.exists && <button className="secondary" onClick={() => bridge.libraryOpen().catch(e => setProblem(String(e)))} data-tip={folder.folder}>Open library folder</button>}
+        <p className="small">Or drag files and folders onto the window. PDF, Word, Excel, PowerPoint, CSV, text, web pages and email files; up to 200 at a time.</p>
       </div>
       {(problem || importing.problem) && <p role="alert">{problem || importing.problem}</p>}
       {importId && <div className="item" role="status">
@@ -72,7 +88,7 @@ export function LibraryPanel({ ready, busy, selected, importing, onChoose, onLis
           {busy && ' Remove is available when the current answer is finished.'}
         </p>
       </>}
-      {visible.map(d => {
+      {visible.slice(0, most).map(d => {
         const ticked = selected.some(c => c.id === d.document_id);
         return (
           <div className="item" key={d.document_id}>
@@ -85,7 +101,8 @@ export function LibraryPanel({ ready, busy, selected, importing, onChoose, onLis
         );
       })}
       {list && list.documents.length > 0 && !visible.length && <p className="empty item">Nothing matches “{search}”.</p>}
-      {list && list.total > list.documents.length && <p className="small">Search covers the first {list.documents.length} of {list.total} documents.</p>}
+      {visible.length > most && <div className="buttons"><button className="secondary" onClick={() => setMost(m => m + PAGE)}>Show more ({visible.length - most} left)</button></div>}
+      {list && list.total > list.documents.length && <p className="small" role="status">Read {list.documents.length} of {list.total} documents so far.</p>}
       {list && !list.documents.length && <p className="empty item">No documents yet. Add some, then ask about them in the chat.</p>}
     </>
   );
