@@ -491,6 +491,15 @@ class OllamaGateway:
         except Exception as exc:
             raise _translate_error(exc, model) from exc
 
+    def embed_digest(self) -> str | None:
+        """The configured server's digest of the embedding model, `None` where it cannot be had."""
+        try:
+            held = {m.model: m.digest for m in self._backend().list().models}
+        except Exception:  # only a fingerprint: embedding itself reports a server that is missing or refused
+            return None
+        name = str(self.embed_model)
+        return held.get(name) or held.get(f"{name}:latest") or None
+
     def embed(self, text: str) -> list[float]:
         require_model_id(self.embed_model, "embedding model")
         backend = self._backend()

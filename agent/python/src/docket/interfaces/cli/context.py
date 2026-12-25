@@ -23,8 +23,6 @@ Two deliberate choices:
 
 from __future__ import annotations
 
-import os
-
 import contextlib
 
 import importlib.resources as resources
@@ -389,15 +387,10 @@ class AppContext:
 
     @cached_property
     def embed_digest(self) -> str | None:
-        """The model server's digest of the embedding model: Ollama only, `None` where it cannot be had."""
-        if self.settings.inference_provider != "ollama":
-            return None
-        from docket.inference.models.manager import ollama_models
-
-        models, _ = ollama_models(os.environ)
-        name = str(self.settings.embed_model)
-        held = models or {}
-        return held.get(name) or held.get(f"{name}:latest") or None
+        """The configured provider's digest of the embedding model, `None` where it gives none. Asked through the
+        gateway, so provider settings apply and a substituted gateway opens no connection."""
+        ask = getattr(self.gateway, "embed_digest", None)
+        return ask() if callable(ask) else None
 
     @cached_property
     def index_manager(self) -> IndexManager:
