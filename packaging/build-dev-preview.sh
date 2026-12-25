@@ -86,7 +86,8 @@ fi
 cp "$ROOT/LICENSE" "$STAGE/licenses/LICENSE"
 [ ! -f "$ROOT/computer-control/NOTICE" ] || cp "$ROOT/computer-control/NOTICE" "$STAGE/licenses/NOTICE-computer-control"
 [ ! -d "$ROOT/desktop/legacy/THIRD_PARTY_NOTICES" ] || cp -a "$ROOT/desktop/legacy/THIRD_PARTY_NOTICES" "$STAGE/licenses/THIRD_PARTY_NOTICES-desktop-legacy"
-python3 "$ROOT/packaging/gen-licenses.py" "$ROOT" "$STAGE/wheelhouse" "$STAGE/licenses/THIRD_PARTY_LICENSES.md"
+python3 "$ROOT/packaging/gen-licenses.py" "$ROOT" "$STAGE/wheelhouse" "$STAGE/licenses/THIRD_PARTY_LICENSES.md" $([ "$WITH_MODELS" = 1 ] && echo --with-models)
+cp "$ROOT/frontend/src/theme/fonts/OFL-Geist.txt" "$STAGE/licenses/OFL-Geist.txt"   # the window's font
 if grep -q '^torch==.*+cpu$' "$LOCK"; then
   cp "$ROOT/packaging/KNOWN-LIMITATIONS-CPU.md" "$STAGE/KNOWN-LIMITATIONS.md"
 fi
