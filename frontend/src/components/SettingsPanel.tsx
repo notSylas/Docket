@@ -5,6 +5,8 @@ import { CopyButton } from './ConversationWorkspace.tsx';
 import { CloseIcon, InfoIcon, InternetIcon, MicIcon, ModelIcon, SettingsIcon } from './icons.tsx';
 import { ModelChoice } from './ModelChoice.tsx';
 import { ModelEndpoint } from './ModelEndpoint.tsx';
+import { ModelHelp } from './ModelHelp.tsx';
+import type { ModelState } from './useModels.ts';
 import type { Shell } from './useShell.ts';
 import { lookupUnavailable } from '../state/store.ts';
 
@@ -42,10 +44,10 @@ interface Props {
   section: SettingsSection; onSection: (s: SettingsSection) => void; onClose: () => void; status: Status | null;
   motion: Motion; onMotion: (m: Motion) => void; lowered: boolean; systemReduced: boolean;
   shell: Shell; sounds: boolean; onSounds: (on: boolean) => void;
-  onWelcome: () => void; voice: ReactNode; models: ReactNode;
+  onWelcome: () => void; voice: ReactNode; models: ReactNode; modelState: ModelState; busy: boolean;
 }
 
-export function SettingsDialog({ section, onSection, onClose, status, motion, onMotion, lowered, systemReduced, shell, sounds, onSounds, onWelcome, voice, models }: Props) {
+export function SettingsDialog({ section, onSection, onClose, status, motion, onMotion, lowered, systemReduced, shell, sounds, onSounds, onWelcome, voice, models, modelState, busy }: Props) {
   const about = (status?.about ?? {}) as Record<string, unknown>;
   const capabilities = Array.isArray(about.capabilities) ? (about.capabilities as { name?: string; state?: string; note?: string }[]) : [];
   const never = Array.isArray(about.never) ? (about.never as string[]) : [];
@@ -115,9 +117,10 @@ export function SettingsDialog({ section, onSection, onClose, status, motion, on
             <p className="note">Kivon is experimental. Use test documents, not anything you cannot afford to lose or expose.</p>
           </>}
           {section === 'model' && <>
-            <ModelChoice fallback={typeof about.model === 'string' ? about.model : null} />
+            <ModelHelp models={modelState} busy={busy} />
+            <ModelChoice models={modelState} busy={busy} fallback={typeof about.model === 'string' ? about.model : null} />
             {models}
-            <details className="advanced"><summary>Advanced</summary><ModelEndpoint /></details>
+            <details className="advanced"><summary>Advanced</summary><ModelEndpoint restart={modelState.state?.restart === true} busy={busy} /></details>
           </>}
           {section === 'about' && <>
             <Row title="Kivon" help="A private assistant for your documents, reminders and questions. It runs on your computer."><span className="value">Experimental · 0.1.0</span></Row>

@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { Endpoint } from '../ipc/contract.ts';
+import { RestartButton } from './ModelHelp.tsx';
 import { Row } from './SettingsPanel.tsx';
 
-export function ModelEndpoint() {
+export function ModelEndpoint({ restart, busy }: { restart: boolean; busy: boolean }) {
   const [endpoint, setEndpoint] = useState<Endpoint | null>(null);
   const [text, setText] = useState('');
   const [saved, setSaved] = useState(false);
@@ -37,7 +38,8 @@ export function ModelEndpoint() {
       {error && <p className="note" role="alert">{error}</p>}
       {saved && !differs && <p className="note">Saved. {endpoint?.running ? 'Kivon already uses this address.' : 'It applies when Kivon next starts.'}</p>}
       {mismatch && !differs && <p className="note">Kivon is using {endpoint.running}, set elsewhere on this computer. Nothing has been saved here.</p>}
-      {differs && <p className="note">{saved ? 'Saved. ' : ''}Kivon is still using {endpoint.running}. The saved address applies when you quit Kivon and open it again; if it still differs then, a setting on this computer is overriding it.</p>}
+      {differs && <p className="note">{saved ? 'Saved. ' : ''}Kivon is still using {endpoint.running}. If it still differs after a restart, a setting on this computer is overriding it.</p>}
+      {differs && <div className="note way"><RestartButton restart={restart} busy={busy} /></div>}
     </div>
   );
 }

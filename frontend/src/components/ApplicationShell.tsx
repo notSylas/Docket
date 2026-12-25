@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { Activity, Conversations, Readiness, Status } from '../ipc/contract.ts';
 import { initial, lookupUnavailable, orbState, reduce, type Panel } from '../state/store.ts';
-import { answeringProblem, voiceTrouble } from '../state/voice.ts';
+import { voiceTrouble } from '../state/voice.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
 import { Aurora } from './Aurora.tsx';
 import { ConversationComposer, type Draft } from './ConversationComposer.tsx';
@@ -13,6 +13,7 @@ import { VoiceButtons, VoiceLines } from './FloatingDock.tsx';
 import { CloseIcon, ComposeIcon, InternetIcon, MicIcon, MuteIcon, SettingsIcon } from './icons.tsx';
 import { KivonPresence, type Suggestion } from './KivonPresence.tsx';
 import { LibraryPanel } from './LibraryPanel.tsx';
+import { ModelHelp } from './ModelHelp.tsx';
 import { ModelReadiness } from './ModelReadiness.tsx';
 import { RecoveryState } from './RecoveryState.tsx';
 import { useConfirmation } from './SecureConfirmationBridge.ts';
@@ -21,6 +22,7 @@ import { Toasts, useToasts } from './Toasts.tsx';
 import { Tooltip } from './Tooltip.tsx';
 import { useShell } from './useShell.ts';
 import { ENDINGS, useImport } from './useImport.ts';
+import { useModels } from './useModels.ts';
 import { useVoice } from './useVoice.ts';
 import { VoiceSettings } from './VoiceSettings.tsx';
 import { Welcome } from './Welcome.tsx';
@@ -139,6 +141,7 @@ export function ApplicationShell() {
     bridge.readiness().then(setReadiness, e => setReadinessProblem(String(e)));
   }, []);
   useEffect(() => { if (ready) checkModels(); }, [ready, checkModels]);
+  const models = useModels(ready);
 
   useEffect(() => {
     if (!state.interrupted) return;
@@ -157,6 +160,8 @@ export function ApplicationShell() {
     }
     refreshActivity();
     refreshHistory().catch(() => {});
+    // A question that failed for want of a model is explained at once, not at the next look.
+    void models.refresh();
   };
 
   const talking = voice.running && (voice.state === 'processing' || voice.state === 'speaking' || voice.state === 'activated' || voice.phase === 'transcribing');
@@ -287,7 +292,6 @@ export function ApplicationShell() {
   const base = orbState(ready, state, talk.activity);
   const mode = connecting ? 'connecting' : base === 'idle' && starting && !voice.running ? 'starting' : base;
   const partial = voice.running ? voice.partial ?? '' : '';
-  const missingModel = answeringProblem(readiness);
   const [said, setSaid] = useState('');
   const heardText = voice.running && voice.heard?.outcome === 'taken' ? voice.heard.text : '';
   useEffect(() => { if (partial) setSaid(partial); }, [partial]);
@@ -306,9 +310,9 @@ export function ApplicationShell() {
     setAway(!stuck.current);
   };
   // A new question, or another conversation, is always brought into view.
-  useEffect(toEnd, [state.turns.length, state.conversation]);
+  useEffect(() => { if (state.turns.length) toEnd(); }, [state.turns.length, state.conversation]);
   const lastTurn = state.turns.at(-1);
-  useEffect(() => { if (stuck.current) flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode, words, lastTurn?.answer, lastTurn?.draft, lastTurn?.stages.length, activity, chat]);
+  useEffect(() => { if (stuck.current && chatting) flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode, words, lastTurn?.answer, lastTurn?.draft, lastTurn?.stages.length, activity, chat]);
 
   const scope = state.selected.map(d => d.id).join('\n');
   useEffect(() => { bridge.voiceScope(scope ? scope.split('\n') : []).catch(e => setProblem(String(e))); }, [scope, voice.running]);
@@ -432,7 +436,8 @@ export function ApplicationShell() {
                 </div>
               </div>
             )}
-            {ready && !welcomed && !chatting && <Welcome readiness={readiness} documents={documents.length > 0} onDocuments={() => open('library')} onVoice={() => open('voice')} onDone={() => setWelcomed(true)} />}
+            {ready && !welcomed && !chatting && <ModelHelp models={models} busy={state.busy !== null || importing.running} />}
+            {ready && !welcomed && !chatting && <Welcome models={models} documents={documents.length > 0} onDocuments={() => open('library')} onVoice={() => open('voice')} onDone={() => setWelcomed(true)} />}
             {!ready && status && !connecting && <RecoveryState problem={status.problem ?? ''} />}
             {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} busy={state.busy !== null} onRetry={send} onEdit={q => write(q, 'add')} onLookup={lookup === false && !noLookup ? lookUp : undefined} onEvidence={(taskId, chunkId, chunks) => dispatch({ type: 'evidence', taskId, chunkId, chunks })} /></div>}
           </div>
@@ -450,7 +455,7 @@ export function ApplicationShell() {
             )}
             {failed && <div className="notice-line bad" role="alert"><span>Kivon could not answer what you said. Try again.<details><summary>Details</summary>{failed}</details></span></div>}
             {talk.problem && state.panel !== 'voice' && <div className="notice-line bad" role="alert"><span>{talk.problem}</span></div>}
-            {missingModel && <div className="notice-line bad" role="alert"><span>{missingModel.text}<details><summary>Details</summary>{missingModel.detail}</details></span></div>}
+            {welcomed || chatting ? <ModelHelp models={models} busy={state.busy !== null || importing.running} /> : null}
             {state.selected.length > 0 && (
               <div className="scope">
                 <details>
@@ -489,6 +494,7 @@ export function ApplicationShell() {
           status={status} motion={motion} onMotion={setMotion} lowered={lowered} systemReduced={systemReduced} shell={shell} sounds={sounds} onSounds={setSounds}
           onWelcome={() => { setWelcomed(false); dispatch({ type: 'panel', panel: '' }); }}
           voice={<VoiceSettings voice={voice} readiness={readiness} send={c => void talk.tell(c)} problem={talk.problem} shell={shell} onMute={talk.mute} onStart={talk.start} />}
+          modelState={models} busy={state.busy !== null || importing.running}
           models={<ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />} />
       )}
       {importing.dragging && <div className="dropzone" aria-hidden="true"><p>Drop to add to your library</p></div>}

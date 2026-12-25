@@ -27,6 +27,7 @@ import env as E  # noqa: E402
 import model_server  # noqa: E402
 
 APP = "docket-kivon"
+WINDOW = "Kivon"  # the window's title
 SIZES = [(1440, 900), (1200, 800), (1100, 760), (900, 700), (640, 520)]
 Q1 = "When are invoices payable to Millstone Flour?"
 Q1_FIGURE = "21 days"
@@ -102,9 +103,9 @@ class Session:
         else:
             self.d.start(self.window_kind, self.server.server_port, extra)
         t = time.time()
-        self.window = E.wait("the window", 90, lambda: self.x.windows("Docket"))[0][0]
+        self.window = E.wait("the window", 90, lambda: self.x.windows(WINDOW))[0][0]
         self.x.place(self.window, *size)
-        self.app.wait("connected window", 60, contains="ON-DEVICE")
+        self.app.wait("connected window", 60, contains="On-device")
         self.ready_seconds = time.time() - t
 
     def close(self):
@@ -120,7 +121,7 @@ class Session:
     # --- input
     def click(self, node):
         x, y = node.centre
-        width, height = self.x.windows("Docket")[0][1:]
+        width, height = self.x.windows(WINDOW)[0][1:]
         if not (0 <= x < width and 0 <= y < height):  # in a scrolled column: bring it into view, as a wheel would
             import ax
             node.obj.get_component_iface().scroll_to(ax.Atspi.ScrollType.ANYWHERE)
@@ -185,7 +186,7 @@ class Session:
     def shot(self, name):
         SHOTS.mkdir(parents=True, exist_ok=True)
         time.sleep(0.4)
-        size = self.x.windows("Docket")
+        size = self.x.windows(WINDOW)
         image = self.d.shot(None)
         if size:
             image = image.crop((0, 0, size[0][1], size[0][2]))
@@ -243,9 +244,7 @@ def renaissance():
             shot = s.shot("home-1440x900")
             share, colours = blankness(shot)
             check(share < 0.98 and colours > 20, f"the window looks blank ({share:.0%} one colour)")
-            s.press("Type a request")  # the text box is behind this button, and stays open once opened
-            for label in ("New conversation", "Library", "Activity", "Settings", "Show documents", "Send request",
-                          "Type a request", "Earlier conversations"):
+            for label in ("New conversation", "History", "Library", "Activity", "Settings", "Documents", "Send"):
                 check(s.app.find(label=label), f"missing control {label!r}")
             suite.metric("window ready after launcher start", round(s.ready_seconds, 2), "s", "cold")
             return f"window up and connected {s.ready_seconds:.1f}s after it appeared; all primary controls present", [shot]
@@ -272,7 +271,7 @@ def renaissance():
                 s.press("Close panel")
                 check(not s.app.find(label="Close panel") or "SHOWING" not in s.app.find(label="Close panel").states
                       or marker not in s.app.text(), f"{button} panel did not close")
-            s.press("Earlier conversations")
+            s.press("History")
             s.app.wait_text("Saved on this computer", 15)
             shots.append(s.shot("panel-history-empty-1440x900"))
             s.x.key("Escape")
@@ -338,7 +337,7 @@ def renaissance():
                                   "Writing the answer") if w in s.app.text()]
             RESULTS["stages"] = stages
             working = s.shot("working-1440x900")
-            stop = s.button("Stop response")
+            stop = s.button("Stop the answer")
             check("ENABLED" in stop.states or "SENSITIVE" in stop.states, "Stop is not enabled during work")
             s.click(stop)
             pressed = time.time()
@@ -376,7 +375,7 @@ def renaissance():
             article = s.ask("What time does the bakery open?")
             check(len(s.articles()) == 1, "new conversation has other turns")
             s.press("Close panel")
-            s.press("Earlier conversations")
+            s.press("History")
             s.app.wait_text(f"{count} turns", 15)
             history = s.shot("history-1440x900")
             row = [n for n in s.app.nodes() if n.role == "push button" and Q1[:30] in n.label]
@@ -411,10 +410,10 @@ def renaissance():
         step(s, "kivon.settings-persist", "Settings persist across restart", restart_keeps)
 
         def history_restart():
-            if not s.x.windows("Docket"):
+            if not s.x.windows(WINDOW):
                 s.boot()
             s.press("Close panel") if s.app.find(label="Close panel") else None
-            s.press("Earlier conversations")
+            s.press("History")
             s.app.wait_text(Q1[:30], 20)
             return "conversations are listed after closing the window and starting again", [s.shot("history-after-restart-1440x900")]
         step(s, "kivon.restart-history", "Conversations survive restart", history_restart)
@@ -445,14 +444,14 @@ def import_in_window(s):
     close_panel(s)
     s.press("Library")
     s.press("Add documents")
-    E.wait("the file chooser", 20, lambda: s.x.windows("Docket: add documents"))
-    chooser = s.x.windows("Docket: add documents")[0][0]
+    E.wait("the file chooser", 20, lambda: s.x.windows("Kivon: add documents"))
+    chooser = s.x.windows("Kivon: add documents")[0][0]
     s.x.place(chooser, 900, 650)
     time.sleep(1)
     s.x.type(str(file))  # "/" opens the chooser's location line
     time.sleep(1)
     s.x.key("Return")
-    E.wait("the chooser to close", 20, lambda: not s.x.windows("Docket: add documents"))
+    E.wait("the chooser to close", 20, lambda: not s.x.windows("Kivon: add documents"))
     s.x.place(s.window, 1440, 900)
     s.app.wait_text("Added.", 180)
     E.wait("the new document in the list", 30, lambda: s.app.text().count("Delivery-Rota.txt") >= 1)
@@ -598,7 +597,7 @@ def keyboard(s):
                 shots.append(s.shot(f"focus-{len(shots) + 1}-1440x900"))
         RESULTS["focus"] = sorted(seen)
         wanted = ["New conversation", "Library", "Activity", "Settings", "Type a request", "Show documents", "Ask Kivon",
-                  "Earlier conversations", "Close panel", "Supplier-Agreement.docx"]
+                  "History", "Close panel", "Supplier-Agreement.docx"]
         missing = [w for w in wanted if not any(w in k for k in seen)]
         check(not missing, f"Tab never reached: {missing}; reached {sorted(seen)}")
         check(not ringless, f"no visible focus change on: {ringless}")
@@ -749,7 +748,7 @@ def unavailable_screen():
         env = dict(d.base_env(), DOCKET_SOCKET=str(d.run / "absent.sock"))
         prefix = d.prefix("kivon")
         p = d._spawn("window", [str(prefix / "bin/docket-kivon")], env=env)
-        window = E.wait("window", 60, lambda: x.windows("Docket"))[0][0]
+        window = E.wait("window", 60, lambda: x.windows(WINDOW))[0][0]
         x.place(window, 1440, 900)
         app = ax.App(APP)
         text = app.wait_text("not running", 30)
@@ -814,7 +813,7 @@ def layout_audit():
                     s.app.wait_text(marker, 15)
                     audit(label.lower(), width, height)
                     s.press("Close panel")
-                s.press("Earlier conversations")
+                s.press("History")
                 audit("history", width, height)
                 s.press("Close panel")
                 audit("conversation", width, height)

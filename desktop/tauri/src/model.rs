@@ -28,6 +28,22 @@ fn save_to(file: &Path, model: &str, reasoning: &str) -> Result<(), String> {
     rewrite(file, &[MODEL, REASONING], &[(MODEL, model), (REASONING, reasoning)])
 }
 
+/// Set by a launcher that starts Kivon again if this file is there once the window has closed.
+const RESTART: &str = "DOCKET_RESTART_MARK";
+
+pub fn restart_mark() -> Option<std::path::PathBuf> {
+    std::env::var_os(RESTART).filter(|v| !v.is_empty()).map(Into::into)
+}
+
+/// Ask the launcher for a restart and close. The service is the launcher's to stop and start, never the window's.
+#[tauri::command]
+pub fn restart(handle: tauri::AppHandle) -> Result<(), String> {
+    let mark = restart_mark().ok_or("Kivon cannot restart itself here: quit it and open it again.")?;
+    std::fs::write(mark, "restart\n").map_err(|e| format!("The restart could not be asked for: {e}"))?;
+    crate::background::quit(&handle);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn model_save(model: String, reasoning: String) -> Result<Value, String> {
     let file = crate::endpoint::file().ok_or(NO_FILE)?;

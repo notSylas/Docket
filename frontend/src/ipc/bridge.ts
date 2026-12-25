@@ -23,6 +23,8 @@ export const bridge = {
   saveEndpoint: (address: string) => invoke<Endpoint>('endpoint_save', { address }),
   models: () => invoke<Models>('models'),
   saveModel: (model: string, reasoning: Reasoning) => invoke<SavedModel>('model_save', { model, reasoning }),
+  /** Closes Kivon and its service so that both start again. Only where `models().restart` says so. */
+  restart: () => invoke<void>('restart'),
   /** Opens the native file chooser. The page never names a path. */
   importChoose: () => invoke<{ cancelled?: boolean; import_id?: string }>('import_choose'),
   importStatus: (id: string) => invoke<ImportStatus>('import_status', { id }),

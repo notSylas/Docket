@@ -101,9 +101,3 @@ export function voiceTrouble(raw: string): { text: string; detail: string; devic
 export function amplitude(db: number | undefined): number {
   return db === undefined ? 0 : Math.min(1, Math.max(0, (db + 60) / 50));
 }
-
-/** For the home screen when a typed question cannot be answered for want of a model. */
-export function answeringProblem(r: Readiness | null): { text: string; detail: string } | null {
-  const f = r?.features.find(f => f.id === 'answering');
-  return f && f.status === 'needs_install' ? { text: 'Kivon cannot answer yet: a model it needs is not installed.', detail: `For whoever set up this computer, in a terminal: ${f.action ?? 'docket models list'}` } : null;
-}
