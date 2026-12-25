@@ -77,7 +77,6 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - The package was not rebuilt or install-checked after `docket-cli` and the launcher changes (`packaging/verify/lifecycle-check.sh`).
 
 ## Intermittent test (25 December 2026)
-- `kernel::actions::tests::a_restart_never_resumes_and_one_journal_has_one_owner` failed 2 of 4 library runs with "another
   service already owns the action journal" on reopen. Guess (not verified): a child process forked by a parallel test still
   holds the lock descriptor for a moment.
 
@@ -115,7 +114,6 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
 
 ## Desktop harness (26 December 2026)
 - `scripts/qa/suites/desktop.py` still looks for a window titled "Docket"; the window is "Kivon", so the suite cannot start.
-- `kernel::actions::a_restart_never_resumes_and_one_journal_has_one_owner` fails intermittently in the full library run.
 
 ## What still starts Python by default (26 December 2026, `scripts/qa/rust/default_paths.py`)
 - Importing DOCX, PDF, HTML or mail; upgrading a library with an older schema (Alembic).
@@ -142,3 +140,9 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
 - An aborted test run leaves its child `docketd` and `kernel_worker.py` alive, and they keep any lock file descriptor
   they inherited. Compile under `build-slot.sh` with `--no-run`, then run the test binary outside it under `timeout`.
 - With a large stack, 10 tests fail both before and after this change: 8 in `nexus` and 2 in `flaws` (lookup).
+
+## Tests still failing after the sprint of 26 December
+- `--test kernel`: two `nexus` cases on the isolated display; `--test pageread`: `only_an_address_the_user_typed_is_read...`.
+  All three failed before the sprint; causes not investigated.
+- The voice program does not call `POST /v1/kernel/turns/heard`, so follow-ups do not know what was spoken or cut off.
+- `./docket` launchers cannot turn page reading on (`DOCKET_KERNEL_PAGEREAD`).

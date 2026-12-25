@@ -55,8 +55,19 @@ fn main() {
     run();
 }
 
-#[tokio::main]
-async fn run() {
+/// The deepest turns (a web lookup, in a debug build) overflow tokio's 2 MB thread stacks and abort the service.
+const THREAD_STACK: usize = 8 << 20;
+
+fn run() {
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_stack_size(THREAD_STACK)
+        .build()
+        .expect("the async runtime")
+        .block_on(service());
+}
+
+async fn service() {
     // `docketd execute`: the Rust execution core over stdin/stdout, started by the Python worker. No daemon, no storage.
     if std::env::args().nth(1).as_deref() == Some("execute") {
         if let Err(e) = docket_core::serve::run(std::io::stdin().lock(), std::io::stdout().lock()) {

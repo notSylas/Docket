@@ -1,0 +1,3 @@
+# Test binaries run the same deep turns as the service (see THREAD_STACK in agent/daemon/src/main.rs).
+[env]
+RUST_MIN_STACK = "8388608"
