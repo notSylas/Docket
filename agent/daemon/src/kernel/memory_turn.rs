@@ -856,6 +856,7 @@ impl Run<'_> {
                     kind: "application".into(),
                     id: turn_id,
                     version: None,
+                    also: vec![],
                 },
             ) {
                 Ok(mut r) => {
@@ -907,6 +908,7 @@ impl Run<'_> {
                     kind: "task".into(),
                     id: task.id.clone(),
                     version: None,
+                    also: vec![],
                 },
             ) {
                 Ok(mut r) => {
@@ -978,7 +980,9 @@ impl Run<'_> {
                     .unwrap_or("")
                     .trim_start_matches(['#', ' '])
                     .to_string();
-                let version = a.evidence.first().map(|e| e.version_id.clone());
+                let mut versions = a.evidence.iter().map(|e| e.version_id.clone());
+                let version = versions.next();
+                let also = versions.collect();
                 Some((
                     if title.is_empty() {
                         text.clone()
@@ -990,6 +994,7 @@ impl Run<'_> {
                         kind: "turn".into(),
                         id: t.id.clone(),
                         version,
+                        also,
                     },
                 ))
             });
@@ -1043,6 +1048,7 @@ impl Run<'_> {
                     kind: "turn".into(),
                     id: String::new(),
                     version: None,
+                    also: vec![],
                 },
             ) {
                 Ok(mut r) => {
@@ -1175,6 +1181,7 @@ impl Run<'_> {
                     kind: "turn".into(),
                     id: String::new(),
                     version: None,
+                    also: vec![],
                 },
             ) {
                 Ok(r) => self.offer_memory(turn, r),
@@ -1272,6 +1279,7 @@ impl Run<'_> {
                 kind: "turn".into(),
                 id: String::new(),
                 version: None,
+                also: vec![],
             },
         ) {
             Ok(r) => r,
@@ -1434,6 +1442,7 @@ impl Run<'_> {
                         kind: "turn".into(),
                         id: String::new(),
                         version: None,
+                        also: vec![],
                     },
                 ) {
                     Ok(r) => self.offer_memory(turn, r),
@@ -1858,6 +1867,7 @@ impl Kernel {
                         kind: "application".into(),
                         id: "memory-center".into(),
                         version: None,
+                        also: vec![],
                     },
                 );
                 if self.test_approval() {

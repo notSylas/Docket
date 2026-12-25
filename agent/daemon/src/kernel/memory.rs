@@ -76,6 +76,9 @@ pub struct Source {
     pub id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
+    /// The other document versions it was saved out of, when the answer quoted more than one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -267,8 +270,9 @@ impl Memory {
             .filter(|r| {
                 r.source
                     .version
-                    .as_ref()
-                    .is_some_and(|v| versions.contains(v))
+                    .iter()
+                    .chain(&r.source.also)
+                    .any(|v| versions.contains(v))
             })
             .map(|r| (r.owner.clone(), r.id.clone()))
             .collect();
@@ -982,5 +986,13 @@ mod tests {
         store.withdraw_versions(&["v_atlas".into()]);
         assert!(store.recall("me", "Atlas testing deadline", 2).is_empty());
         assert_eq!(store.get("me", "m1").unwrap().validity, Validity::Withdrawn);
+
+        // Saved out of an answer that quoted two documents: losing the second one withdraws it too.
+        let mut both = record("m2", "me", "the Boreal audit date is March 3");
+        both.source.version = Some("v_first".into());
+        both.source.also = vec!["v_second".into()];
+        store.save(both).unwrap();
+        store.withdraw_versions(&["v_second".into()]);
+        assert_eq!(store.get("me", "m2").unwrap().validity, Validity::Withdrawn);
     }
 }
