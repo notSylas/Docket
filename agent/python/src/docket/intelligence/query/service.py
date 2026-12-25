@@ -2243,7 +2243,7 @@ class QueryService:
         family_note = None
         if doc_layer is not None:
             _before_family = list(resolved)
-            resolved, family_note = doc_layer.family_filter(resolved)
+            resolved, family_note = doc_layer.family_filter(resolved, question)
             if family_note:
                 doc_info["family_note"] = True
             if diag is not None:
