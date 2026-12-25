@@ -238,7 +238,9 @@ fn set(name: &str) -> Option<PathBuf> {
 
 /// The launcher's defaults, unless the environment names the file.
 pub fn voice_file(variable: &str, name: &str) -> Option<PathBuf> {
-    set(variable).or_else(|| {
+    // A launcher that keeps the controls with its data keeps the state there too, so two libraries do not share one.
+    let beside = || (variable == "DOCKET_VOICE_STATE").then(|| set("DOCKET_VOICE_CONTROL")).flatten().map(|c| c.with_file_name(name));
+    set(variable).or_else(beside).or_else(|| {
         set("XDG_RUNTIME_DIR")
             .map(|d| d.join("docket"))
             .or_else(|| set("XDG_DATA_HOME").or_else(|| set("HOME").map(|h| h.join(".local/share"))).map(|d| d.join("docket/run")))
@@ -313,6 +315,9 @@ pub fn voice_state() -> Value {
         state["starting"] = life["started_here"].clone();
         state["problem"] = life["problem"].clone();
     }
+    if state["running"] == json!(true) || state["starting"] == json!(true) {
+        state["notice"] = json!(crate::voice::notice());
+    }
     state
 }
 
@@ -342,7 +347,12 @@ pub fn voice_command(command: String) -> Result<(), String> {
         return Err("Voice is not running.".into());
     }
     let control = voice_file("DOCKET_VOICE_CONTROL", "voice-control").ok_or("There is no place for the voice controls.")?;
-    append(&control, line).map_err(|e| format!("The voice program could not be told: {e}"))
+    append(&control, line).map_err(|e| format!("The voice program could not be told: {e}"))?;
+    // Noted so that it can be brought back, which happens only with "remember_mode" on.
+    if let Some(mode @ ("wake" | "ptt")) = line.strip_prefix("mode ") {
+        crate::prefs::note("mode", json!(mode));
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------------------------------------- readiness

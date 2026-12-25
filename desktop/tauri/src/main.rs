@@ -151,9 +151,13 @@ fn shell_settings() -> Value {
 }
 
 #[tauri::command]
-async fn shell_settings_save(handle: tauri::AppHandle, changes: serde_json::Map<String, Value>) -> Result<Value, String> {
+async fn shell_settings_save(handle: tauri::AppHandle, app: State<'_, App>, changes: serde_json::Map<String, Value>) -> Result<Value, String> {
     prefs::save(&changes)?;
     window::apply_zoom(&handle);
+    let socket = app.socket.clone();
+    if ["voice", "speed", "volume", "interrupt_by_voice"].iter().any(|k| changes.contains_key(*k)) {
+        work(move || voice::restart(&socket)).await?;
+    }
     Ok(shell_settings())
 }
 
@@ -284,6 +288,7 @@ fn main() {
                 _ => {}
             });
             background::start(app);
+            voice::start_with_window(app.state::<App>().socket.clone());
             Ok(())
         })
         .run(tauri::generate_context!())
