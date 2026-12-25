@@ -1,5 +1,10 @@
 """Verified local snapshots, without inference or opening a live vector writer.
 
+A snapshot holds the documents and their index, imported copies, mail copies, and the service's records
+(conversations, memory, reminders, tasks, action records). Records are copied as they are on disk, so sealed
+ones stay sealed. Logs, sockets, browser session data and the keyring key are never included. A restore keeps
+the previous library as a side copy, and carries over whatever the snapshot does not hold.
+
 Only cooperating Docket writers are coordinated. Restore uses Linux's atomic
 directory exchange and preserves the lock inode in both directories. Existing
 windows must restart to discard their old database/vector handles.
@@ -22,12 +27,23 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 from docket import __version__
+from docket.core.config import default_data_dir
+from docket.core.db.models import AuthorizedSource, EvidenceVersion, IngestionFileResult, IngestQueueItem, Source
 from docket.core.writer_lock import LOCK_FILENAME, WriterLock
 from docket.knowledge.index.manifest import read_manifest
 
 MANIFEST = "backup.json"
-ROOT_FILES = {"docket.sqlite3", "index_manifest.json", "preferences.json"}
+MARKER = ".docket-kernel-scratch"  # ./docket refuses a non-empty library folder without it
+ROOT_FILES = {"docket.sqlite3", "index_manifest.json", "preferences.json", MARKER}
 ROOT_TREES = {"lancedb", "evidence_store", "feedback"}
+# The service's records: `kernel` (installed package) and `.kernel/records` (./docket).
+RECORD_TREES = ("kernel", ".kernel/records")
+# Imported copies, mail copies, unfinished removals and the records: user data outside the database.
+PRIVATE_TREES = ("imports", "connectors", "removals", *RECORD_TREES)
+# Browser profiles and rendered pages under the records: session data, never copied into a backup.
+_RECORD_SKIP = {"web", "desk", "view", "pages"}
+_SCRATCH_SUFFIXES = (".tmp", ".lock", ".part")
+_NOT_INCLUDED = "logs, models, browser session data, sign-in secrets, the keyring key and your own source folders"
 
 
 class BackupError(ValueError):
@@ -52,13 +68,107 @@ def _files(root: Path):
             raise BackupError("The library or backup contains a special file. Nothing was replaced.")
 
 
+def _tree_of(parts: tuple[str, ...]) -> str | None:
+    """The private tree this file belongs to; None for anything that a snapshot does not hold."""
+    for tree in PRIVATE_TREES:
+        prefix = tuple(tree.split("/"))
+        inner = parts[len(prefix):]
+        if parts[:len(prefix)] != prefix or not inner:
+            continue
+        if parts[-1].endswith(_SCRATCH_SUFFIXES):
+            return None
+        if tree in RECORD_TREES and (inner[0] in _RECORD_SKIP or inner[0].startswith("profile-")):
+            return None
+        return tree
+    return None
+
+
+def _private_files(root: Path, tree: str):
+    """Files of one private tree that a snapshot holds. Links and special files are refused."""
+    base = root
+    for part in tree.split("/"):
+        base = base / part
+        if base.is_symlink():
+            raise BackupError("The library contains a symbolic link.")
+    if not base.is_dir():
+        return
+    stack = [base]
+    while stack:
+        for path in sorted(stack.pop().iterdir()):
+            try:
+                mode = path.lstat().st_mode
+            except FileNotFoundError:
+                continue  # the running service replaced or removed it
+            relative = path.relative_to(root).parts
+            if stat.S_ISDIR(mode):
+                if _tree_of((*relative, "x")) == tree:
+                    stack.append(path)
+            elif _tree_of(relative) == tree:
+                if not stat.S_ISREG(mode):
+                    raise BackupError("The library contains a symbolic link or a special file.")
+                yield path
+
+
+def _make_private(root: Path) -> None:
+    """Owner-only permissions on everything private in a snapshot or a restored library."""
+    for tree in ("feedback", *PRIVATE_TREES):
+        base = root / tree
+        if base.is_dir():
+            for path in (base, *base.rglob("*")):
+                path.chmod(0o700 if path.is_dir() else 0o600)
+    if (root / ".kernel").is_dir():
+        (root / ".kernel").chmod(0o700)
+
+
+def _count(folder: Path, pattern: str) -> int:
+    return sum(1 for p in folder.glob(pattern) if p.is_file() and not p.name.endswith(_SCRATCH_SUFFIXES))
+
+
+def contents(root: Path) -> str:
+    """What a library or snapshot folder holds, in words. Counts files; reads none."""
+    found = []
+    if (root / "docket.sqlite3").is_file():
+        found.append("documents and their index")
+    counts = {"conversations": 0, "saved memories": 0, "reminders": 0, "task records": 0, "action records": 0}
+    for tree in RECORD_TREES:
+        base = root / tree
+        counts["conversations"] += _count(base, "conversations/*.json")
+        counts["saved memories"] += _count(base, "memory/records/*.json")
+        counts["reminders"] += _count(base, "schedule/jobs/*.json")
+        counts["task records"] += _count(base, "work/**/*.json")
+        counts["action records"] += _count(base, "actions/**/*.json")
+    counts["imported files"] = _count(root / "imports", "**/*")
+    counts["mail messages"] = _count(root / "connectors", "**/*.eml")
+    found += [f"{number} {name}" for name, number in counts.items() if number]
+    if any((root / tree / "vault.check").is_file() for tree in RECORD_TREES):
+        found.append("records sealed with your keyring key (the same key is needed to open them)")
+    return ", ".join(found) if found else "no documents, conversations or imported files"
+
+
+def describe_backup(snapshot: Path) -> str:
+    """One or two lines saying what a finished snapshot holds and what it leaves out."""
+    included = ""
+    if snapshot.is_dir():
+        included = contents(snapshot)
+    else:
+        with tempfile.TemporaryDirectory() as scratch, zipfile.ZipFile(snapshot) as archive:
+            # Names only: empty stand-ins are enough to count.
+            for name in archive.namelist():
+                path = Path(scratch) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            included = contents(Path(scratch))
+    return f"Included: {included}.\nNot included: {_NOT_INCLUDED}."
+
+
 def _safe_relative(name: str) -> Path:
     pure = PurePosixPath(name)
     if (not name or "\\" in name or pure.is_absolute() or ".." in pure.parts
             or pure.as_posix() != name or not pure.parts):
         raise BackupError("The backup contains an unsafe file path.")
     if not ((len(pure.parts) == 1 and name in ROOT_FILES)
-            or (len(pure.parts) > 1 and pure.parts[0] in ROOT_TREES)):
+            or (len(pure.parts) > 1 and pure.parts[0] in ROOT_TREES)
+            or _tree_of(pure.parts)):
         raise BackupError(f"The backup contains an unexpected file: {name}")
     return Path(*pure.parts)
 
@@ -66,7 +176,7 @@ def _safe_relative(name: str) -> Path:
 def _database(root: Path):
     path = root / "docket.sqlite3"
     if not path.is_file() or path.is_symlink():
-        raise BackupError("The library database is missing.")
+        raise BackupError(f"The library database is missing in {root}.")
     return sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=5)
 
 
@@ -292,9 +402,14 @@ def backup(data_dir: Path, destination: Path | None = None, *, writer_lock: Writ
                             pending.append(path)  # immutable: copied after the lock is released
                         continue
                     records[relative.as_posix()] = _copy_hashed(path, payload / relative)
-                    if name == "feedback":
-                        (payload / "feedback").chmod(0o700)
-                        (payload / relative).chmod(0o600)
+            for tree in PRIVATE_TREES:
+                for path in _private_files(root, tree):
+                    relative = path.relative_to(root)
+                    try:
+                        records[relative.as_posix()] = _copy_hashed(path, payload / relative)
+                    except FileNotFoundError:
+                        continue  # removed by the running service while we were copying
+            _make_private(payload)
         # -- lock released: evidence objects are write-once and content-named --
         needed = _needed_objects(database)
         reusable = _previous_objects(reuse)
@@ -338,7 +453,7 @@ def backup(data_dir: Path, destination: Path | None = None, *, writer_lock: Writ
         manifest = {
             "format_version": 1, "created_at": datetime.now(timezone.utc).isoformat(),
             "docket_version": __version__, "migration_revision": revision,
-            "index_manifest": index, "files": files,
+            "index_manifest": index, "files": files, "data_dir": str(root),
         }
         (payload / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
         _sync_tree(payload, files=False)
@@ -420,9 +535,7 @@ def _read_snapshot(source: Path, staging: Path) -> dict:
                 os.fsync(out.fileno())
             if size != record["size"] or digest.hexdigest() != record.get("sha256"):
                 raise BackupError(f"A backup file is missing or damaged: {name}")
-            if relative.parts[0] == "feedback":
-                (staging / "feedback").chmod(0o700)
-                path.chmod(0o600)
+        _make_private(staging)
         return manifest
     except BackupError:
         raise
@@ -448,8 +561,101 @@ def _exchange(left: Path, right: Path) -> None:
         raise OSError(error, os.strerror(error))
 
 
+def _service_using(root: Path) -> int | None:
+    """Process id of a running Docket service on this library, else None."""
+    for entry in Path("/proc").glob("[0-9]*"):
+        try:
+            argv0 = (entry / "cmdline").read_bytes().split(b"\0", 1)[0]
+            if os.path.basename(argv0) != b"docketd":
+                continue
+            env = dict(item.split(b"=", 1) for item in (entry / "environ").read_bytes().split(b"\0") if b"=" in item)
+        except OSError:
+            continue  # gone, or another user's process
+        named = env.get(b"DOCKET_DATA_DIR")
+        if Path(os.fsdecode(named) if named else default_data_dir()).expanduser().resolve() == root:
+            return int(entry.name)
+    return None
+
+
+def _category(parts: tuple[str, ...]) -> str | None:
+    """What a snapshot would hold this file under."""
+    if len(parts) == 1:
+        return parts[0] if parts[0] in ROOT_FILES else None
+    return parts[0] if parts[0] == "feedback" else _tree_of(parts)
+
+
+def _database_owned(parts: tuple[str, ...]) -> bool:
+    """Belongs to the database being replaced, so it must not follow into the restored one."""
+    return (parts[0].startswith("docket.sqlite3")
+            or parts[0] in {"index_manifest.json", "lancedb", "evidence_store", "removals", LOCK_FILENAME})
+
+
+def _carry_over(root: Path, staging: Path, covered: set[str]) -> list[str]:
+    """Copy into the restored library everything current that the snapshot does not hold. Returns top names."""
+    carried: set[str] = set()
+    stack = [root]
+    while stack:
+        for path in sorted(stack.pop().iterdir()):
+            relative = path.relative_to(root)
+            target = staging / relative
+            mode = path.lstat().st_mode
+            if _database_owned(relative.parts):
+                continue
+            if stat.S_ISDIR(mode):
+                if not target.exists():
+                    target.mkdir(mode=stat.S_IMODE(mode) | 0o700)
+                stack.append(path)
+                continue
+            if _category(relative.parts) in covered or os.path.lexists(target):
+                continue
+            if stat.S_ISLNK(mode):
+                os.symlink(os.readlink(path), target)
+            elif stat.S_ISREG(mode):
+                shutil.copy2(path, target)
+                with target.open("rb") as stream:
+                    os.fsync(stream.fileno())
+            else:
+                continue  # a socket or pipe of a stopped service
+            carried.add(_category(relative.parts) or relative.parts[0])
+    # A library that was sealed stays sealed: the service seals the restored plain records when it opens them.
+    for tree in RECORD_TREES:
+        check = root / tree / "vault.check"
+        if check.is_file() and tree in covered and not (staging / tree / "vault.check").exists():
+            shutil.copy2(check, staging / tree / "vault.check")
+    return sorted(carried - {MARKER})
+
+
+def _rebase_paths(staging: Path, old: str, new: Path) -> None:
+    """A snapshot restored to another folder: point records of imported and mail copies at their new place."""
+    columns = [(model.__tablename__, column) for model, column in (
+        (Source, "path"), (AuthorizedSource, "scope_path"), (EvidenceVersion, "file_path"),
+        (IngestQueueItem, "file_path"), (IngestionFileResult, "path"))]
+    with closing(sqlite3.connect(staging / "docket.sqlite3")) as db, db:
+        present = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        for table, column in columns:
+            if table not in present:
+                continue
+            for tree in ("imports", "connectors"):
+                before, after = f"{old}/{tree}", f"{new}/{tree}"
+                db.execute(f"UPDATE {table} SET {column} = ? || substr({column}, ?) "
+                           f"WHERE {column} = ? OR substr({column}, 1, ?) = ?",
+                           (after, len(before) + 1, before, len(before) + 1, before + "/"))
+    for journal in (staging / "removals").glob("*.json"):
+        try:
+            entry = json.loads(journal.read_text(encoding="utf-8"))
+            if entry["path"].startswith((f"{old}/imports/", f"{old}/connectors/")):
+                entry["path"] = f"{new}{entry['path'][len(old):]}"
+                journal.write_text(json.dumps(entry), encoding="utf-8")
+        except (ValueError, KeyError, AttributeError) as exc:
+            raise BackupError("The backup holds a damaged removal record. Nothing was replaced.") from exc
+
+
 def restore(data_dir: Path, source: Path, *, force: bool = False,
-            writer_lock: WriterLock | None = None) -> Path:
+            writer_lock: WriterLock | None = None, kept: list[str] | None = None) -> Path:
+    """Replace the library with a verified snapshot and return the side copy of the previous one.
+
+    Nothing is deleted: the previous library stays whole beside the new one, and whatever the snapshot does not
+    hold is copied into the restored library. ``kept`` receives the names of what was carried over."""
     root = Path(data_dir).expanduser().resolve()
     source = Path(source).expanduser().resolve()
     if source == root or root in source.parents:
@@ -459,7 +665,11 @@ def restore(data_dir: Path, source: Path, *, force: bool = False,
         with (writer_lock or WriterLock(root)).hold("restoring the library"):
             if not force and any(p.name != LOCK_FILENAME for p in root.iterdir()):
                 raise BackupError("The library data directory is not empty. Use --force to keep it as a dated side copy and restore.")
-            staging = Path(tempfile.mkdtemp(prefix=f".{root.name}.previous-{_stamp()}-", dir=root.parent))
+            pid = _service_using(root)
+            if pid is not None:
+                raise BackupError(f"Docket is running on this library (process {pid}). Close it, then restore.")
+            # Not hidden: after the swap this is the previous library, and the person has to be able to find it.
+            staging = Path(tempfile.mkdtemp(prefix=f"{root.name}.previous-{_stamp()}-", dir=root.parent))
             manifest = _read_snapshot(source, staging)
             # _read_snapshot hashed every file against the manifest; an object
             # whose recorded hash is its own name is therefore already proven.
@@ -468,6 +678,14 @@ def restore(data_dir: Path, source: Path, *, force: bool = False,
                 if PurePosixPath(n).parts[:2] == ("evidence_store", "objects") and r.get("sha256") == PurePosixPath(n).name)
             check_library(staging, expected_index=manifest["index_manifest"],
                           expected_revision=manifest["migration_revision"], verified=proven)
+            old = manifest.get("data_dir")
+            if isinstance(old, str) and old != str(root):
+                _rebase_paths(staging, old, root)
+            covered = {category for name in manifest["files"]
+                       if (category := _category(PurePosixPath(name).parts)) is not None}
+            carried = _carry_over(root, staging, covered)
+            if kept is not None:
+                kept.extend(carried)
             # Waiting writers may already have opened this inode. Hard-link
             # it into the replacement to keep all of them on the same lock.
             os.link(root / LOCK_FILENAME, staging / LOCK_FILENAME)
