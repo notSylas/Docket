@@ -68,6 +68,7 @@ impl World {
             dir: root.join("kernel"),
             // Nothing in these tests asks the model for anything: the address is a closed port and the counter file is scratch.
             model: Model {
+                via: None,
                 addr: "127.0.0.1:9".parse().unwrap(),
                 name: "none".into(),
                 gen_log: Some(root.join("generations.jsonl")),

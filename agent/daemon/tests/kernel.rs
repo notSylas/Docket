@@ -95,6 +95,13 @@ async fn model_server(script: Arc<Mutex<Script>>) -> std::net::SocketAddr {
                         }
                     }
                 };
+                // A question about the model is not a generation: it takes no scripted reply.
+                if body.get("messages").is_none() {
+                    let _ = s
+                        .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+                        .await;
+                    return;
+                }
                 let (text, delay) = {
                     let mut g = script.lock().unwrap();
                     g.seen.push(body);
@@ -274,6 +281,7 @@ impl World {
                 embed: None,
                 dir: root.join("kernel"),
                 model: Model {
+                    via: None,
                     addr,
                     name: "scripted".into(),
                     gen_log: Some(root.join("generations.jsonl")),

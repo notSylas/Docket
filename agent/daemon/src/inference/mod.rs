@@ -2,6 +2,7 @@
 //!
 //! Settings and their precedence are the Python worker's (`docket/inference/providers/provider.py`):
 //! `DOCKET_INFERENCE_HOST`, else `OLLAMA_HOST`, else `DOCKET_KERNEL_MODEL_ADDR`, else `http://127.0.0.1:11434`.
+//! What a kind of server says and is told is in `backend`; which models are asked, and how, in `models`.
 //! `DOCKET_QUERY_MODEL_ADDR` (a loopback `ip:port`) overrides them for the native path only.
 //!
 //! - Loopback (`127.0.0.0/8`, `::1`, `localhost`) needs no setting. `localhost` is never looked up in DNS.
@@ -10,6 +11,8 @@
 //!   needs `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE=true` as well, and never carries a token.
 //! - No redirect is followed, no proxy is used, and no error or log line holds a token or a URL with credentials.
 
+pub mod backend;
+pub mod models;
 mod transport;
 
 #[cfg(test)]
@@ -235,16 +238,7 @@ impl Endpoint {
                     "DOCKET_QUERY_MODEL_ADDR must be a loopback address; name a remote server with DOCKET_INFERENCE_HOST and {ALLOW_REMOTE}"
                 ));
             }
-            return Ok(Self {
-                host: addr.ip().to_string(),
-                port: addr.port(),
-                prefix: String::new(),
-                tls: None,
-                loopback: true,
-                auth: Auth::None,
-                #[cfg(test)]
-                dial: None,
-            });
+            return Ok(Self::local(addr));
         }
         let kind = var("DOCKET_INFERENCE_PROVIDER").map(|k| k.trim().to_ascii_lowercase());
         if kind.as_deref().is_some_and(|k| k != "ollama") {
@@ -306,6 +300,60 @@ impl Endpoint {
             #[cfg(test)]
             dial: None,
         })
+    }
+
+    /// A plain server on this machine at `addr`.
+    pub(crate) fn local(addr: std::net::SocketAddr) -> Self {
+        Self {
+            host: addr.ip().to_string(),
+            port: addr.port(),
+            prefix: String::new(),
+            tls: None,
+            loopback: true,
+            auth: Auth::None,
+            #[cfg(test)]
+            dial: None,
+        }
+    }
+
+    pub fn is_loopback(&self) -> bool {
+        self.loopback
+    }
+
+    /// The address to connect to, when nothing but a plain connection to this machine is needed.
+    pub(crate) fn plain_loopback(&self) -> Option<std::net::SocketAddr> {
+        if !self.loopback || self.tls.is_some() || !self.prefix.is_empty() {
+            return None;
+        }
+        if !matches!(self.auth, Auth::None) {
+            return None;
+        }
+        let ip = match self.host.parse::<IpAddr>() {
+            Ok(ip) => ip,
+            Err(_) => IpAddr::V4(std::net::Ipv4Addr::LOCALHOST),
+        };
+        Some((ip, self.port).into())
+    }
+
+    /// Internal capability-cache identity; never exposed in an API or log.
+    pub(crate) fn description_key(&self) -> String {
+        format!(
+            "{}:{}:{}:{}:{:?}",
+            self.tls.is_some(),
+            self.host,
+            self.port,
+            self.prefix,
+            self.auth
+        )
+    }
+
+    /// `host:port`, without scheme, path or credentials.
+    pub fn label(&self) -> String {
+        if self.host.contains(':') {
+            format!("[{}]:{}", self.host, self.port)
+        } else {
+            format!("{}:{}", self.host, self.port)
+        }
     }
 
     /// What to tell the log when document text leaves this machine. `None` for a loopback server.

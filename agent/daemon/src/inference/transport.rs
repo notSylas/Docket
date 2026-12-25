@@ -137,6 +137,22 @@ impl Endpoint {
         self.request("POST", path, body, limit).await
     }
 
+    /// `post` for a question about the server rather than work for it: a failure does not count towards taking the
+    /// server to be down, so that asking changes nothing about how the work itself is tried.
+    pub(crate) async fn post_quiet(
+        &self,
+        path: &str,
+        body: &str,
+        limit: usize,
+    ) -> Result<Vec<u8>, Fault> {
+        if self.unavailable() {
+            return Err(Fault::Dropped);
+        }
+        self.token()?;
+        let stream = self.connect().await.map_err(|_| Fault::Dropped)?;
+        self.over(stream, "POST", path, body, limit).await
+    }
+
     /// The raw reply of one `GET`.
     pub async fn get(&self, path: &str, limit: usize) -> Result<Vec<u8>, Fault> {
         self.request("GET", path, "", limit).await
@@ -144,6 +160,20 @@ impl Endpoint {
 
     async fn request(
         &self,
+        method: &str,
+        path: &str,
+        body: &str,
+        limit: usize,
+    ) -> Result<Vec<u8>, Fault> {
+        // Read before anything is opened: with no token nothing is sent.
+        self.token()?;
+        let stream = self.reach().await?;
+        self.over(stream, method, path, body, limit).await
+    }
+
+    async fn over(
+        &self,
+        stream: TcpStream,
         method: &str,
         path: &str,
         body: &str,
@@ -164,7 +194,6 @@ impl Endpoint {
             self.port,
             body.len()
         );
-        let stream = self.reach().await?;
         let Some(tls) = &self.tls else {
             return exchange(stream, &head, body, limit).await;
         };

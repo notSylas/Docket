@@ -171,6 +171,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/sources", get(sources))
         .route("/v1/documents", get(documents))
         .route("/v1/config", get(config_effective))
+        .route("/v1/models", get(installed_models))
         .route("/v1/ask", post(ask));
     // `DOCKET_TASKS=off` leaves these routes (and the capability) out entirely.
     if state.tasks_enabled {
@@ -1182,6 +1183,10 @@ async fn documents(
 // GET /v1/config: the effective configuration (values, sources, active path, findings). Read-only; secrets are replaced
 // before it is answered. Built here when the service reads the library itself, else asked of the worker.
 // ---------------------------------------------------------------------------
+
+async fn installed_models() -> Response {
+    Json(crate::models_api::from_env().await).into_response()
+}
 
 const CONFIG_FEATURE: &str = "config.v1";
 

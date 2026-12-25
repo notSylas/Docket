@@ -55,6 +55,7 @@ mod workflows;
 pub mod workspace;
 mod workspace_turn;
 
+use crate::inference::Endpoint;
 use crate::library_reads::{NativeReads, ReadError, ReadState};
 use crate::tasks::{Pull, Tasks};
 use crate::worker::{CallError, CallOpts, CancelToken, WorkerHandle};
@@ -68,6 +69,7 @@ use docket_proto::api::{AskRequest, AskResult, Scope};
 use docket_proto::documents::{DocumentStatus, DocumentsResponse};
 use docket_proto::task::{CancelSource, TaskEventBody};
 use model::ModelError;
+pub(crate) use model::{body_of, Reply};
 pub use model::{Model, Retry};
 use provenance::{Arg, Origin, Value as Figure};
 use serde::Deserialize;
@@ -123,9 +125,45 @@ pub struct KernelConfig {
     pub consent_window: Option<PathBuf>,
 }
 
+/// Where the conversation planner's model is asked, as `(address, server)`; `server` is set when a plain connection to
+/// the address is not enough. The planner sees conversation, memory and mail text, so it stays on this machine unless
+/// `DOCKET_ALLOW_REMOTE_PLANNER` and the endpoint policy's own opt-ins all say otherwise. `DOCKET_KERNEL_MODEL_ADDR`
+/// (loopback only) comes first; else a configured server on this machine is followed.
+pub(crate) fn planner_server(
+    var: &impl Fn(&str) -> Option<String>,
+) -> Result<(std::net::SocketAddr, Option<Endpoint>), String> {
+    let local = std::net::SocketAddr::from(([127, 0, 0, 1], 11434));
+    if let Some(addr) = var("DOCKET_KERNEL_MODEL_ADDR") {
+        let addr: std::net::SocketAddr = addr
+            .parse()
+            .map_err(|_| "DOCKET_KERNEL_MODEL_ADDR must be an ip:port")?;
+        if !addr.ip().is_loopback() {
+            return Err("DOCKET_KERNEL_MODEL_ADDR must be a loopback address".into());
+        }
+        return Ok((addr, None));
+    }
+    let remote_allowed = match var("DOCKET_ALLOW_REMOTE_PLANNER") {
+        Some(value) => crate::inference::boolean(&value)
+            .ok_or("DOCKET_ALLOW_REMOTE_PLANNER must be true or false")?,
+        None => false,
+    };
+    // `DOCKET_QUERY_MODEL_ADDR` is for document questions only.
+    let configured =
+        Endpoint::from_vars(&|name: &str| var(name).filter(|_| name != "DOCKET_QUERY_MODEL_ADDR"));
+    Ok(match configured {
+        Ok(server) => match server.plain_loopback() {
+            Some(addr) => (addr, None),
+            None if server.is_loopback() || remote_allowed => (local, Some(server)),
+            None => (local, None),
+        },
+        // A server the policy refuses is not used; the planner stays here.
+        Err(_) => (local, None),
+    })
+}
+
 impl KernelConfig {
-    /// `None` unless `DOCKET_KERNEL=on`. `DOCKET_KERNEL_DIR` (else `$DOCKET_DATA_DIR/kernel`), `DOCKET_KERNEL_MODEL_ADDR`
-    /// (loopback only), `DOCKET_KERNEL_MODEL`, and the shared generation counter `ALPHA_GEN_LOG` / `ALPHA_GEN_CAP`.
+    /// `None` unless `DOCKET_KERNEL=on`. `DOCKET_KERNEL_DIR` (else `$DOCKET_DATA_DIR/kernel`), the server of
+    /// [`planner_server`], `DOCKET_KERNEL_MODEL` (else `DOCKET_GEN_MODEL`), and the shared generation counter `ALPHA_GEN_LOG` / `ALPHA_GEN_CAP`.
     pub fn from_env() -> Result<Option<Self>, String> {
         let var = |n: &str| std::env::var(n).ok().filter(|v| !v.trim().is_empty());
         if var("DOCKET_KERNEL").as_deref() != Some("on") {
@@ -135,13 +173,9 @@ impl KernelConfig {
             .map(PathBuf::from)
             .or_else(|| var("DOCKET_DATA_DIR").map(|d| PathBuf::from(d).join("kernel")))
             .ok_or("DOCKET_KERNEL=on needs DOCKET_KERNEL_DIR or DOCKET_DATA_DIR")?;
-        let addr: std::net::SocketAddr = var("DOCKET_KERNEL_MODEL_ADDR")
-            .as_deref()
-            .unwrap_or("127.0.0.1:11434")
-            .parse()
-            .map_err(|_| "DOCKET_KERNEL_MODEL_ADDR must be an ip:port")?;
-        if !addr.ip().is_loopback() {
-            return Err("DOCKET_KERNEL_MODEL_ADDR must be a loopback address".into());
+        let (addr, via) = planner_server(&var)?;
+        if let Some(warning) = via.as_ref().and_then(Endpoint::leaves_machine) {
+            tracing::warn!(target: "docketd", "conversation planner: {warning}");
         }
         let gen_cap = match var("ALPHA_GEN_CAP") {
             Some(v) => Some(
@@ -205,7 +239,8 @@ impl KernelConfig {
             dir,
             model: Model {
                 addr,
-                name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
+                via,
+                name: crate::inference::models::planner_model(&var),
                 gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from),
                 gen_cap,
                 timeout: Duration::from_secs(120),
@@ -3922,4 +3957,57 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route("/v1/kernel/mail/connect", post(hub::connect))
         .route("/v1/kernel/mail/disconnect", post(hub::disconnect))
         .with_state(kernel)
+}
+
+#[cfg(test)]
+mod planner_tests {
+    use super::planner_server;
+
+    fn server(pairs: &[(&str, &str)]) -> Result<(String, Option<String>), String> {
+        planner_server(&|name: &str| {
+            pairs
+                .iter()
+                .find(|(n, _)| *n == name)
+                .map(|(_, v)| v.to_string())
+        })
+        .map(|(addr, via)| (addr.to_string(), via.map(|v| v.label())))
+    }
+
+    #[test]
+    fn the_planner_leaves_this_machine_only_with_both_opt_ins() {
+        let local = Ok(("127.0.0.1:11434".to_string(), None));
+        let host = ("DOCKET_INFERENCE_HOST", "https://models.example.test");
+        let inference = ("DOCKET_ALLOW_REMOTE_INFERENCE", "true");
+        let planner = ("DOCKET_ALLOW_REMOTE_PLANNER", "true");
+        assert_eq!(server(&[]), local);
+        assert_eq!(server(&[host]), local);
+        assert_eq!(server(&[host, inference]), local);
+        assert_eq!(server(&[host, planner]), local);
+        assert_eq!(
+            server(&[host, inference, planner]),
+            Ok((
+                "127.0.0.1:11434".into(),
+                Some("models.example.test:443".into())
+            ))
+        );
+        // Plain http to another machine needs its own opt-in, as for documents.
+        let plain = ("DOCKET_INFERENCE_HOST", "http://10.0.0.9:11434");
+        assert_eq!(server(&[plain, inference, planner]), local);
+        assert!(server(&[("DOCKET_ALLOW_REMOTE_PLANNER", "maybe")]).is_err());
+    }
+
+    #[test]
+    fn a_server_on_this_machine_is_followed_and_the_old_setting_wins() {
+        let host = ("OLLAMA_HOST", "http://localhost:8080");
+        assert_eq!(server(&[host]), Ok(("127.0.0.1:8080".into(), None)));
+        assert_eq!(
+            server(&[host, ("DOCKET_QUERY_MODEL_ADDR", "127.0.0.1:1")]),
+            Ok(("127.0.0.1:8080".into(), None))
+        );
+        assert_eq!(
+            server(&[host, ("DOCKET_KERNEL_MODEL_ADDR", "127.0.0.1:2")]),
+            Ok(("127.0.0.1:2".into(), None))
+        );
+        assert!(server(&[("DOCKET_KERNEL_MODEL_ADDR", "10.0.0.9:2")]).is_err());
+    }
 }

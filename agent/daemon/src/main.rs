@@ -1,4 +1,4 @@
-use docketd::{config::Config, serve};
+use docketd::{config::Config, provider_env, serve};
 use tokio::signal::unix::{signal, SignalKind};
 
 /// glibc gives each busy thread its own heap (up to eight per core) and keeps what a question freed: after questions over
@@ -47,6 +47,11 @@ fn main() {
     // SAFETY: umask(2) only sets this process's file creation mask.
     unsafe { libc::umask(0o077) };
     bound_allocator();
+    // Before the runtime: nothing else may be reading the environment while it is written. `execute` is a child of the
+    // worker, which was given these settings already.
+    if std::env::args_os().nth(1).is_none() {
+        provider_env::load();
+    }
     run();
 }
 

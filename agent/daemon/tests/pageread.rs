@@ -59,6 +59,12 @@ async fn model_server(
                         }
                     }
                 }
+                if raw.starts_with(b"POST /api/show ") {
+                    let _ = s
+                        .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+                        .await;
+                    return;
+                }
                 *calls.lock().unwrap() += 1;
                 let text = replies
                     .lock()
@@ -148,6 +154,7 @@ impl World {
             embed: None,
             dir: root.join("kernel"),
             model: Model {
+                via: None,
                 addr,
                 name: "scripted".into(),
                 gen_log: Some(root.join("generations.jsonl")),

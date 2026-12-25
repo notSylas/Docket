@@ -184,6 +184,13 @@ async fn serve_one<S: AsyncRead + AsyncWrite + Unpin>(mut c: S, answer: Answer, 
         }
     }
     let request = String::from_utf8_lossy(&raw).into_owned();
+    // Capability probes do not consume a generation or alter the scripted transport reply.
+    if request.contains("/api/show ") {
+        let _ = c
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+            .await;
+        return;
+    }
     let json = if request.contains("/api/embed") {
         VECTOR
     } else {
