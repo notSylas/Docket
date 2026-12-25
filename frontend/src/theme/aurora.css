@@ -268,3 +268,11 @@ kbd{font:12px ui-monospace,monospace;color:var(--muted);border:1px solid var(--l
 .welcome p{color:var(--muted);font-size:12.5px;margin:10px 0}
 .recovery details{margin-top:10px;font-size:13px}
 .recovery summary{cursor:pointer}
+
+.findrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.findrow .search{flex:1;margin:0;min-width:0;padding:10px 16px}
+.findrow select{min-height:40px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:0 12px}
+.drawer-content progress{width:100%;height:8px;margin-top:10px;accent-color:#c4b5fd}
+.drawer-content .section .small{align-self:center}
+.drawer-content .buttons button.primary{background:#fff;color:#04050a}
+@media(max-width:860px){.tools .chip:has(.working){width:auto;padding:0 8px}.tools .chip .working{display:inline}}

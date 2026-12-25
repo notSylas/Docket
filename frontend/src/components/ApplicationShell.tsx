@@ -19,6 +19,7 @@ import { useConfirmation } from './SecureConfirmationBridge.ts';
 import { SettingsDialog, type Motion, type SettingsSection } from './SettingsPanel.tsx';
 import { Toasts, useToasts } from './Toasts.tsx';
 import { Tooltip } from './Tooltip.tsx';
+import { ENDINGS, useImport } from './useImport.ts';
 import { useVoice } from './useVoice.ts';
 import { VoiceSettings } from './VoiceSettings.tsx';
 import { Welcome } from './Welcome.tsx';
@@ -122,6 +123,8 @@ export function ApplicationShell() {
     };
   }, []);
 
+  const panelNow = useRef(state.panel);
+  panelNow.current = state.panel;
   const openVoiceSettings = useCallback(() => dispatch({ type: 'panel', panel: 'voice' }), []);
   const talk = useVoice({ ready, sounds, say, onStartFailed: openVoiceSettings });
   const { voice } = talk;
@@ -161,6 +164,9 @@ export function ApplicationShell() {
     bridge.cancel(requestId).catch(e => setProblem(`Stopping failed: ${e}`));
   }, [state.busy, talking, talk.tell]);
 
+  const importing = useImport(end => {
+    if (panelNow.current !== 'library') show({ id: 'import', text: ENDINGS[end.state] ?? 'Adding documents finished.', ms: 10000, action: { label: 'Show', run: () => dispatch({ type: 'panel', panel: 'library' }) } });
+  });
   const inLibrary = useCallback((ids: string[]) => dispatch({ type: 'library', ids }), []);
   // Answers that cited a removed document are withdrawn by the service; show the conversation as it now stands.
   const reload = async () => {
@@ -177,8 +183,6 @@ export function ApplicationShell() {
   const shownFor = useRef(0);
   const busy = useRef(state.busy);
   busy.current = state.busy;
-  const panelNow = useRef(state.panel);
-  panelNow.current = state.panel;
   useEffect(() => {
     if (!taken || !ready || state.busy !== null) return;
     let live = true;
@@ -397,6 +401,11 @@ export function ApplicationShell() {
               {live ? <MicIcon /> : <MuteIcon />}<span>{mutedNow ? 'Muted' : voice.running && voice.mode === 'wake' ? 'Wake phrase' : voice.running && voice.mode === 'continuous' ? `${voice.continuous_remaining_s ?? ''}s` : 'Mic on'}</span>
             </button>
           )}
+          {importing.running && (
+            <button className="chip" onClick={() => open('library')} data-tip="Adding documents">
+              <span className="working">Adding {importing.progress ? `${importing.progress.done}/${importing.progress.total}` : '…'}</span>
+            </button>
+          )}
           <button className={`chip net${lookup ? ' online' : ''}`} onClick={() => showSection('privacy')} data-tip={lookup ? 'Live questions are sent to search engines. Documents and mail are not.' : 'Internet lookup is off. Nothing you ask leaves this computer.'}>
             <InternetIcon /><span>{!ready ? 'Connecting' : lookup ? 'Internet on' : 'On-device'}</span>
           </button>
@@ -476,7 +485,7 @@ export function ApplicationShell() {
               ))}
               {search && !listed.length && <p className="empty">Nothing matches “{search}”.</p>}
             </>}
-            {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} />}
+            {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} importing={importing} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} />}
               </div>
             </div>
