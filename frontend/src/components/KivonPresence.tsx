@@ -1,6 +1,5 @@
 import type { OrbState } from '../state/store.ts';
 import { Dots } from './Dots.tsx';
-import { VoiceOrb } from './VoiceOrb.tsx';
 
 const WORDS: Record<OrbState, [string, string, string]> = {
   idle: ['Standby', 'Ready when you are.', 'Ask a question, explore your knowledge, or give me a task.'],
@@ -14,14 +13,25 @@ const WORDS: Record<OrbState, [string, string, string]> = {
   unavailable: ['Unavailable', 'The assistant is not running.', 'This window will connect as soon as it is.'],
 };
 
-export function KivonPresence(props: { mode: OrbState; reduced: boolean; suspended: boolean; low: boolean; onSlow: () => void }) {
-  const [state, headline, hint] = WORDS[props.mode];
+const SUGGEST = [['Today’s weather', 'What is the weather today in '], ['Summarise a document', 'Summarise '], ['Remind me later', 'Remind me to ']];
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.'; };
+
+export function KivonPresence({ mode, onSuggest }: { mode: OrbState; onSuggest: (text: string) => void }) {
+  const [state, headline, hint] = WORDS[mode];
   return (
     <>
-      <div className="state" role="status">{props.mode === 'transcribing' ? <Dots order="sweep" /> : props.mode === 'thinking' ? <Dots order="ring" /> : <i />}<span>{state}</span></div>
-      <VoiceOrb {...props} />
-      <h1 className="headline">{headline}</h1>
-      <p className="hint">{hint}</p>
+      <div className="state" role="status">{mode === 'transcribing' ? <Dots order="sweep" /> : mode === 'thinking' ? <Dots order="ring" /> : <i />}<span>{state}</span></div>
+      {mode === 'idle' ? (
+        <>
+          <h1 className="headline">{greeting()}<em>What’s on your mind?</em></h1>
+          <div className="chips">{SUGGEST.map(([label, text]) => <button key={label} onClick={() => onSuggest(text)}>{label}</button>)}</div>
+        </>
+      ) : (
+        <>
+          <h1 className="headline">{headline}</h1>
+          <p className="hint">{hint}</p>
+        </>
+      )}
     </>
   );
 }

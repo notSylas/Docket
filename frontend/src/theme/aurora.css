@@ -1,0 +1,98 @@
+/* The Aurora look. Geist is bundled (OFL, licence in ./fonts): the window loads nothing from a network. */
+@font-face{font-family:'Geist';font-style:normal;font-weight:300 600;font-display:swap;src:url(./fonts/geist-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Geist';font-style:normal;font-weight:300 600;font-display:swap;src:url(./fonts/geist-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--bg:#04050a;--panel:#10121b;--surface:#10121b;--line:#ffffff1f;--border:#ffffff1f;--text:#f7f8fc;--muted:#9a9db0;--accent:#fff;--glow:165,180,252;--amp:0}
+body{font-family:Geist,ui-sans-serif,system-ui,sans-serif}
+#app{background:var(--bg)}
+#app:before{display:none}
+button.primary,.drawer-content button.primary,.composer .send{background:#fff;color:#04050a}
+
+header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
+.brand{font-size:13px;letter-spacing:.3em;font-weight:500;flex:1;color:#ffffffb0}
+.mark{background:linear-gradient(135deg,#7dd3fc,#c4b5fd,#f9a8d4);border:0;width:14px;height:14px}
+.tools button{padding:0;width:40px;justify-content:center}
+.local{margin:0 8px 0 0}
+.local:before{background:#7dd3fc}
+.tabs{display:flex;gap:4px}
+.tabs .glide{display:none}
+.tabs button{min-height:36px;padding:0 14px;border:0;border-radius:20px;color:var(--muted);font-size:13px}
+.tabs button[aria-current],.tabs button[aria-expanded=true]{background:#ffffff14;color:var(--text)}
+.badge{display:inline-block;margin-left:6px;min-width:16px;padding:0 4px;border-radius:9px;background:#c4b5fd;color:#04050a;font-size:10px;font-weight:600;line-height:16px}
+
+/* The conversation: words in a column on the left, controls over the light at the bottom. */
+#app .center{justify-content:flex-start;overflow:hidden;padding:0 24px 6px;position:relative}
+.aurora{position:absolute;left:0;bottom:0;width:100%;height:62%;filter:blur(24px) saturate(1.5);pointer-events:none}
+.low .aurora{filter:none;opacity:.6}
+.error .aurora,.unavailable .aurora{filter:blur(24px) saturate(.15)}
+.flow,.deck{position:relative;z-index:1}
+.flow{flex:1;min-height:0;width:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center}
+.hero{display:flex;flex-direction:column;align-items:flex-start;flex-shrink:0;width:min(100%,780px)}
+.fresh .hero{margin:auto 0}
+.state{background:none;border:0;padding:0;color:var(--muted);margin-bottom:14px}
+.state i{background:#c4b5fd}
+.headline{font-size:clamp(32px,5vw,56px);font-weight:500;letter-spacing:-.035em;line-height:1.12;text-align:left;text-wrap:balance}
+.headline em{display:block;font-style:normal;background:linear-gradient(90deg,#7dd3fc,#c4b5fd,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
+.hint{text-align:left;font-size:16px;max-width:560px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.chips button,.write .composer,.dock button{background:#ffffff12;border:1px solid var(--line);box-shadow:inset 0 1px 0 #ffffff1a}
+.chips button{padding:9px 17px;border-radius:30px;font-size:14px}
+.thread{width:min(100%,780px);padding:10px 2px 8px}
+.chatting .hero{flex-direction:row;align-items:center;gap:10px}
+.chatting .hero .state{margin:0}
+.chatting .headline,.chatting .hint,.chatting .chips{display:none}
+
+.deck{width:min(100%,780px);display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:6px}
+.deck>p{margin:0;text-align:center}
+.write{width:100%}
+.write[hidden]{display:none}
+.composer{width:100%;border-radius:32px;padding:6px;gap:6px;position:relative;backdrop-filter:blur(30px) saturate(1.8);background:#10121bcc!important}
+.composer>button{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;flex-shrink:0}
+.dock{margin:4px 0 0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;gap:18px}
+.dock button{width:52px;height:52px;backdrop-filter:blur(20px) saturate(1.8)}
+.dock button[aria-pressed=true]{background:#ffffff30}
+.dock button.main,.dock button.main:hover{width:76px;height:76px;background:#fff;border-color:#fff;color:#04050a;box-shadow:0 0 calc(40px + var(--amp) * 50px) #a5b4fcaa}
+.dock .main svg{width:30px;height:30px}
+.listening .dock button.main,.hearing .dock button.main{outline:2px solid #c4b5fd;outline-offset:5px}
+.caption{margin-top:4px;color:#e4e6f2;text-shadow:0 1px 8px #000}
+.choose,.heard{color:var(--text);background:#04050aaa;border-radius:12px;padding:4px 12px}
+.heard{font-size:16px;margin:0}
+.banner{position:relative;z-index:1;padding:4px;font-size:10px;opacity:.7}
+
+.turn .said{background:none;border:0;padding:0;margin:0 0 6px;width:auto;color:var(--muted);font-size:14px}
+.turn{margin-bottom:28px}
+.turn .answer{font-size:17px;line-height:1.7}
+.turn:last-of-type .answer{font-size:clamp(20px,2.4vw,27px);line-height:1.45;letter-spacing:-.015em}
+.citation{border-radius:30px;padding:5px 11px;min-height:0}
+.word{animation:word .45s ease both}
+@keyframes word{from{opacity:0;filter:blur(5px)}}
+.dots{display:inline-grid;grid-template-columns:repeat(5,2px);gap:1px;vertical-align:middle;margin-right:4px}
+.dots i{width:2px;height:2px;border-radius:50%;background:#c4b5fd;animation:dot 1.2s ease-in-out infinite both}
+@keyframes dot{0%,100%{opacity:.18}40%{opacity:1}}
+.state .dots i{height:2px;width:2px}
+
+/* Pages (library, activity, settings and the rest) slide in over the conversation. */
+.page{position:absolute;inset:0;z-index:4;background:var(--bg);display:flex;justify-content:center;animation:page .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes page{from{opacity:0;transform:translateX(40px);filter:blur(8px)}}
+.page-inner{width:min(100%,760px);display:flex;flex-direction:column;min-height:0}
+.drawer-head{border-bottom:0;padding:14px 26px 0}
+.drawer-head h2,.page .drawer-head h2{font-size:30px;font-weight:500;letter-spacing:-.025em}
+.item,.file{border-radius:18px;background:var(--panel)}
+.drawer-content .field input,.drawer-content .field select,.drawer-content .field textarea,.field input,.field textarea,.field select{background:var(--bg)}
+.search{border-radius:30px}
+.dialog{background:var(--panel);border-color:var(--line)}
+
+.tip{position:fixed;z-index:20;transform:translateX(-50%);padding:5px 10px;border-radius:9px;background:#f7f8fc;color:#04050a;font-size:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,left .22s cubic-bezier(.3,1.2,.5,1),top .22s}
+.tip.shown{opacity:1}
+
+@media(max-height:700px){.headline{font-size:36px}.chips{margin-top:14px}.dock button{width:44px;height:44px}.dock button.main,.dock button.main:hover{width:60px;height:60px}}
+@media(max-height:600px){header{height:54px}.headline{font-size:28px}.hint{display:none}.banner{display:none}}
+@media(max-width:760px){.brand{font-size:0;flex:1}.local{display:none}.tabs button{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){.page,.word,.dots i{animation:none!important}}
+/* Controls and words stay readable when the light is at its brightest, and the light runs to the bottom edge. */
+.dock button:not(.main){background:#04050a99;color:var(--text)}
+.dock button[aria-pressed=true]{background:#ffffff38}
+.caption{background:#04050ab3;border-radius:20px;padding:2px 12px;text-shadow:none}
+.banner{position:absolute;left:0;right:0;bottom:0}
+#app .center{padding-bottom:26px}
+.aurora{height:66%}
+.banner{color:#fff;opacity:.9;text-shadow:0 1px 3px #000,0 0 6px #000}

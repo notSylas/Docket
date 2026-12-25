@@ -2,16 +2,16 @@ import type { VoiceState } from '../ipc/contract.ts';
 import { heardLine, micAction, voiceCaption } from '../state/voice.ts';
 import { KeyboardIcon, MicIcon, MuteIcon, StopIcon } from './icons.tsx';
 
-/** The voice controls, inside the composer. */
-export function VoiceButtons({ busy, talking, onStop, onType, voice, onMic, onMute }: { busy: boolean; talking: boolean; onStop: () => void; onType: () => void; voice: VoiceState; onMic: () => void; onMute: () => void }) {
+/** The round controls over the light: write, speak, stop. */
+export function VoiceButtons({ busy, talking, typing, onStop, onType, voice, onMic, onMute }: { busy: boolean; talking: boolean; typing: boolean; onStop: () => void; onType: () => void; voice: VoiceState; onMic: () => void; onMute: () => void }) {
   const mic = micAction(voice);
   const muted = voice.running && (voice.mode === 'off' || voice.state === 'disabled');
   return (
     <div className="dock" role="toolbar" aria-label="Response controls">
-      <button type="button" onClick={onType} data-tip="Type a request" aria-label="Type a request"><KeyboardIcon /></button>
-      <button type="button" onClick={onStop} disabled={!busy && !talking} data-tip="Stop response (Esc)" aria-label="Stop response"><StopIcon /></button>
+      <button type="button" onClick={onType} aria-pressed={typing} data-tip="Type a request" aria-label="Type a request"><KeyboardIcon /></button>
       {voice.running && !muted && voice.mode === 'ptt' && <button type="button" onClick={onMute} data-tip="Mute the microphone" aria-label="Mute the microphone"><MuteIcon /></button>}
       <button type="button" className="main" onClick={onMic} data-tip={mic?.label ?? 'Start voice (push-to-talk)'} aria-label={mic?.label ?? 'Start voice'} disabled={!voice.running && voice.starting}><MicIcon /></button>
+      <button type="button" onClick={onStop} disabled={!busy && !talking} data-tip="Stop response (Esc)" aria-label="Stop response"><StopIcon /></button>
     </div>
   );
 }

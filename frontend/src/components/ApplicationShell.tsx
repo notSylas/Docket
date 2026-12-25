@@ -5,7 +5,8 @@ import { levels } from '../state/levels.ts';
 import { initial, orbState, reduce, type Panel } from '../state/store.ts';
 import { answeringProblem, micAction, NOT_RUNNING, voiceCaption, voiceMode } from '../state/voice.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
-import { ConversationComposer } from './ConversationComposer.tsx';
+import { Aurora } from './Aurora.tsx';
+import { ConversationComposer, type Draft } from './ConversationComposer.tsx';
 import { ConversationWorkspace } from './ConversationWorkspace.tsx';
 import { EvidencePanel } from './EvidencePanel.tsx';
 import { VoiceButtons, VoiceLines } from './FloatingDock.tsx';
@@ -48,6 +49,15 @@ export function ApplicationShell() {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [readinessProblem, setReadinessProblem] = useState('');
   const [problem, setProblem] = useState('');
+  // Speaking is the front door; the text box opens when asked for and stays as it was left.
+  const [typing, setTyping] = useState(() => localStorage.getItem('docket.typing') === 'yes');
+  const [draft, setDraft] = useState<Draft>({ text: '', n: 0 });
+  useEffect(() => { localStorage.setItem('docket.typing', typing ? 'yes' : 'no'); if (typing) input.current?.focus(); }, [typing]);
+  const write = useCallback((text: string) => {
+    setTyping(true);
+    if (text) setDraft(d => ({ text, n: d.n + 1 }));
+    input.current?.focus();
+  }, []);
   const input = useRef<HTMLInputElement>(null);
   const ready = status?.ready === true;
   const reduced = motion === 'reduced' || (motion === 'auto' && systemReduced);
@@ -212,7 +222,7 @@ export function ApplicationShell() {
       setHistory(c);
       dispatch({ type: 'loaded', conversation: c.current, turns: [] });
       dispatch({ type: 'panel', panel: '' });
-      input.current?.focus();
+      if (typing) input.current?.focus();
     } catch (e) { setProblem(String(e)); }
   };
   const select = async (id: string) => {
@@ -231,11 +241,14 @@ export function ApplicationShell() {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // A letter typed anywhere in the conversation starts a request with it.
+      const at = e.target as HTMLElement;
+      if ((state.panel === '' || state.panel === 'conversation') && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !at.closest('input,textarea,select')) { e.preventDefault(); write(e.key); }
       if (e.key === 'Escape') { if (state.busy || talking) stop(); else if (state.panel) dispatch({ type: 'panel', panel: '' }); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [state.busy, state.panel, stop, talking]);
+  }, [state.busy, state.panel, stop, talking, write]);
 
   const mode = orbState(ready, state, voiceMode(voice));
   const mic = micAction(voice);
@@ -275,9 +288,10 @@ export function ApplicationShell() {
       </header>
       <main className="workspace">
         <section className={`center ${chatting ? 'chatting' : 'fresh'}`} inert={!chat}>
+          <Aurora mode={mode} reduced={reduced} suspended={suspended || !chat} low={low} onSlow={() => setLowered(true)} />
           <div className="flow">
             <div className="hero">
-              <KivonPresence mode={mode} reduced={reduced} suspended={suspended} low={low} onSlow={() => setLowered(true)} />
+              <KivonPresence mode={mode} onSuggest={write} />
             </div>
             {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
             {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} onEvidence={(taskId, chunkId) => dispatch({ type: 'evidence', taskId, chunkId })} /></div>}
@@ -292,9 +306,10 @@ export function ApplicationShell() {
                 <button onClick={() => dispatch({ type: 'unchoose' })}>Search all documents</button>
               </p>
             )}
-            <ConversationComposer ref={input} disabled={!ready || state.busy !== null} onSend={send} onLibrary={() => toggle('library')}>
-              <VoiceButtons busy={state.busy !== null} talking={talking} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={onMic} onMute={() => tellVoice('mode off')} />
-            </ConversationComposer>
+            <div className="write" hidden={!typing}>
+              <ConversationComposer ref={input} draft={draft} disabled={!ready || state.busy !== null} onSend={send} onLibrary={() => toggle('library')} />
+            </div>
+            <VoiceButtons busy={state.busy !== null} talking={talking} typing={typing} onStop={stop} onType={() => setTyping(t => !t)} voice={voice} onMic={onMic} onMute={() => tellVoice('mode off')} />
             <VoiceLines voice={voice} onWake={on => tellVoice(on ? 'mode wake' : 'mode ptt')} />
           </div>
         </section>
