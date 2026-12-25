@@ -310,6 +310,21 @@ mod control_loop {
     }
 
     #[test]
+    fn a_held_press_is_not_sent_by_a_pause_only_by_letting_go() {
+        let Some(l) = start("hold", Slow::new(ASK, 10), Slow::new(ASK, 10), None) else { return };
+        for c in ["mode ptt", "ptt hold"] {
+            l.cmds.send(c.into()).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        l.audio(40, true);
+        l.audio(150, false); // nearly five seconds of thinking
+        std::thread::sleep(Duration::from_millis(600));
+        assert_eq!(l.count(SENT), 0, "sent while still held");
+        l.cmds.send("ptt end".into()).unwrap();
+        l.within(2000, SENT);
+    }
+
+    #[test]
     fn asking_it_to_stop_listening_turns_the_microphone_off_and_replies_can_be_silenced() {
         let ask = "Stop listening.";
         let Some(l) = start("deaf", Slow::new(ask, 10), Slow::new(ask, 10), None) else { return };
@@ -428,10 +443,12 @@ impl TtsEngine for StopWhileSpeaking {
         16000
     }
     fn synthesize(&self, text: &str, _c: &Cancel, sink: &mut dyn FnMut(&[f32]) -> bool) -> anyhow::Result<()> {
-        if text.contains("approval") {
+        // The prompt has its own level: the reply before it may already have been played when the stop lands.
+        let prompt = text.contains("approval");
+        if prompt {
             self.0.lock().unwrap().as_ref().unwrap().flush_all();
         }
-        sink(&vec![0.8; 1600]);
+        sink(&vec![if prompt { 0.8 } else { 0.3 }; 1600]);
         Ok(())
     }
 }

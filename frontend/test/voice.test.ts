@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amplitude, answeringProblem, heardLine, micAction, voiceCaption, voiceMode, voiceTrouble } from '../src/state/voice.ts';
+import { amplitude, answeringProblem, heardLine, holdCommands, micAction, voiceCaption, voiceMode, voiceTrouble } from '../src/state/voice.ts';
 import type { VoiceState } from '../src/ipc/contract.ts';
 
 const on = (state: string, mode: string, left: number | null = null) => ({ running: true, state, mode, continuous_remaining_s: left, capture: true }) as VoiceState;
@@ -64,4 +64,12 @@ test('only a missing answering model raises the home notice', () => {
   assert.equal(answeringProblem(null), null);
   assert.match(answeringProblem(r('needs_install'))!.detail, /install --profile core/);
   assert.doesNotMatch(answeringProblem(r('needs_install'))!.text, /terminal/);
+});
+
+test('a held press is not sent by a pause, and only a talking request is sent by pressing again', () => {
+  assert.deepEqual(holdCommands(['m', 'ptt start']), ['m', 'ptt hold']);
+  assert.deepEqual(holdCommands(['ptt end']), ['ptt end']);
+  const woken = { running: true, state: 'activated', mode: 'wake', continuous_remaining_s: null, ptt: false } as VoiceState;
+  assert.deepEqual(micAction(woken, true)?.commands, ['ptt start']);
+  assert.deepEqual(micAction({ ...woken, ptt: true } as VoiceState)?.commands, ['ptt end']);
 });

@@ -121,6 +121,8 @@ impl State {
 pub struct Telemetry {
     /// Audio frames are arriving from the microphone right now.
     pub capture: bool,
+    /// A request opened by talking is in progress.
+    pub ptt: bool,
     /// The person muted the microphone. Kept apart from the mode, which stays what it was.
     pub muted: bool,
     /// Input level in dBFS, only while what is captured is being listened to.
@@ -183,7 +185,7 @@ impl Publisher {
         let now = Instant::now();
         let changed = self.last != Some((state, mode.name()));
         let t = &self.telemetry;
-        let told = t.capture != self.sent.capture || t.muted != self.sent.muted || t.phase != self.sent.phase || t.fault != self.sent.fault || t.heard != self.sent.heard || t.partial != self.sent.partial || t.notice != self.sent.notice || t.asking != self.sent.asking
+        let told = t.capture != self.sent.capture || t.ptt != self.sent.ptt || t.muted != self.sent.muted || t.phase != self.sent.phase || t.fault != self.sent.fault || t.heard != self.sent.heard || t.partial != self.sent.partial || t.notice != self.sent.notice || t.asking != self.sent.asking
             || t.level_db.is_some() != self.sent.level_db.is_some() || t.output_db.is_some() != self.sent.output_db.is_some();
         let every = if *t == self.sent { Duration::from_secs(1) } else { LEVEL_EVERY };
         if !changed && !told && self.written.is_some_and(|w| now.duration_since(w) < every) {
@@ -195,7 +197,7 @@ impl Publisher {
         if let Some(path) = &self.path {
             let ms = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
             let text = json!({"version": 1, "state": state.name(), "mode": mode.name(), "continuous_remaining_s": mode.remaining_s(now),
-                              "pid": std::process::id(), "updated_ms": ms, "capture": t.capture, "muted": t.muted, "level_db": t.level_db,
+                              "pid": std::process::id(), "updated_ms": ms, "capture": t.capture, "ptt": t.ptt, "muted": t.muted, "level_db": t.level_db,
                               "output_db": t.output_db, "phase": t.phase, "partial": t.partial, "notice": t.notice,
                               "asking": t.asking.as_ref().map(|(proposed, other)| json!({"proposed": proposed, "other": other})),
                               "error": t.fault.as_ref().map(|(code, message)| json!({"code": code, "message": message})),

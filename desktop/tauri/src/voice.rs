@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -24,7 +24,9 @@ struct Talk {
 static TALK: Mutex<Option<Talk>> = Mutex::new(None);
 /// Why a program this window started stopped, until it is started again.
 static STOPPED: Mutex<Option<String>> = Mutex::new(None);
-static TEST: Mutex<Option<Child>> = Mutex::new(None);
+static TEST: Mutex<Option<(u64, Child)>> = Mutex::new(None);
+/// Each test has its own number, so the end of an old one never takes away a newer one.
+static TESTS: AtomicU64 = AtomicU64::new(0);
 /// A press of the shortcut that is waiting for the program to be ready.
 static PRESSED: AtomicBool = AtomicBool::new(false);
 
@@ -360,6 +362,70 @@ pub async fn voice_stop() -> Result<(), String> {
     crate::work(stop).await
 }
 
+/// Off, as far as anything published can tell.
+fn silent(state: &Value) -> bool {
+    state["running"] != json!(true) || state["mode"] == json!("off")
+}
+
+/// Ask a running program to stop listening and wait until it says it has.
+fn turn_off(state: impl Fn() -> Value, mut send: impl FnMut(&str) -> Result<(), String>, wait: Duration) -> Result<(), String> {
+    if silent(&state()) {
+        return Ok(());
+    }
+    send("mode off")?;
+    let end = Instant::now() + wait;
+    while !silent(&state()) {
+        if Instant::now() >= end {
+            return Err("Voice did not confirm that it stopped listening.".into());
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    Ok(())
+}
+
+/// The microphone off, whoever started the program. Ok only when that is known to be so.
+pub fn quiet() -> Result<(), String> {
+    let _ = stop();
+    turn_off(local::current_state, |c| local::voice_command(c.to_string()), Duration::from_secs(3))
+}
+
+/// What to put back after a test that needed the microphone and speaker to itself.
+fn mode_after_test(state: &Value) -> Option<&'static str> {
+    if state["running"] != json!(true) {
+        return None;
+    }
+    match state["mode"].as_str() {
+        Some("wake") => Some("mode wake"),
+        Some("ptt" | "continuous") => Some("mode ptt"),
+        _ => None,
+    }
+}
+
+/// Listening suspended for as long as this is held, so that a test is never heard as a request.
+struct Suspended(Option<&'static str>);
+
+impl Suspended {
+    fn now() -> Result<Suspended, String> {
+        let state = local::current_state();
+        if state["running"] != json!(true) && started_here() {
+            return Err("Voice is still starting. Try the test again in a moment.".into());
+        }
+        let back = mode_after_test(&state);
+        let held = Suspended(back);
+        turn_off(local::current_state, |c| local::voice_command(c.to_string()), Duration::from_secs(3))?;
+        Ok(held)
+    }
+}
+
+impl Drop for Suspended {
+    fn drop(&mut self) {
+        if let Some(mode) = self.0 {
+            std::thread::sleep(Duration::from_millis(300)); // the last of the test's sound dies away
+            let _ = local::voice_command(mode.to_string());
+        }
+    }
+}
+
 pub fn started_here() -> bool {
     lifecycle()["started_here"] == json!(true)
 }
@@ -402,12 +468,24 @@ pub fn start_with_window(socket: std::path::PathBuf) {
 
 /// What a press means, given what the running program says it is doing.
 fn press(state: &Value) -> &'static [&'static str] {
+    // Only a request opened by talking is sent by pressing again: "activated" also follows the wake phrase.
+    // A runtime that does not say is judged as before.
+    let talking = state["ptt"].as_bool().unwrap_or(state["state"] == json!("activated"));
+    if talking {
+        return &["ptt end"];
+    }
     match (state["state"].as_str(), state["mode"].as_str()) {
-        (Some("activated"), _) => &["ptt end"],
         (_, Some("off")) => &["mode ptt", "ptt start"],
         (Some("disabled"), _) => &["m", "ptt start"], // muted: a press means talk, so unmute first
         _ => &["ptt start"],
     }
+}
+
+/// A press opens the microphone only if voice is ready this soon after it; later, the person may be doing something else.
+const PRESS_FRESH: Duration = Duration::from_secs(10);
+
+fn press_still_wanted(since_press: Duration) -> bool {
+    since_press <= PRESS_FRESH
 }
 
 /// The shortcut or the tray's "Talk": talk, or send what was said. Starts the program first if it is not running.
@@ -431,12 +509,17 @@ pub fn talk(socket: std::path::PathBuf) {
                 return;
             }
         }
-        let end = Instant::now() + Duration::from_secs(120);
+        let pressed_at = Instant::now();
+        let end = pressed_at + Duration::from_secs(120);
         while PRESSED.load(Ordering::SeqCst) && Instant::now() < end {
             let state = local::current_state();
             if state["running"] == json!(true) {
-                for command in press(&state) {
-                    let _ = local::voice_command((*command).to_string());
+                if press_still_wanted(pressed_at.elapsed()) {
+                    for command in press(&state) {
+                        let _ = local::voice_command((*command).to_string());
+                    }
+                } else {
+                    let _ = local::notify("Voice is ready. Press the shortcut again to talk.".into());
                 }
                 break;
             }
@@ -464,23 +547,29 @@ pub async fn voice_test(kind: String, on_event: tauri::ipc::Channel<Value>) -> R
         if unplugged {
             let _ = on_event.send(json!({"event": "notice", "message": "A device you chose is not connected, so this test uses the computer's default."}));
         }
+        let settings = prefs::settings();
         let mut c = command(&r);
-        c.args(["probe", kind]).args(["--gain", &prefs::settings()["volume"].as_f64().unwrap_or(0.8).max(0.1).to_string()]);
+        c.args(["probe", kind]).args(["--gain", &settings["volume"].as_f64().unwrap_or(0.8).max(0.1).to_string()]);
+        if kind == "speaker" {
+            c.args(speaker_voice(&settings));
+        }
         if let Some(m) = mic.filter(|_| kind == "mic") {
             c.args(["--mic", &m]);
         }
         if let Some(s) = speaker {
             c.args(["--speaker", &s]);
         }
+        let _listening = Suspended::now()?;
+        let id = TESTS.fetch_add(1, Ordering::SeqCst);
         let pipe = {
             let mut test = TEST.lock().unwrap();
-            if test.as_mut().is_some_and(|t| matches!(t.try_wait(), Ok(None))) {
+            if test.as_mut().is_some_and(|(_, t)| matches!(t.try_wait(), Ok(None))) {
                 return Err("A test is already running.".into());
             }
             // Its input stays open with the child kept here, so it ends if this window does.
             let mut child = c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| format!("The test could not be started: {e}"))?;
             let pipe = child.stdout.take().ok_or("The test gave no output.")?;
-            *test = Some(child);
+            *test = Some((id, child));
             pipe
         };
         let mut finished = false;
@@ -490,7 +579,7 @@ pub async fn voice_test(kind: String, on_event: tauri::ipc::Channel<Value>) -> R
                 let _ = on_event.send(event);
             }
         }
-        let stopped = TEST.lock().unwrap().take().map(|mut t| {
+        let stopped = mine(&mut TEST.lock().unwrap(), id).map(|mut t| {
             let _ = t.wait();
         });
         if !finished && stopped.is_some() {
@@ -501,10 +590,20 @@ pub async fn voice_test(kind: String, on_event: tauri::ipc::Channel<Value>) -> R
     .await
 }
 
+/// The held test, only if it is the one numbered.
+fn mine<T>(held: &mut Option<(u64, T)>, id: u64) -> Option<T> {
+    if held.as_ref().is_some_and(|(n, _)| *n == id) { held.take().map(|(_, t)| t) } else { None }
+}
+
+/// The voice and speed the person chose, so the speaker test sounds like the replies will.
+fn speaker_voice(settings: &Value) -> [String; 4] {
+    ["--voice".into(), settings["voice"].as_str().unwrap_or("F1").into(), "--rate".into(), settings["speed"].as_f64().unwrap_or(1.0).to_string()]
+}
+
 /// Ends a running test, which closes the microphone and stops the sound.
 #[tauri::command]
 pub fn voice_test_stop() {
-    if let Some(mut t) = TEST.lock().unwrap().take() {
+    if let Some((_, mut t)) = TEST.lock().unwrap().take() {
         let _ = t.kill();
         let _ = t.wait();
     }
@@ -561,6 +660,38 @@ mod tests {
         assert_eq!(press(&json!({"state": "activated", "mode": "ptt"})), ["ptt end"]);
         assert_eq!(press(&json!({"state": "disabled", "mode": "off"})), ["mode ptt", "ptt start"]);
         assert_eq!(press(&json!({"state": "standby", "mode": "ptt"})), ["ptt start"]);
+    }
+
+    #[test]
+    fn a_wake_activation_is_not_a_held_request() {
+        use super::*;
+        assert_eq!(press(&json!({"state": "activated", "mode": "wake", "ptt": false})), ["ptt start"]);
+        assert_eq!(press(&json!({"state": "activated", "mode": "wake", "ptt": true})), ["ptt end"]);
+        assert!(press_still_wanted(Duration::from_secs(3)) && !press_still_wanted(Duration::from_secs(40)));
+    }
+
+    #[test]
+    fn turning_off_is_confirmed_or_reported() {
+        use super::*;
+        let listening = json!({"running": true, "mode": "wake"});
+        let asked = std::cell::Cell::new(false);
+        let obeys = || if asked.get() { json!({"running": true, "mode": "off"}) } else { listening.clone() };
+        assert!(turn_off(obeys, |c| { assert_eq!(c, "mode off"); asked.set(true); Ok(()) }, Duration::from_millis(200)).is_ok());
+        assert!(turn_off(|| listening.clone(), |_| Ok(()), Duration::from_millis(100)).is_err(), "it never said it stopped");
+        assert!(turn_off(|| listening.clone(), |_| Err("no".into()), Duration::from_millis(100)).is_err());
+        assert!(turn_off(|| json!({"running": false}), |_| panic!("nothing to ask"), Duration::ZERO).is_ok());
+    }
+
+    #[test]
+    fn a_test_is_kept_apart_from_listening_and_from_other_tests() {
+        use super::*;
+        assert_eq!(mode_after_test(&json!({"running": true, "mode": "wake"})), Some("mode wake"));
+        assert_eq!(mode_after_test(&json!({"running": true, "mode": "continuous"})), Some("mode ptt"));
+        assert_eq!(mode_after_test(&json!({"running": true, "mode": "off"})), None);
+        let mut held = Some((2u64, "newer"));
+        assert_eq!(mine(&mut held, 1), None);
+        assert_eq!((mine(&mut held, 2), held), (Some("newer"), None));
+        assert_eq!(speaker_voice(&json!({"voice": "M2", "speed": 1.2})), ["--voice", "M2", "--rate", "1.2"]);
     }
 
     #[test]

@@ -406,7 +406,8 @@ impl Alpha {
             .open(data.join(".alpha").join("voice.out"))
             .ok();
         let mut cmd = std::process::Command::new(launcher);
-        cmd.args(args).stdin(std::process::Stdio::null());
+        // Kept open in the child: the voice program takes the end of its input as a request to quit (V22).
+        cmd.args(args).stdin(std::process::Stdio::piped());
         match out {
             Some(f) => {
                 cmd.stdout(f.try_clone().map_err(|e| e.to_string())?)

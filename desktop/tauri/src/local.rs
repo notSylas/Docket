@@ -229,7 +229,7 @@ pub async fn import_cancel(app: tauri::State<'_, crate::App>, id: String) -> Res
 const STATES: [&str; 7] = ["disabled", "standby", "activated", "processing", "speaking", "interrupting", "cancelled"];
 const MODES: [&str; 4] = ["wake", "ptt", "continuous", "off"];
 /// Everything this window can tell the voice program. There is nothing here that approves anything.
-const COMMANDS: [&str; 12] = ["mode wake", "mode ptt", "mode continuous", "mode off", "ptt start", "ptt end", "x", "1", "2", "m", "speak on", "speak off"];
+const COMMANDS: [&str; 13] = ["mode wake", "mode ptt", "mode continuous", "mode off", "ptt start", "ptt hold", "ptt end", "x", "1", "2", "m", "speak on", "speak off"];
 const STALE_MS: u64 = 6000;
 
 fn set(name: &str) -> Option<PathBuf> {
@@ -270,6 +270,9 @@ fn telemetry(v: &Value, out: &mut Value) {
     }
     if let Some(muted) = v["muted"].as_bool() {
         out["muted"] = json!(muted);
+    }
+    if let Some(ptt) = v["ptt"].as_bool() {
+        out["ptt"] = json!(ptt);
     }
     for key in ["level_db", "output_db"] {
         if let Some(db) = v[key].as_f64() {

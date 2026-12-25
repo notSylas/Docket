@@ -11,7 +11,7 @@ use crate::frontend::{FrontEnd, Levels};
 
 /// (name, description) of PulseAudio/PipeWire sources or sinks. Monitors are playback loopbacks, not microphones.
 pub fn pulse_devices(kind: &str) -> anyhow::Result<Vec<(String, String)>> {
-    let out = Command::new("pactl").args(["list", kind]).output()?;
+    let out = Command::new("pactl").env("LC_ALL", "C").args(["list", kind]).output()?;
     anyhow::ensure!(out.status.success(), "pactl list {kind} failed");
     let mut found: Vec<(String, String)> = Vec::new();
     for line in String::from_utf8_lossy(&out.stdout).lines() {

@@ -447,6 +447,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     // The utterance being collected began over a reply (whether or not the reply has been cancelled since).
     let mut over_reply = false;
     let mut quiet_since = Instant::now();
+    let mut ptt_held = false;
     let mut echo_was_ok = true;
     let keep = args.opts.get("keep-audio").cloned();
     if let Some(d) = &keep {
@@ -631,6 +632,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             let output = core.player.level();
             publisher.telemetry = listening::Telemetry {
                 capture,
+                ptt: ptt.is_some(),
                 muted,
                 level_db: (capture && listening).then(|| frame_db.round() as i32),
                 output_db: (output > 0.001).then(|| (20.0 * output.log10()).round() as i32),
@@ -723,13 +725,15 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 }
                 match c.trim() {
                     "q" => break,
-                    "ptt start" if !muted && mode != Mode::Off => {
+                    start @ ("ptt start" | "ptt hold") if !muted && mode != Mode::Off => {
+                        // Held down: only letting go sends it, or the length limit.
+                        ptt_held = start == "ptt hold";
                         cancel!();
                         cancelled_until = None;
                         listen_since = Instant::now();
                         (held, activated_until, reply_until) = (None, None, None);
                         reset_vad.store(true, Ordering::Relaxed);
-                        ptt = Some(Listener::new(Endpointer::new(EndpointCfg { end_frames: PTT_END_FRAMES, ..EndpointCfg::LISTEN }), true));
+                        ptt = Some(Listener::new(Endpointer::new(EndpointCfg { end_frames: if ptt_held { u32::MAX } else { PTT_END_FRAMES }, ..EndpointCfg::LISTEN }), true));
                         ptt_since = Instant::now();
                         preview.reset();
                         core.events.emit(0, "ptt", json!({"down": true}));
@@ -1071,7 +1075,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     }
                     if partials && l.end.speaking {
                         // "What was the revenue in…" is not finished: wait longer before sending it.
-                        l.end.cfg.end_frames = ptt_end_frames(&preview.text());
+                        if !ptt_held {
+                            l.end.cfg.end_frames = ptt_end_frames(&preview.text());
+                        }
                         preview.maybe(&core, l.snapshot(Preview::WINDOW));
                     }
                     // A pause after speech sends it; a request never begun is given up after a while.
@@ -1414,7 +1420,7 @@ impl Preview {
 /// What another program may say through the control file. "1" and "2" answer the question on screen about which reading
 /// was meant; nothing here approves an action.
 fn is_control_line(line: &str) -> bool {
-    matches!(line, "m" | "x" | "1" | "2" | "ptt start" | "ptt end" | "speak on" | "speak off") || line.starts_with("mode ")
+    matches!(line, "m" | "x" | "1" | "2" | "ptt start" | "ptt hold" | "ptt end" | "speak on" | "speak off") || line.starts_with("mode ")
 }
 
 /// Commands written to a file by another program (the desktop app: "m" mute, "x" stop speaking), one per line, read as they arrive.
@@ -1424,21 +1430,41 @@ fn watch_control_file(path: String, tx: Sender<String>) {
         let mut at = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
         loop {
             std::thread::sleep(Duration::from_millis(120));
-            let Ok(text) = std::fs::read_to_string(&path) else { continue };
-            if (text.len() as u64) < at {
-                at = 0;
-            }
-            let fresh = &text[at as usize..];
-            if let Some(end) = fresh.rfind('\n') {
-                for line in fresh[..end].lines().map(str::trim).filter(|l| is_control_line(l)) {
-                    if tx.send(line.to_string()).is_err() {
-                        return;
-                    }
+            for line in appended_lines(std::path::Path::new(&path), &mut at) {
+                if tx.send(line).is_err() {
+                    return;
                 }
-                at += end as u64 + 1;
             }
         }
     });
+}
+
+/// The whole command lines appended since `at`, reading only what is new. A file that shrank was started again.
+fn appended_lines(path: &std::path::Path, at: &mut u64) -> Vec<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(len) = std::fs::metadata(path).map(|m| m.len()) else { return vec![] };
+    if len < *at {
+        *at = 0;
+    }
+    if len == *at {
+        return vec![];
+    }
+    let mut fresh = Vec::new();
+    let read = std::fs::File::open(path).and_then(|mut f| {
+        f.seek(SeekFrom::Start(*at))?;
+        f.take(64 * 1024).read_to_end(&mut fresh)
+    });
+    if read.is_err() {
+        return vec![];
+    }
+    let end = match fresh.iter().rposition(|b| *b == b'\n') {
+        Some(end) => end + 1,
+        // Far longer than any command: passed over.
+        None if fresh.len() == 64 * 1024 => fresh.len(),
+        None => return vec![],
+    };
+    *at += end as u64;
+    String::from_utf8_lossy(&fresh[..end]).lines().map(str::trim).filter(|l| is_control_line(l)).map(String::from).collect()
 }
 
 fn stdin_and_signals(control: Option<String>) -> anyhow::Result<Receiver<String>> {
@@ -1545,8 +1571,6 @@ fn run() -> anyhow::Result<()> {
     let _lock = (args.cmd == "talk" && !args.has("input-wav"))
         .then(|| only_instance(&env_path("DOCKET_VOICE_LOCK").or_else(|| run_file("voice.lock")).unwrap_or_else(|| std::env::temp_dir().join("docket-voice.lock"))))
         .transpose()?;
-    // Must come first: it redirects this process's audio before any device is opened.
-    let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
     // A saved device that is not plugged in does not stop voice: the default is used, and said.
     let route = |option: &str, kind: &str, var: &str, title: &str| -> anyhow::Result<bool> {
         let Some(wanted) = args.opts.get(option) else { return Ok(false) };
@@ -1564,6 +1588,8 @@ fn run() -> anyhow::Result<()> {
     };
     let mic_missing = route("mic", "sources", "PULSE_SOURCE", "Microphone")?;
     let speaker_missing = route("speaker", "sinks", "PULSE_SINK", "Loudspeaker")?;
+    // After the devices are chosen, so that cancellation is built on them; before any device is opened.
+    let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
     let socket = args.opts.get("socket").cloned().or_else(|| std::env::var("DOCKET_SOCKET").ok()).map(PathBuf::from);
     let brain: Box<dyn engines::Answerer> = match args.get("answerer", "kernel") {
         "docket" => {
@@ -1971,5 +1997,22 @@ mod overlap_tests {
             assert!(!is_acknowledgment(request, false), "{request}");
         }
         assert!(!is_acknowledgment("Yes.", true) && is_acknowledgment("Mm-hmm", true));
+    }
+}
+
+#[cfg(test)]
+mod control_file_tests {
+    #[test]
+    fn only_new_whole_command_lines_are_read() {
+        let path = std::env::temp_dir().join(format!("voice-control-{}", std::process::id()));
+        std::fs::write(&path, "m\nptt hold\nrm -rf\nx").unwrap();
+        let mut at = 0;
+        assert_eq!(super::appended_lines(&path, &mut at), ["m", "ptt hold"]);
+        assert!(super::appended_lines(&path, &mut at).is_empty(), "the unfinished line waits");
+        std::fs::OpenOptions::new().append(true).open(&path).and_then(|mut f| std::io::Write::write_all(&mut f, b"\nptt end\n")).unwrap();
+        assert_eq!(super::appended_lines(&path, &mut at), ["x", "ptt end"]);
+        std::fs::write(&path, "1\n").unwrap();
+        assert_eq!(super::appended_lines(&path, &mut at), ["1"], "a file started again is read from its start");
+        std::fs::remove_file(&path).unwrap();
     }
 }

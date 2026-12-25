@@ -264,10 +264,11 @@ class Assistant:
             self.restore(self.store.get(self.conv))          # drops history, offers, snippets and remembered evidence
         self.value = None                                    # the calculator may hold a figure from the document
         for log in self.scrub_logs:
-            try:
-                os.truncate(log, 0)
-            except OSError:
-                pass
+            for held in (log, f"{log}.1"):     # the voice program keeps one earlier session beside its log
+                try:
+                    os.truncate(held, 0)
+                except OSError:
+                    pass
         return done
 
     def finish_removal(self) -> None:

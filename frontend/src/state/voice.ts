@@ -55,8 +55,15 @@ export type KeptMode = 'ptt' | 'wake';
 export const unmute = (v: VoiceState, before: KeptMode): VoiceCommand => (v.running && v.mode === 'off' ? `mode ${before}` : 'm');
 
 /** Whether the microphone button would send what is being said. `pressed` says this window opened the request. */
-export const sending = (v: VoiceState, pressed: boolean) =>
-  v.running && !isMuted(v) && ((v.state === 'activated' && (v.mode === 'ptt' || pressed)) || (v.mode === 'ptt' && v.phase === 'speech'));
+export const sending = (v: VoiceState, pressed: boolean) => {
+  if (!v.running || isMuted(v)) return false;
+  // The voice program says whether a request opened by talking is in progress; "activated" also follows the wake phrase.
+  if (v.ptt !== undefined) return v.ptt;
+  return (v.state === 'activated' && (v.mode === 'ptt' || pressed)) || (v.mode === 'ptt' && v.phase === 'speech');
+};
+
+/** A press that is being held: the same, except that a pause does not send it. */
+export const holdCommands = (commands: VoiceCommand[]): VoiceCommand[] => commands.map(c => (c === 'ptt start' ? 'ptt hold' : c));
 
 /** The microphone button always means "talk now" (or "send", once talking). Muting is a separate button. */
 export function micAction(v: VoiceState, pressed = false, before: KeptMode = 'ptt'): { commands: VoiceCommand[]; label: string } | null {
