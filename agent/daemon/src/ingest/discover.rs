@@ -39,6 +39,15 @@ pub struct Discovery {
     pub unsupported_other: usize,
 }
 
+/// Which rules could not be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BadRules {
+    /// `.docketignore`: unreadable or not UTF-8.
+    IgnoreFile,
+    /// The source's stored `rules_json`.
+    Stored,
+}
+
 struct Pattern {
     text: String,
     dir_only: bool,
@@ -68,9 +77,15 @@ fn pattern(line: &str) -> Option<Pattern> {
 }
 
 impl Rules {
-    fn load(root: &Path, rules_json: Option<&str>) -> Self {
+    /// Absent rules are no rules; rules that are there but cannot be read stop discovery, so that nothing the user
+    /// excluded is indexed by accident.
+    fn load(root: &Path, rules_json: Option<&str>) -> Result<Self, BadRules> {
         let mut rules = Rules::default();
-        let file = std::fs::read_to_string(root.join(IGNORE_FILE)).unwrap_or_default();
+        let file = match std::fs::read_to_string(root.join(IGNORE_FILE)) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(_) => return Err(BadRules::IgnoreFile),
+        };
         // The line breaks of Python's `str.splitlines`.
         let breaks = |c: char| {
             matches!(
@@ -82,9 +97,23 @@ impl Rules {
         rules
             .patterns
             .extend(file.split(breaks).filter_map(pattern));
-        let stored: serde_json::Value = rules_json
-            .and_then(|text| serde_json::from_str(text).ok())
-            .unwrap_or_default();
+        let stored: serde_json::Value = match rules_json.filter(|t| !t.trim().is_empty()) {
+            Some(text) => serde_json::from_str(text).map_err(|_| BadRules::Stored)?,
+            None => serde_json::Value::Null,
+        };
+        if !(stored.is_null() || stored.is_object()) {
+            return Err(BadRules::Stored);
+        }
+        for key in ["exclude", "include", "ignored_files"] {
+            let value = &stored[key];
+            if !(value.is_null()
+                || value
+                    .as_array()
+                    .is_some_and(|list| list.iter().all(serde_json::Value::is_string)))
+            {
+                return Err(BadRules::Stored);
+            }
+        }
         let list = |key: &str| -> Vec<String> {
             stored[key]
                 .as_array()
@@ -109,7 +138,7 @@ impl Rules {
                 parts.join("/")
             })
             .collect();
-        rules
+        Ok(rules)
     }
 
     fn ignored(&self, relative: &str, name: &str, is_dir: bool) -> bool {
@@ -232,16 +261,20 @@ fn class(glob: &[char], open: usize, c: char) -> Option<(bool, usize)> {
 }
 
 /// Walk `root`. `enabled = false` ignores nothing (`DOCKET_INGEST_IGNORE_ENABLED=false`).
-pub fn discover(root: &Path, rules_json: Option<&str>, enabled: bool) -> Discovery {
+pub fn discover(
+    root: &Path,
+    rules_json: Option<&str>,
+    enabled: bool,
+) -> Result<Discovery, BadRules> {
     let rules = if enabled {
-        Rules::load(root, rules_json)
+        Rules::load(root, rules_json)?
     } else {
         Rules::default()
     };
     let mut found = Discovery::default();
     walk(root, "", &rules, enabled, &mut found);
     found.files.sort();
-    found
+    Ok(found)
 }
 
 /// Names in `directory`, split into directories (links to them included) and the rest, each sorted.
@@ -339,6 +372,26 @@ fn count_discoverable(directory: &Path) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rules_that_cannot_be_read_stop_discovery() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("secret.txt"), "words").unwrap();
+        assert_eq!(discover(dir.path(), None, true).unwrap().files.len(), 1);
+        for stored in ["{", "[1]", r#"{"exclude": "secret.txt"}"#] {
+            assert_eq!(
+                discover(dir.path(), Some(stored), true).unwrap_err(),
+                BadRules::Stored
+            );
+        }
+        std::fs::write(dir.path().join(IGNORE_FILE), b"\xffsecret.txt\n").unwrap();
+        assert_eq!(
+            discover(dir.path(), None, true).unwrap_err(),
+            BadRules::IgnoreFile
+        );
+        // With ignoring switched off the rules are not read at all.
+        assert!(discover(dir.path(), None, false).is_ok());
+    }
 
     #[test]
     fn globs_follow_fnmatch() {
