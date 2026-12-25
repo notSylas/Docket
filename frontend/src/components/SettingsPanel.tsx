@@ -7,7 +7,7 @@ import { ModelEndpoint } from './ModelEndpoint.tsx';
 export type Motion = 'auto' | 'reduced' | 'low' | 'full';
 
 const SECTIONS = [
-  ['general', 'General', SettingsIcon], ['voice', 'Voice & audio', MicIcon], ['internet', 'Internet', InternetIcon],
+  ['general', 'General', SettingsIcon], ['voice', 'Voice & audio', MicIcon], ['privacy', 'Privacy & data', InternetIcon],
   ['model', 'Model', ModelIcon], ['about', 'About', InfoIcon],
 ] as const;
 export type SettingsSection = (typeof SECTIONS)[number][0];
@@ -53,7 +53,7 @@ export function SettingsDialog({ section, onSection, onClose, status, motion, on
             </Row>
           </>}
           {section === 'voice' && voice}
-          {section === 'internet' && <Internet />}
+          {section === 'privacy' && <Internet />}
           {section === 'model' && <><ModelEndpoint />{models}</>}
           {section === 'about' && <>
             <Row title="Data folder" help={String(about.data_dir ?? 'unknown')} />

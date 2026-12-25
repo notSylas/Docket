@@ -8,6 +8,7 @@ export interface TurnRecord {
   /** Why a document answer is partial or missing: the engine's closed codes, and coverage per file. */
   abstention_reason?: string | null; warning_codes?: string[]; citation_violations?: string[];
   completeness?: { status: string; documents?: { name: string; status: string }[] } | null;
+  at_ms?: number;
 }
 export type TurnEvent =
   | { event: 'turn_accepted'; conversation_id?: string; turn_id?: string }
@@ -16,7 +17,7 @@ export type TurnEvent =
   | { event: 'phase'; phase?: string }
   | { event: 'result'; turn: TurnRecord; conversation_id?: string }
   | { event: 'error'; error?: { message?: string } };
-export interface ConversationInfo { id: string; title: string; turns: number }
+export interface ConversationInfo { id: string; title: string; turns: number; updated_ms?: number }
 export interface Conversations { conversations: ConversationInfo[]; current: string | null }
 export interface Conversation { turns: TurnRecord[] }
 export interface Status { ready: boolean; problem?: string | null; approvals: boolean; about?: Record<string, unknown> | null; status?: Record<string, unknown> | null }
@@ -25,7 +26,7 @@ export interface ActionView {
   expires_in_ms: number; report?: unknown; simulated?: boolean;
 }
 /** Something to be remembered, forgotten or scheduled, waiting for the native confirmation. */
-export interface Proposal { id: string; conversation: string; kind: string; asks: string }
+export interface Proposal { id: string; conversation: string; kind: string; asks: string; expires_in_ms?: number }
 export interface Activity {
   memory: {
     records: { id: string; statement: string; current: boolean; provenance: string }[];

@@ -9,8 +9,10 @@ export function Tooltip() {
       if (!on) return el.classList.remove('shown');
       el.textContent = on.dataset.tip!;
       const r = on.getBoundingClientRect(), half = el.offsetWidth / 2;
-      el.style.left = `${Math.min(innerWidth - half - 8, Math.max(half + 8, r.left + r.width / 2))}px`;
-      el.style.top = `${r.top > innerHeight / 2 ? r.top - el.offsetHeight - 8 : r.bottom + 8}px`;
+      // Positions are measured on screen and set inside the window, which may be zoomed.
+      const zoom = Number(document.getElementById('app')?.style.zoom) || 1;
+      el.style.left = `${Math.min(innerWidth / zoom - half - 8, Math.max(half + 8, (r.left + r.width / 2) / zoom))}px`;
+      el.style.top = `${r.top > innerHeight / 2 ? r.top / zoom - el.offsetHeight - 8 : r.bottom / zoom + 8}px`;
       el.classList.add('shown');
     };
     const hide = () => tip.current?.classList.remove('shown');

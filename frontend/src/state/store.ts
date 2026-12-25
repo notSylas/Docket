@@ -7,6 +7,8 @@ export interface Turn {
   requestId: string; question: string; answer: string; status: string; stages: string[];
   citations: Citation[]; taskId: string | null; grounding: string; done: boolean; outcome: string | null;
   details: string[];
+  /** When it was asked, for the time beside it. */
+  at?: number;
 }
 /** A document the next question is limited to. */
 export interface Chosen { id: string; name: string }
@@ -15,7 +17,7 @@ export const MAX_CHOSEN = 50; // the daemon takes no more
 export interface State {
   selected: Chosen[];
   conversation: string | null; turns: Turn[]; busy: string | null; panel: Panel; wide: boolean;
-  interrupted: boolean; evidence: { taskId: string; chunkId: string } | null;
+  interrupted: boolean; evidence: { taskId: string; chunkId: string; chunks: string[] } | null;
 }
 export const initial: State = { selected: [], conversation: null, turns: [], busy: null, panel: '', wide: false, interrupted: false, evidence: null };
 
@@ -27,8 +29,9 @@ export type Action =
   | { type: 'loaded'; conversation: string | null; turns: TurnRecord[] }
   | { type: 'panel'; panel: Panel }
   | { type: 'wide' }
-  | { type: 'evidence'; taskId: string; chunkId: string }
+  | { type: 'evidence'; taskId: string; chunkId: string; chunks?: string[] }
   | { type: 'rested' }
+  | { type: 'stopped' }
   | { type: 'choose'; document: Chosen }
   | { type: 'unchoose' }
   /** The library as it is now: a chosen document that is no longer in it is dropped. */
@@ -43,7 +46,7 @@ const PHASES: Record<string, string> = {
 
 export function stageFor(event: TurnEvent): string | null {
   switch (event.event) {
-    case 'turn_accepted': return 'Accepted';
+    case 'turn_accepted': return 'Received';
     case 'resolving': return 'Working out what was asked';
     case 'action_started': return TOOLS[event.tool ?? ''] ?? 'Working';
     case 'phase': return PHASES[event.phase ?? ''] ?? null;
@@ -59,7 +62,7 @@ export const STATUS_WORDS: Record<string, string> = {
 
 /** The closed answer status in words. Only `complete` is a plain success; every other status says what did not happen. */
 export const OUTCOME_WORDS: Record<string, string> = {
-  complete: 'Complete.', partial: 'Partial answer: not every check passed, so do not rely on it as final.',
+  complete: '', partial: 'Partial answer: not every check passed, so do not rely on it as final.',
   clarification_required: 'Waiting for your reply.', insufficient_evidence: 'Not answered: the evidence did not support an answer.',
   unsupported_operation: 'Not done: that operation is not supported, so nothing was calculated.', authorization_failure: 'Refused: not permitted.',
   cancelled: 'Cancelled.', infrastructure_failure: 'Not completed: the engine failed.',
@@ -70,7 +73,8 @@ export function statusLabel(t: Pick<Turn, 'status' | 'outcome' | 'grounding' | '
   if (!t.done) return '';
   const o = t.outcome ?? '';
   if (t.status !== 'answered') return o && o !== 'complete' && o !== 'partial' && OUTCOME_WORDS[o] ? OUTCOME_WORDS[o] : (STATUS_WORDS[t.status] || 'Not completed.');
-  if (o && OUTCOME_WORDS[o]) return o === 'complete' && t.grounding === 'model' ? '' : OUTCOME_WORDS[o];
+  // Nothing is said under an answer that needs no caveat, so that a status line is worth reading.
+  if (o && o in OUTCOME_WORDS) return OUTCOME_WORDS[o];
   // An answered turn with no recorded status (an older record) is not vouched for.
   return t.grounding === 'documents' || t.grounding === 'computed' ? 'Status not recorded.' : '';
 }
@@ -114,6 +118,7 @@ export function shownTurn(t: TurnRecord): Turn {
     // A withdrawn answer keeps no verdict: "partial" or "complete" would describe text that is no longer there.
     grounding: t.revoked ? '' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
     details: t.revoked ? [] : detailsOf(t),
+    at: t.at_ms,
   };
 }
 
@@ -136,7 +141,7 @@ const update = (state: State, requestId: string, change: (t: Turn) => Turn): Sta
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'asked': {
-      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [] };
+      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [], at: Date.now() };
       // Whatever panel was open, the question and its answer are what the person wants to see now.
       return { ...state, turns: [...state.turns, turn], busy: action.requestId, panel: 'conversation', interrupted: false };
     }
@@ -166,13 +171,16 @@ export function reduce(state: State, action: Action): State {
       return { ...next, busy: state.busy === action.requestId ? null : state.busy, interrupted: true };
     }
     case 'loaded':
-      return { ...state, conversation: action.conversation, turns: action.turns.map(shownTurn), busy: null, evidence: null };
+      // A choice of documents belongs to the conversation it was made in.
+      return { ...state, conversation: action.conversation, turns: action.turns.map(shownTurn), busy: null, evidence: null, selected: action.conversation === state.conversation ? state.selected : [] };
     case 'panel':
       return { ...state, panel: action.panel, wide: action.panel ? state.wide : false };
     case 'wide':
       return { ...state, wide: !state.wide };
     case 'evidence':
-      return { ...state, panel: 'evidence', evidence: { taskId: action.taskId, chunkId: action.chunkId } };
+      return { ...state, panel: 'evidence', evidence: { taskId: action.taskId, chunkId: action.chunkId, chunks: action.chunks ?? [action.chunkId] } };
+    case 'stopped':
+      return { ...state, interrupted: true };
     case 'rested':
       return { ...state, interrupted: false };
     case 'choose': {
@@ -189,12 +197,13 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
-export type OrbState = 'idle' | VoiceActivity | 'interrupted' | 'unavailable';
+export type OrbState = 'idle' | VoiceActivity | 'interrupted' | 'unavailable' | 'connecting' | 'starting';
 
 /** `voice` is what the voice program is doing (state/voice.ts), or null when it is idle or not running. */
 export function orbState(ready: boolean, state: State, voice: VoiceActivity | null): OrbState {
   if (!ready) return 'unavailable';
   if (state.interrupted) return 'interrupted';
-  if (voice) return voice;
+  // A typed question being worked on is not hidden behind a microphone fault.
+  if (voice && !(voice === 'error' && state.busy)) return voice;
   return state.busy ? 'thinking' : 'idle';
 }

@@ -5,9 +5,9 @@ import { levels } from '../state/levels.ts';
 import type { OrbState } from '../state/store.ts';
 import { amplitude } from '../state/voice.ts';
 
-const REST: Record<OrbState, number> = { idle: 0.2, listening: 0.22, hearing: 0.22, transcribing: 0.32, thinking: 0.32, speaking: 0.22, interrupted: 0.14, error: 0.14, unavailable: 0.1 };
+const REST: Record<OrbState, number> = { idle: 0.2, listening: 0.22, hearing: 0.22, transcribing: 0.32, thinking: 0.32, speaking: 0.22, interrupted: 0.14, error: 0.14, unavailable: 0.1, connecting: 0.14, starting: 0.24 };
 const AUDIBLE: OrbState[] = ['listening', 'hearing', 'speaking'];
-const BUSY: OrbState[] = ['transcribing', 'thinking'];
+const BUSY: OrbState[] = ['transcribing', 'thinking', 'connecting', 'starting'];
 const BANDS = ['#2563eb', '#7c3aed', '#db2777', '#0891b2'];
 
 export function Aurora({ mode, reduced, suspended, low, onSlow }: { mode: OrbState; reduced: boolean; suspended: boolean; low: boolean; onSlow: () => void }) {
@@ -17,9 +17,12 @@ export function Aurora({ mode, reduced, suspended, low, onSlow }: { mode: OrbSta
 
   useEffect(() => {
     if (suspended) return;
+    const started = performance.now();
     const el = canvas.current!, g = el.getContext('2d')!;
     let t = 0, rise = REST[live.current.mode], frame = 0, last = performance.now(), slow = 0, still = '';
     const draw = (now: number) => {
+      // Idle for a while, the light holds still: it costs power and says nothing new.
+      if (live.current.mode === 'idle' && now - started > 20000) return;
       frame = requestAnimationFrame(draw);
       const { mode, reduced, low } = live.current;
       const audible = AUDIBLE.includes(mode), interval = low || mode === 'idle' ? 1000 / 30 : 0, gap = now - last;
@@ -58,7 +61,7 @@ export function Aurora({ mode, reduced, suspended, low, onSlow }: { mode: OrbSta
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [suspended]);
+  }, [suspended, mode === 'idle', reduced, low]);
 
   return <canvas className="aurora" ref={canvas} aria-hidden="true" />;
 }

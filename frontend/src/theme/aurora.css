@@ -182,3 +182,76 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .turn .status.outcome-partial::before,.turn .status.outcome-insufficient_evidence::before,.turn .status.outcome-unsupported_operation::before,.turn .status.outcome-authorization_failure::before,.turn .status.outcome-infrastructure_failure::before{content:"⚠ ";color:#f5b541}
 .turn .status.outcome-authorization_failure,.turn .status.outcome-infrastructure_failure{border-color:#ff6b6b66;background:#ff6b6b1a}
 .turn .answer.failed{font-size:13.5px;color:var(--muted)}
+
+/* Message box: it grows with what is written, shows where typing goes, and lines up with the conversation. */
+.deck,.thread,.chatting .hero{width:min(100%,760px)}
+.hero{width:min(100%,760px)}
+.composer{align-items:flex-end;border-radius:26px}
+.composer textarea{flex:1;min-width:0;resize:none;border:0;background:transparent;color:var(--text);outline:none;padding:9px 4px;line-height:1.45;max-height:160px}
+.composer textarea::placeholder{color:var(--muted)}
+.composer:focus-within{border-color:#c4b5fd;box-shadow:0 0 0 1px #c4b5fd66}
+.composer>button:hover:not(:disabled){background:#ffffff1f}
+.composer .send:hover:not(:disabled){background:#e9eaf6}
+.limit{margin:4px 0 0;text-align:center}
+/* The dock keeps a place for each control, so the microphone never moves. */
+.dock button.absent{visibility:hidden}
+.dock button.main.sending{background:#c4b5fd;border-color:#c4b5fd}
+.listening .dock button.main,.hearing .dock button.main{outline:2px solid #c4b5fd;outline-offset:5px}
+.chips button:hover,.fix button:hover:not(:disabled),.asking button:hover{background:#ffffff26}
+.dock button:not(.main):hover:not(:disabled){background:#ffffff26}
+.dock button.main:hover{filter:brightness(.93)}
+.quietmeter{width:min(100%,220px)}
+.level .row{display:flex;justify-content:space-between;gap:12px}
+/* Header chips: what the microphone and the internet are doing, on every page. */
+.tools .chip{width:auto;padding:0 12px;gap:7px;border-radius:20px;font-size:12px;min-height:34px;border:1px solid var(--line)}
+.tools .chip .icon{width:15px;height:15px}
+.tools .chip.mic.live{color:#fff;border-color:#c4b5fd;background:#c4b5fd2e}
+.tools .chip.net.online{color:#fbbf7a;border-color:#fbbf7a66}
+.tabs button:hover:not([aria-current]){background:#ffffff0d;color:var(--text)}
+@media(max-width:860px){.tools .chip span{display:none}.tools .chip{padding:0;width:34px;justify-content:center}}
+/* Notices above the message box. */
+.notice-line{display:flex;align-items:center;gap:10px;max-width:100%;padding:6px 8px 6px 14px;border:1px solid var(--line);border-radius:12px;background:#10121be6;font-size:13px;overflow-wrap:anywhere}
+.notice-line.bad{border-color:#f5b54166}
+.notice-line>span{min-width:0;flex:1}
+.notice-line button{flex-shrink:0;min-height:30px;padding:4px 10px;border-radius:8px;background:#ffffff17;font-size:12.5px}
+.notice-line button .icon{width:14px;height:14px}
+.notice-line details{color:var(--muted);font-size:12px}
+.notice-line summary{cursor:pointer}
+.jump{font-size:12.5px;padding:5px 14px;min-height:30px;border-radius:30px;background:#10121be6;border:1px solid var(--line)}
+.scope{display:flex;gap:10px;align-items:flex-start;justify-content:center;flex-wrap:wrap;font-size:12.5px;background:#04050ab3;border-radius:14px;padding:4px 12px;max-width:100%}
+.scope summary{cursor:pointer;overflow-wrap:anywhere}
+.scope ul{list-style:none;margin:6px 0 2px;padding:0;max-height:120px;overflow:auto}
+.scope li{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+.scope li button{padding:0 4px;min-height:24px}
+.scope li .icon{width:13px;height:13px}
+.scope>button{text-decoration:underline;padding:0;border:0;min-height:0}
+/* Messages */
+.turn .said{margin-bottom:2px}
+.acts{display:flex;gap:2px;align-items:center;min-height:30px;opacity:0;transition:opacity .15s}
+.acts.mine{align-self:flex-end;margin-bottom:8px}
+.turn:hover .acts,.acts:focus-within,.turn:last-of-type .acts:not(.mine){opacity:1}
+.acts button{display:flex;gap:6px;align-items:center;padding:4px 8px;min-height:30px;font-size:12px;color:var(--muted);border-radius:8px}
+.acts button .icon{width:15px;height:15px}
+.acts time{font-size:11.5px;color:var(--muted);margin-left:4px}
+.source button{display:inline-flex;gap:4px;padding:0 6px;min-height:22px;vertical-align:middle}
+.source button .icon{width:13px;height:13px}
+.citation b{font-weight:600;color:var(--text)}
+.turn>.item{align-self:stretch;margin-top:10px}
+.consent{padding:12px 14px;border:1px solid #fbbf7a66;border-radius:12px;background:#fbbf7a14;font-size:13.5px}
+.consent p{margin:0 0 10px}
+.consent .pair{flex-wrap:wrap}
+.finished summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin-bottom:8px}
+.elapsed{color:var(--muted);font-size:12px;margin-left:6px;font-variant-numeric:tabular-nums}
+.steps{margin:6px 0}
+/* Toasts */
+.toasts{position:fixed;z-index:15;right:18px;top:70px;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100% - 36px))}
+.toastline{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:12px;background:#f7f8fc;color:#04050a;font-size:14px;box-shadow:0 12px 36px #0009;overflow-wrap:anywhere;animation:pop .2s both}
+.toastline span{flex:1;min-width:0}
+.toastline button{color:#04050a;font-weight:600;padding:4px 10px;min-height:32px}
+.toastline button.x{padding:4px}
+.toastline button:hover{background:#04050a14}
+.toastline .icon{width:15px;height:15px}
+.reduced .toastline{animation:none}
+/* Edges that can be seen, and controls that answer the pointer. */
+:root{--line:#ffffff33;--border:#ffffff33}
+.past>button:last-child{opacity:.75}
