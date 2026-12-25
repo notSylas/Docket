@@ -438,9 +438,7 @@ impl Kernel {
                         t.announced = false;
                     }
                     Next::Approve(action) => {
-                        step.note =
-                            "Prepared; waiting for your approval in the desktop Actions panel."
-                                .into();
+                        step.note = "Prepared; waiting for your approval under Activity in the desktop window.".into();
                         t.action = Some(action.clone());
                         t.state = State::WaitingApproval;
                         t.announced = false;
