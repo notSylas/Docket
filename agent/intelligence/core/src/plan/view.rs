@@ -1,10 +1,10 @@
 //! One stored table as the planner reads it: which columns name rows, which hold periods, figures or a unit, and which
 //! rows are printed totals.
 
-use std::collections::BTreeSet;
 use crate::contract::Unit;
 use crate::decimal::Decimal;
 use crate::query::{Row, Table};
+use std::collections::BTreeSet;
 
 use super::period::{self, Period};
 use super::text::{fold, words};

@@ -57,15 +57,18 @@ fn digits(text: &str) -> Option<String> {
     let indian = groups.len() > 2
         && (1..=2).contains(&groups[0].len())
         && numeric(groups[0])
-        && groups[1..groups.len() - 1].iter().all(|g| g.len() == 2 && numeric(g))
+        && groups[1..groups.len() - 1]
+            .iter()
+            .all(|g| g.len() == 2 && numeric(g))
         && groups.last().is_some_and(|g| g.len() == 3 && numeric(g));
-    let well_formed = indian || if groups.len() == 1 {
-        numeric(whole) || (whole.is_empty() && fraction.is_some())
-    } else {
-        (1..=3).contains(&groups[0].len())
-            && numeric(groups[0])
-            && groups[1..].iter().all(|g| g.len() == 3 && numeric(g))
-    };
+    let well_formed = indian
+        || if groups.len() == 1 {
+            numeric(whole) || (whole.is_empty() && fraction.is_some())
+        } else {
+            (1..=3).contains(&groups[0].len())
+                && numeric(groups[0])
+                && groups[1..].iter().all(|g| g.len() == 3 && numeric(g))
+        };
     let joined = groups.concat();
     if !well_formed || (joined.len() > 1 && joined.starts_with('0')) {
         return None;

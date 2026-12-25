@@ -32,8 +32,9 @@ fn value(text: &str) -> Option<Decimal> {
 
 /// Operand-like figures of a sentence; bare years are not operands.
 fn operands(sentence: &str) -> Vec<Figure> {
-    let number =
-        re!(r"(?<![\w.,])([£$€])?\s?(\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s?%)?(?![\w])");
+    let number = re!(
+        r"(?<![\w.,])([£$€])?\s?(\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(\s?%)?(?![\w])"
+    );
     captures(number, sentence)
         .filter_map(|c| {
             let m = c.get(0)?;

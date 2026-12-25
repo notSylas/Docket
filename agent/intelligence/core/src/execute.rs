@@ -260,7 +260,9 @@ fn check_alignment(request: &ExecutionRequest, factors: &[Decimal]) -> Result<()
             Some(power) if differ => Decimal::power_of_ten(power),
             Some(_) => one.clone(),
             // "M" as printed means thousand or million: figures that all carry it need no conversion.
-            None if !differ && matches!(operand.unit.scale.as_deref(), Some("M" | "m")) => one.clone(),
+            None if !differ && matches!(operand.unit.scale.as_deref(), Some("M" | "m")) => {
+                one.clone()
+            }
             None => {
                 return refuse(
                     RefusalCode::IncompatibleUnits,
