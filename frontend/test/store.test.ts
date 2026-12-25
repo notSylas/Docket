@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, reduce, orbState, tidy, citationNames, citationNotes, shownTurn, statusLabel, type State } from '../src/state/store.ts';
+import { initial, reduce, orbState, tidy, citationNames, citationNotes, shownTurn, statusLabel, type State, lookupUnavailable } from '../src/state/store.ts';
 
 const record = (status: string, answer: string) => ({ id: 't', request_id: 'r1', original: 'q', status, answer, grounding: 'model' });
 const asked = (): State => reduce(initial, { type: 'asked', requestId: 'r1', question: 'q' });
@@ -105,4 +105,25 @@ test('a partial answer says why, and a changed original is named', () => {
   assert.deepEqual(shownTurn({ ...record('answered', 'x'), revoked: true, abstention_reason: 'NO_EVIDENCE' }).details, []);
   const cite = { label: 'l', source_display_name: 'a.pdf', chunk_id: 'c', note: 'the original changed' };
   assert.deepEqual(citationNotes([cite, { ...cite, chunk_id: 'd' }]), ['a.pdf: the original changed']);
+});
+
+test('a draft is shown while it is written, can be withdrawn, and the result replaces it', () => {
+  let s = reduce(initial, { type: 'asked', requestId: 'd1', question: 'hello' });
+  const event = (e: Parameters<typeof reduce>[1] extends infer A ? A extends { type: 'event'; event: infer E } ? E : never : never) => { s = reduce(s, { type: 'event', requestId: 'd1', event: e }); };
+  event({ event: 'phase', phase: 'writing' });
+  assert.deepEqual(s.turns[0].stages, ['Writing the reply']);
+  event({ event: 'draft', text: 'Hello there.' });
+  assert.equal(s.turns[0].draft, 'Hello there.');
+  assert.equal(s.turns[0].answer, '');
+  event({ event: 'draft', text: '' });
+  assert.equal(s.turns[0].draft, '');
+  event({ event: 'draft', text: 'Again.' });
+  event({ event: 'result', turn: { id: 't', request_id: 'd1', original: 'hello', status: 'needs_clarification', answer: 'Off.', grounding: '', lookup_off: true } });
+  assert.deepEqual([s.turns[0].draft, s.turns[0].answer, s.turns[0].lookupOff], ['', 'Off.', true]);
+});
+
+test('internet lookup is unavailable only when the service says so', () => {
+  assert.equal(lookupUnavailable({ capabilities: [{ name: 'Internet lookup', state: 'unavailable' }] }), true);
+  assert.equal(lookupUnavailable({ capabilities: [{ name: 'Internet lookup', state: 'off' }] }), false);
+  assert.equal(lookupUnavailable(null), false);
 });

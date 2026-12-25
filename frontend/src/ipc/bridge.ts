@@ -14,6 +14,8 @@ export const bridge = {
     return invoke<void>('ask', { text, conversation, requestId, documents, onEvent: channel });
   },
   cancel: (requestId: string) => invoke<unknown>('cancel', { requestId }),
+  /** What is ticked in a conversation, so that a spoken question keeps to it too. */
+  conversationScope: (id: string, documents: string[]) => invoke<unknown>('conversation_scope', { id, documents }),
   evidence: (taskId: string, chunkId: string) => invoke<Evidence>('evidence', { taskId, chunkId }),
   /** Reads, or with a value saves, whether live questions may go to the internet. */
   lookup: (set: boolean | null) => invoke<boolean>('lookup', { set }),

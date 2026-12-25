@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { Activity, Conversations, Readiness, Status } from '../ipc/contract.ts';
-import { initial, orbState, reduce, type Panel } from '../state/store.ts';
+import { initial, lookupUnavailable, orbState, reduce, type Panel } from '../state/store.ts';
 import { answeringProblem, voiceTrouble } from '../state/voice.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
 import { Aurora } from './Aurora.tsx';
@@ -308,10 +308,15 @@ export function ApplicationShell() {
   // A new question, or another conversation, is always brought into view.
   useEffect(toEnd, [state.turns.length, state.conversation]);
   const lastTurn = state.turns.at(-1);
-  useEffect(() => { if (stuck.current) flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode, words, lastTurn?.answer, lastTurn?.stages.length, activity, chat]);
+  useEffect(() => { if (stuck.current) flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode, words, lastTurn?.answer, lastTurn?.draft, lastTurn?.stages.length, activity, chat]);
 
   const scope = state.selected.map(d => d.id).join('\n');
   useEffect(() => { bridge.voiceScope(scope ? scope.split('\n') : []).catch(e => setProblem(String(e))); }, [scope, voice.running]);
+  // The service keeps them with the conversation, for questions that are spoken.
+  useEffect(() => {
+    if (ready && state.conversation) bridge.conversationScope(state.conversation, scope ? scope.split('\n') : []).catch(e => setProblem(String(e)));
+  }, [ready, state.conversation, scope]);
+  const noLookup = lookupUnavailable(status?.about);
   // Turning the lookup on is the person's choice, made where it says where the question goes.
   const [lookup, setLookup] = useState<boolean | null>(null);
   useEffect(() => { if (ready) bridge.lookup(null).then(setLookup, () => setLookup(null)); }, [ready, state.panel]);
@@ -402,8 +407,8 @@ export function ApplicationShell() {
               <span className="working">Adding {importing.progress ? `${importing.progress.done}/${importing.progress.total}` : '…'}</span>
             </button>
           )}
-          <button className={`chip net${lookup ? ' online' : ''}`} onClick={() => showSection('privacy')} data-tip={lookup ? 'Live questions are sent to search engines. Documents and mail are not.' : 'Internet lookup is off. Nothing you ask leaves this computer.'}>
-            <InternetIcon /><span>{!ready ? 'Connecting' : lookup ? 'Internet on' : 'On-device'}</span>
+          <button className={`chip net${lookup && !noLookup ? ' online' : ''}`} onClick={() => showSection('privacy')} data-tip={lookup && !noLookup ? 'Live questions are sent to search engines. Documents and mail are not.' : 'Internet lookup is off. Nothing you ask leaves this computer.'}>
+            <InternetIcon /><span>{!ready ? 'Connecting' : lookup && !noLookup ? 'Internet on' : 'On-device'}</span>
           </button>
           <button aria-label="New conversation" data-tip={state.busy !== null ? 'Stop the current answer first' : 'New conversation (Ctrl+N)'} onClick={startNew} disabled={!ready || state.busy !== null}><ComposeIcon /></button>
           <button onClick={() => { setSection('general'); toggle('settings'); }} aria-label="Settings" data-tip="Settings (Ctrl+,)" aria-expanded={settings}><SettingsIcon /></button>
@@ -429,7 +434,7 @@ export function ApplicationShell() {
             )}
             {ready && !welcomed && !chatting && <Welcome readiness={readiness} documents={documents.length > 0} onDocuments={() => open('library')} onVoice={() => open('voice')} onDone={() => setWelcomed(true)} />}
             {!ready && status && !connecting && <RecoveryState problem={status.problem ?? ''} />}
-            {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} busy={state.busy !== null} onRetry={send} onEdit={q => write(q, 'add')} onLookup={lookup === false ? lookUp : undefined} onEvidence={(taskId, chunkId, chunks) => dispatch({ type: 'evidence', taskId, chunkId, chunks })} /></div>}
+            {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} busy={state.busy !== null} onRetry={send} onEdit={q => write(q, 'add')} onLookup={lookup === false && !noLookup ? lookUp : undefined} onEvidence={(taskId, chunkId, chunks) => dispatch({ type: 'evidence', taskId, chunkId, chunks })} /></div>}
           </div>
           <div className="deck">
             {away && chatting && <button className="jump" onClick={toEnd}>Jump to latest</button>}

@@ -9,12 +9,16 @@ export interface TurnRecord {
   abstention_reason?: string | null; warning_codes?: string[]; citation_violations?: string[];
   completeness?: { status: string; documents?: { name: string; status: string }[] } | null;
   at_ms?: number;
+  /** Not answered because internet lookup is off. Absent when false. */
+  lookup_off?: boolean;
 }
 export type TurnEvent =
   | { event: 'turn_accepted'; conversation_id?: string; turn_id?: string }
   | { event: 'resolving' | 'proposal' | 'action_finished' }
   | { event: 'action_started'; tool?: string }
   | { event: 'phase'; phase?: string }
+  /** The whole reply so far, still being written; an empty string withdraws it. `result` always replaces it. */
+  | { event: 'draft'; text?: string }
   | { event: 'result'; turn: TurnRecord; conversation_id?: string }
   | { event: 'error'; error?: { message?: string } };
 export interface ConversationInfo { id: string; title: string; turns: number; updated_ms?: number }

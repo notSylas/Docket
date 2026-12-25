@@ -7,6 +7,9 @@ export interface Turn {
   requestId: string; question: string; answer: string; status: string; stages: string[];
   citations: Citation[]; taskId: string | null; grounding: string; done: boolean; outcome: string | null;
   details: string[];
+  /** The reply as far as it has been written; unchecked, and empty once the turn is settled. */
+  draft: string;
+  lookupOff: boolean;
   /** When it was asked, for the time beside it. */
   at?: number;
 }
@@ -39,6 +42,7 @@ export type Action =
 
 const TOOLS: Record<string, string> = { ask_documents: 'Reading documents', read_mail: 'Reading mail', search_mail: 'Searching mail', open_page: 'Opening the page' };
 const PHASES: Record<string, string> = {
+  understanding: 'Working out what was asked', writing: 'Writing the reply',
   looking_up: 'Looking it up on the internet',
   retrieving: 'Retrieving passages', reading: 'Reading the documents', answering: 'Writing the answer', validating: 'Checking citations',
   loading_inbox: 'Loading the inbox page', opening_thread: 'Following the link', checking_page: 'Checking the page',
@@ -106,6 +110,12 @@ export function detailsOf(t: Pick<TurnRecord, 'abstention_reason' | 'warning_cod
   return [...new Set(out.filter((line): line is string => !!line))];
 }
 
+/** The service has no part installed that could look anything up, so it is not offered. */
+export function lookupUnavailable(about: Record<string, unknown> | null | undefined): boolean {
+  const list = about?.capabilities;
+  return Array.isArray(list) && list.some((c: { name?: unknown; state?: unknown }) => c?.name === 'Internet lookup' && c.state === 'unavailable');
+}
+
 /** Caveats about cited files as they are now, once per file. */
 export const citationNotes = (citations: Citation[]) =>
   [...new Set(citations.filter(c => c.note).map(c => `${c.source_display_name}: ${c.note}`))];
@@ -118,6 +128,7 @@ export function shownTurn(t: TurnRecord): Turn {
     // A withdrawn answer keeps no verdict: "partial" or "complete" would describe text that is no longer there.
     grounding: t.revoked ? '' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
     details: t.revoked ? [] : detailsOf(t),
+    draft: '', lookupOff: !t.revoked && t.lookup_off === true,
     at: t.at_ms,
   };
 }
@@ -141,7 +152,7 @@ const update = (state: State, requestId: string, change: (t: Turn) => Turn): Sta
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'asked': {
-      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [], at: Date.now() };
+      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [], draft: '', lookupOff: false, at: Date.now() };
       // Whatever panel was open, the question and its answer are what the person wants to see now.
       return { ...state, turns: [...state.turns, turn], busy: action.requestId, panel: 'conversation', interrupted: false };
     }
@@ -155,6 +166,7 @@ export function reduce(state: State, action: Action): State {
         return { ...next, busy: state.busy === action.requestId ? null : state.busy, conversation: e.conversation_id ?? state.conversation };
       }
       if (e.event === 'error') return reduce(state, { type: 'failed', requestId: action.requestId, message: e.error?.message ?? 'Failed.' });
+      if (e.event === 'draft') return update(state, action.requestId, t => ({ ...t, draft: tidy(e.text ?? '') }));
       const stage = stageFor(e);
       const conversation = e.event === 'turn_accepted' ? e.conversation_id ?? state.conversation : state.conversation;
       const next = stage ? update(state, action.requestId, t => (t.stages.at(-1) === stage ? t : { ...t, stages: [...t.stages, stage] })) : state;
@@ -163,11 +175,11 @@ export function reduce(state: State, action: Action): State {
     case 'failed': {
       const turn = state.turns.find(t => t.requestId === action.requestId);
       if (!turn || turn.done) return state;
-      const next = update(state, action.requestId, t => ({ ...t, status: 'failed', outcome: 'infrastructure_failure', answer: action.message, done: true }));
+      const next = update(state, action.requestId, t => ({ ...t, status: 'failed', outcome: 'infrastructure_failure', answer: action.message, draft: '', done: true }));
       return { ...next, busy: state.busy === action.requestId ? null : state.busy };
     }
     case 'cancelled': {
-      const next = update(state, action.requestId, t => (t.done ? t : { ...t, status: 'cancelled', outcome: 'cancelled', done: true }));
+      const next = update(state, action.requestId, t => (t.done ? t : { ...t, status: 'cancelled', outcome: 'cancelled', draft: '', done: true }));
       return { ...next, busy: state.busy === action.requestId ? null : state.busy, interrupted: true };
     }
     case 'loaded':
