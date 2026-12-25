@@ -23,8 +23,6 @@ static TALK: Mutex<Option<Talk>> = Mutex::new(None);
 /// Why a program this window started stopped, until it is started again.
 static STOPPED: Mutex<Option<String>> = Mutex::new(None);
 static TEST: Mutex<Option<Child>> = Mutex::new(None);
-/// What was done differently from what was asked, for the page to say.
-static NOTICE: Mutex<Option<String>> = Mutex::new(None);
 /// A press of the shortcut that is waiting for the program to be ready.
 static PRESSED: AtomicBool = AtomicBool::new(false);
 
@@ -149,18 +147,9 @@ fn missing(status: &Value, mic: Option<&str>, speaker: Option<&str>) -> (bool, b
     (mic.is_some_and(|m| !present(m, &status["microphones"])), speaker.is_some_and(|s| !present(s, &status["speakers"])))
 }
 
-fn fallback_notice(mic: bool, speaker: bool) -> Option<String> {
-    let what = match (mic, speaker) {
-        (true, true) => "microphone and loudspeaker you chose are",
-        (true, false) => "microphone you chose is",
-        (false, true) => "loudspeaker you chose is",
-        (false, false) => return None,
-    };
-    Some(format!("The {what} not connected, so the computer's default is being used."))
-}
-
-/// The devices to ask the runtime for: the saved ones, leaving out any that are unplugged so that voice still starts.
-fn usable(r: &Runtime) -> (Option<String>, Option<String>) {
+/// For a test: the saved devices, leaving out any that are unplugged, and whether one was left out. The talking program
+/// does this for itself and says so; the test program insists on the devices it is given.
+fn usable(r: &Runtime) -> (Option<String>, Option<String>, bool) {
     let (mut mic, mut speaker) = saved();
     let mut gone = (false, false);
     if mic.is_some() || speaker.is_some() {
@@ -174,12 +163,7 @@ fn usable(r: &Runtime) -> (Option<String>, Option<String>) {
     if gone.1 {
         speaker = None;
     }
-    *NOTICE.lock().unwrap() = fallback_notice(gone.0, gone.1);
-    (mic, speaker)
-}
-
-pub fn notice() -> Option<String> {
-    NOTICE.lock().unwrap().clone()
+    (mic, speaker, gone.0 || gone.1)
 }
 
 #[tauri::command]
@@ -206,6 +190,10 @@ pub async fn voice_diagnose() -> Result<Value, String> {
 /// A sentence a person can act on, from the last thing the program said.
 fn friendly(said: &str) -> String {
     let low = said.to_lowercase();
+    // The runtime's own sentences already say what to do.
+    if ["already running", "restart kivon", "settings, voice"].iter().any(|w| low.contains(w)) {
+        return said.trim().trim_start_matches("Error: ").chars().take(300).collect();
+    }
     let has = |words: &[&str]| words.iter().any(|w| low.contains(w));
     let why = if has(&["matches 0 of the", "no input device", "microphone", "pactl", "pulse", "pipewire", "alsa"]) {
         "The microphone or loudspeaker could not be opened. Check that it is plugged in, or choose another in Settings."
@@ -250,13 +238,10 @@ pub fn lifecycle() -> Value {
 fn options(settings: &Value, mode: &str) -> Vec<String> {
     let text = |v: &Value, usual: &str| v.as_str().unwrap_or(usual).to_string();
     let number = |k: &str, usual: f64| settings[k].as_f64().unwrap_or(usual).to_string();
-    let mut out: Vec<String> = ["--listen", mode, "--voice", &text(&settings["voice"], "F1"), "--rate", &number("speed", 1.0), "--gain", &number("volume", 0.8)]
+    let speak = if settings["speak_replies"] == json!(false) { "off" } else { "on" };
+    ["--listen", mode, "--speak", speak, "--voice", &text(&settings["voice"], "F1"), "--rate", &number("speed", 1.0), "--gain", &number("volume", 0.8)]
         .map(String::from)
-        .to_vec();
-    if settings["interrupt_by_voice"] == json!(true) {
-        out.extend(["--voice-stop", "on"].map(String::from));
-    }
-    out
+        .to_vec()
 }
 
 /// Push-to-talk, unless the person asked for the wake phrase to be remembered and was last using it. Continuous mode
@@ -280,7 +265,6 @@ fn start_in(socket: &Path, mode: &str) -> Result<(), String> {
         return Err("Voice is already starting.".into());
     }
     let r = runtime()?;
-    let (mic, speaker) = usable(&r);
     let state = local::voice_file("DOCKET_VOICE_STATE", "voice-state.json").ok_or("There is no place for the voice state.")?;
     let control = local::voice_file("DOCKET_VOICE_CONTROL", "voice-control").ok_or("There is no place for the voice controls.")?;
     let failed = |e: std::io::Error| format!("The voice program could not be started: {e}");
@@ -291,12 +275,23 @@ fn start_in(socket: &Path, mode: &str) -> Result<(), String> {
     let _ = std::fs::remove_file(&control);
     std::fs::File::create_new(&control).map_err(failed)?;
     let mut c = command(&r);
+    let settings = prefs::settings();
     c.args(["talk", "--answerer", "kernel", "--hands-free", "--wake", "on", "--partials", "on", "--tts", "supertonic", "--assistant", "Kivon"])
-        .args(options(&prefs::settings(), mode))
+        .args(options(&settings, mode))
         .arg("--socket").arg(socket).arg("--state-file").arg(state).arg("--control").arg(control);
     if let Some(scope) = scope_file() {
         c.env("DOCKET_VOICE_SCOPE", scope);
     }
+    // What was said is written to disk only if the person turned the diagnostic log on.
+    if settings["diagnostic_log"] == json!(true) {
+        if let Some(log) = local::voice_file("DOCKET_VOICE_LOG", "voice.jsonl") {
+            use std::os::unix::fs::OpenOptionsExt;
+            std::fs::OpenOptions::new().create(true).append(true).mode(0o600).open(&log).map_err(failed)?;
+            c.arg("--log").arg(log);
+        }
+    }
+    // A saved device that is unplugged is the runtime's to handle: it uses the default and says so.
+    let (mic, speaker) = saved();
     if let Some(m) = mic {
         c.args(["--mic", &m]);
     }
@@ -435,7 +430,10 @@ pub async fn voice_test(kind: String, on_event: tauri::ipc::Channel<Value>) -> R
     };
     crate::work(move || {
         let r = runtime()?;
-        let (mic, speaker) = usable(&r);
+        let (mic, speaker, unplugged) = usable(&r);
+        if unplugged {
+            let _ = on_event.send(json!({"event": "notice", "message": "A device you chose is not connected, so this test uses the computer's default."}));
+        }
         let mut c = command(&r);
         c.args(["probe", kind]).args(["--gain", &prefs::settings()["volume"].as_f64().unwrap_or(0.8).max(0.1).to_string()]);
         if let Some(m) = mic.filter(|_| kind == "mic") {
@@ -493,26 +491,26 @@ mod tests {
     }
 
     #[test]
-    fn an_unplugged_device_is_left_out_and_said_so() {
+    fn an_unplugged_device_is_noticed() {
         use super::*;
         let status = json!({"audio_server": true, "microphones": [{"id": "alsa_input.usb-one", "name": "USB One"}], "speakers": []});
         assert_eq!(missing(&status, Some("alsa_input.usb-one"), None), (false, false));
         assert_eq!(missing(&status, Some("alsa_input.usb-two"), Some("alsa_output.x")), (true, true));
         assert_eq!(missing(&json!({"audio_server": false, "microphones": []}), Some("a"), None), (false, false));
-        assert_eq!(fallback_notice(true, false).unwrap(), "The microphone you chose is not connected, so the computer's default is being used.");
-        assert!(fallback_notice(false, false).is_none());
     }
 
     #[test]
     fn settings_become_arguments_and_only_a_chosen_wake_phrase_comes_back() {
         use super::*;
-        let off = json!({"remember_mode": false, "voice": "M2", "speed": 1.2, "volume": 0.0, "interrupt_by_voice": false});
+        let off = json!({"remember_mode": false, "voice": "M2", "speed": 1.2, "volume": 0.0, "speak_replies": false});
         assert_eq!(first_mode(&off, &json!("wake")), "ptt");
-        let on = json!({"remember_mode": true, "interrupt_by_voice": true});
+        let on = json!({"remember_mode": true});
         assert_eq!(first_mode(&on, &json!("wake")), "wake");
         assert_eq!(first_mode(&on, &json!("continuous")), "ptt");
-        assert_eq!(options(&off, "ptt"), ["--listen", "ptt", "--voice", "M2", "--rate", "1.2", "--gain", "0"]);
-        assert!(options(&on, "wake").ends_with(&["--voice-stop".into(), "on".into()]));
+        assert_eq!(options(&off, "ptt"), ["--listen", "ptt", "--speak", "off", "--voice", "M2", "--rate", "1.2", "--gain", "0"]);
+        assert_eq!(options(&on, "wake")[..4], ["--listen", "wake", "--speak", "on"]);
+        // Interrupting by voice has not met its acceptance figures and is not offered.
+        assert!(!options(&on, "wake").iter().any(|a| a == "--voice-stop" || a == "--barge-in"));
     }
 
     #[test]
@@ -528,6 +526,7 @@ mod tests {
         use super::*;
         assert!(friendly("Error: \"alsa_input.x\" matches 0 of the sources: A | B").starts_with("The microphone or loudspeaker"));
         assert!(friendly("Error: boom").contains("Details: Error: boom"));
+        assert_eq!(friendly("Error: Voice is already running: another program is listening. Stop it first."), "Voice is already running: another program is listening. Stop it first.");
         assert!(!friendly("").contains("Details"));
     }
 }

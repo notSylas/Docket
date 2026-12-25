@@ -229,7 +229,7 @@ pub async fn import_cancel(app: tauri::State<'_, crate::App>, id: String) -> Res
 const STATES: [&str; 7] = ["disabled", "standby", "activated", "processing", "speaking", "interrupting", "cancelled"];
 const MODES: [&str; 4] = ["wake", "ptt", "continuous", "off"];
 /// Everything this window can tell the voice program. There is nothing here that approves anything.
-const COMMANDS: [&str; 9] = ["mode wake", "mode ptt", "mode continuous", "mode off", "ptt start", "ptt end", "x", "1", "2"];
+const COMMANDS: [&str; 12] = ["mode wake", "mode ptt", "mode continuous", "mode off", "ptt start", "ptt end", "x", "1", "2", "m", "speak on", "speak off"];
 const STALE_MS: u64 = 6000;
 
 fn set(name: &str) -> Option<PathBuf> {
@@ -273,6 +273,9 @@ fn telemetry(v: &Value, out: &mut Value) {
             out[key] = json!(db.clamp(-120.0, 0.0));
         }
     }
+    if let Some(notice) = v["notice"].as_str() {
+        out["notice"] = json!(notice.chars().take(300).collect::<String>());
+    }
     if let Some(partial) = v["partial"].as_str() {
         out["partial"] = json!(partial.chars().take(300).collect::<String>());
     }
@@ -315,9 +318,6 @@ pub fn voice_state() -> Value {
         state["starting"] = life["started_here"].clone();
         state["problem"] = life["problem"].clone();
     }
-    if state["running"] == json!(true) || state["starting"] == json!(true) {
-        state["notice"] = json!(crate::voice::notice());
-    }
     state
 }
 
@@ -351,6 +351,10 @@ pub fn voice_command(command: String) -> Result<(), String> {
     // Noted so that it can be brought back, which happens only with "remember_mode" on.
     if let Some(mode @ ("wake" | "ptt")) = line.strip_prefix("mode ") {
         crate::prefs::note("mode", json!(mode));
+    }
+    // Turning spoken replies off or on lasts into the next start.
+    if let Some(speak @ ("on" | "off")) = line.strip_prefix("speak ") {
+        let _ = crate::prefs::save(&serde_json::Map::from_iter([("speak_replies".to_string(), json!(speak == "on"))]));
     }
     Ok(())
 }
@@ -417,6 +421,7 @@ mod tests {
     fn only_a_fresh_state_from_a_live_program_counts_as_running() {
         let running = read_state(&state(""), 11_000, |_| true);
         assert_eq!(running, json!({"running": true, "state": "standby", "mode": "wake", "continuous_remaining_s": null}));
+        assert_eq!(read_state(&state(r#","notice":"The microphone is unplugged.""#), 11_000, |_| true)["notice"], "The microphone is unplugged.");
         let stopped = json!({"running": false});
         assert_eq!(read_state(&state(""), 10_000 + STALE_MS + 1, |_| true), stopped, "stale");
         assert_eq!(read_state(&state(""), 11_000, |_| false), stopped, "gone");

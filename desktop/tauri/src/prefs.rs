@@ -24,7 +24,7 @@ fn stored() -> Map<String, Value> {
 fn valid(key: &str, value: &Value) -> bool {
     let number = |low: f64, high: f64| value.as_f64().is_some_and(|n| (low..=high).contains(&n));
     match key {
-        "remember_mode" | "start_voice" | "interrupt_by_voice" | "notify_sound" => value.is_boolean(),
+        "remember_mode" | "start_voice" | "speak_replies" | "diagnostic_log" | "notify_sound" => value.is_boolean(),
         "shortcut" => value.as_str().is_some_and(|s| s.is_empty() || crate::hotkey::parse(s).is_some()),
         "voice" => value.as_str().is_some_and(|v| VOICES.contains(&v)),
         "speed" => number(0.8, 1.4),
@@ -36,7 +36,7 @@ fn valid(key: &str, value: &Value) -> bool {
 
 fn with_defaults(stored: &Map<String, Value>) -> Value {
     let mut out = json!({"shortcut": SHORTCUT, "remember_mode": false, "start_voice": false, "voice": "F1", "speed": 1.0,
-                         "volume": 0.8, "interrupt_by_voice": false, "notify_sound": true, "zoom": 1.0});
+                         "volume": 0.8, "speak_replies": true, "diagnostic_log": false, "notify_sound": true, "zoom": 1.0});
     for (key, value) in out.as_object_mut().into_iter().flatten() {
         if let Some(saved) = stored.get(key).filter(|v| valid(key, v)) {
             *value = saved.clone();

@@ -156,8 +156,10 @@ async fn shell_settings_save(handle: tauri::AppHandle, app: State<'_, App>, chan
     prefs::save(&changes)?;
     window::apply_zoom(&handle);
     let socket = app.socket.clone();
-    if ["voice", "speed", "volume", "interrupt_by_voice"].iter().any(|k| changes.contains_key(*k)) {
+    if ["voice", "speed", "volume", "diagnostic_log"].iter().any(|k| changes.contains_key(*k)) {
         work(move || voice::restart(&socket)).await?;
+    } else if let Some(speak) = changes.get("speak_replies").and_then(Value::as_bool) {
+        let _ = local::voice_command(if speak { "speak on" } else { "speak off" }.into()); // only if it is running
     }
     Ok(shell_settings())
 }
