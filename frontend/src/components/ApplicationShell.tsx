@@ -252,6 +252,9 @@ export function ApplicationShell() {
 
   const mode = orbState(ready, state, voiceMode(voice));
   const mic = micAction(voice);
+  // The state line appears under the last message: keep both in view when it does.
+  const flow = useRef<HTMLDivElement>(null);
+  useEffect(() => { flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode]);
   // With no voice program the button starts one, in push-to-talk. If that cannot be done, the voice screen says why.
   const onMic = () => {
     if (mic) return tellVoice(mic.command);
@@ -289,7 +292,7 @@ export function ApplicationShell() {
       <main className="workspace">
         <section className={`center ${chatting ? 'chatting' : 'fresh'}`} inert={!chat}>
           <Aurora mode={mode} reduced={reduced} suspended={suspended || !chat} low={low} onSlow={() => setLowered(true)} />
-          <div className="flow">
+          <div className="flow" ref={flow}>
             <div className="hero">
               <KivonPresence mode={mode} onSuggest={write} />
             </div>
@@ -330,15 +333,8 @@ export function ApplicationShell() {
             ))}
             {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} />}
-            {state.panel === 'settings' && <SettingsPanel status={status} motion={motion} onMotion={setMotion} lowered={lowered}>
-              <div className="section">
-                <div className="section-title">Voice &amp; Audio</div>
-                <div className="item"><strong>{voiceCaption(voice)}</strong>
-                  <div className="buttons"><button className="secondary" onClick={() => open('voice')}>Microphone, speaker and tests</button></div>
-                </div>
-              </div>
-              <ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />
-            </SettingsPanel>}
+            {state.panel === 'settings' && <SettingsPanel status={status} motion={motion} onMotion={setMotion} lowered={lowered}
+              voice={voiceCaption(voice)} onVoice={() => open('voice')} models={<ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />} />}
             {state.panel === 'voice' && <VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} onBack={() => open('settings')} />}
               </div>
             </div>

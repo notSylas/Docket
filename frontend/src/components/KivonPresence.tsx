@@ -3,8 +3,8 @@ import { Dots } from './Dots.tsx';
 
 const WORDS: Record<OrbState, [string, string, string]> = {
   idle: ['Standby', 'Ready when you are.', 'Ask a question, explore your knowledge, or give me a task.'],
-  listening: ['Listening', 'I’m listening.', 'The microphone is open. Speak, or switch to typing.'],
-  hearing: ['Speech detected', 'I can hear you.', 'Carry on; finish when you are done.'],
+  listening: ['Listening', 'I’m listening.', 'Speak, then press the mic again to send. Your words appear after that.'],
+  hearing: ['Speech detected', 'I can hear you.', 'Press the mic again to send. Your words appear after that.'],
   transcribing: ['Transcribing', 'Writing down what you said.', 'Speech recognition runs on this computer.'],
   error: ['Voice problem', 'Voice needs attention.', 'Open Settings, then Voice & Audio. Typing still works.'],
   thinking: ['Working', 'Working on your request.', 'Resolving the request and finding relevant context.'],

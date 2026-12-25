@@ -21,7 +21,7 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 
 /* The conversation: words in a column on the left, controls over the light at the bottom. */
 #app .center{justify-content:flex-start;overflow:hidden;padding:0 24px 6px;position:relative}
-.aurora{position:absolute;left:0;bottom:0;width:100%;height:62%;filter:blur(24px) saturate(1.5);pointer-events:none}
+.aurora{position:absolute;left:0;bottom:0;width:100%;height:210px;filter:blur(24px) saturate(1.5);pointer-events:none}
 .low .aurora{filter:none;opacity:.6}
 .error .aurora,.unavailable .aurora{filter:blur(24px) saturate(.15)}
 .flow,.deck{position:relative;z-index:1}
@@ -36,11 +36,13 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
 .chips button,.write .composer,.dock button{background:#ffffff12;border:1px solid var(--line);box-shadow:inset 0 1px 0 #ffffff1a}
 .chips button{padding:9px 17px;border-radius:30px;font-size:14px}
-.thread{width:min(100%,780px);padding:10px 2px 8px}
-.chatting .hero{flex-direction:row;align-items:center;gap:10px}
-.chatting .hero .state{margin:0}
-.chatting .headline,.chatting .hint,.chatting .chips{display:none}
-
+.thread{width:min(100%,720px);padding:16px 2px 8px}
+/* In a conversation the state sits under the last message, and only says something while something is happening. */
+.chatting .hero{order:2;width:min(100%,720px);position:sticky;bottom:0;background:var(--bg);padding:6px 0;margin-top:auto}
+.chatting .hero .state{margin:0;color:var(--text);font-size:15px}
+.chatting .headline,.chatting .chips{display:none}
+.chatting .hint{margin:4px 0 0;font-size:13px}
+#app.idle .chatting .hero{display:none}
 .deck{width:min(100%,780px);display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:6px}
 .deck>p{margin:0;text-align:center}
 .write{width:100%}
@@ -58,10 +60,10 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .heard{font-size:16px;margin:0}
 .banner{position:relative;z-index:1;padding:4px;font-size:10px;opacity:.7}
 
-.turn .said{background:none;border:0;padding:0;margin:0 0 6px;width:auto;color:var(--muted);font-size:14px}
-.turn{margin-bottom:28px}
-.turn .answer{font-size:17px;line-height:1.7}
-.turn:last-of-type .answer{font-size:clamp(20px,2.4vw,27px);line-height:1.45;letter-spacing:-.015em}
+.turn{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:28px}
+.turn .said{align-self:flex-end;max-width:80%;margin:0 0 14px;padding:10px 16px;border:0;border-radius:20px 20px 6px 20px;background:#ffffff14;font-size:15px}
+.turn .answer{margin:0;font-size:16px;line-height:1.7}
+.turn .status{margin-top:6px;font-size:12px}
 .citation{border-radius:30px;padding:5px 11px;min-height:0}
 .word{animation:word .45s ease both}
 @keyframes word{from{opacity:0;filter:blur(5px)}}
@@ -94,5 +96,28 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .caption{background:#04050ab3;border-radius:20px;padding:2px 12px;text-shadow:none}
 .banner{position:absolute;left:0;right:0;bottom:0}
 #app .center{padding-bottom:26px}
-.aurora{height:66%}
 .banner{color:#fff;opacity:.9;text-shadow:0 1px 3px #000,0 0 6px #000}
+
+/* Settings: one card of rows; everything technical waits behind Advanced. */
+.health{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 14px!important}
+.health:before{content:'';width:7px;height:7px;border-radius:50%;background:#4ade80}
+.health.down:before{background:#fb923c}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 18px;min-height:68px}
+.setting+.setting{border-top:1px solid #ffffff12}
+.setting .what{min-width:0}
+.setting strong{display:block;font-size:14.5px;font-weight:500}
+.setting small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}
+.setting>button{flex-shrink:0;border-radius:10px}
+.setting .value,.setting .tag{color:var(--muted);flex-shrink:0;font-size:13px}
+.setting select{appearance:none;-webkit-appearance:none;flex-shrink:0;min-height:40px;padding:0 36px 0 14px;border:1px solid var(--line);border-radius:10px;color:var(--text);background:#ffffff0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%239a9db0' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center}
+.setting select option{background:var(--panel)}
+.switch{appearance:none;-webkit-appearance:none;position:relative;flex-shrink:0;width:44px;height:26px;border-radius:13px;background:#ffffff26;cursor:pointer;transition:background .2s}
+.switch:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.switch:checked{background:#7c6cf2}
+.switch:checked:after{transform:translateX(18px)}
+.disclose{color:var(--muted);font-size:13px;margin:6px 0 18px;padding-left:4px}
+.disclose:after{content:' ›'}
+.disclose[aria-expanded=true]:after{content:' ⌄'}
+.endpoint .item{border-radius:16px}
+.drawer-content{padding-top:18px}

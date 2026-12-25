@@ -37,13 +37,13 @@ export function Aurora({ mode, reduced, suspended, low, onSlow }: { mode: OrbSta
       const step = Math.min(gap, 100) / (1000 / 60);
       if (!reduced) t += (BUSY.includes(mode) ? 0.04 : 0.012) * step;
       const loud = audible ? amplitude(mode === 'speaking' ? levels.out : levels.in) : 0;
-      rise = reduced ? REST[mode] : rise + (REST[mode] + loud * 0.6 - rise) * Math.min(1, (audible ? 0.25 : 0.06) * step);
+      rise = reduced ? REST[mode] : rise + (REST[mode] + loud * 0.75 - rise) * Math.min(1, (audible ? 0.25 : 0.06) * step);
       // The rim of the text box follows the same level.
       const amp = String(reduced ? 0 : Math.round(loud * 20) / 20), app = el.closest<HTMLElement>('#app');
       if (app && app.style.getPropertyValue('--amp') !== amp) app.style.setProperty('--amp', amp);
       if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
       g.clearRect(0, 0, w, h);
-      g.globalCompositeOperation = 'lighter';
+      g.globalCompositeOperation = 'screen'; // the colours mix instead of the last band covering the rest
       BANDS.forEach((color, i) => {
         g.beginPath();
         g.moveTo(0, h);
@@ -52,7 +52,7 @@ export function Aurora({ mode, reduced, suspended, low, onSlow }: { mode: OrbSta
           g.lineTo(x, h - 6 - arch * rise * h * wave);
         }
         g.lineTo(w, h);
-        g.fillStyle = `${color}8c`;
+        g.fillStyle = `${color}99`;
         g.fill();
       });
     };

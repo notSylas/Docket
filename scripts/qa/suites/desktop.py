@@ -265,7 +265,7 @@ def renaissance():
 
         def navigation():
             shots = []
-            for button, marker in (("Activity", "WAITING FOR YOU"), ("Settings", "RUNTIME"), ("Library", "Staff-Handbook.pdf")):
+            for button, marker in (("Activity", "WAITING FOR YOU"), ("Settings", "Connected to the assistant"), ("Library", "Staff-Handbook.pdf")):
                 s.press(button)
                 s.app.wait_text(marker, 15)
                 shots.append(s.shot(f"panel-{button.lower()}-1440x900"))
@@ -403,7 +403,7 @@ def renaissance():
             s.boot()
             s.app.wait_text(Q1, 30) if s.find(Q1) else None
             s.press("Settings")
-            s.app.wait_text("RUNTIME", 15)
+            s.app.wait_text("Connected to the assistant", 15)
             after = s.shot("settings-after-restart-1440x900")
             shown = s.app.wait("animation select", 10, role="combo box").label
             check("Reduced motion" in shown, f"after restart the animation setting shows {shown!r}")
@@ -553,7 +553,7 @@ def sizes(s):
             shots.append(s.shot(f"home-{width}x{height}"))
             problems, count = geometry(s, width, height)
             check(not problems, "home: " + "; ".join(problems))
-            for label, marker in (("Settings", "RUNTIME"), ("Library", "Staff-Handbook.pdf")):
+            for label, marker in (("Settings", "Connected to the assistant"), ("Library", "Staff-Handbook.pdf")):
                 s.press(label)
                 s.app.wait_text(marker, 15)
                 shots.append(s.shot(f"panel-{label.lower()}-{width}x{height}"))
@@ -678,6 +678,7 @@ def endpoint_and_states():
             def settings():
                 s.press("Close panel") if s.app.find(label="Close panel") else None
                 s.press("Settings")
+                s.press("Advanced") if not s.app.find(label="Model endpoint address") else None
                 return s.app.wait("endpoint field", 15, role="entry", label="Model endpoint address")
 
             def value():  # the field's content; its accessible name is the label
@@ -806,7 +807,7 @@ def layout_audit():
                 audit("evidence", width, height)
                 s.press("Close panel")
                 audit("home", width, height)
-                for label, marker in (("Settings", "RUNTIME"), ("Library", "Staff-Handbook.pdf"), ("Activity", "WAITING FOR YOU")):
+                for label, marker in (("Settings", "Connected to the assistant"), ("Library", "Staff-Handbook.pdf"), ("Activity", "WAITING FOR YOU")):
                     s.press(label)
                     s.app.wait_text(marker, 15)
                     audit(label.lower(), width, height)
