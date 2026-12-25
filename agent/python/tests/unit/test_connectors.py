@@ -366,3 +366,57 @@ def test_ingest_and_query_paths_make_no_network_calls(tmp_path, ctx, server, mon
 def test_model_has_no_secret_column():
     cols = {c.name for c in ConnectorAccount.__table__.columns}
     assert not any("secret" in c or "password" in c for c in cols)
+
+
+def test_default_imap_connection_verifies_the_certificate_and_has_a_deadline(monkeypatch):
+    """SAF-09, SAF-32: the built-in factory never relies on imaplib's permissive default."""
+    import ssl
+    seen = {}
+    monkeypatch.setattr(imaplib, "IMAP4_SSL", lambda host, port, **kw: seen.update(kw) or object())
+    GmailImapConnector("me@gmail.com")._factory("imap.gmail.com", 993)
+    assert seen["ssl_context"].verify_mode == ssl.CERT_REQUIRED and seen["ssl_context"].check_hostname
+    assert 0 < seen["timeout"] <= 120
+
+
+def test_network_fetch_does_not_hold_the_writer_lock(ctx, server):
+    """SAF-32: another writer can work while the server is slow."""
+    server.folders["INBOX"]["msgs"] = {1: (101, make_eml("one")), 2: (102, make_eml("two"))}
+    svc = service_for(ctx, server)
+    row = add(svc)
+    held, depth = [], [0]
+    real_hold = svc.lock.hold
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def hold(reason):
+        with real_hold(reason):
+            depth[0] += 1
+            try:
+                yield
+            finally:
+                depth[0] -= 1
+
+    svc.lock.hold = hold
+    real_uid = FakeConn.uid
+
+    def uid(self, command, *args):
+        held.append(depth[0])
+        return real_uid(self, command, *args)
+
+    server.factory = lambda host, port: type("C", (FakeConn,), {"uid": uid})(server)
+    assert svc.sync(row.id).added == 2
+    assert held and not any(held)
+    assert not list((Path(ctx.settings.data_dir) / "connectors" / row.id).glob("staging-*"))
+
+
+def test_sync_stops_at_its_overall_deadline(ctx, server, monkeypatch):
+    """SAF-32: a trickling server cannot keep one sync running without end."""
+    from docket.knowledge.connectors import gmail_imap
+    clock = [0.0]
+    monkeypatch.setattr(gmail_imap.time, "monotonic", lambda: clock.__setitem__(0, clock[0] + 100) or clock[0])
+    server.folders["INBOX"]["msgs"] = {n: (n, make_eml(str(n))) for n in range(1, 6)}
+    svc = service_for(ctx, server)
+    row = add(svc, max_sync_seconds=150)
+    result = svc.sync(row.id)
+    assert result.truncated and result.added < 5
