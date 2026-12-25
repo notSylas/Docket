@@ -1040,6 +1040,7 @@ impl Kernel {
                 a.cancel(&r.id);
             }
         }
+        let waiting = self.awaits_yes(&session, &turn);
         if self
             .store
             .amend(&conv, |c| {
@@ -1057,6 +1058,10 @@ impl Kernel {
                 }
                 // The closed outcome is recorded with the turn, so a reloaded conversation shows the same status.
                 turn.outcome = envelope::final_outcome(&turn).map(|o| o.as_str().to_string());
+                // A change that only waits for the owner's yes has not failed to be answered: it carries no outcome.
+                if turn.status == Status::NeedsClarification && waiting {
+                    turn.outcome = None;
+                }
                 // The status is never more favourable than the outcome: an answer the engine called insufficient, unsupported or
                 // a clarification is not stored as an answered turn.
                 turn.status = envelope::reconcile(turn.status, turn.outcome.as_deref());
@@ -1665,7 +1670,7 @@ impl Run<'_> {
 
     async fn model(
         &mut self,
-        messages: Value,
+        mut messages: Value,
         schema: Option<Value>,
         max_tokens: u32,
         turn: &mut Turn,
@@ -1673,6 +1678,13 @@ impl Run<'_> {
         // `calls` counts requests that were sent to the model. A turn cancelled while it waited for the slot sent
         // none, and a request the budget refused was never made; the generation ledger remains the authority.
         let mut sent = false;
+        if let Some(system) = messages[0]["content"]
+            .as_str()
+            .filter(|_| messages[0]["role"] == "system")
+        {
+            let now = clock::now_line(self.k.clock.now());
+            messages[0]["content"] = json!(format!("{system}\n{now}"));
+        }
         let got = match self.generation().await {
             Some(_one) => {
                 sent = true;
@@ -1828,6 +1840,10 @@ impl Run<'_> {
         if let Some(expression) = plain_arithmetic(&said) {
             return self.calculate(turn, &context, &expression);
         }
+        // The clock is the machine's: no model is asked what time it is.
+        if let Some(answer) = clock::answer(&said, self.k.clock.now()) {
+            return self.end(turn, Status::Answered, &answer);
+        }
 
         if self.task_command(turn).await {
             return;
@@ -1847,7 +1863,11 @@ impl Run<'_> {
         if self.followup_turn(req, turn, &context).await {
             return;
         }
-        let earlier = context.turns.last().filter(|t| t.grounding == "web").map(|t| t.original.clone());
+        let earlier = context
+            .turns
+            .last()
+            .filter(|t| t.grounding == "web")
+            .map(|t| t.original.clone());
         if self.lookup_turn(turn, earlier.as_deref()).await {
             return;
         }

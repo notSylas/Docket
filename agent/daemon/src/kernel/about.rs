@@ -30,6 +30,7 @@ impl Kernel {
         };
         let workspace = self.workspace.as_ref().is_some_and(|w| w.may_read(session));
         let vision = self.web.as_ref().is_some_and(|w| w.vision().is_some());
+        let lookup = super::lookup::enabled();
         let capabilities = vec![
             item("Ask your documents", "on", "Answers quote the documents you imported."),
             item("Workspace files", if workspace { "simulated" } else { "off" },
@@ -43,6 +44,9 @@ impl Kernel {
             item("Changes", if self.actions.is_some() { "simulated" } else { "off" },
                  if self.actions.is_some() { "Only to the test data above, each after you approve the exact change." } else { "Read only: nothing can be changed." }),
             item("Reminders and watches", "on", "They run only while Docket is running, and can only read and notify."),
+            item("Internet lookup", on(lookup),
+                 if lookup { "Questions that need the internet are sent to outside services, in your words. Weather sends the place." }
+                 else { "Nothing you ask is sent to the internet." }),
             item("Meaning-based memory search", on(self.embed.is_some()), "A local embedding model; vectors are kept in memory only."),
         ];
         json!({
@@ -53,9 +57,24 @@ impl Kernel {
             "saved": self.memory.all(session).len(),
             "model": self.model.name,
             "capabilities": capabilities,
-            "never": ["send real email", "run shell commands", "control your desktop or ordinary browser", "buy or pay for anything", "send anything off this computer"],
+            "never": never(lookup),
         })
     }
+}
+
+/// What is never done. With internet lookup on, the words of some questions do leave, so the claim is narrower.
+fn never(lookup: bool) -> [&'static str; 5] {
+    [
+        "send real email",
+        "run shell commands",
+        "control your desktop or ordinary browser",
+        "buy or pay for anything",
+        if lookup {
+            "send your documents, mail or saved memories to the internet"
+        } else {
+            "send anything off this computer"
+        },
+    ]
 }
 
 pub(super) async fn get_about(
@@ -66,5 +85,14 @@ pub(super) async fn get_about(
     match k.caller(q, &headers) {
         Ok(session) => Json(k.about(&session)).into_response(),
         Err(r) => r,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn nothing_leaves_is_claimed_only_with_lookup_off() {
+        assert!(super::never(false).contains(&"send anything off this computer"));
+        assert!(!super::never(true).contains(&"send anything off this computer"));
     }
 }

@@ -102,6 +102,120 @@ pub fn date_time(ms: u64) -> String {
     format!("{} at {:02}:{:02}", date(ms), t.hour, t.minute)
 }
 
+/// The zone's short name and offset, such as "IST, UTC+05:30".
+pub fn zone(ms: u64) -> String {
+    let secs = (ms / 1000) as libc::time_t;
+    // SAFETY: localtime_r writes only into the zeroed struct; tm_zone points into libc's static zone data.
+    let (name, offset) = unsafe {
+        let mut tm: libc::tm = std::mem::zeroed();
+        libc::localtime_r(&secs, &mut tm);
+        let name = if tm.tm_zone.is_null() {
+            String::new()
+        } else {
+            std::ffi::CStr::from_ptr(tm.tm_zone)
+                .to_string_lossy()
+                .into_owned()
+        };
+        (name, tm.tm_gmtoff)
+    };
+    let (sign, o) = (if offset < 0 { '-' } else { '+' }, offset.abs());
+    let utc = format!("UTC{sign}{:02}:{:02}", o / 3600, o / 60 % 60);
+    // A zone with no abbreviation gives the offset as its name; it is not said twice.
+    if name.starts_with(['+', '-']) || name.is_empty() {
+        utc
+    } else {
+        format!("{name}, {utc}")
+    }
+}
+
+/// "Friday, 25 December 2026".
+pub fn day_and_date(ms: u64) -> String {
+    let day = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+    ][local(ms).weekday as usize % 7];
+    format!("{day}, {}", date(ms))
+}
+
+/// What a model is told about the present.
+pub fn now_line(ms: u64) -> String {
+    let t = local(ms);
+    format!(
+        "The current date and time are {}, {:02}:{:02} ({}).",
+        day_and_date(ms),
+        t.hour,
+        t.minute,
+        zone(ms)
+    )
+}
+
+/// The answer to a whole utterance that only asks for the time, date or day. `None` for anything more.
+pub fn answer(said: &str, now: u64) -> Option<String> {
+    let low = said.to_lowercase().replace(['\'', '\u{2019}'], "");
+    let mut words = low
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    for lead in [
+        "hey kivon ",
+        "ok kivon ",
+        "kivon ",
+        "please ",
+        "can you tell me ",
+        "do you know ",
+    ] {
+        if let Some(rest) = words.strip_prefix(lead) {
+            words = rest.to_string();
+        }
+    }
+    for tail in [" please", " right now", " now"] {
+        if let Some(rest) = words.strip_suffix(tail) {
+            words = rest.to_string();
+        }
+    }
+    let t = local(now);
+    match words.as_str() {
+        "what time is it"
+        | "what time it is"
+        | "whats the time"
+        | "what is the time"
+        | "what is the current time"
+        | "whats the current time"
+        | "tell me the time"
+        | "what the time is" => Some(format!(
+            "It's {:02}:{:02} ({}).",
+            t.hour,
+            t.minute,
+            zone(now)
+        )),
+        "what is the date"
+        | "whats the date"
+        | "what date is it"
+        | "what is todays date"
+        | "whats todays date"
+        | "what is the date today"
+        | "whats the date today"
+        | "what date is it today"
+        | "todays date"
+        | "tell me the date"
+        | "what the date is"
+        | "what day is it"
+        | "what day is today"
+        | "what day is it today"
+        | "which day is it"
+        | "what is today"
+        | "whats today"
+        | "what day of the week is it" => Some(format!("Today is {}.", day_and_date(now))),
+        _ => None,
+    }
+}
+
 /// "January 15" or "15 January", with a year if one is written; otherwise the year of `now`.
 pub fn read_date(text: &str, now: u64) -> Option<(i32, u32, u32)> {
     let words: Vec<String> = text
@@ -149,4 +263,37 @@ pub fn read_date(text: &str, now: u64) -> Option<(i32, u32, u32)> {
         return Some((year, month, day));
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_bare_clock_question_is_answered() {
+        let now = at(2026, 12, 25, 14, 5);
+        assert!(answer("What time is it?", now)
+            .unwrap()
+            .starts_with("It's 14:05 ("));
+        for q in [
+            "What's the date today?",
+            "what day is it",
+            "Kivon what\u{2019}s today\u{2019}s date, please",
+        ] {
+            assert_eq!(
+                answer(q, now).unwrap(),
+                "Today is Friday, 25 December 2026.",
+                "{q}"
+            );
+        }
+        for q in [
+            "what time is it in London",
+            "what time is the meeting",
+            "what is the date of the invoice",
+            "what day is it due",
+        ] {
+            assert!(answer(q, now).is_none(), "{q}");
+        }
+        assert!(now_line(now).contains("Friday, 25 December 2026, 14:05 ("));
+    }
 }
