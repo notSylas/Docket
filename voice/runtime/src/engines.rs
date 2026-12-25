@@ -43,8 +43,14 @@ pub trait Answerer: Send + Sync {
     fn owns_conversation(&self) -> bool {
         false
     }
-    /// What the recogniser delivered for the request about to be answered.
-    fn heard(&self, _heard: Value) {}
+    /// What the recogniser delivered for the request about to be answered; None for typed text. Always said right before
+    /// `answer`, so that nothing from an utterance that went no further is attached to a later request.
+    fn heard(&self, _heard: Option<Value>) {}
+    /// Identifies what a request sent now would be asked about (the documents selected). A question still waiting for
+    /// "first or second" is dropped when this changes.
+    fn context_stamp(&self) -> String {
+        String::new()
+    }
     /// The current state of the named documents, or None when any of them can no longer be used (or that cannot be checked).
     /// An answer is repeated only if this is unchanged since it was given.
     fn evidence_stamp(&self, _names: &[String]) -> Option<String> {
@@ -68,6 +74,8 @@ pub struct Outcome {
     pub approvals: Vec<String>,
     /// The reply is a question back ("which month?"): the answer may come without the wake phrase.
     pub asks: bool,
+    /// What has already been said aloud while the reply was being written. The result's speech skips it.
+    pub said: String,
 }
 
 pub struct WhisperServer {

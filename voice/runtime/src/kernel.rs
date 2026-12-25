@@ -5,6 +5,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use docket_proto::api::{AskResult, Phase};
 use docket_proto::client::sse_events;
@@ -25,6 +26,8 @@ pub struct KernelAnswerer {
     /// What the recogniser delivered for the request about to be sent; absent for typed text.
     heard: Mutex<Option<Value>>,
     next: AtomicU64,
+    /// Document names, and when they were read.
+    names: Mutex<Option<(Instant, Vec<String>)>>,
     /// Chosen at start-up (`--conversation`), never learned from the reply: the daemon's "current conversation" is
     /// what keeps voice and desktop together when a conversation is started elsewhere.
     conversation: Option<String>,
@@ -38,7 +41,7 @@ impl KernelAnswerer {
         r.read_to_string(&mut text)?;
         anyhow::ensure!(r.status == 200, "the daemon has no agent kernel (start it with DOCKET_KERNEL=on): {}", r.status);
         Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), documents,
-                  scope_file: std::env::var_os("DOCKET_VOICE_SCOPE").map(PathBuf::from), heard: Mutex::new(None), next: AtomicU64::new(1), conversation: conversation.map(str::to_string) })
+                  scope_file: std::env::var_os("DOCKET_VOICE_SCOPE").map(PathBuf::from), heard: Mutex::new(None), next: AtomicU64::new(1), names: Mutex::new(None), conversation: conversation.map(str::to_string) })
     }
 
     fn request_id(&self) -> String {
@@ -88,6 +91,14 @@ fn restriction(start: Option<&[String]>, window: Option<&Path>) -> Result<Vec<St
     }
 }
 
+const VOCABULARY_FRESH: Duration = Duration::from_secs(30);
+const VOCABULARY_WAIT: Duration = Duration::from_secs(2);
+
+/// What a new draft adds to what has been said. None when it no longer begins with it (the daemon withdrew or rewrote it).
+fn unsaid<'a>(said: &str, draft: &'a str) -> Option<&'a str> {
+    draft.strip_prefix(said).filter(|rest| said.is_empty() || rest.is_empty() || rest.starts_with(char::is_whitespace))
+}
+
 /// The speakable result of a finished turn; `None` when nothing is to be said (replaced or cancelled).
 pub fn result_of(turn: &Value) -> Option<AskResult> {
     let status = turn["status"].as_str().unwrap_or("");
@@ -122,29 +133,43 @@ pub fn split_notices<'a>(notices: impl Iterator<Item = &'a str>) -> (Vec<String>
 }
 
 impl Answerer for KernelAnswerer {
+    /// Read at most twice a minute, and never waited for long: a slow daemon must not hold up the turn that asks. What
+    /// was read last is used meanwhile.
     fn vocabulary(&self) -> Vec<String> {
+        let mut names = self.names.lock().unwrap();
+        if let Some((_, list)) = names.as_ref().filter(|(at, _)| at.elapsed() < VOCABULARY_FRESH) {
+            return list.clone();
+        }
         let get = || -> anyhow::Result<Vec<String>> {
-            let mut r = http::unix_request(&self.socket, "GET", "/v1/documents?limit=500", "application/json", b"", None)?;
+            let mut r = http::unix_request_within(&self.socket, "/v1/documents?limit=500", VOCABULARY_WAIT)?;
             let mut text = String::new();
             r.read_to_string(&mut text)?;
             Ok(serde_json::from_str::<Value>(&text)?["documents"].as_array().into_iter().flatten()
                 .filter_map(|d| d["name"].as_str().map(str::to_string)).collect())
         };
-        get().unwrap_or_default()
+        let list = get().unwrap_or_else(|_| names.as_ref().map(|n| n.1.clone()).unwrap_or_default());
+        *names = Some((Instant::now(), list.clone()));
+        list
+    }
+
+    fn context_stamp(&self) -> String {
+        format!("{:?}", restriction(self.documents.as_deref(), self.scope_file.as_deref()))
     }
 
     fn owns_conversation(&self) -> bool {
         true
     }
 
-    fn heard(&self, heard: Value) {
-        *self.heard.lock().unwrap() = Some(heard);
+    fn heard(&self, heard: Option<Value>) {
+        *self.heard.lock().unwrap() = heard;
     }
 
     fn answer(&self, _history: &[(String, String)], question: &str, cancel: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
         let request = self.request_id();
         let heard = self.heard.lock().unwrap().take();
-        let mut body = json!({"utterance": question, "request_id": request, "stream": true,
+        // Drafts are whole sentences that already passed the checks the finished reply must pass; they are spoken as they
+        // come, so that speaking does not wait for the whole answer.
+        let mut body = json!({"utterance": question, "request_id": request, "stream": true, "drafts": true,
                               "channel": if heard.is_some() { "voice" } else { "typed" }});
         // The same conversation as the desktop: a client naming none continues the session's current one in the daemon's
         // one store. A conversation is named only when the person asked to join a particular one.
@@ -171,6 +196,7 @@ impl Answerer for KernelAnswerer {
             return Ok(Outcome::default());
         }
         let mut result: Option<Value> = None;
+        let mut said = String::new();
         let read = (|| -> anyhow::Result<()> {
             let mut r = http::unix_request(&self.socket, "POST", "/v1/kernel/turns", "text/event-stream", body.to_string().as_bytes(), Some(cancel))?;
             if r.status != 200 {
@@ -188,6 +214,13 @@ impl Answerer for KernelAnswerer {
                     "phase" => {
                         if let Some(p) = data["phase"].as_str().and_then(Phase::parse) {
                             on(Progress::Phase(p));
+                        }
+                    }
+                    "draft" => {
+                        let draft = data["text"].as_str().unwrap_or("").trim_end();
+                        if let Some(more) = unsaid(&said, draft).filter(|m| !m.trim().is_empty()) {
+                            on(Progress::Token(more));
+                            said = draft.to_string();
                         }
                     }
                     "result" => {
@@ -218,7 +251,7 @@ impl Answerer for KernelAnswerer {
             }
             Box::new(r)
         });
-        Ok(Outcome { meta, verified, approvals, asks: turn["status"] == "needs_clarification" })
+        Ok(Outcome { meta, verified, approvals, asks: turn["status"] == "needs_clarification", said })
     }
 }
 
@@ -256,6 +289,15 @@ mod tests {
     fn approval_notices_are_kept_apart_from_the_answer() {
         let (a, o) = split_notices(["Task 3 is waiting for your approval.", "Task 2 has finished."].into_iter());
         assert_eq!((a, o), (vec!["Task 3 is waiting for your approval.".to_string()], vec!["Task 2 has finished.".to_string()]));
+    }
+
+    #[test]
+    fn a_draft_adds_only_what_has_not_been_said() {
+        assert_eq!(unsaid("", "One."), Some("One."));
+        assert_eq!(unsaid("One.", "One. Two."), Some(" Two."));
+        assert_eq!(unsaid("One.", "One."), Some(""));
+        assert_eq!(unsaid("One.", ""), None);
+        assert_eq!(unsaid("It is 3.", "It is 3.5 now."), None);
     }
 
     #[test]

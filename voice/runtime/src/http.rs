@@ -82,6 +82,16 @@ pub fn unix_request(socket: &Path, method: &str, path: &str, accept: &str, body:
     send(s, method, path, "application/json", &format!("Accept: {accept}\r\n"), body)
 }
 
+/// A short GET whose caller cannot afford to wait: each read gives up after `wait`.
+pub fn unix_request_within(socket: &Path, path: &str, wait: Duration) -> anyhow::Result<Body> {
+    let s = UnixStream::connect(socket)?;
+    s.set_read_timeout(Some(wait))?;
+    s.set_write_timeout(Some(wait))?;
+    let b = send(s, "GET", path, "application/json", "Accept: application/json\r\n", b"")?;
+    anyhow::ensure!(b.status == 200, "HTTP {} for {path}", b.status);
+    Ok(b)
+}
+
 fn send<S: Read + Write + Send + 'static>(mut s: S, method: &str, path: &str, ctype: &str, extra: &str, body: &[u8]) -> anyhow::Result<Body> {
     write!(s, "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: {ctype}\r\n{extra}Content-Length: {}\r\nConnection: close\r\n\r\n", body.len())?;
     s.write_all(body)?;

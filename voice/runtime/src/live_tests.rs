@@ -57,7 +57,7 @@ impl Answerer for Brain {
         self.asked.lock().unwrap().push(q.to_string());
         on(Progress::Phase(docket_proto::api::Phase::Retrieving));
         Ok(Outcome { meta: json!({}), verified: Some(Box::new(AskResult { answer: "The notice period is thirty days.".into(), ..Default::default() })),
-                     approvals: self.approvals.clone(), asks: false })
+                     approvals: self.approvals.clone(), asks: false, said: String::new() })
     }
 }
 
@@ -70,7 +70,7 @@ fn core(brain: Brain) -> Option<Arc<Core>> {
         confirm_rounds: Default::default(), sleep: AtomicBool::new(false), last_sources: Mutex::new(vec![]), proactivity: "off".into(),
         offer: Mutex::new(None), offered: Mutex::new(vec![]), last_result: Mutex::new(None), voiced: Default::default(),
         assistant: "Docket".into(), wake_names: vec![], spot_names: vec![], hearing: AtomicBool::new(false),
-        named_interrupt: Default::default(), pressed: Default::default(), doubtful: Default::default(), deafen: Default::default(), push_to_talk: Default::default(),
+        named_interrupt: Default::default(), pressed: Default::default(), doubtful: Default::default(), deafen: Default::default(), cut_off: Default::default(), push_to_talk: Default::default(),
         clarifying: Default::default(), chiming: Default::default(), speak_replies: AtomicBool::new(true), wait_playback: true, capture: None,
     }))
 }
@@ -452,4 +452,66 @@ fn a_stop_during_synthesis_keeps_the_approval_prompt_from_being_queued() {
     let played = spk.join().unwrap();
     assert!(played.iter().all(|v| (*v - 0.8).abs() > 0.01), "the stopped prompt was spoken");
     assert_eq!(core.player.protected_queued(), 0);
+}
+
+/// Streams `drafted` while "writing", then publishes `answer`.
+struct Drafting {
+    drafted: &'static str,
+    answer: &'static str,
+}
+impl Answerer for Drafting {
+    fn owns_conversation(&self) -> bool {
+        true
+    }
+    fn answer(&self, _h: &[(String, String)], _q: &str, _c: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+        on(Progress::Token(self.drafted));
+        Ok(Outcome { verified: Some(Box::new(AskResult { answer: self.answer.into(), ..Default::default() })), said: self.drafted.into(), ..Default::default() })
+    }
+}
+
+fn spoken_for(core: &Arc<Core>, input: Input) -> Vec<String> {
+    let turn = core.events.new_turn();
+    core.events.begin_turn(turn.id);
+    let stop = Arc::new(AtomicBool::new(false));
+    let spk = speaker(core.player.clone(), stop.clone());
+    let out = run_turn(core, &turn, input, false).unwrap();
+    stop.store(true, Ordering::SeqCst);
+    spk.join().unwrap();
+    out["spoken"].as_array().into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect()
+}
+
+#[test]
+fn a_drafted_reply_is_spoken_once_and_a_withdrawn_one_is_corrected() {
+    for (answer, expected) in [("Rain is likely. Take a coat.", vec!["Rain is likely.", "Take a coat."]),
+                               ("Rain is likely.", vec!["Rain is likely."]),
+                               ("I don't have a forecast.", vec!["Rain is likely.", "Let me correct that.", "I don't have a forecast."])] {
+        let Some(mut core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+        Arc::get_mut(&mut core).unwrap().brain = Box::new(Drafting { drafted: "Rain is likely.", answer });
+        assert_eq!(spoken_for(&core, Input::Text("will it rain".into())), expected);
+    }
+}
+
+struct Broken;
+impl SttEngine for Broken {
+    fn name(&self) -> String {
+        "broken".into()
+    }
+    fn transcribe(&self, _pcm: &[f32], _c: &Cancel) -> anyhow::Result<Transcript> {
+        anyhow::bail!("helper gone")
+    }
+}
+
+#[test]
+fn a_working_second_recogniser_is_asked_about_and_a_stale_question_is_dropped() {
+    let Some(mut core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+    {
+        let c = Arc::get_mut(&mut core).unwrap();
+        (c.stt, c.checker, c.confirm) = (Box::new(Broken), Some(Box::new(Stt("what is the notice period")) as Box<dyn SttEngine>), Confirm::Risky);
+    }
+    spoken_for(&core, Input::Audio(vec![0.1; 16000 * 3], Instant::now()));
+    let mut waiting = core.awaiting.lock().unwrap().take().expect("the surviving reading is confirmed, not sent");
+    assert_eq!(waiting.proposed, "what is the notice period");
+    assert!(waiting.current(&core));
+    waiting.context = "other documents".into();
+    assert!(!waiting.current(&core));
 }

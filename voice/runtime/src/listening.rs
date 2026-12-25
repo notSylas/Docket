@@ -144,12 +144,24 @@ pub struct Telemetry {
 /// Levels are published at most this often; anything else that changes goes out at once.
 const LEVEL_EVERY: Duration = Duration::from_millis(66);
 
+const PUBLISH_GIVE_UP: Duration = Duration::from_secs(3);
+
+/// The state holds what was last heard: only its owner may read it.
+fn write_private(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).custom_flags(libc::O_NOFOLLOW).open(path)?;
+    f.write_all(text.as_bytes())
+}
+
 /// Writes the state file: on every change, and every 2 s so that a reader can tell the program is alive.
 #[derive(Default)]
 pub struct Publisher {
     path: Option<PathBuf>,
     last: Option<(State, &'static str)>,
     written: Option<Instant>,
+    /// Since when every write has failed.
+    failing: Option<Instant>,
     pub telemetry: Telemetry,
     sent: Telemetry,
 }
@@ -159,6 +171,11 @@ impl Publisher {
         let mut p = Publisher::default();
         p.path = path.map(PathBuf::from);
         p
+    }
+
+    /// Writing has failed for long enough that readers have given the state up.
+    pub fn broken(&self) -> bool {
+        self.failing.is_some_and(|t| t.elapsed() > PUBLISH_GIVE_UP)
     }
 
     /// Returns true when the state or mode changed (the caller logs it).
@@ -187,9 +204,15 @@ impl Publisher {
             if let Some(dir) = path.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }
-            if std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, path)).is_err() {
-                eprintln!("cannot write the listening state to {}", path.display());
-                self.path = None;
+            // Tried again at the next write: one failure must not leave the window blind for the rest of the session.
+            match write_private(&tmp, &text).and_then(|_| std::fs::rename(&tmp, path)) {
+                Ok(()) => self.failing = None,
+                Err(e) => {
+                    if self.failing.is_none() {
+                        eprintln!("cannot write the listening state to {}: {e}", path.display());
+                        self.failing = Some(now);
+                    }
+                }
             }
         }
         changed
@@ -224,6 +247,20 @@ mod tests {
         assert_eq!(c.expired(now + Duration::from_secs(CONTINUOUS_MAX_S)), Some(Mode::Ptt));
         assert_eq!(c.ended(), Mode::Ptt);
         assert_eq!(m.command("mode continuous", now).unwrap().remaining_s(now), Some(CONTINUOUS_DEFAULT_S));
+    }
+
+    #[test]
+    fn a_failed_write_is_retried_and_only_a_lasting_one_counts() {
+        let dir = std::env::temp_dir().join(format!("voice-state-fail-{}", std::process::id()));
+        std::fs::write(&dir, "a file where the folder should be").unwrap();
+        let path = dir.join("state.json");
+        let mut p = Publisher::new(path.to_str());
+        p.set(State::Standby, Mode::Wake);
+        assert!(!p.broken(), "one failure is not yet a fault");
+        std::fs::remove_file(&dir).unwrap();
+        p.set(State::Activated, Mode::Wake);
+        assert!(path.is_file() && p.failing.is_none());
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

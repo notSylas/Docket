@@ -191,6 +191,33 @@ const PTT_OPEN_FRAMES: u32 = 94;
 const PTT_CLEAR_FRAMES: u32 = 38;
 const PTT_GIVE_UP: Duration = Duration::from_secs(10);
 
+const TOOK_TOO_LONG: &str = "I couldn't make that out in time. Please say it again.";
+
+/// Audio older than this is not acted on: it was said before what is happening now.
+const STALE_AUDIO: Duration = Duration::from_secs(3);
+/// A hole in the audio longer than this ends whatever was being said.
+const GAP: Duration = Duration::from_millis(1500);
+
+/// What a frame's capture time says about it.
+#[derive(Debug, PartialEq)]
+enum Arrival {
+    Fine,
+    /// Captured before listening was (re)authorised, or too long ago: dropped unheard.
+    Stale,
+    /// Audio is missing before it: an unfinished utterance must not be joined to it.
+    AfterGap,
+}
+
+fn arrival(captured: Instant, last: Option<Instant>, since: Instant, now: Instant) -> Arrival {
+    if captured < since || now.saturating_duration_since(captured) > STALE_AUDIO {
+        Arrival::Stale
+    } else if last.is_some_and(|l| captured.saturating_duration_since(l) > GAP) {
+        Arrival::AfterGap
+    } else {
+        Arrival::Fine
+    }
+}
+
 const NEARLY_FULL: &str = "Five seconds left before this is sent.";
 
 fn unix_ms() -> u64 {
@@ -394,6 +421,7 @@ fn interrupt(core: &Core, active: &mut Option<Active>) {
 
 /// Record what the microphone delivered for this utterance.
 fn heard(core: &Core, keep: &Option<String>, n: u32, audio: &[f32], levels: &frontend::Levels) {
+    core.cut_off.store(levels.truncated, Ordering::SeqCst);
     core.events.emit(0, "utterance_audio", levels.json());
     if levels.loudest_dbfs < -48.0 {
         println!("(your voice is very quiet: {:.0} dBFS; recognition may suffer)", levels.loudest_dbfs);
@@ -477,6 +505,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     // When it was opened: with nothing said, it closes again by itself.
     let mut ptt_since = Instant::now();
     let mut cancelled_until: Option<Instant> = None;
+    // Audio captured before this is from before the last change to what may be heard.
+    let mut listen_since = Instant::now();
+    let mut last_captured: Option<Instant> = None;
     let mut publisher = listening::Publisher::new(args.opts.get("state-file").map(String::as_str));
     // Residual (echo-cancelled) activity during a reply: recognise as soon as a sound ends, not only on the clock.
     let (mut spot_voiced, mut spot_quiet) = (0u32, 0u32);
@@ -514,11 +545,17 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 activated_until = Some(Instant::now() + listening::REPLY_WINDOW);
             }
         }
+        let awaited = jobs.utterance.as_ref().is_some_and(|j| j.data.awake);
         if jobs.expired(now) {
             // Fail closed: an utterance that could not be checked is not sent anywhere.
             core.events.emit(0, "endpoint", json!({"reason": "recognition_timeout"}));
             core.player.duck(false);
             overlap = None;
+            // Said, so that the person knows to say it again. Speech that was not for us stays unanswered.
+            if awaited && active.is_none() && !muted {
+                core.events.say_on_screen(TOOK_TOO_LONG);
+                active = Some(start_turn(&core, Input::Phrase(TOOK_TOO_LONG)));
+            }
         }
         if let Some(next) = mode.expired(now) {
             mode = next;
@@ -541,6 +578,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             jobs.drop_all();
             mode = Mode::Off;
             (held, activated_until, reply_until, ptt, ear, taken) = (None, None, None, None, None, false);
+            *core.awaiting.lock().unwrap() = None;
             core.events.emit(0, "mode", json!({"mode": mode.name(), "asked": true}));
             println!("\nListening mode: off");
         }
@@ -603,7 +641,16 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 asking: core.awaiting.lock().unwrap().as_ref().map(|p| (p.proposed.clone(), p.alternative.clone())),
                 notice: core.events.notice.lock().unwrap().as_ref().filter(|(at, _)| at.elapsed() < NOTICE_FOR).map(|(_, text)| text.clone()),
             };
-            if publisher.set(state, mode) {
+            let changed = publisher.set(state, mode);
+            // A microphone whose state cannot be shown is turned off rather than left listening unseen.
+            if publisher.broken() && mode != Mode::Off {
+                eprintln!("\nThe listening state cannot be published, so listening is off.");
+                jobs.drop_all();
+                mode = Mode::Off;
+                (held, activated_until, reply_until, ptt, ear, taken) = (None, None, None, None, None, false);
+                core.events.emit(0, "mode", json!({"mode": mode.name(), "why": "state cannot be published"}));
+            }
+            if changed {
                 core.events.emit(0, "listening_state", json!({"state": state.name(), "mode": mode.name()}));
             }
         }
@@ -626,9 +673,15 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             default(Duration::from_millis(250)) => continue,
             recv(cmds) -> c => {
                 let Ok(c) = c else { break };
-                let waiting = core.awaiting.lock().unwrap().take();
+                let mut waiting = core.awaiting.lock().unwrap().take();
+                // A change of what is listened to, or of what would be asked about, withdraws the question.
+                let withdraws = matches!(c.trim(), "m" | "x") || c.trim().starts_with("mode ");
+                if let Some(p) = waiting.take_if(|p| !p.current(&core) || (withdraws && c.trim() != "x")) {
+                    core.events.emit(0, "transcript_decision", json!({"original": p.original, "how": "withdrawn"}));
+                }
                 if let Some(p) = waiting {
                     let c = c.trim();
+                    let meta = p.heard.clone();
                     let chosen = match c {
                         "" | "1" => Some((p.proposed.clone(), "confirmed")),
                         "2" => p.alternative.clone().map(|a| (a, "second reading")),
@@ -638,7 +691,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         (Some((question, how)), _) => {
                             core.events.emit(0, "transcript_decision", json!({"original": p.original, "sent": question, "how": how}));
                             interrupt(&core, &mut active);
-                            active = Some(start_turn(&core, Input::Text(question)));
+                            active = Some(start_turn(&core, Input::Confirmed(question, meta)));
                             continue;
                         }
                         (None, "x") => {
@@ -655,6 +708,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     if let Some(next) = mode.command(c.trim(), Instant::now()) {
                         // Deactivation is immediate: whatever was half-heard is dropped.
                         jobs.drop_all();
+                        listen_since = Instant::now();
                         mode = next;
                         (held, activated_until, reply_until, ptt, taken) = (None, None, None, None, false);
                         if mode == Mode::Off {
@@ -671,6 +725,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     "ptt start" if !muted && mode != Mode::Off => {
                         cancel!();
                         cancelled_until = None;
+                        listen_since = Instant::now();
                         (held, activated_until, reply_until) = (None, None, None);
                         reset_vad.store(true, Ordering::Relaxed);
                         ptt = Some(Listener::new(Endpointer::new(EndpointCfg { end_frames: PTT_END_FRAMES, ..EndpointCfg::LISTEN }), true));
@@ -684,7 +739,13 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                             let levels = l.levels;
                             sent_words = Some((preview.text(), heard_at(&core)));
                             preview.reset();
-                            match l.take() {
+                            // Pressing Send gets the same second chance for quiet speech as waiting does.
+                            let said = l.take().or_else(|| {
+                                let quiet = (levels.loudest_dbfs > -48.0).then(|| l.take_anyway()).flatten();
+                                core.doubtful.store(quiet.is_some(), Ordering::SeqCst);
+                                quiet
+                            });
+                            match said {
                                 Some((a, t)) => {
                                     heard_count += 1;
                                     heard(&core, &keep, heard_count, &a, &levels);
@@ -714,6 +775,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     "m" => {
                         // Muting drops whatever was half-heard; nothing recorded while muted is ever used.
                         muted = !muted;
+                        listen_since = Instant::now();
                         jobs.drop_all();
                         (overlap, over_reply) = (None, false);
                         core.player.duck(false);
@@ -978,6 +1040,26 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 if muted || mode == Mode::Off {
                     continue;
                 }
+                match arrival(f.captured, last_captured.replace(f.captured), listen_since, Instant::now()) {
+                    Arrival::Fine => {}
+                    Arrival::Stale => continue,
+                    Arrival::AfterGap => {
+                        let mid = ptt.as_ref().or(ear.as_ref()).is_some_and(|l| l.end.speaking) || held.is_some();
+                        jobs.drop_all();
+                        (held, overlap, over_reply, taken) = (None, None, false, false);
+                        core.player.duck(false);
+                        preview.reset();
+                        reset_vad.store(true, Ordering::Relaxed);
+                        if ptt.take().is_some() {
+                            core.events.emit(0, "ptt", json!({"down": false, "by": "audio_gap"}));
+                        }
+                        ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
+                        core.events.emit(0, "audio_gap", json!({"mid_utterance": mid}));
+                        if mid {
+                            core.events.say_on_screen("The microphone dropped out. Please say that again.");
+                        }
+                    }
+                }
                 if let Some(l) = ptt.as_mut() {
                     let heard_now = l.push(f);
                     if l.nearly_full() {
@@ -999,9 +1081,6 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     let given_up = said.is_none() && !l.end.speaking && ptt_since.elapsed() > PTT_GIVE_UP;
                     if said.is_some() || given_up {
                         let levels = l.levels;
-                        if l.truncated {
-                            core.events.say_on_screen("That was sent at the 30 second limit.");
-                        }
                         // Sound the detector never counted as speech is still tried, and asked about before it is sent.
                         let quiet = (given_up && levels.loudest_dbfs > -48.0).then(|| l.take_anyway()).flatten();
                         core.doubtful.store(quiet.is_some(), Ordering::SeqCst);
@@ -1563,6 +1642,7 @@ fn run() -> anyhow::Result<()> {
         pressed: Default::default(),
         doubtful: Default::default(),
         deafen: Default::default(),
+        cut_off: Default::default(),
         push_to_talk: Default::default(),
         clarifying: Default::default(),
         chiming: Default::default(),
@@ -1828,6 +1908,17 @@ mod overlap_tests {
         assert!(super::friendly_error("the capital of France", "Kivon").starts_with("Something"));
         assert!(super::startup_problem("parakeet exited during startup: exit status: 1").contains("speech engine"));
         assert_eq!(super::startup_problem(super::ALREADY_RUNNING), super::ALREADY_RUNNING);
+    }
+
+    #[test]
+    fn old_audio_and_audio_after_a_hole_are_recognised() {
+        use super::{arrival, Arrival, Duration, Instant};
+        let now = Instant::now();
+        let ago = |ms: u64| now - Duration::from_millis(ms);
+        assert_eq!(arrival(ago(100), Some(ago(132)), ago(5000), now), Arrival::Fine);
+        assert_eq!(arrival(ago(900), None, ago(500), now), Arrival::Stale, "captured before the press");
+        assert_eq!(arrival(ago(4000), None, ago(9000), now), Arrival::Stale, "queued too long");
+        assert_eq!(arrival(ago(100), Some(ago(2500)), ago(9000), now), Arrival::AfterGap);
     }
 
     #[test]

@@ -113,6 +113,8 @@ pub struct Levels {
     pub best_prob: f32,
     pub clipped: u32,
     pub frames: u32,
+    /// Handed over at the length limit while the person was still speaking.
+    pub truncated: bool,
 }
 
 impl Levels {
@@ -209,7 +211,7 @@ impl Listener {
             }
             Some(Edge::End) => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
             None if self.buf.len() >= MAX_UTTERANCE => {
-                self.truncated = true;
+                (self.truncated, self.levels.truncated) = (true, true);
                 self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing)
             }
             None => Heard::Nothing,
