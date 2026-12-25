@@ -1,6 +1,7 @@
 # Docket for Linux: installation (internal preview)
 
-Ubuntu 24.04 x86_64. Not a public release; unsigned (see docs/SIGNING-UPDATE-ARCHITECTURE.md).
+Ubuntu 24.04 x86_64. Not a public release; unsigned (see docs/SIGNING-UPDATE-ARCHITECTURE.md). Recommended (not measured
+minimums): 16 GB of memory or more, a graphics card with 12 GB for comfortable speed, and about 30 GB of free disk.
 
 ## What works right after installation
 | Feature | Right after install | What it needs |
@@ -23,6 +24,7 @@ Ubuntu 24.04 x86_64. Not a public release; unsigned (see docs/SIGNING-UPDATE-ARC
 - `python3.12` and `python3.12-venv` (install time only; the installed copy runs from its own private environment).
 - Desktop window libraries: `sudo apt install libwebkit2gtk-4.1-0 libgtk-3-0t64` (the installer lists anything else that is missing).
 - A **model server**: local Ollama with `qwen3:14b` and `qwen3-embedding:0.6b`, or another provider. See `docs/INFERENCE-CONFIG.md`.
+- Optional, for encryption: `sudo apt install python3-secretstorage` and a running desktop keyring.
 - Optional: LibreOffice (`soffice`) for .rtf and legacy .doc/.xls/.ppt.
 
 ## Install (no sudo, no network)
@@ -36,6 +38,24 @@ PREFIX/bin/docket-desktop            # starts the service and the window
 ```
 The folder can be moved or renamed after installation. The installer touches nothing outside PREFIX except the menu entry and command links you ask for; both are listed in PREFIX/INSTALL-RECORD
 and are the only things the uninstaller removes outside PREFIX.
+
+## Encrypting conversations and memory (optional)
+```
+PREFIX/bin/docket-provider encrypt on      # takes effect at the next start, and stays on once used
+PREFIX/bin/docket-record-key --export      # keep this recovery copy somewhere safe, away from the computer
+PREFIX/bin/docket-record-key --import      # on a new computer, after restoring a backup
+```
+This seals conversations, memory, reminders, tasks and action records with a key in your desktop keyring. **Without the key
+they cannot be opened again.** Your documents and their index are not encrypted by it; use disk encryption for those.
+
+## Internet lookup
+Not included in this package: the switch in Settings answers that it is not available, and nothing is sent.
+
+## Upgrading
+Unpack the new package and install it into a **new** folder with the same `--menu` and `--link-bin` options; the menu entry and
+command links move to it. The old folder stays until you run its `docket-uninstall`. The library is shared: before upgrading it,
+a checked copy of the database is kept in `schema-backups/` inside the library for 14 days, and `docket backup` saves everything.
+An install that stops half way can simply be run again.
 
 ## Model server (provider)
 Default `http://127.0.0.1:11434` (local Ollama; no model is bundled). Change it for good with `PREFIX/bin/docket-provider set-endpoint URL`
@@ -86,7 +106,8 @@ Removal never touches them unless you ask (below).
 PREFIX/bin/docket-uninstall                                   # program files only; your data is kept
 PREFIX/bin/docket-uninstall --remove-data --confirm-delete-my-data    # also deletes Docket's own data (listed first)
 ```
-`--dry-run` shows what would happen. Your original documents are never touched.
+`--dry-run` shows what would happen. Your original documents are never touched, and if the library folder also holds other files
+they are kept. The keyring key is not removed.
 
 ## Models: `docket models`
 The package carries no model weights and no speech engines. `docket models` reuses copies already on the computer, shows the

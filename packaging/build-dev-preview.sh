@@ -21,7 +21,7 @@ fi
 # The commit is read ONCE, here at the start, and recorded as built (a later concurrent commit cannot change it).
 FULL_SHA="$(git -C "$REPO" rev-parse HEAD)"; SHA="${FULL_SHA:0:12}"; export FULL_SHA
 # Fail if tracked files in packaged paths differ from HEAD (staged or unstaged), in either mode.
-if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- agent desktop frontend voice packaging config scripts/keyring_key.py Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
+if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- PRIVACY.md agent desktop frontend voice packaging config scripts/keyring_key.py Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
 if [ "${FROM_WORKTREE:-0}" = 1 ]; then :
 else
   EXPORT="$(mktemp -d "${TMPDIR:-/tmp}/docket-export.XXXXXX")"; trap 'rm -rf "$EXPORT"' EXIT
@@ -70,7 +70,7 @@ python3 "$ROOT/packaging/verify-wheelhouse.py" "$LOCK" "$STAGE/wheelhouse"
   --find-links "$STAGE/wheelhouse" -r "$LOCK" docket > "$STAGE/dependency-resolution.txt"
 cp "$LOCK" "$STAGE/requirements-lock.txt"
 cp "$ROOT/packaging/install.sh" "$ROOT/packaging/uninstall.sh" "$ROOT/packaging/relocate-venv.py" "$ROOT/packaging/README-INSTALL.md" \
-   "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$STAGE/"
+   "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$ROOT/PRIVACY.md" "$STAGE/"
 cp -a "$ROOT"/packaging/launcher/. "$STAGE/launcher/"
 cp "$ROOT"/packaging/docs/*.md "$STAGE/docs/"
 # The whole recipe (lock, scripts, licence, patches): build-obscura.sh and package-obscura.sh read the patch and licence.

@@ -26,7 +26,7 @@ fi
 PREFIX="$("$PY" -c 'import os, sys; print(os.path.abspath(sys.argv[1]))' "$PREFIX")"
 # INSTALL-RECORD.tmp exists only while an installation is unfinished: what it left is removed and the install starts again.
 # The names below are all this script creates inside PREFIX.
-OURS=(bin lib libexec share docs models voice venv licenses MANIFEST.json README-INSTALL.md KNOWN-LIMITATIONS.md INSTALL-RECORD.tmp)
+OURS=(bin lib libexec share docs models voice venv licenses MANIFEST.json README-INSTALL.md KNOWN-LIMITATIONS.md PRIVACY.md INSTALL-RECORD.tmp)
 remove_partial() {
   local kind path n
   if [ -f "$PREFIX/INSTALL-RECORD.tmp" ]; then
@@ -94,7 +94,7 @@ install -m 0644 "$HERE/share/kernel-settings.json" "$HERE/share/kivon.toml" "$HE
 cp -a "$HERE/docs/." "$PREFIX/docs/"
 [ ! -d "$HERE/share/obscura" ] || cp -a "$HERE/share/obscura" "$PREFIX/share/"
 cp -a "$HERE/licenses" "$PREFIX/licenses"
-cp "$HERE/MANIFEST.json" "$HERE/README-INSTALL.md" "$HERE/KNOWN-LIMITATIONS.md" "$PREFIX/"
+cp "$HERE/MANIFEST.json" "$HERE/README-INSTALL.md" "$HERE/KNOWN-LIMITATIONS.md" "$HERE/PRIVACY.md" "$PREFIX/"
 
 if [ "$MENU" = 1 ]; then
   APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$APPS"

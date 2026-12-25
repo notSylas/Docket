@@ -1,6 +1,8 @@
 # Docket
 
-Docket is a local-first, evidence-backed work assistant. Point it at your folders, it ingests your documents into a local index, and answers your questions with citations back to the exact source passages — no cloud, no API keys, everything runs against a local [Ollama](https://ollama.com) model on your own machine.
+Docket is a local-first, evidence-backed work assistant. Point it at your folders, it ingests your documents into a local index, and answers your questions with citations back to the exact source passages. By default everything runs against a local [Ollama](https://ollama.com) model on your own machine, with no API keys. Three optional features reach outside it, each off until you turn it on: internet lookup, read-only Gmail and a model server on another machine ([PRIVACY.md](PRIVACY.md)).
+
+It is experimental: use test data. **Linux only** (developed and checked on Ubuntu 24.04, Intel/AMD 64-bit). There is no download to install yet; you run it from this repository.
 
 ## Repository map
 
@@ -44,6 +46,33 @@ flowchart TD
   class D trusted
 ```
 
+## Run the application from source
+
+What the machine needs (recommended, not measured minimums): 16 GB of memory or more, a graphics card with 12 GB for comfortable speed, and about 40 GB of free disk for models, the Python environment and the build.
+
+1. System packages (Ubuntu 24.04):
+   ```bash
+   sudo apt install build-essential curl git python3.12 python3.12-venv bubblewrap \
+     libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev \
+     libwebkit2gtk-4.1-dev libgtk-3-dev          # these two only for --ui web
+   ```
+2. [Rust](https://rustup.rs) and, for `--ui web`, Node 20.19 or 22.12 and later.
+3. [Ollama](https://ollama.com), then `ollama pull qwen3:14b` and `ollama pull qwen3-embedding:0.6b` (about 10 GB).
+4. From the repository root, once:
+   ```bash
+   cargo fetch                                        # the launcher builds offline
+   cargo fetch --manifest-path desktop/tauri/Cargo.toml
+   (cd frontend && npm ci)                            # only for --ui web
+   scripts/launch/make-venv.sh --allow-network        # the Python environment, at the versions in the lock file
+   ```
+5. Start it, and stop it:
+   ```bash
+   ./docket start --ui web      # library in ~/docket-product; closing the window stops everything
+   ./docket stop
+   ```
+
+`./docket diagnose` lists what is missing. The first start compiles the program and takes several minutes; `./docket start --no-build` starts what is already built. To protect conversations, memory and reminders add `--encrypt`, then keep a recovery copy of the key with `./docket key export` (documents and their index are not covered: use disk encryption). The rest of the page is about the `docket` command for your own documents.
+
 ## Working in this repository
 
 ```bash
@@ -55,12 +84,12 @@ make -j4 test                  # every suite; no model is called
 
 The current state is experimental and not qualified: reworded answers are often shown as quotations from the source, and voice is off unless enabled. Agent rules are in [AGENTS.md](AGENTS.md).
 
-Start with [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [docs/development/DEVELOPMENT.md](docs/development/DEVELOPMENT.md). The rest of this page is about the `docket` command for your own documents.
+Start with [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [docs/development/DEVELOPMENT.md](docs/development/DEVELOPMENT.md).
 
 ## Prerequisites
 
-- **Linux** is the verified platform for this branch. The library lock uses Unix file locking, and restore requires Linux atomic directory exchange. Windows and macOS are not verified or supported by these new operations.
-- **Python 3.12+** (`python3 --version`)
+- **Linux only.** The library lock uses Unix file locking and restore needs Linux atomic directory exchange. Windows and macOS are not supported.
+- **Python 3.12** (`python3 --version`); the lock file and the installers are for 3.12
 - **[Ollama](https://ollama.com)** installed and running, with both required models pulled:
   ```bash
   ollama pull qwen3:14b
@@ -70,9 +99,6 @@ Start with [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [d
   ```bash
   # Debian/Ubuntu
   sudo apt install pipx
-
-  # macOS
-  brew install pipx
 
   # Anything else / no system package available
   python3 -m pip install --user pipx
@@ -85,20 +111,22 @@ Docket is installed from a local checkout of this repository, so you always get 
 
 ```bash
 git checkout rust-app           # the branch with current development; use whichever branch or tag you want to run
-pipx install ./agent/python
+pipx install --pip-args="-c $PWD/packaging/requirements-lock.txt" ./agent/python
 ```
+
+The `-c` option installs the library versions this code was checked with, not whatever is newest.
 
 First install downloads several GB (Docling pulls in PyTorch for document parsing) and can take a few minutes.
 
 If your system's default `python3` is older than 3.12, point pipx at a specific interpreter instead:
 
 ```bash
-pipx install --python python3.12 ./agent/python
+pipx install --python python3.12 --pip-args="-c $PWD/packaging/requirements-lock.txt" ./agent/python
 ```
 
 There is deliberately no `pipx install git+https://…` command here: a branch published on GitHub can lag behind the work in a local checkout, and installing from a stale ref gives you older code than this document describes.
 
-On first use Docket also downloads a small tokenizer (`Qwen/Qwen3-Embedding-0.6B`) from Hugging Face, used to keep chunks within the embedding model's limits. Offline, it falls back to an estimate and logs a warning; set `DOCKET_EMBED_TOKENIZER=heuristic` to skip the download.
+Docket does not fetch anything from Hugging Face on its own. Chunk sizes use a small tokenizer (`Qwen/Qwen3-Embedding-0.6B`) if it is already on the computer and an estimate otherwise; `HF_HUB_OFFLINE=0` lets it be downloaded, and `DOCKET_EMBED_TOKENIZER=heuristic` always estimates.
 
 ## Verify
 
@@ -150,7 +178,7 @@ By default, Docket stores its local index and data under `~/.local/share/docket`
 
 ## How answers behave
 
-- The full-screen UI shows **Searching...** immediately, before model work starts, then reports the current phase. This is progress reporting; answer text is not streamed.
+- The window reports the current phase while it works. This is progress reporting; answer text is not streamed.
 - Every answer cites the passages it used, like `[report.pdf #a1b2c3d4]`. If the evidence doesn't contain the answer, Docket says `I don't know based on the available evidence.` instead of guessing.
 - Answer time depends on the local model, question and available resources. Thinking is on by default. `DOCKET_ANSWER_THINK=false` can reduce latency at the cost of correct answers on harder questions.
 - Naming a file explicitly, like `in Revenue-FY2024-25.xlsx`, restricts the search to that file. Topical words alone never do.
@@ -159,12 +187,12 @@ By default, Docket stores its local index and data under `~/.local/share/docket`
 
 ## Upgrading
 
-A newer Docket upgrades its database automatically the first time it opens it, and an older Docket can no longer query or ingest against the upgraded database. **Back up your data directory before the first run after an upgrade:**
+A newer Docket upgrades its database automatically the first time it opens it, and an older Docket can no longer query or ingest against the upgraded database. Before upgrading, it keeps a checked copy of the database for 14 days in `schema-backups/` inside the library and says where. That copy holds the database only, so **still back up before the first run after an upgrade:**
 
 ```bash
 docket backup ~/docket-backup-before-upgrade.zip
 git pull                         # or check out the branch or tag you want, from the repository root
-pipx install --force ./agent/python
+pipx install --force --pip-args="-c $PWD/packaging/requirements-lock.txt" ./agent/python
 ```
 
 Files you have already ingested are not re-chunked automatically, so improvements to how documents are split and indexed only reach new or changed files until you apply them:
@@ -213,7 +241,7 @@ docket backup /path/outside-library/snapshot.zip
 DOCKET_DATA_DIR=/path/to/new-library docket restore /path/outside-library/snapshot.zip
 ```
 
-Backup includes a consistent SQLite snapshot, search vectors, stored originals and manifests, preferences and private feedback. Omit the destination for a dated directory beside the library. Checksums and library checks run before publication. Backups contain private document content; keep them private.
+Backup includes a consistent SQLite snapshot, search vectors, stored originals and manifests, imported copies, preferences, private feedback, and the service's records (conversations, memory, reminders, tasks and action records; sealed ones stay sealed and need the same key). Logs, models, browser session data, sign-ins and the keyring key are not included. Omit the destination for a dated directory beside the library. Checksums and library checks run before publication. Backups contain private document content; keep them private.
 
 Restore verifies the snapshot before swapping it into place. A non-empty destination is refused unless you add `--force`. The previous library stays as a dated side copy, and a failed post-restore check rolls the swap back. Restart other Docket windows after restoring. Original user documents are never changed.
 
