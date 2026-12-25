@@ -1148,6 +1148,8 @@ impl Run<'_> {
         let mut outcomes: Vec<String> = vec![];
         let mut traces: Vec<serde_json::Value> = vec![];
         let mut answered = 0;
+        // Each question is read with the ones already asked again of this file; the other version's answers are not sent.
+        let mut asked: Vec<docket_proto::api::Turn> = vec![];
         for q in &chain.questions {
             let scope = Scope {
                 source_id: req.source_id.clone(),
@@ -1158,7 +1160,7 @@ impl Run<'_> {
                 question: q.clone(),
                 scope: Some(scope),
                 stream: false,
-                history: vec![],
+                history: asked.clone(),
             };
             let ran = match self.worker_ask(turn, ask).await {
                 Asked::NoSlot => {
@@ -1243,6 +1245,17 @@ impl Run<'_> {
                 .iter()
                 .filter_map(|c| c.evidence_version_id.clone())
                 .collect();
+            if asked.len() == 6 {
+                asked.remove(0);
+            }
+            asked.push(docket_proto::api::Turn {
+                question: q.chars().take(500).collect(),
+                answer: if ok {
+                    r.answer.chars().take(1_000).collect()
+                } else {
+                    String::new()
+                },
+            });
             traces.extend(r.diagnostic_trace.clone());
             if ok {
                 answered += 1;

@@ -14,6 +14,8 @@ pub struct Question {
     pub text: String,
     pub scope: ScopeRequest,
     pub history: Vec<Turn>,
+    /// The earlier question these words lean on, when the caller resolved one. It is context, never part of `text`.
+    pub follows: Option<String>,
     pub stream: bool,
 }
 
@@ -46,6 +48,27 @@ fn scope(request: &AskRequest) -> Result<ScopeRequest, &'static str> {
     }
 }
 
+/// How a follow-up is written where only one string can travel (the kernel's records and the Python engine).
+pub const FOLLOWS_MARKER: &str = "(this follows the earlier question:";
+
+/// The words the person typed, and the earlier question they follow, if the string carries one. A chain of follow-ups
+/// nests; the innermost, self-contained question is the one kept.
+pub fn split_follow_up(question: &str) -> (String, Option<String>) {
+    let Some((said, rest)) = question.split_once(FOLLOWS_MARKER) else {
+        return (question.to_string(), None);
+    };
+    let depth = 1 + rest.matches(FOLLOWS_MARKER).count();
+    let mut earlier = rest.rsplit(FOLLOWS_MARKER).next().unwrap_or(rest).trim();
+    for _ in 0..depth {
+        earlier = earlier.strip_suffix(')').unwrap_or(earlier);
+    }
+    let (said, earlier) = (said.trim(), earlier.trim());
+    if said.is_empty() || earlier.is_empty() {
+        return (question.to_string(), None);
+    }
+    (said.to_string(), Some(earlier.to_string()))
+}
+
 impl Question {
     pub fn parse(request: &AskRequest) -> Result<Self, &'static str> {
         if request.question.trim().is_empty() {
@@ -59,11 +82,46 @@ impl Question {
         {
             return Err("history must be up to 12 {question, answer} strings");
         }
+        let (text, follows) = split_follow_up(&request.question);
+        let mut history = request.history.clone();
+        // the earlier question is read with the conversation, whether or not the caller also sent it there
+        if let Some(earlier) = &follows {
+            if !history.iter().any(|t| t.question == *earlier) {
+                history.push(Turn {
+                    question: earlier.clone(),
+                    answer: String::new(),
+                });
+            }
+        }
         Ok(Self {
-            text: request.question.clone(),
+            text,
             scope: scope(request)?,
-            history: request.history.clone(),
+            history,
+            follows,
             stream: request.stream,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_earlier_question_is_split_from_the_words_typed() {
+        let wrapped = format!("And Q2? {FOLLOWS_MARKER} What was rent (net) in Q1?)");
+        assert_eq!(
+            split_follow_up(&wrapped),
+            ("And Q2?".into(), Some("What was rent (net) in Q1?".into()))
+        );
+        let chain = format!("And Q3? {FOLLOWS_MARKER} {wrapped})");
+        assert_eq!(
+            split_follow_up(&chain),
+            ("And Q3?".into(), Some("What was rent (net) in Q1?".into()))
+        );
+        assert_eq!(
+            split_follow_up("plain (words)"),
+            ("plain (words)".into(), None)
+        );
     }
 }

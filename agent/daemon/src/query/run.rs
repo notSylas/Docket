@@ -181,6 +181,7 @@ impl Turn<'_> {
             question,
             standalone.as_deref(),
             &history,
+            self.question.follows.is_some(),
             &focus,
         )
         .await?;

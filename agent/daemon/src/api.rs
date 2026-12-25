@@ -105,6 +105,13 @@ impl AppState {
         }
     }
 
+    /// Who answers document questions, chosen here instead of by the environment. Set before [`Self::with_kernel`],
+    /// which keeps its own copy.
+    pub fn with_execution(mut self, execution: crate::query::QueryExecution) -> Self {
+        self.tasks = self.tasks.with_execution(execution);
+        self
+    }
+
     /// `new` reads the setting from the environment; this chooses it directly.
     pub fn with_native_reads(mut self, library: NativeReads) -> Self {
         self.library = Some(library);

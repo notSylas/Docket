@@ -22,6 +22,7 @@ mod flaws;
 mod followup;
 mod gmail_mock;
 mod mnemosyne;
+mod native_follow_up;
 mod renaissance;
 
 const T: Duration = Duration::from_secs(20);
@@ -318,11 +319,27 @@ impl World {
             (cfg, kernel)
         });
         let (cfg, kernel) = make();
+        World::boot(dir, script, make, cfg, kernel, None).await
+    }
+
+    async fn boot(
+        dir: tempfile::TempDir,
+        script: Arc<Mutex<Script>>,
+        make: Configure,
+        cfg: Config,
+        kernel: KernelConfig,
+        execution: Option<docketd::query::QueryExecution>,
+    ) -> World {
         let sock = cfg.socket.clone();
         let (stop, rx) = oneshot::channel::<()>();
-        tokio::spawn(docketd::serve_with(cfg, Some(kernel), async {
-            let _ = rx.await;
-        }));
+        tokio::spawn(docketd::serve_with_execution(
+            cfg,
+            Some(kernel),
+            execution,
+            async {
+                let _ = rx.await;
+            },
+        ));
         let w = World {
             sock,
             dir,

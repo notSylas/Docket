@@ -89,6 +89,15 @@ fn a_quarter_over_monthly_rows_is_added_up_only_when_a_total_is_asked_for() {
 }
 
 #[test]
+fn a_spelled_quarter_is_read_and_a_fiscal_one_is_not() {
+    gives("What were total net sales in the first quarter?", "360");
+    gives("Total net sales for South in the 1st quarter", "140");
+    assert!(ask("Total net sales in the second quarter").is_err());
+    let why = ask("Total net sales in the first quarter of the financial year").unwrap_err();
+    assert!(why.contains("first") || why.contains("financial"), "{why}");
+}
+
+#[test]
 fn what_is_not_understood_is_said_usefully() {
     let why = ask("Net sales for South in February 2026").unwrap_err();
     assert!(why.contains("2026") && !why.contains("february"), "{why}");

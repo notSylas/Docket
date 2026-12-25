@@ -4,6 +4,7 @@
 
 use super::semantics;
 use super::store::Turn;
+use crate::query::request::FOLLOWS_MARKER;
 
 /// What the words of a follow-up leave open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -151,7 +152,7 @@ pub fn resolve(utterance: &str, turns: &[Turn], selected: bool) -> Resolution {
         (Open::One, 1) | (Open::Several, _) => {
             let action = found[0].1.clone();
             let list = found.iter().map(|(q, _)| q.as_str()).collect::<Vec<_>>().join("; ");
-            Resolution::Resolved { question: format!("{said} (this follows the earlier question: {list})"), action }
+            Resolution::Resolved { question: format!("{said} {FOLLOWS_MARKER} {list})"), action }
         }
         (Open::One, _) => Resolution::Ask(format!("More than one earlier question could be meant by that: {}. Which one do you mean?", listed(&found))),
     }
