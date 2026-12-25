@@ -154,7 +154,7 @@ jobs:
           .venv-ci/bin/python -m pip install -e "agent/python[dev]" -c packaging/requirements-lock-cpu.txt \
             --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Build the service
-        run: cargo build --locked -p docketd
+        run: cargo build --locked -p docketd -p docket-proto
       - name: QA gates, core profile and release settings (a missing prerequisite fails)
         run: .venv-ci/bin/python -m unittest discover -s scripts/qa/tests -v
         env:

@@ -37,6 +37,8 @@ class Degraded(unittest.TestCase):
         binary = pathlib.Path(os.environ.get("DOCKET_QA_DOCKETD") or target / "debug/docketd")
         client = binary.parent / "docket-cli"
         if not (binary.is_file() and client.is_file() and shutil.which("curl")):
+            if os.environ.get("DOCKET_QA_REQUIRE") == "1":
+                self.fail("missing: docketd, docket-cli or curl")
             self.skipTest("launcher start NOT checked: docketd, docket-cli or curl missing")
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
