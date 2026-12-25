@@ -1251,7 +1251,7 @@ async fn conversations_are_shared_selected_isolated_and_deletable() {
     // A client that names no conversation (voice) continues the current one.
     w.will(reply("Hello."));
     let r = w
-        .say_with(json!({"utterance": "hello", "channel": "voice"}))
+        .say_with(json!({"utterance": "hello, are you there", "channel": "voice"}))
         .await;
     assert_eq!(r["conversation_id"], a.as_str());
     let (_, b) = w.http("POST", "/v1/kernel/conversations", None).await;
@@ -1711,7 +1711,7 @@ async fn a_reply_preview_stays_local_and_a_changed_mailbox_is_noticed() {
 async fn documents_and_mail_are_compared_and_topics_move_between_them() {
     let w = World::start_mail().await;
     w.will(reply("Hello."));
-    w.say("c1", "Good morning").await;
+    w.say("c1", "Good morning, how are you?").await;
     w.will(ask_doc("How much is the rent?"));
     w.say("c1", "How much is the rent?").await;
     w.will(tool("mail.search", json!({"about": "deployment"})));

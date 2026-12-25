@@ -915,7 +915,7 @@ impl Kernel {
 
     async fn turn_with(
         self: Arc<Self>,
-        req: TurnRequest,
+        mut req: TurnRequest,
         progress: Option<Progress>,
     ) -> Result<Value, &'static str> {
         let started = Instant::now();
@@ -1018,9 +1018,18 @@ impl Kernel {
             thread: None,
             diagnostic_trace: None,
         };
-        let saved = self
-            .store
-            .update(&conv, &session, |c| c.turns.push(turn.clone()));
+        // A spoken request names no documents. It is held to the ones ticked in the window, which only narrows what is read.
+        let spoken = turn.channel == "voice";
+        let mut inherited = false;
+        let saved = self.store.update(&conv, &session, |c| {
+            if !spoken {
+                c.scope = req.documents.clone();
+            } else if req.documents.is_empty() && req.source_id.is_none() && !c.scope.is_empty() {
+                req.documents = c.scope.clone();
+                inherited = true;
+            }
+            c.turns.push(turn.clone())
+        });
         if saved.is_ok() && self.store.current(&session).is_none() {
             let _ = self.store.set_current(&session, &conv);
         }
@@ -1049,6 +1058,10 @@ impl Kernel {
             "turn_accepted",
             json!({"conversation_id": conv, "turn_id": turn.id}),
         );
+        if inherited {
+            turn.notes
+                .push("only the documents ticked in the window were searched".into());
+        }
         if saved.is_ok() {
             run.turn(&req, &mut turn).await;
             run.lookup_instead(&mut turn).await;
@@ -3297,7 +3310,7 @@ async fn post_turn(State(k): State<Arc<Kernel>>, Json(mut req): Json<TurnRequest
 
 /// The session's conversations, newest first, with which one is current and what they take on disk.
 fn overview(k: &Kernel, session: &str) -> Value {
-    json!({"conversations": k.store.list(session), "current": k.store.current(session), "stored_bytes": k.store.bytes()})
+    json!({"conversations": k.store.list(session, None), "current": k.store.current(session), "stored_bytes": k.store.bytes()})
 }
 
 /// `?session_id=…`, "local" when absent.
@@ -3333,11 +3346,102 @@ async fn list_conversations(
     RawQuery(q): RawQuery,
     headers: HeaderMap,
 ) -> Response {
+    // `?q=words`: only the conversations that hold them, by name or by what was said.
+    let about = q.as_deref().and_then(|q| {
+        q.split('&')
+            .find_map(|p| p.strip_prefix("q="))
+            .map(unescaped)
+    });
     let session = match k.caller(q, &headers) {
         Ok(s) => s,
         Err(r) => return r,
     };
-    Json(overview(&k, &session)).into_response()
+    let mut v = overview(&k, &session);
+    if let Some(about) = about.filter(|a| !a.trim().is_empty()) {
+        v["conversations"] = json!(k.store.list(&session, Some(about.trim())));
+    }
+    Json(v).into_response()
+}
+
+/// A query value with its `%XX` and `+` escapes undone.
+fn unescaped(value: &str) -> String {
+    let b = value.as_bytes();
+    let (mut out, mut i) = (Vec::with_capacity(b.len()), 0);
+    while i < b.len() {
+        let hex = (b[i] == b'%')
+            .then(|| value.get(i + 1..i + 3))
+            .flatten()
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        match hex {
+            Some(byte) => (out.push(byte), i += 3),
+            None => (out.push(if b[i] == b'+' { b' ' } else { b[i] }), i += 1),
+        };
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Rename {
+    title: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Ticked {
+    documents: Vec<String>,
+}
+
+/// Change one of the caller's own conversations.
+fn amend_own(
+    k: &Kernel,
+    id: &str,
+    q: Option<String>,
+    headers: &HeaderMap,
+    f: impl FnOnce(&mut store::Conversation),
+) -> Response {
+    let session = match k.caller(q, headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    if !store::valid_id(id) || k.store.load(id).is_none_or(|c| c.session != session) {
+        return error(StatusCode::NOT_FOUND, "no such conversation");
+    }
+    match k.store.amend(id, f) {
+        Ok(true) => Json(overview(k, &session)).into_response(),
+        _ => error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "the conversation could not be changed",
+        ),
+    }
+}
+
+/// An empty title goes back to how the conversation began.
+async fn rename_conversation(
+    State(k): State<Arc<Kernel>>,
+    Path(id): Path<String>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+    Json(req): Json<Rename>,
+) -> Response {
+    let title = clip(req.title.trim(), 80);
+    amend_own(&k, &id, q, &headers, |c| {
+        c.title = Some(title).filter(|t| !t.is_empty())
+    })
+}
+
+/// What is ticked in the window now, so that it holds before anything is typed.
+async fn scope_conversation(
+    State(k): State<Arc<Kernel>>,
+    Path(id): Path<String>,
+    RawQuery(q): RawQuery,
+    headers: HeaderMap,
+    Json(req): Json<Ticked>,
+) -> Response {
+    if req.documents.len() > 500 || req.documents.iter().any(|d| d.len() > 256) {
+        return error(StatusCode::BAD_REQUEST, "too many documents");
+    }
+    amend_own(&k, &id, q, &headers, |c| c.scope = req.documents)
 }
 
 /// A new, empty conversation, made current.
@@ -3353,7 +3457,7 @@ async fn new_conversation(
     // An unused empty one is taken again rather than piling up.
     let id = match k
         .store
-        .list(&session)
+        .list(&session, None)
         .into_iter()
         .find(|c| c.turns == 0 && !c.damaged)
     {
@@ -3577,6 +3681,14 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route(
             "/v1/kernel/conversations/{id}",
             get(get_conversation).delete(delete_conversation),
+        )
+        .route(
+            "/v1/kernel/conversations/{id}/rename",
+            post(rename_conversation),
+        )
+        .route(
+            "/v1/kernel/conversations/{id}/scope",
+            post(scope_conversation),
         )
         .route("/v1/kernel/web", get(get_web))
         .route("/v1/kernel/view", get(get_view))

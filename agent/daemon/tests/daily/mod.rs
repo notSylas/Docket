@@ -163,3 +163,61 @@ async fn yes_after_did_you_mean_that_runs_what_was_heard() {
     let sent = &w.model_calls()[1]["messages"][1]["content"];
     assert_eq!(sent, "timber.");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_spoken_question_keeps_to_the_ticked_documents_and_conversations_can_be_found_and_named()
+{
+    let w = World::start().await;
+    w.will(ask_doc("How much is the rent?"));
+    w.say_with(
+        json!({"conversation_id": "c1", "utterance": "How much is the rent?", "documents": ["d1"]}),
+    )
+    .await;
+    w.will(ask_doc("When is it due?"));
+    let r = w.say_with(json!({"conversation_id": "c1", "utterance": "When is the rent due?", "channel": "voice"})).await;
+    assert_eq!(r["envelope"]["scope"]["document_ids"], json!(["d1"]), "{r}");
+
+    // Unticking holds at once, before anything is typed.
+    let (code, v) = w
+        .http(
+            "POST",
+            "/v1/kernel/conversations/c1/scope",
+            Some(json!({"documents": []})),
+        )
+        .await;
+    assert_eq!(code, 200, "{v}");
+    w.will(ask_doc("Who is the landlord?"));
+    let r = w.say_with(json!({"conversation_id": "c1", "utterance": "Who is the landlord?", "channel": "voice"})).await;
+    assert!(r["envelope"]["scope"]["document_ids"].is_null(), "{r}");
+
+    let (code, v) = w
+        .http(
+            "POST",
+            "/v1/kernel/conversations/c1/rename",
+            Some(json!({"title": "The lease"})),
+        )
+        .await;
+    assert_eq!(
+        (code, v["conversations"][0]["title"].as_str()),
+        (200, Some("The lease")),
+        "{v}"
+    );
+    for (q, found) in [("the%20lease", 1), ("landlord", 1), ("zebra", 0)] {
+        let (_, v) = w
+            .http("GET", &format!("/v1/kernel/conversations?q={q}"), None)
+            .await;
+        assert_eq!(
+            v["conversations"].as_array().unwrap().len(),
+            found,
+            "{q}: {v}"
+        );
+    }
+    let (code, _) = w
+        .http(
+            "POST",
+            "/v1/kernel/conversations/none/rename",
+            Some(json!({"title": "x"})),
+        )
+        .await;
+    assert_eq!(code, 404);
+}
