@@ -11,3 +11,6 @@ export const ExpandIcon = () => <Icon d="M14 4h6v6M20 4l-6 6M10 20H4v-6m0 6 6-6"
 export const CloseIcon = () => <Icon d="m6 6 12 12M18 6 6 18" />;
 export const MuteIcon = () => <Icon><path d="M9 9v3a3 3 0 0 0 5 2M15 10V6a3 3 0 0 0-6 0M5 11a7 7 0 0 0 11 5M19 11a7 7 0 0 1-1 3M12 18v3m-4 0h8M4 4l16 16" /></Icon>;
 export const HistoryIcon = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Icon>;
+export const InternetIcon = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17-5-5-5-12 0-17" /></Icon>;
+export const ModelIcon = () => <Icon><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M10 4v3m4-3v3m-4 10v3m4-3v3M4 10h3m-3 4h3m10-4h3m-3 4h3" /></Icon>;
+export const InfoIcon = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5m0-8.5v.01" /></Icon>;

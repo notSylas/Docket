@@ -98,26 +98,47 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 #app .center{padding-bottom:26px}
 .banner{color:#fff;opacity:.9;text-shadow:0 1px 3px #000,0 0 6px #000}
 
-/* Settings: one card of rows; everything technical waits behind Advanced. */
-.health{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 14px!important}
-.health:before{content:'';width:7px;height:7px;border-radius:50%;background:#4ade80}
-.health.down:before{background:#fb923c}
-.group{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px}
-.setting{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 18px;min-height:68px}
-.setting+.setting{border-top:1px solid #ffffff12}
+/* Settings: a window over the app with its sections down the side. Flat rows, one left edge, one right edge. */
+.veil{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:#000a;animation:veil .2s ease both}
+@keyframes veil{from{opacity:0}}
+.settings{width:min(100%,940px);height:min(100%,660px);display:grid;grid-template:"head head" auto "nav body" minmax(0,1fr)/212px minmax(0,1fr);background:#16171c;border:1px solid #ffffff1a;border-radius:16px;overflow:hidden;box-shadow:0 30px 90px #000c;animation:pop .25s cubic-bezier(.2,.9,.3,1.15) both;outline:0}
+@keyframes pop{from{transform:scale(.97);opacity:0}}
+.settings-head{grid-area:head;display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px 20px;border-bottom:1px solid #ffffff14}
+.settings-head h2{font-size:15px;font-weight:600}
+.settings-head button{padding:0;width:36px;height:36px}
+.settings nav{grid-area:nav;display:flex;flex-direction:column;gap:2px;padding:10px;border-right:1px solid #ffffff14;overflow:auto}
+.settings nav button{display:flex;align-items:center;gap:11px;padding:0 10px;min-height:36px;border-radius:8px;font-size:14px;color:#d4d5dd;text-align:left;white-space:nowrap}
+.settings nav button[aria-current]{background:#ffffff17;color:#fff}
+.settings nav svg{width:18px;height:18px;flex-shrink:0}
+.settings-body.drawer-content{grid-area:body;padding:6px 26px 26px;overflow:auto}
+.settings-body h3{font-size:15px;font-weight:600;margin:22px 0 4px}
+.settings-body h3:first-child{margin-top:12px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:52px;padding:9px 0;border-bottom:1px solid #ffffff12}
 .setting .what{min-width:0}
-.setting strong{display:block;font-size:14.5px;font-weight:500}
-.setting small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}
-.setting>button{flex-shrink:0;border-radius:10px}
-.setting .value,.setting .tag{color:var(--muted);flex-shrink:0;font-size:13px}
-.setting select{appearance:none;-webkit-appearance:none;flex-shrink:0;min-height:40px;padding:0 36px 0 14px;border:1px solid var(--line);border-radius:10px;color:var(--text);background:#ffffff0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%239a9db0' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center}
-.setting select option{background:var(--panel)}
-.switch{appearance:none;-webkit-appearance:none;position:relative;flex-shrink:0;width:44px;height:26px;border-radius:13px;background:#ffffff26;cursor:pointer;transition:background .2s}
-.switch:after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
-.switch:checked{background:#7c6cf2}
-.switch:checked:after{transform:translateX(18px)}
-.disclose{color:var(--muted);font-size:13px;margin:6px 0 18px;padding-left:4px}
-.disclose:after{content:' ›'}
-.disclose[aria-expanded=true]:after{content:' ⌄'}
-.endpoint .item{border-radius:16px}
+.setting strong{display:block;font-size:14px;font-weight:400}
+.setting small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:1px;overflow-wrap:anywhere}
+.setting .value{color:var(--muted);flex-shrink:0;font-size:13.5px}
+.pair{display:flex;gap:8px;flex-shrink:0}
+.settings-body button.secondary,.segments button{min-height:34px;padding:0 13px;border:0;border-radius:8px;background:#ffffff17;font-size:13.5px;flex-shrink:0}
+.settings-body button.secondary:hover:not(:disabled){background:#ffffff26}
+.settings-body .buttons{margin-top:12px}
+.setting select{appearance:none;-webkit-appearance:none;max-width:330px;min-width:0;min-height:34px;padding:0 30px 0 12px;border:0;border-radius:8px;color:var(--text);text-align:right;text-overflow:ellipsis;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%239a9db0' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center}
+.setting select:hover{background-color:#ffffff12}
+.setting select option{background:#16171c}
+.segments{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:11px;background:#ffffff0a;width:fit-content;margin-top:8px}
+.segments button{background:none}
+.settings-body .segments button[aria-pressed=true]{background:#ffffff22;border:0}
+.settings-body .note{color:var(--muted);font-size:12.5px;line-height:1.55;margin:8px 0}
+.settings-body .note[role=alert]{color:#fbbf7a}
+.endpoint .setting{border:0;padding-bottom:2px}
+.endpoint form{display:flex;gap:8px;padding-bottom:12px;border-bottom:1px solid #ffffff12}
+.endpoint input{flex:1;min-width:0;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid #ffffff1f;background:#0d0e12;color:var(--text)}
+.switch{appearance:none;-webkit-appearance:none;position:relative;flex-shrink:0;width:40px;height:24px;border-radius:12px;background:#ffffff2b;cursor:pointer;transition:background .2s}
+.switch:after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.switch:checked{background:#6d7cf6}
+.switch:checked:after{transform:translateX(16px)}
+.settings-body .level{margin:10px 0}
+@media(max-width:700px){.veil{padding:8px}.settings{grid-template:"head" auto "nav" auto "body" minmax(0,1fr)/minmax(0,1fr)}.settings nav{flex-direction:row;border-right:0;border-bottom:1px solid #ffffff14;padding:6px}.settings nav svg{display:none}.settings-body.drawer-content{padding:4px 14px 20px}.setting select{max-width:220px}}
+.reduced .veil,.reduced .settings{animation:none}
+@media(prefers-reduced-motion:reduce){.veil,.settings{animation:none}}
 .drawer-content{padding-top:18px}

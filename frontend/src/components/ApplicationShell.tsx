@@ -16,14 +16,14 @@ import { LibraryPanel } from './LibraryPanel.tsx';
 import { ModelReadiness } from './ModelReadiness.tsx';
 import { RecoveryState } from './RecoveryState.tsx';
 import { useConfirmation } from './SecureConfirmationBridge.ts';
-import { SettingsPanel, type Motion } from './SettingsPanel.tsx';
+import { SettingsDialog, type Motion, type SettingsSection } from './SettingsPanel.tsx';
 import { Tooltip } from './Tooltip.tsx';
 import { VoiceSettings } from './VoiceSettings.tsx';
 
 const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
   conversation: ['Conversation', 'With Kivon, on this computer'], history: ['Conversations', 'Saved on this computer'],
   library: ['Library', 'Your documents'], activity: ['Activity', 'Tasks, reminders and approvals'],
-  settings: ['Settings', 'And diagnostics'], voice: ['Voice & Audio', 'Settings'], evidence: ['Source evidence', 'Source inspection'],
+  settings: ['Settings', ''], voice: ['Settings', ''], evidence: ['Source evidence', 'Source inspection'],
 };
 
 // The one preference this window keeps between starts. It is presentation only, so it stays in the web view's own storage.
@@ -50,6 +50,7 @@ export function ApplicationShell() {
   const [readinessProblem, setReadinessProblem] = useState('');
   const [problem, setProblem] = useState('');
   // Speaking is the front door; the text box opens when asked for and stays as it was left.
+  const [section, setSection] = useState<SettingsSection>('general');
   const [typing, setTyping] = useState(() => localStorage.getItem('docket.typing') === 'yes');
   const [draft, setDraft] = useState<Draft>({ text: '', n: 0 });
   useEffect(() => { localStorage.setItem('docket.typing', typing ? 'yes' : 'no'); if (typing) input.current?.focus(); }, [typing]);
@@ -267,6 +268,9 @@ export function ApplicationShell() {
   const chat = state.panel === '' || state.panel === 'conversation';
   const tab = chat ? 0 : state.panel === 'library' ? 1 : state.panel === 'activity' ? 2 : -1;
   const [title, meta] = state.panel ? TITLES[state.panel] : ['', ''];
+  // Settings is a window over the app; the voice part of it is where voice problems lead.
+  const settings = state.panel === 'settings' || state.panel === 'voice';
+  const showSection = (s: SettingsSection) => { if (s === 'voice') open('voice'); else { setSection(s); open('settings'); } };
   const mine = activity?.actions.actions.filter(a => a.conversation === state.conversation) ?? [];
   const asked = activity?.memory.proposals.filter(p => p.conversation === state.conversation) ?? [];
   const waiting = (activity?.memory.proposals.length ?? 0) + (activity?.actions.actions.filter(a => a.state === 'awaiting_approval').length ?? 0) + (activity?.memory.notices.length ?? 0);
@@ -274,7 +278,7 @@ export function ApplicationShell() {
 
   return (
     <div id="app" className={[mode, reduced && 'reduced', low && 'low', suspended && 'suspended'].filter(Boolean).join(' ')}>
-      <header>
+      <header inert={settings}>
         <div className="brand"><div className="mark" />KIVON</div>
         <nav className="tabs" aria-label="Primary" data-at={tab}>
           <i className="glide" aria-hidden="true" />
@@ -286,10 +290,10 @@ export function ApplicationShell() {
           <span className="local">{ready ? 'On-device' : 'Connecting'}</span>
           <button aria-label="New conversation" data-tip="New conversation" onClick={startNew} disabled={!ready}><Plus /></button>
           <button onClick={() => open('history')} aria-label="Earlier conversations" data-tip="Earlier conversations" aria-expanded={state.panel === 'history'} disabled={!ready}><HistoryIcon /></button>
-          <button onClick={() => toggle('settings')} aria-label="Settings" data-tip="Settings" aria-expanded={state.panel === 'settings' || state.panel === 'voice'}><SettingsIcon /></button>
+          <button onClick={() => { setSection('general'); toggle('settings'); }} aria-label="Settings" data-tip="Settings" aria-expanded={settings}><SettingsIcon /></button>
         </div>
       </header>
-      <main className="workspace">
+      <main className="workspace" inert={settings}>
         <section className={`center ${chatting ? 'chatting' : 'fresh'}`} inert={!chat}>
           <Aurora mode={mode} reduced={reduced} suspended={suspended || !chat} low={low} onSlow={() => setLowered(true)} />
           <div className="flow" ref={flow}>
@@ -316,7 +320,7 @@ export function ApplicationShell() {
             <VoiceLines voice={voice} onWake={on => tellVoice(on ? 'mode wake' : 'mode ptt')} />
           </div>
         </section>
-        {state.panel && !chat && (
+        {state.panel && !chat && !settings && (
           <section className="page" key={state.panel} aria-label={title}>
             <div className="page-inner">
               <div className="drawer-head">
@@ -333,14 +337,17 @@ export function ApplicationShell() {
             ))}
             {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} />}
-            {state.panel === 'settings' && <SettingsPanel status={status} motion={motion} onMotion={setMotion} lowered={lowered}
-              voice={voiceCaption(voice)} onVoice={() => open('voice')} models={<ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />} />}
-            {state.panel === 'voice' && <VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} onBack={() => open('settings')} />}
               </div>
             </div>
           </section>
         )}
       </main>
+      {settings && (
+        <SettingsDialog section={state.panel === 'voice' ? 'voice' : section} onSection={showSection} onClose={() => dispatch({ type: 'panel', panel: '' })}
+          status={status} motion={motion} onMotion={setMotion} lowered={lowered}
+          voice={<VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} />}
+          models={<ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />} />
+      )}
       <Tooltip />
       <div className="banner">Experimental · test data only</div>
     </div>

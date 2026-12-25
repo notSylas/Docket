@@ -466,7 +466,8 @@ def import_in_window(s):
 def readiness(s):
     close_panel(s)
     s.press("Settings")
-    s.app.wait_text("MODELS AND ENGINES", 15)
+    s.press("Model")
+    s.app.wait_text("Models and engines", 15)
     s.app.wait_text("Voice conversation", 90)
     text = s.app.text()
     for title in ("Import PDFs that carry their own text", "Import scanned PDFs (OCR)", "Answer questions (model server)"):
@@ -502,7 +503,8 @@ def voice_indicators(s):
         s.press("Turn the microphone off")
         E.wait("the mute command", 10, lambda: "mode off" in control.read_text().splitlines())
         s.press("Settings")
-        s.app.wait_text("VOICE LISTENING", 15)
+        s.press("Voice & audio")
+        s.app.wait_text("Listening mode", 15)
         s.press("Continuous (2 minutes)")
         E.wait("the continuous command", 10, lambda: "mode continuous" in control.read_text().splitlines())
         now.update(state="activated", mode="continuous")
@@ -678,7 +680,7 @@ def endpoint_and_states():
             def settings():
                 s.press("Close panel") if s.app.find(label="Close panel") else None
                 s.press("Settings")
-                s.press("Advanced") if not s.app.find(label="Model endpoint address") else None
+                s.press("Model")
                 return s.app.wait("endpoint field", 15, role="entry", label="Model endpoint address")
 
             def value():  # the field's content; its accessible name is the label

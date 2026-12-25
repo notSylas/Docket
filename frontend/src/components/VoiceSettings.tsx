@@ -5,6 +5,7 @@ import type { AudioDevice, Readiness, VoiceCommand, VoiceDiagnosis, VoiceState, 
 import { levels } from '../state/levels.ts';
 import { voiceCaption } from '../state/voice.ts';
 import { LevelMeter } from './LevelMeter.tsx';
+import { Row } from './SettingsPanel.tsx';
 
 const CHOICES: [VoiceCommand, string, string, string][] = [
   ['mode ptt', 'ptt', 'Push-to-talk', 'Nothing is listened to until you press the microphone. The default from this window.'],
@@ -35,21 +36,21 @@ function DevicePicker({ label, devices, saved, onPick, disabled }: { label: stri
   const used = saved ? chosen : automatic;
   return (
     <>
-      <label className="field">{label}
-        <select value={saved ?? ''} disabled={disabled} onChange={e => onPick(e.target.value || null)}>
+      <Row title={label}>
+        <select aria-label={label} value={saved ?? ''} disabled={disabled} onChange={e => onPick(e.target.value || null)}>
           <option value="">Automatic{automatic ? `: ${automatic.name}` : ' (system default)'}</option>
           {devices.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           {saved && !chosen && <option value={saved}>Disconnected device</option>}
         </select>
-      </label>
-      {devices.length === 0 && <p role="alert">No {label.toLowerCase()} was found. Connect one; this list updates by itself.</p>}
-      {saved && !chosen && devices.length > 0 && <p role="alert">The selected {label.toLowerCase()} is disconnected. Reconnect it, or choose another.</p>}
-      {used?.muted && <p role="alert">{used.name} is muted in the system sound settings.</p>}
+      </Row>
+      {devices.length === 0 && <p className="note" role="alert">No {label.toLowerCase()} was found. Connect one; this list updates by itself.</p>}
+      {saved && !chosen && devices.length > 0 && <p className="note" role="alert">The selected {label.toLowerCase()} is disconnected. Reconnect it, or choose another.</p>}
+      {used?.muted && <p className="note" role="alert">{used.name} is muted in the system sound settings.</p>}
     </>
   );
 }
 
-export function VoiceSettings({ voice, readiness, send, problem, onBack }: { voice: VoiceState; readiness: Readiness | null; send: (c: VoiceCommand) => void; problem: string; onBack: () => void }) {
+export function VoiceSettings({ voice, readiness, send, problem }: { voice: VoiceState; readiness: Readiness | null; send: (c: VoiceCommand) => void; problem: string }) {
   const [found, setFound] = useState<VoiceDiagnosis | null>(null);
   const [failure, setFailure] = useState('');
   const [test, setTest] = useState<Test | null>(null);
@@ -94,83 +95,62 @@ export function VoiceSettings({ voice, readiness, send, problem, onBack }: { voi
   const capture = !voice.running ? 'Not capturing' : voice.capture === undefined ? 'Unknown (older voice program)' : !voice.capture ? 'No audio arriving'
     : voice.mode === 'off' || voice.state === 'disabled' ? 'Device open, audio discarded' : voice.level_db === undefined ? 'Device open, not listening' : 'Listening to the microphone';
 
+  const recording = test?.kind === 'mic' && !test.step.startsWith('Playing');
+  const mode = CHOICES.find(c => voice.running && voice.mode === c[1]);
+
   return (
-    <div>
-      <div className="buttons"><button className="secondary" onClick={onBack}>← Settings</button></div>
-
-      <div className="section">
-        <div className="section-title">Voice service</div>
-        <div className="item">
-          <div className="row"><strong>{service}</strong><span className="tag">{voiceCaption(voice)}</span></div>
-          <p>Microphone capture: {capture}</p>
-          <p>Permission: this computer has no per-app microphone prompt. Access is proven by the test below.</p>
-          {voice.running && voice.error && <p role="alert">{voice.error.message}</p>}
-          {!voice.running && voice.problem && <p role="alert">{voice.problem}</p>}
-          {!voice.running && install && <p>Voice is not installed on this computer. In a terminal: {install.action}</p>}
-          <div className="buttons">
-            {!voice.running && !voice.starting && <button className="secondary" onClick={() => act(bridge.startVoice())} disabled={found?.installed === false}>Start voice (push-to-talk)</button>}
-            {mine && <button className="secondary" onClick={() => { setRestart(false); act(bridge.stopVoice()); }}>Stop voice</button>}
-            {voice.running && <button className="secondary" onClick={() => send('x')}>Interrupt</button>}
-          </div>
-          {voice.running && <LevelMeter source="in" label="Microphone level (live)" />}
+    <>
+      <h3>Voice</h3>
+      <Row title={service} help={voice.running ? `${voiceCaption(voice)} · ${capture}` : install && found?.installed === false && !voice.starting ? `Voice is not installed. In a terminal: ${install.action}` : 'Speech is recognised and spoken on this computer.'}>
+        <div className="pair">
+          {!voice.running && !voice.starting && <button className="secondary" onClick={() => act(bridge.startVoice())} disabled={found?.installed === false}>Start voice (push-to-talk)</button>}
+          {voice.running && (voice.state === 'processing' || voice.state === 'speaking') && <button className="secondary" onClick={() => send('x')}>Interrupt</button>}
+          {mine && <button className="secondary" onClick={() => { setRestart(false); act(bridge.stopVoice()); }}>Stop voice</button>}
         </div>
+      </Row>
+      {voice.running && voice.error && <p className="note" role="alert">{voice.error.message}</p>}
+      {!voice.running && voice.problem && <p className="note" role="alert">{voice.problem}</p>}
+      {voice.running && <LevelMeter source="in" label="Microphone level" />}
+
+      <h3>Listening mode</h3>
+      <div className="segments" role="group" aria-label="Listening mode">
+        {CHOICES.map(([command, id, label]) => <button key={id} disabled={!voice.running} aria-pressed={voice.running && voice.mode === id} onClick={() => send(command)}>{label}</button>)}
       </div>
+      <p className="note">{mode ? mode[3] : 'Start voice to choose.'} Voice never approves an action.</p>
+      {problem && <p className="note" role="alert">{problem}</p>}
 
-      <div className="section">
-        <div className="section-title">Listening mode</div>
-        <div className="item">
-          <div className="buttons" role="group" aria-label="Listening mode">
-            {CHOICES.map(([command, mode, label]) => (
-              <button key={mode} className="secondary" disabled={!voice.running} aria-pressed={voice.running && voice.mode === mode} onClick={() => send(command)}>{label}</button>
-            ))}
-          </div>
-          {CHOICES.map(([, mode, label, note]) => <p key={mode}>{label}: {note}</p>)}
-          <p>Voice never approves an action.</p>
-          {problem && <p role="alert">{problem}</p>}
-        </div>
-      </div>
+      <h3>Devices</h3>
+      {!found && <p className="note">Looking for audio devices…</p>}
+      {found?.problem && <p className="note" role="alert">{found.problem}</p>}
+      {found && found.installed && !found.audio_server && <p className="note" role="alert">The sound server is not answering (PipeWire or PulseAudio).</p>}
+      {found && <>
+        <DevicePicker label="Microphone" devices={found.microphones} saved={found.saved.mic} disabled={testing.current} onPick={mic => pick(mic, found.saved.speaker)} />
+        <DevicePicker label="Speaker" devices={found.speakers} saved={found.saved.speaker} disabled={testing.current} onPick={speaker => pick(found.saved.mic, speaker)} />
+      </>}
+      {restart && voice.running && <p className="note" role="status">The running voice program still uses the earlier choice. {mine ? 'Stop and start voice to apply it.' : 'Restart it to apply it.'}</p>}
 
-      <div className="section">
-        <div className="section-title">Devices</div>
-        <div className="item">
-          {!found && <p>Looking for audio devices…</p>}
-          {found?.problem && <p role="alert">{found.problem}</p>}
-          {found && found.installed && !found.audio_server && <p role="alert">The sound server is not answering (PipeWire or PulseAudio).</p>}
-          {found && <>
-            <DevicePicker label="Microphone" devices={found.microphones} saved={found.saved.mic} disabled={testing.current} onPick={mic => pick(mic, found.saved.speaker)} />
-            <DevicePicker label="Speaker" devices={found.speakers} saved={found.saved.speaker} disabled={testing.current} onPick={speaker => pick(found.saved.mic, speaker)} />
-          </>}
-          {restart && voice.running && <p role="status">The running voice program still uses the earlier choice. {mine ? 'Stop and start voice to apply it.' : 'Restart it to apply it.'}</p>}
-        </div>
-      </div>
+      <h3>Tests</h3>
+      <Row title="Microphone" help="Records 4 seconds, plays it back and writes it out. Nothing is saved or sent.">
+        <button className="secondary" onClick={() => run('mic')} disabled={test?.running || !found?.installed}>Test microphone</button>
+      </Row>
+      <Row title="Speaker" help="Plays a tone, then speaks a sentence.">
+        <button className="secondary" onClick={() => run('speaker')} disabled={test?.running || !found?.installed}>Test speaker and voice</button>
+      </Row>
+      {voice.running && (voice.mode === 'wake' || voice.mode === 'continuous') && <p className="note">The running voice program is listening too and may act on what you say. Switch it to push-to-talk first.</p>}
+      {test?.running && <>
+        <LevelMeter source={recording ? 'in' : 'out'} label={recording ? 'Recording level' : 'Playback level'} />
+        <div className="buttons"><button className="secondary" onClick={stopTest}>Stop test</button></div>
+      </>}
+      {test && <p className="note" role="status">{test.step}</p>}
+      {test?.quiet && <p className="note" role="alert">The recording is very quiet. Move closer or choose another microphone.</p>}
+      {test?.transcript !== undefined && <p className="note">Heard: {test.transcript ? <strong>“{test.transcript}”</strong> : 'no words were recognised.'}</p>}
+      {test?.problem && <p className="note" role="alert">{test.problem}</p>}
+      {test?.kind === 'speaker' && !test.running && !test.problem && <p className="note">If you heard nothing, check the chosen speaker and its volume.</p>}
 
-      <div className="section">
-        <div className="section-title">Tests</div>
-        <div className="item">
-          <p>The microphone test records 4 seconds, plays them back and transcribes them here. Nothing is saved or sent.</p>
-          {voice.running && (voice.mode === 'wake' || voice.mode === 'continuous') && <p>The running voice program is listening too and may act on what you say. Switch it to push-to-talk first.</p>}
-          <div className="buttons">
-            <button className="secondary" onClick={() => run('mic')} disabled={test?.running || !found?.installed}>Test microphone</button>
-            <button className="secondary" onClick={() => run('speaker')} disabled={test?.running || !found?.installed}>Test speaker and voice</button>
-            {test?.running && <button className="secondary" onClick={stopTest}>Stop test</button>}
-          </div>
-          {test?.running && <LevelMeter source={test.kind === 'mic' && !test.step.startsWith('Playing') ? 'in' : 'out'} label={test.kind === 'mic' && !test.step.startsWith('Playing') ? 'Recording level' : 'Playback level'} />}
-          {test && <p role="status">{test.step}</p>}
-          {test?.quiet && <p role="alert">The recording is very quiet. Move closer or choose another microphone.</p>}
-          {test?.transcript !== undefined && <p>Heard: {test.transcript ? <strong>“{test.transcript}”</strong> : 'no words were recognised.'}</p>}
-          {test?.problem && <p role="alert">{test.problem}</p>}
-          {test?.kind === 'speaker' && !test.running && !test.problem && <p>If you heard nothing, check the chosen speaker and its volume.</p>}
-        </div>
-      </div>
-
-      {found && found.components.length > 0 && (
-        <div className="section">
-          <div className="section-title">Speech models</div>
-          <div className="item">
-            {missing.length === 0 ? <p>All installed.</p> : missing.map(c => <p key={c.id} role="alert">{c.title}: {c.detail}.</p>)}
-          </div>
-        </div>
-      )}
-    </div>
+      {missing.length > 0 && <>
+        <h3>Speech models</h3>
+        {missing.map(c => <p className="note" key={c.id} role="alert">{c.title}: {c.detail}.</p>)}
+      </>}
+    </>
   );
 }
