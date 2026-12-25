@@ -3,8 +3,8 @@ import { Dots } from './Dots.tsx';
 
 const WORDS: Record<OrbState, [string, string, string]> = {
   idle: ['Standby', 'Ready when you are.', 'Ask a question, explore your knowledge, or give me a task.'],
-  listening: ['Listening', 'I’m listening.', 'Speak, then press the mic again to send. Your words appear after that.'],
-  hearing: ['Speech detected', 'I can hear you.', 'Press the mic again to send. Your words appear after that.'],
+  listening: ['Listening', 'I’m listening.', 'Speak. It sends by itself when you pause.'],
+  hearing: ['Speech detected', 'I can hear you.', 'It sends by itself when you pause.'],
   transcribing: ['Transcribing', 'Writing down what you said.', 'Speech recognition runs on this computer.'],
   error: ['Voice problem', 'Voice needs attention.', 'Open Settings, then Voice & Audio. Typing still works.'],
   thinking: ['Working', 'Working on your request.', 'Resolving the request and finding relevant context.'],
@@ -16,7 +16,7 @@ const WORDS: Record<OrbState, [string, string, string]> = {
 const SUGGEST = [['Today’s weather', 'What is the weather today in '], ['Summarise a document', 'Summarise '], ['Remind me later', 'Remind me to ']];
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.'; };
 
-export function KivonPresence({ mode, onSuggest }: { mode: OrbState; onSuggest: (text: string) => void }) {
+export function KivonPresence({ mode, partial, onSuggest }: { mode: OrbState; partial: string; onSuggest: (text: string) => void }) {
   const [state, headline, hint] = WORDS[mode];
   return (
     <>
@@ -29,7 +29,7 @@ export function KivonPresence({ mode, onSuggest }: { mode: OrbState; onSuggest: 
       ) : (
         <>
           <h1 className="headline">{headline}</h1>
-          <p className="hint">{hint}</p>
+          {partial ? <p className="live" aria-live="polite">{partial}</p> : <p className="hint">{hint}</p>}
         </>
       )}
     </>

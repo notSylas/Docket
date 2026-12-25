@@ -159,7 +159,7 @@ fn start(socket: &Path) -> Result<(), String> {
     let _ = std::fs::remove_file(&control);
     std::fs::File::create_new(&control).map_err(failed)?;
     let mut c = command(&r);
-    c.args(["talk", "--answerer", "kernel", "--hands-free", "--listen", "ptt", "--wake", "on", "--tts", "supertonic", "--voice", "F1", "--assistant", "Kivon"])
+    c.args(["talk", "--answerer", "kernel", "--hands-free", "--listen", "ptt", "--wake", "on", "--partials", "on", "--tts", "supertonic", "--voice", "F1", "--assistant", "Kivon"])
         .arg("--socket").arg(socket).arg("--state-file").arg(state).arg("--control").arg(control);
     let (mic, speaker) = saved();
     if let Some(m) = mic {

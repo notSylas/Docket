@@ -14,3 +14,4 @@ export const HistoryIcon = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d
 export const InternetIcon = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17-5-5-5-12 0-17" /></Icon>;
 export const ModelIcon = () => <Icon><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M10 4v3m4-3v3m-4 10v3m4-3v3M4 10h3m-3 4h3m10-4h3m-3 4h3" /></Icon>;
 export const InfoIcon = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5m0-8.5v.01" /></Icon>;
+export const TrashIcon = () => <Icon d="M5 7h14M10 7V4h4v3m-7 0 1 13h8l1-13M10 11v5m4-5v5" />;

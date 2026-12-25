@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { Activity, Conversations, Readiness, Status, VoiceCommand, VoiceState } from '../ipc/contract.ts';
+import { earcon } from '../state/earcon.ts';
 import { levels } from '../state/levels.ts';
 import { initial, orbState, reduce, type Panel } from '../state/store.ts';
 import { answeringProblem, micAction, NOT_RUNNING, voiceCaption, voiceMode } from '../state/voice.ts';
@@ -10,7 +11,7 @@ import { ConversationComposer, type Draft } from './ConversationComposer.tsx';
 import { ConversationWorkspace } from './ConversationWorkspace.tsx';
 import { EvidencePanel } from './EvidencePanel.tsx';
 import { VoiceButtons, VoiceLines } from './FloatingDock.tsx';
-import { CloseIcon, HistoryIcon, Plus, SettingsIcon } from './icons.tsx';
+import { CloseIcon, HistoryIcon, Plus, SettingsIcon, TrashIcon } from './icons.tsx';
 import { KivonPresence } from './KivonPresence.tsx';
 import { LibraryPanel } from './LibraryPanel.tsx';
 import { ModelReadiness } from './ModelReadiness.tsx';
@@ -51,6 +52,10 @@ export function ApplicationShell() {
   const [problem, setProblem] = useState('');
   // Speaking is the front door; the text box opens when asked for and stays as it was left.
   const [section, setSection] = useState<SettingsSection>('general');
+  const [sounds, setSounds] = useState(() => localStorage.getItem('docket.sounds') !== 'no');
+  useEffect(() => { localStorage.setItem('docket.sounds', sounds ? 'yes' : 'no'); }, [sounds]);
+  // The microphone button was pressed before voice was running: start talking as soon as it is ready.
+  const [wanted, setWanted] = useState(false);
   const [typing, setTyping] = useState(() => localStorage.getItem('docket.typing') === 'yes');
   const [draft, setDraft] = useState<Draft>({ text: '', n: 0 });
   useEffect(() => { localStorage.setItem('docket.typing', typing ? 'yes' : 'no'); if (typing) input.current?.focus(); }, [typing]);
@@ -192,6 +197,7 @@ export function ApplicationShell() {
   // again when its answer is complete.
   const taken = voice.running && voice.heard?.outcome === 'taken' ? voice.heard.at : 0;
   const answering = voice.running && (voice.state === 'processing' || voice.state === 'speaking');
+  const shownFor = useRef(0);
   useEffect(() => {
     if (!taken || !ready || state.busy !== null) return;
     let live = true;
@@ -203,12 +209,23 @@ export function ApplicationShell() {
         const { turns } = await bridge.openConversation(id);
         if (!live) return;
         dispatch({ type: 'loaded', conversation: id, turns });
-        dispatch({ type: 'panel', panel: 'conversation' });
+        // Brought forward once, when it is said; finishing the reply does not pull the person back from where they went.
+        if (shownFor.current !== taken) { shownFor.current = taken; dispatch({ type: 'panel', panel: 'conversation' }); }
       } catch (e) { setProblem(String(e)); }
     };
     const timer = window.setTimeout(show, answering ? 600 : 100);
     return () => { live = false; clearTimeout(timer); };
   }, [taken, answering]);
+
+  const [search, setSearch] = useState('');
+  const [going, setGoing] = useState<{ id: string; title: string } | null>(null);
+  const leaving = useRef(0);
+  const forget = (id: string, title: string) => {
+    if (going) { clearTimeout(leaving.current); void remove(going.id); }
+    setGoing({ id, title });
+    leaving.current = window.setTimeout(() => { setGoing(null); void remove(id); }, 6000);
+  };
+  const keep = () => { clearTimeout(leaving.current); setGoing(null); };
 
   const open = (panel: Panel) => {
     if (panel === 'history') refreshHistory().catch(e => setProblem(String(e)));
@@ -245,7 +262,7 @@ export function ApplicationShell() {
       // A letter typed anywhere in the conversation starts a request with it.
       const at = e.target as HTMLElement;
       if ((state.panel === '' || state.panel === 'conversation') && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !at.closest('input,textarea,select')) { e.preventDefault(); write(e.key); }
-      if (e.key === 'Escape') { if (state.busy || talking) stop(); else if (state.panel) dispatch({ type: 'panel', panel: '' }); }
+      if (e.key === 'Escape') { setWanted(false); if (state.busy || talking) stop(); else if (state.panel) dispatch({ type: 'panel', panel: '' }); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -253,17 +270,39 @@ export function ApplicationShell() {
 
   const mode = orbState(ready, state, voiceMode(voice));
   const mic = micAction(voice);
+  const partial = voice.running ? voice.partial ?? '' : '';
   // The state line appears under the last message: keep both in view when it does.
   const flow = useRef<HTMLDivElement>(null);
-  useEffect(() => { flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode]);
+  useEffect(() => { flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode, partial]);
   // With no voice program the button starts one, in push-to-talk. If that cannot be done, the voice screen says why.
   const onMic = () => {
     if (mic) return tellVoice(mic.command);
     if (voice.running || voice.starting) return;
     setVoiceProblem('');
-    bridge.startVoice().catch(e => { setVoiceProblem(String(e)); open('voice'); });
+    setWanted(true);
+    bridge.startVoice().catch(e => { setWanted(false); setVoiceProblem(String(e)); open('voice'); });
   };
   const missingModel = answeringProblem(readiness);
+  // One press is enough: the request is opened once the program that was started for it answers.
+  const voiceReady = voice.running && voice.mode === 'ptt' && voice.state === 'standby';
+  useEffect(() => {
+    if (!wanted) return;
+    if (voiceReady) { setWanted(false); tellVoice('ptt start'); return; }
+    if (voice.running) return;
+    if (voice.problem) { setWanted(false); return; }
+    const timer = window.setTimeout(() => setWanted(false), 60000);
+    return () => clearTimeout(timer);
+  }, [wanted, voiceReady, voice.running, voice.running ? undefined : voice.problem, tellVoice]);
+  const open_mic = mode === 'listening' || mode === 'hearing';
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open_mic !== wasOpen.current && sounds) earcon(open_mic);
+    wasOpen.current = open_mic;
+  }, [open_mic, sounds]);
+  // Turning the lookup on is the person's choice, made on the button that says where the question goes.
+  const [lookup, setLookup] = useState<boolean | null>(null);
+  useEffect(() => { if (ready) bridge.lookup(null).then(setLookup, () => setLookup(null)); }, [ready, state.panel]);
+  const lookUp = (question: string) => bridge.lookup(true).then(on => { setLookup(on); return send(question); }).catch(e => setProblem(String(e)));
   // The conversation is the window itself; everything else is a page over it.
   const chat = state.panel === '' || state.panel === 'conversation';
   const tab = chat ? 0 : state.panel === 'library' ? 1 : state.panel === 'activity' ? 2 : -1;
@@ -298,10 +337,10 @@ export function ApplicationShell() {
           <Aurora mode={mode} reduced={reduced} suspended={suspended || !chat} low={low} onSlow={() => setLowered(true)} />
           <div className="flow" ref={flow}>
             <div className="hero">
-              <KivonPresence mode={mode} onSuggest={write} />
+              <KivonPresence mode={mode} partial={partial} onSuggest={write} />
             </div>
             {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
-            {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} onEvidence={(taskId, chunkId) => dispatch({ type: 'evidence', taskId, chunkId })} /></div>}
+            {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} onRetry={send} onLookup={lookup === false ? lookUp : undefined} onEvidence={(taskId, chunkId) => dispatch({ type: 'evidence', taskId, chunkId })} /></div>}
           </div>
           <div className="deck">
             {problem && <p className="small" role="alert">{problem}</p>}
@@ -317,7 +356,7 @@ export function ApplicationShell() {
               <ConversationComposer ref={input} draft={draft} disabled={!ready || state.busy !== null} onSend={send} onLibrary={() => toggle('library')} />
             </div>
             <VoiceButtons busy={state.busy !== null} talking={talking} typing={typing} onStop={stop} onType={() => setTyping(t => !t)} voice={voice} onMic={onMic} onMute={() => tellVoice('mode off')} />
-            <VoiceLines voice={voice} onWake={on => tellVoice(on ? 'mode wake' : 'mode ptt')} />
+            <VoiceLines voice={voice} />
           </div>
         </section>
         {state.panel && !chat && !settings && (
@@ -329,12 +368,17 @@ export function ApplicationShell() {
               </div>
               <div className="drawer-content" tabIndex={0}>
             {state.panel === 'evidence' && state.evidence && <EvidencePanel {...state.evidence} onBack={() => open('conversation')} />}
-            {state.panel === 'history' && history?.conversations.map(c => (
-              <div className="item" key={c.id}>
-                <button className="historyrow" onClick={() => select(c.id)} disabled={state.busy !== null}><strong>{c.title || 'New conversation'}</strong><small>{c.turns} turns{c.id === history.current ? ' · current' : ''}</small></button>
-                <div className="buttons"><button className="secondary" onClick={() => remove(c.id)} disabled={state.busy !== null}>Delete</button></div>
-              </div>
-            ))}
+            {state.panel === 'history' && history && <>
+              <input className="search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" />
+              {history.conversations.filter(c => c.id !== going?.id && (c.title || 'New conversation').toLowerCase().includes(search.trim().toLowerCase())).map(c => (
+                <div className="past" key={c.id}>
+                  <button className="historyrow" onClick={() => select(c.id)} disabled={state.busy !== null}><strong>{c.title || 'New conversation'}</strong><small>{c.turns} {c.turns === 1 ? 'turn' : 'turns'}{c.id === history.current ? ' · current' : ''}</small></button>
+                  <button onClick={() => forget(c.id, c.title || 'New conversation')} disabled={state.busy !== null} aria-label={`Delete ${c.title || 'New conversation'}`} data-tip="Delete"><TrashIcon /></button>
+                </div>
+              ))}
+              {search && !history.conversations.some(c => c.title.toLowerCase().includes(search.trim().toLowerCase())) && <p className="empty">Nothing matches “{search}”.</p>}
+              {going && <div className="undo" role="status"><span>Deleted “{going.title}”.</span><button onClick={keep}>Undo</button></div>}
+            </>}
             {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} />}
               </div>
@@ -344,7 +388,7 @@ export function ApplicationShell() {
       </main>
       {settings && (
         <SettingsDialog section={state.panel === 'voice' ? 'voice' : section} onSection={showSection} onClose={() => dispatch({ type: 'panel', panel: '' })}
-          status={status} motion={motion} onMotion={setMotion} lowered={lowered}
+          status={status} motion={motion} onMotion={setMotion} lowered={lowered} sounds={sounds} onSounds={setSounds}
           voice={<VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} />}
           models={<ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />} />
       )}

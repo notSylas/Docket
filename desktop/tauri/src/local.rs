@@ -142,6 +142,9 @@ fn telemetry(v: &Value, out: &mut Value) {
             out[key] = json!(db.clamp(-120.0, 0.0));
         }
     }
+    if let Some(partial) = v["partial"].as_str() {
+        out["partial"] = json!(partial.chars().take(300).collect::<String>());
+    }
     if let Some(phase) = v["phase"].as_str().filter(|p| ["speech", "transcribing"].contains(p)) {
         out["phase"] = json!(phase);
     }

@@ -7,7 +7,10 @@ import { Dots } from './Dots.tsx';
 import { Answer } from './Answer.tsx';
 import type { Confirmation } from './SecureConfirmationBridge.ts';
 
-export function ConversationWorkspace({ turns, actions, proposals, confirmation, onEvidence }: { turns: Turn[]; actions: ActionView[]; proposals: Proposal[]; confirmation: Confirmation; onEvidence: (taskId: string, chunkId: string) => void }) {
+// What a model says when a question needs something it cannot know.
+const NO_LIVE_DATA = /real[- ]time|live (data|information|weather|updates)|(can(no|')t|unable to) (browse|access the internet)|(don't|do not) have (access|the ability to access)/i;
+
+export function ConversationWorkspace({ turns, actions, proposals, confirmation, onEvidence, onRetry, onLookup }: { onRetry: (question: string) => void; onLookup?: (question: string) => void; turns: Turn[]; actions: ActionView[]; proposals: Proposal[]; confirmation: Confirmation; onEvidence: (taskId: string, chunkId: string) => void }) {
   const end = useRef<HTMLDivElement>(null);
   const last = turns.at(-1);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [turns.length, last?.answer, last?.stages.length, actions.length, proposals.length]);
@@ -35,7 +38,11 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
             ))}</div>
           )}
           {citationNotes(t.citations).map(note => <div className="status" key={note}>{note}</div>)}
-          {t.done && t.grounding === 'model' && t.status === 'answered' && <div className="status">General answer from the model, not checked against your documents.</div>}
+          {t.done && t.grounding === 'model' && t.status === 'answered' && <div className="status"><span className="tag" tabIndex={0} data-tip="From the model itself, not checked against your documents">General answer</span></div>}
+          {t === last && t.done && onLookup && t.grounding === 'model' && NO_LIVE_DATA.test(t.answer) && (
+            <div className="fix"><button onClick={() => onLookup(t.question)} data-tip="The words of your question go to search engines">Turn on internet lookup and ask again</button></div>
+          )}
+          {t === last && t.done && (t.status === 'failed' || t.outcome === 'infrastructure_failure') && <div className="fix"><button onClick={() => onRetry(t.question)}>Try again</button></div>}
           {statusLabel(t) !== '' && <div className={`status outcome-${t.outcome ?? 'none'}`} role="status" data-outcome={t.outcome ?? ''}>{statusLabel(t)}</div>}
           {t.details.length > 0 && <ul className="small">{t.details.map(line => <li key={line}>{line}</li>)}</ul>}
         </article>

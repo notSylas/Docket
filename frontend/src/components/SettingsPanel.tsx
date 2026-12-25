@@ -22,7 +22,7 @@ export function Row({ title, help, children }: { title: string; help?: ReactNode
   );
 }
 
-export function SettingsDialog({ section, onSection, onClose, status, motion, onMotion, lowered, voice, models }: { section: SettingsSection; onSection: (s: SettingsSection) => void; onClose: () => void; status: Status | null; motion: Motion; onMotion: (m: Motion) => void; lowered: boolean; voice: ReactNode; models: ReactNode }) {
+export function SettingsDialog({ section, onSection, onClose, status, motion, onMotion, lowered, sounds, onSounds, voice, models }: { section: SettingsSection; onSection: (s: SettingsSection) => void; onClose: () => void; status: Status | null; motion: Motion; onMotion: (m: Motion) => void; lowered: boolean; sounds: boolean; onSounds: (on: boolean) => void; voice: ReactNode; models: ReactNode }) {
   const about = (status?.about ?? {}) as Record<string, unknown>;
   const capabilities = Array.isArray(about.capabilities) ? (about.capabilities as { name?: string; state?: string; note?: string }[]) : [];
   const never = Array.isArray(about.never) ? (about.never as string[]) : [];
@@ -40,6 +40,9 @@ export function SettingsDialog({ section, onSection, onClose, status, motion, on
           {section !== 'voice' && <h3>{title}</h3>}
           {section === 'general' && <>
             <Row title="Assistant" help={status?.problem}><span className="value">{status?.ready ? 'Connected to the assistant' : 'Not connected'}</span></Row>
+            <Row title="Sounds" help="A short note when the microphone opens and closes.">
+              <input type="checkbox" role="switch" className="switch" aria-label="Sounds" checked={sounds} onChange={e => onSounds(e.target.checked)} />
+            </Row>
             <Row title="Animation" help={lowered && motion === 'auto' ? 'Lowered, because frames were slow.' : 'Automatic follows your system.'}>
               <select aria-label="Animation" value={motion} onChange={e => onMotion(e.target.value as Motion)}>
                 <option value="auto">Automatic</option>

@@ -245,7 +245,7 @@ def renaissance():
             check(share < 0.98 and colours > 20, f"the window looks blank ({share:.0%} one colour)")
             s.press("Type a request")  # the text box is behind this button, and stays open once opened
             for label in ("New conversation", "Library", "Activity", "Settings", "Show documents", "Send request",
-                          "Stop response", "Type a request", "Earlier conversations"):
+                          "Type a request", "Earlier conversations"):
                 check(s.app.find(label=label), f"missing control {label!r}")
             suite.metric("window ready after launcher start", round(s.ready_seconds, 2), "s", "cold")
             return f"window up and connected {s.ready_seconds:.1f}s after it appeared; all primary controls present", [shot]

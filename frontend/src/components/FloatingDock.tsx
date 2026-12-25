@@ -11,21 +11,17 @@ export function VoiceButtons({ busy, talking, typing, onStop, onType, voice, onM
       <button type="button" onClick={onType} aria-pressed={typing} data-tip="Type a request" aria-label="Type a request"><KeyboardIcon /></button>
       {voice.running && !muted && voice.mode === 'ptt' && <button type="button" onClick={onMute} data-tip="Mute the microphone" aria-label="Mute the microphone"><MuteIcon /></button>}
       <button type="button" className="main" onClick={onMic} data-tip={mic?.label ?? 'Start voice (push-to-talk)'} aria-label={mic?.label ?? 'Start voice'} disabled={!voice.running && voice.starting}><MicIcon /></button>
-      <button type="button" onClick={onStop} disabled={!busy && !talking} data-tip="Stop response (Esc)" aria-label="Stop response"><StopIcon /></button>
+      <button type="button" onClick={onStop} hidden={!busy && !talking} data-tip="Stop (Esc)" aria-label="Stop response"><StopIcon /></button>
     </div>
   );
 }
 
-/** What voice is doing, what it heard, and whether it listens for the wake phrase. */
-export function VoiceLines({ voice, onWake }: { voice: VoiceState; onWake: (on: boolean) => void }) {
-  const muted = voice.running && (voice.mode === 'off' || voice.state === 'disabled');
+/** What voice is doing and what it heard. How it listens is chosen in Settings. */
+export function VoiceLines({ voice }: { voice: VoiceState }) {
   return (
     <>
       <div className="caption">{voiceCaption(voice)}</div>
-      {heardLine(voice) && <div className={`heard${voice.running && voice.heard?.outcome === 'taken' ? '' : ' missed'}`} role="status">{heardLine(voice)}</div>}
-      {voice.running && !muted && voice.mode !== 'continuous' && (
-        <label className="caption choose"><input type="checkbox" checked={voice.mode === 'wake'} onChange={e => onWake(e.target.checked)} /><span>Listen for “Hey Kivon” (keeps the microphone on)</span></label>
-      )}
+      {heardLine(voice) && !(voice.running && voice.heard?.outcome === 'taken') && <div className="heard missed" role="status">{heardLine(voice)}</div>}
       {voice.running && voice.mode === 'continuous' && <div className="caption">Every word near the microphone is being taken as a request.</div>}
     </>
   );

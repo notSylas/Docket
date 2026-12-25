@@ -193,6 +193,12 @@ impl Listener {
                 self.voiced = 0;
                 Heard::Nothing
             }
+            // Held to talk, a click is not a request: keep listening.
+            Some(Edge::End) if crate::turn_policy::is_noise_burst(self.voiced) => {
+                self.voiced = 0;
+                self.last_voiced = None;
+                Heard::Nothing
+            }
             Some(Edge::End) => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
             None if self.buf.len() >= MAX_UTTERANCE => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
             None => Heard::Nothing,
@@ -236,6 +242,14 @@ mod listener_tests {
     fn feed(l: &mut Listener, prob: f32, n: usize) -> Vec<&'static str> {
         (0..n).map(|_| match l.push(Frame { pcm: vec![0.1; WINDOW], prob, captured: Instant::now(), spot: vec![], spot2: vec![] }) {
             Heard::Nothing => "nothing", Heard::Started => "started", Heard::Utterance(..) => "utterance" }).collect()
+    }
+
+    #[test]
+    fn a_push_to_talk_pause_hands_over_the_speech_once() {
+        let mut l = Listener::new(Endpointer::new(EndpointCfg { end_frames: 8, ..EndpointCfg::LISTEN }), true);
+        assert!(!feed(&mut l, 0.9, 30).contains(&"utterance"));
+        assert_eq!(feed(&mut l, 0.0, 20).iter().filter(|h| **h == "utterance").count(), 1);
+        assert!(l.take().is_none()); // nothing is left to be sent twice
     }
 
     #[test]

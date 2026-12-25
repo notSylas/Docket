@@ -182,6 +182,10 @@ fn is_acknowledgment(heard: &str, offering: bool) -> bool {
         | "yeah" | "yes" | "yep" | "right" | "sure" | "i see" | "got it" | "alright" | "all right" | "cool" | "great" | "nice")
 }
 
+/// Quiet after speech that sends a push-to-talk request (about 1.3 s), and how long an unused one stays open.
+const PTT_END_FRAMES: u32 = 40;
+const PTT_GIVE_UP: Duration = Duration::from_secs(10);
+
 /// No sentence ends on an article or a conjunction.
 fn ends_open(text: &str) -> bool {
     let last = text.trim_end_matches(|c: char| !c.is_alphanumeric()).rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("").to_lowercase();
@@ -345,6 +349,8 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     let (mut taken, mut answering) = (false, false);
     // Push-to-talk is being held.
     let mut ptt: Option<Listener> = None;
+    // When it was opened: with nothing said, it closes again by itself.
+    let mut ptt_since = Instant::now();
     let mut cancelled_until: Option<Instant> = None;
     let mut publisher = listening::Publisher::new(args.opts.get("state-file").map(String::as_str));
     // Residual (echo-cancelled) activity during a reply: recognise as soon as a sound ends, not only on the clock.
@@ -443,6 +449,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 phase: if recognising { Some("transcribing") } else if listening && capture && speaking_now { Some("speech") } else { None },
                 fault,
                 heard: core.events.heard.lock().unwrap().clone(),
+                partial: ptt.is_some().then(|| preview.text()).filter(|t| !t.is_empty()),
             };
             if publisher.set(state, mode) {
                 core.events.emit(0, "listening_state", json!({"state": state.name(), "mode": mode.name()}));
@@ -514,7 +521,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         cancelled_until = None;
                         (held, activated_until, reply_until) = (None, None, None);
                         reset_vad.store(true, Ordering::Relaxed);
-                        ptt = Some(Listener::new(Endpointer::new(EndpointCfg::LISTEN), true));
+                        ptt = Some(Listener::new(Endpointer::new(EndpointCfg { end_frames: PTT_END_FRAMES, ..EndpointCfg::LISTEN }), true));
+                        ptt_since = Instant::now();
+                        preview.reset();
                         core.events.emit(0, "ptt", json!({"down": true}));
                     }
                     "ptt end" => {
@@ -799,7 +808,36 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     continue;
                 }
                 if let Some(l) = ptt.as_mut() {
-                    l.push(f);
+                    let heard_now = l.push(f);
+                    if partials && l.end.speaking {
+                        preview.maybe(&core, l.snapshot(Preview::WINDOW));
+                    }
+                    // A pause after speech sends it; a request never begun is given up after a while.
+                    let said = match heard_now {
+                        Heard::Utterance(a, t) => Some((a, t)),
+                        _ => None,
+                    };
+                    let given_up = said.is_none() && !l.end.speaking && ptt_since.elapsed() > PTT_GIVE_UP;
+                    if said.is_some() || given_up {
+                        let levels = l.levels;
+                        ptt = None;
+                        preview.reset();
+                        core.events.emit(0, "ptt", json!({"down": false, "by": "pause"}));
+                        match said {
+                            Some((a, t)) => {
+                                heard_count += 1;
+                                heard(&core, &keep, heard_count, &a, &levels);
+                                core.events.stamp_at(session::Stage::SpeechEnd, t);
+                                core.events.stamp(session::Stage::EndpointDecided);
+                                active = Some(start_turn(&core, Input::Audio(a, t)));
+                            }
+                            None => {
+                                core.events.note_heard("no_speech", "");
+                                core.events.emit(0, "no_speech", levels.json());
+                            }
+                        }
+                        ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
+                    }
                     continue;
                 }
                 // Push-to-talk, not held, nothing to stop and nothing asked: the audio goes nowhere.

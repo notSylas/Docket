@@ -142,3 +142,19 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .reduced .veil,.reduced .settings{animation:none}
 @media(prefers-reduced-motion:reduce){.veil,.settings{animation:none}}
 .drawer-content{padding-top:18px}
+
+/* One press to talk: the words appear as they are heard, and nothing is on screen that cannot be used now. */
+.dock button[hidden]{display:none}
+.live{margin:6px 0 0;font-size:clamp(20px,2.6vw,28px);line-height:1.4;letter-spacing:-.015em;color:var(--text);max-width:720px}
+.fix{margin-top:10px}
+.fix button{min-height:36px;border:0;border-radius:10px;background:#ffffff17;font-size:13.5px}
+.fix button:hover{background:#ffffff26}
+.turn .status .tag{font-size:11px;cursor:help}
+.past{display:flex;align-items:center;gap:6px;border-bottom:1px solid #ffffff12}
+.past .historyrow{flex:1;min-width:0;padding:12px 10px;border-radius:10px}
+.past .historyrow strong{font-weight:400;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.past>button:last-child{opacity:.45;padding:0;width:40px;height:40px;flex-shrink:0}
+.past:hover>button:last-child,.past>button:last-child:focus-visible{opacity:1}
+.undo{position:sticky;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:6px 8px 6px 16px;border-radius:12px;background:#f7f8fc;color:#04050a;font-size:14px}
+.undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.undo button{color:#04050a;font-weight:600}
