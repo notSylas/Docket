@@ -134,7 +134,22 @@ def test_loopback_hosts_are_allowed_without_opt_in(host):
 def test_remote_host_is_refused_without_opt_in(host):
     with pytest.raises(InferenceConfigError, match="DOCKET_ALLOW_REMOTE_INFERENCE"):
         provider.resolve(settings(inference_host=host), {})
-    assert provider.resolve(settings(inference_host=host, allow_remote_inference=True), {}).remote
+    assert provider.resolve(settings(inference_host=host, allow_remote_inference=True),
+                            {provider.ALLOW_INSECURE_REMOTE: "true"}).remote
+
+
+@pytest.mark.parametrize("host", ["http://models.example.test:11434", "http://10.0.0.5:11434"])
+def test_remote_plain_http_needs_its_own_opt_in_and_never_carries_a_token(host):
+    """SAF-08: the Python transport matches the Rust one."""
+    cfg = settings(inference_host=host, allow_remote_inference=True)
+    with pytest.raises(InferenceConfigError, match="not https"):
+        provider.resolve(cfg, {})
+    with pytest.raises(InferenceConfigError, match="not https"):
+        provider.resolve(cfg, {provider.ALLOW_INSECURE_REMOTE: "false"})
+    with pytest.raises(InferenceConfigError, match="plain http"):
+        provider.resolve(settings(inference_host=host, allow_remote_inference=True, inference_auth_env="T"),
+                         {provider.ALLOW_INSECURE_REMOTE: "true", "T": TOKEN})
+    assert provider.resolve(settings(inference_host="https://models.example.test", allow_remote_inference=True), {}).remote
 
 
 def test_ollama_host_environment_is_also_policed():
@@ -322,8 +337,8 @@ def test_preflight_openai_models_missing_model_rejected_credentials_and_remote(s
     assert "provider_auth_unusable" in {p["code"] for p in missing_var.problems}
     remote = preflight.check(settings(inference_host="http://models.example.test:1"), environ={}, require_canonical_ledger=False)
     assert "provider_not_allowed" in {p["code"] for p in remote.problems}
-    allowed = preflight.check(settings(inference_host="http://models.example.test:1", allow_remote_inference=True), probe=False, environ={},
-                              require_canonical_ledger=False)
+    allowed = preflight.check(settings(inference_host="http://models.example.test:1", allow_remote_inference=True), probe=False,
+                              environ={provider.ALLOW_INSECURE_REMOTE: "true"}, require_canonical_ledger=False)
     assert allowed.ok and "leave this machine" in allowed.details["leaves_machine"]
 
 
@@ -390,7 +405,8 @@ def test_doctor_shows_remote_inference_and_uses_the_token(stand_factory, tmp_pat
     assert by["Ollama"].status == "OK" and by["Required models"].status == "OK"
     assert stand.requests[-1]["auth"] == f"Bearer {TOKEN}"
     remote = {c.name: c for c in doctor.checks(settings(data_dir=tmp_path, inference_host="http://models.example.test:1", allow_remote_inference=True),
-                                               environment={}, tags_fetcher=lambda url: {"models": [{"name": "m-gen"}, {"name": "m-emb"}]})}
+                                               environment={provider.ALLOW_INSECURE_REMOTE: "true"},
+                                               tags_fetcher=lambda url: {"models": [{"name": "m-gen"}, {"name": "m-emb"}]})}
     assert remote["Remote inference"].status == "WARN" and "leave this machine" in remote["Remote inference"].detail
     refused = {c.name: c for c in doctor.checks(settings(data_dir=tmp_path, inference_host="http://models.example.test:1"), environment={})}
     assert refused["Ollama"].status == "BLOCK" and "DOCKET_ALLOW_REMOTE_INFERENCE" in refused["Ollama"].detail

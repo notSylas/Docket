@@ -7,6 +7,8 @@ Settings (all `DOCKET_*` variables, read through `docket.core.config.Settings`):
 - `inference_auth_env`: NAME of an environment variable holding a bearer token. The token itself is never a setting.
 - `inference_auth_file`: path of a file holding a bearer token (alternative to the variable; not both).
 - `allow_remote_inference`: required before any host that is not this machine is used.
+- `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE` (environment, as in the Rust service): additionally required before a remote
+  host is used over plain http. A bearer token is never sent that way.
 
 Local-first: a host that is not loopback is refused (`InferenceConfigError`, no request sent) unless `allow_remote_inference`
 is on. A token is read when a request is made, sent only in the `Authorization` header of requests to the configured host,
@@ -29,6 +31,7 @@ from typing import Any, Mapping
 from docket.inference.providers.gateway import InferenceConfigError
 
 KINDS = ("ollama", "openai_compatible")
+ALLOW_INSECURE_REMOTE = "DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE"
 DEFAULT_HOST = "http://127.0.0.1:11434"
 LEAVES_MACHINE = "Documents and queries leave this machine: model requests go to {host}."
 
@@ -174,6 +177,13 @@ def resolve(settings: Any, environ: Mapping[str, str] | None = None, *, enforce:
         raise InferenceConfigError(
             f"The inference host {host} is not this machine, and documents and queries would leave it. Docket refuses this unless "
             "DOCKET_ALLOW_REMOTE_INFERENCE=true is set. No request was sent.")
+    if enforce and not loopback and host.startswith("http://"):
+        if (env.get(ALLOW_INSECURE_REMOTE) or "").strip().lower() not in ("1", "true", "yes", "on", "t", "y"):
+            raise InferenceConfigError(
+                f"The inference host {host} is remote and not https: document text would cross the network unencrypted. Use "
+                f"https, or set {ALLOW_INSECURE_REMOTE}=true. No request was sent.")
+        if auth_env or auth_file:
+            raise InferenceConfigError("A token is never sent to a remote host over plain http; use https. No request was sent.")
     explicit = bool(configured_host) or kind != "ollama"
     _count_port(host)
     return ProviderConfig(kind=kind, host=host, loopback=loopback, remote_allowed=allowed, explicit=explicit,

@@ -164,13 +164,14 @@ def _plain(value):
     return dataclasses.asdict(value) if dataclasses.is_dataclass(value) else value
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, out=None) -> int:
     """`FILE` -> one JSON object on stdout; `{"schema": 1, "error": ...}` and exit 1 when it cannot be read."""
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
         print("usage: python -m docket.documents.specialist FILE", file=sys.stderr)
         return 2
-    out, sys.stdout = sys.stdout, sys.stderr  # parser libraries print; the result must stay alone on stdout
+    out = out or sys.stdout
+    previous, sys.stdout = sys.stdout, sys.stderr  # parser libraries print; the result must stay alone on stdout
     try:
         from docket.core.config import Settings
 
@@ -186,11 +187,14 @@ def main(argv: list[str] | None = None) -> int:
         # The code only: an exception message can carry a path or document text.
         result, code = {"schema": SCHEMA, "error": exc_code}, 1
     finally:
-        sys.stdout = out
+        sys.stdout = previous
     json.dump(result, out, ensure_ascii=False, separators=(",", ":"))
     out.write("\n")
+    out.flush()
     return code
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    from docket.core.privacy import protect_output_streams
+
+    raise SystemExit(main(out=protect_output_streams()))

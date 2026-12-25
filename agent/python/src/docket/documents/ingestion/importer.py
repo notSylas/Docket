@@ -187,14 +187,10 @@ def read_manifest(manifest: Path) -> list[Path]:
 
 def reserve_stdout() -> IO[str]:
     """Keep the real stdout for the event stream; everything else (libraries,
-    stray prints) goes to stderr, redacted."""
-    proto = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
-    os.dup2(2, 1)
-    sys.stdout = sys.stderr
-    from docket.core.privacy import RedactedLogStream
+    stray prints) goes to stderr, redacted, or is discarded."""
+    from docket.core.privacy import protect_output_streams
 
-    sys.stderr = RedactedLogStream(sys.stderr)
-    return proto
+    return protect_output_streams()
 
 
 def make_emitter(stream: IO[str]) -> Emit:
