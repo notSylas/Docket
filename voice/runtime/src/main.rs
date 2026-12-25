@@ -452,6 +452,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 fault,
                 heard: core.events.heard.lock().unwrap().clone(),
                 partial: ptt.is_some().then(|| preview.text()).filter(|t| !t.is_empty()),
+                asking: core.awaiting.lock().unwrap().as_ref().map(|p| (p.proposed.clone(), p.alternative.clone())),
             };
             if publisher.set(state, mode) {
                 core.events.emit(0, "listening_state", json!({"state": state.name(), "mode": mode.name()}));

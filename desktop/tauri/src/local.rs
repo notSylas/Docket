@@ -100,7 +100,7 @@ pub async fn import_cancel(app: tauri::State<'_, crate::App>, id: String) -> Res
 const STATES: [&str; 7] = ["disabled", "standby", "activated", "processing", "speaking", "interrupting", "cancelled"];
 const MODES: [&str; 4] = ["wake", "ptt", "continuous", "off"];
 /// Everything this window can tell the voice program. There is nothing here that approves anything.
-const COMMANDS: [&str; 7] = ["mode wake", "mode ptt", "mode continuous", "mode off", "ptt start", "ptt end", "x"];
+const COMMANDS: [&str; 9] = ["mode wake", "mode ptt", "mode continuous", "mode off", "ptt start", "ptt end", "x", "1", "2"];
 const STALE_MS: u64 = 6000;
 
 fn set(name: &str) -> Option<PathBuf> {
@@ -144,6 +144,10 @@ fn telemetry(v: &Value, out: &mut Value) {
     }
     if let Some(partial) = v["partial"].as_str() {
         out["partial"] = json!(partial.chars().take(300).collect::<String>());
+    }
+    if let Some(proposed) = v["asking"]["proposed"].as_str() {
+        let short = |t: &str| t.chars().take(300).collect::<String>();
+        out["asking"] = json!({"proposed": short(proposed), "other": v["asking"]["other"].as_str().map(short)});
     }
     if let Some(phase) = v["phase"].as_str().filter(|p| ["speech", "transcribing"].contains(p)) {
         out["phase"] = json!(phase);
@@ -191,6 +195,16 @@ fn append(control: &Path, line: &str) -> std::io::Result<()> {
         return Err(std::io::Error::other("not a regular file"));
     }
     file.write_all(format!("{line}\n").as_bytes())
+}
+
+/// The desktop's own notification, for something that came due. The text is passed as one argument, never to a shell.
+#[tauri::command]
+pub fn notify(text: String) -> Result<(), String> {
+    let program = ["/usr/bin/notify-send", "/bin/notify-send"].into_iter().find(|p| Path::new(p).is_file()).ok_or("This computer has no notification program.")?;
+    let body: String = text.chars().filter(|c| !c.is_control()).take(300).collect::<String>().replace('&', "&amp;").replace('<', "&lt;");
+    let mut child = std::process::Command::new(program).args(["--app-name=Kivon", "--urgency=critical", "--", "Kivon", &body]).spawn().map_err(|e| format!("The notification could not be shown: {e}"))?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
 }
 
 #[tauri::command]

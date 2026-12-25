@@ -74,6 +74,15 @@ export function ApplicationShell() {
   }, []);
   const refreshHistory = useCallback(() => bridge.conversations().then(c => { setHistory(c); return c; }), []);
   const confirmation = useConfirmation(refreshActivity);
+  // Each notice is announced once, by the desktop's own notification.
+  const announced = useRef(new Set<string>());
+  useEffect(() => {
+    for (const n of activity?.memory.notices ?? []) {
+      if (announced.current.has(n.id)) continue;
+      announced.current.add(n.id);
+      bridge.notify(n.text).catch(() => {}); // it stays listed under Activity either way
+    }
+  }, [activity]);
 
   // Readiness: poll quickly until the daemon answers, then slowly.
   useEffect(() => {
@@ -100,7 +109,9 @@ export function ApplicationShell() {
   useEffect(() => {
     if (!ready) return;
     refreshActivity();
-    const timer = window.setInterval(() => { if (!document.hidden) refreshActivity(); }, 4000);
+    // Also while hidden, less often: a reminder that is due must still be noticed.
+    let beat = 0;
+    const timer = window.setInterval(() => { if (!document.hidden || ++beat % 4 === 0) refreshActivity(); }, 4000);
     return () => clearInterval(timer);
   }, [ready, refreshActivity]);
 
@@ -351,6 +362,17 @@ export function ApplicationShell() {
             <div className="hero">
               <KivonPresence mode={mode} partial={words} onSuggest={write} />
             </div>
+            {voice.running && voice.asking && (
+              <div className="asking" role="alertdialog" aria-label="Check what was heard">
+                <p>Did you say this?</p>
+                <strong>{voice.asking.proposed}</strong>
+                <div className="buttons">
+                  <button className="primary" onClick={() => tellVoice('1')}>Yes, send it</button>
+                  {voice.asking.other && <button onClick={() => tellVoice('2')}>No: “{voice.asking.other}”</button>}
+                  <button onClick={() => tellVoice('x')}>Discard</button>
+                </div>
+              </div>
+            )}
             {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
             {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} onRetry={send} onLookup={lookup === false ? lookUp : undefined} onEvidence={(taskId, chunkId) => dispatch({ type: 'evidence', taskId, chunkId })} /></div>}
           </div>

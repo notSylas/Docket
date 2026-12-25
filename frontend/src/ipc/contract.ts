@@ -46,6 +46,7 @@ export interface VoiceTelemetry {
   capture?: boolean; level_db?: number; output_db?: number; phase?: 'speech' | 'transcribing'; error?: { code: string; message: string };
   /** The last speech recognised: taken as a request, not addressed to Kivon, or nothing intelligible. */
   partial?: string;
+  asking?: { proposed: string; other: string | null };
   heard?: { at: number; outcome: 'taken' | 'not_addressed' | 'no_speech'; text: string };
 }
 export type VoiceState =
@@ -60,7 +61,7 @@ export type VoiceTestEvent =
   | { event: 'recording'; seconds: number } | { event: 'level' | 'output'; db: number } | { event: 'recorded'; loudest_db: number; quiet: boolean }
   | { event: 'playing'; what?: 'tone' | 'voice' } | { event: 'synthesising' | 'transcribing' | 'done' } | { event: 'transcript'; text: string }
   | { event: 'error'; code: string; message: string };
-export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt end' | 'x';
+export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt end' | 'x' | '1' | '2';
 /** One feature line of `docket models list --json`. */
 export interface Feature { id: string; title: string; status: 'ready' | 'needs_install' | 'unknown'; action: string | null }
 export interface Readiness { features: Feature[] }
