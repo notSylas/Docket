@@ -1891,11 +1891,15 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "chrono",
+ "chrono-tz",
  "docket-computer-control",
  "docket-core",
  "docket-knowledge",
  "docket-proto",
+ "encoding_rs",
  "fancy-regex 0.16.2",
+ "flate2",
  "futures-util",
  "libc",
  "rayon",
@@ -1910,7 +1914,9 @@ dependencies = [
  "tokio-stream",
  "tracing",
  "tracing-subscriber",
+ "unicode-normalization",
  "ureq",
+ "url",
  "webpki-roots",
 ]
 

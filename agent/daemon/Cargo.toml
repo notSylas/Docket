@@ -12,6 +12,13 @@ vendored-protoc = ["docket-knowledge/vendored-protoc"]
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "json"] }
 base64 = "0.22"
+# Live lookups. All already built as part of lance's tree.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+chrono-tz = "0.10"
+encoding_rs = "0.8"
+flate2 = "1.1"
+unicode-normalization = "0.1"
+url = "2.5"
 docket-computer-control = { path = "../../computer-control" }
 docket-core = { version = "0.1.0", path = "../intelligence/core" }
 docket-knowledge = { path = "../intelligence/knowledge", default-features = false }
