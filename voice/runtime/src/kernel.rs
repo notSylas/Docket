@@ -94,6 +94,16 @@ fn restriction(start: Option<&[String]>, window: Option<&Path>) -> Result<Vec<St
 const VOCABULARY_FRESH: Duration = Duration::from_secs(30);
 const VOCABULARY_WAIT: Duration = Duration::from_secs(2);
 
+/// Where a request that names no conversation would go now. The window can change it between a question asked back and
+/// the reply to it. When it cannot be read the stamp differs, so the waiting question is withdrawn rather than sent.
+fn current_conversation(socket: &Path) -> Option<String> {
+    let mut r = http::unix_request_within(socket, "/v1/kernel/conversations", VOCABULARY_WAIT).ok()?;
+    let mut text = String::new();
+    r.read_to_string(&mut text).ok()?;
+    let v: Value = serde_json::from_str(&text).ok()?;
+    Some(v["current"].as_str().unwrap_or_default().to_string())
+}
+
 /// What a new draft adds to what has been said. None when it no longer begins with it (the daemon withdrew or rewrote it).
 fn unsaid<'a>(said: &str, draft: &'a str) -> Option<&'a str> {
     draft.strip_prefix(said).filter(|rest| said.is_empty() || rest.is_empty() || rest.starts_with(char::is_whitespace))
@@ -153,7 +163,11 @@ impl Answerer for KernelAnswerer {
     }
 
     fn context_stamp(&self) -> String {
-        format!("{:?}", restriction(self.documents.as_deref(), self.scope_file.as_deref()))
+        let asked_in = match &self.conversation {
+            Some(c) => Some(c.clone()),
+            None => current_conversation(&self.socket),
+        };
+        format!("{:?} {:?}", restriction(self.documents.as_deref(), self.scope_file.as_deref()), asked_in)
     }
 
     fn owns_conversation(&self) -> bool {
@@ -282,6 +296,36 @@ mod tests {
         for bad in ["", ",", "doc_a,"] {
             assert!(document_list(bad).is_err(), "{bad:?}");
         }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn another_conversation_selected_in_the_window_changes_the_stamp() {
+        use std::io::Write;
+        let dir = std::env::temp_dir().join(format!("voice-conversation-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let socket = dir.join("d.sock");
+        let _ = std::fs::remove_file(&socket);
+        let listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+        let daemon = std::thread::spawn(move || {
+            for current in ["c1", "c2", "c2"] {
+                let (mut s, _) = listener.accept().unwrap();
+                let _ = s.read(&mut [0; 4096]).unwrap();
+                let body = format!("{{\"current\":\"{current}\"}}");
+                write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+            }
+        });
+        let voice = KernelAnswerer {
+            socket: socket.clone(), source: None, documents: None, scope_file: None, heard: Mutex::new(None),
+            next: AtomicU64::new(1), names: Mutex::new(None), conversation: None,
+        };
+        let asked = voice.context_stamp();
+        let switched = voice.context_stamp();
+        assert_ne!(asked, switched);
+        assert_eq!(switched, voice.context_stamp());
+        daemon.join().unwrap();
+        // A daemon that cannot be asked is not "the same conversation".
+        assert_ne!(voice.context_stamp(), switched);
         let _ = std::fs::remove_dir_all(dir);
     }
 
