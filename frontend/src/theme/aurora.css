@@ -283,3 +283,6 @@ kbd{font:12px ui-monospace,monospace;color:var(--muted);border:1px solid var(--l
 .turn .drafting{align-self:stretch;opacity:.75}
 .turn .drafting .status{margin-top:6px}
 .switch:disabled{opacity:.4}
+
+/* The heading takes focus for screen readers; it is not a control, so no ring. */
+.panel-title h2:focus,.panel-title h2:focus-visible{outline:none;box-shadow:none}
