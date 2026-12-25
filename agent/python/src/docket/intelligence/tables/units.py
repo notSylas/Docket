@@ -177,6 +177,10 @@ def _format_currency(number_format: str) -> set[str]:
     return found
 
 
+# Indian digit grouping ("12,34,567"). Ingestion keeps such a cell as its original text; it is read here, for arithmetic.
+_INDIAN_GROUPED_RE = re.compile(r"(?<![\d,.])\d{1,2}(?:,\d{2})+,\d{3}(?![\d,])")
+
+
 def parse_amount(text: str, *, delimiter: str | None = None) -> tuple[Decimal, str | None, bool] | None:
     """``(number, currency, percent)`` for a written value that can only mean one
     thing; ``None`` otherwise."""
@@ -190,7 +194,7 @@ def parse_amount(text: str, *, delimiter: str | None = None) -> tuple[Decimal, s
     # "1,250" or "1.250" could be read two ways.
     if delimiter == ";" and re.search(r",|\.\d{3}(?!\d)", text):
         return None
-    derived = derive_value(text)
+    derived = derive_value(_INDIAN_GROUPED_RE.sub(lambda m: m.group().replace(",", ""), text))
     if not derived or derived["type"] != "number":
         return None
     symbol = _SYMBOLS.get(derived.get("currency", ""))

@@ -22,7 +22,7 @@ from typing import Any, Iterable
 _SUM_CUE = re.compile(r"\b(in total|total of|totals?|combined|together|altogether|sum of|in all|overall|add(?:ed)? up|aggregate)\b", re.I)
 _FILE = re.compile(r"[\w\-]+\.(?:csv|xlsx|xls|pdf|docx|doc|txt|md|eml)\b", re.I)
 _MAX_OPERANDS = 5
-_NUMBER = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w])")
+_NUMBER = re.compile(r"(?<![\w.])(\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w])")
 
 
 def _values(text: str) -> set[Decimal]:

@@ -1,5 +1,5 @@
 """Synthetic CSVs ingested through the real pipeline (fake embeddings, no model), then read by the table engine:
-scales a column heading or unit line abbreviates. All names and figures are invented."""
+scales a column heading or unit line abbreviates, and Indian digit grouping. All names and figures are invented."""
 
 from __future__ import annotations
 
@@ -15,9 +15,10 @@ from docket.documents.ingestion.pipeline import IngestionPipeline
 from docket.documents.parsing.docling_wrapper import DoclingParser
 from docket.documents.parsing.recipes import docling_recipe
 from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.intelligence.query import completeness, direction, multisource
 from docket.intelligence.tables.engine import TableEngine
 from docket.intelligence.tables.errors import Refusal
-from docket.intelligence.tables.units import _header_units, declaration_statements
+from docket.intelligence.tables.units import _header_units, declaration_statements, parse_amount
 from docket.knowledge.evidence.manager import EvidenceManager
 from docket.knowledge.sources.manager import SourceManager
 from docket.knowledge.evidence.store import ContentAddressedStore
@@ -28,6 +29,7 @@ from docket.knowledge.index.vector_index import LanceIndexWriter
 FILES = {
     "segments.csv": "Segment,Revenue ($bn),Cost (USD mn),Fees ($M),Grants (USD millions)\nAlpha,12,900,40,30\nBeta,7,450,20,10\n",
     "branches.csv": "Branch,Sales (₹ Cr),Target (Rs. in lakh),Floor space (m)\nPune,4,350,12\nGoa,2,150,9\n",
+    "items.csv": 'Item,Amount (₹),Note\nWidgets,"1,23,456",a\nGadgets,"12,34,567.50",b\n',
 }
 
 
@@ -62,6 +64,23 @@ def _run(library, name, **plan):
 
 def _side(label_column, label, column):
     return {"filters": [{"column": label_column, "op": "eq", "value": label}], "column": column}
+
+
+@pytest.mark.parametrize("text,number", [
+    ("1,23,456", "123456"), ("12,34,567.50", "1234567.50"), ("₹1,23,456", "123456"), ("(1,23,456)", "-123456"),
+])
+def test_indian_digit_grouping_is_one_number(text, number):
+    assert parse_amount(text)[0] == Decimal(number)
+
+
+@pytest.mark.parametrize("text", ["1,23", "1,2,345", "12,34", "1,234,56", "01,23,456", "1,23,45", "1,23,456,789", "1,234,567,89"])
+def test_groupings_that_are_not_a_number_stay_text(text):
+    assert parse_amount(text) is None
+
+
+def test_indian_grouped_column_is_summed_exactly(library):
+    total = _run(library, "items.csv", operation="sum", column="Amount (₹)")
+    assert (Decimal(total.value), total.unit) == (Decimal("1358023.50"), "INR")
 
 
 def test_abbreviated_scales_are_part_of_the_unit(library):
@@ -105,3 +124,10 @@ def test_a_document_declaration_keeps_its_abbreviated_scale(sentence, scale):
 @pytest.mark.parametrize("header", ["Balance (Cr)", "Width (mm)", "Height (m)", "M&A spend (USD)", "Entry (INR Cr/Dr)", "Grants above $10m"])
 def test_letters_that_are_not_a_scale_next_to_a_currency_are_left_alone(header):
     assert not _header_units(header)[1]
+
+
+def test_answer_guards_read_an_indian_grouped_figure_whole():
+    text = "Revenue rose to ₹12,34,567 from ₹1,23,456."
+    assert [value for _, _, value, _ in direction._figs(text)] == [Decimal(1234567), Decimal(123456)]
+    assert multisource._values(text) == {Decimal(1234567), Decimal(123456)}
+    assert [m.group(1) for m in completeness._NUM.finditer(text)] == ["12,34,567", "1,23,456"]

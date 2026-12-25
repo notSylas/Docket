@@ -53,7 +53,7 @@ _SUFFIX_SCALE = {"k": 1_000, "thousand": 1_000, "m": 1_000_000, "mm": 1_000_000,
                  "bn": 1_000_000_000, "b": 1_000_000_000, "billion": 1_000_000_000}
 
 _WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
-_NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s*(k|mm|m|bn|b|thousand|million|billion)\b)?",
+_NUM = re.compile(r"(?<![\w.])(\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s*(k|mm|m|bn|b|thousand|million|billion)\b)?",
                   re.IGNORECASE)
 _SENT_SPLIT = re.compile(r"(?<=[.!?;])\s+(?=[A-Z0-9\[(\"'])|\n+")
 _SEGMENT_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\[(\"'*-])|\n+")

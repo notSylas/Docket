@@ -43,7 +43,7 @@ _NEW_RE = re.compile(rf"\b(?:{_NEW})\b", re.I)
 _ROLE_RE = re.compile(rf"\b(?P<old>{_OLD})\b|\b(?P<new>{_NEW})\b", re.I)
 _VERSION_CONTEXT = re.compile(r"(?i)\b(?:original|revis\w+|amend\w+|updat\w+|restat\w+|supersed\w+|version|previous|prior|earlier|latest|newer|older|corrected)\b")
 
-_NUM = re.compile(r"(?<![\w.,])(?P<cur>[£$€])?\s?(?P<n>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?P<pct>\s?%)?(?![\w])")
+_NUM = re.compile(r"(?<![\w.,])(?P<cur>[£$€])?\s?(?P<n>\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?P<pct>\s?%)?(?![\w])")
 _UP = r"increas\w*|ris(?:e|es|en|ing)|rose|grew|grow(?:s|n|ing|th)?|climb\w*|jump\w*|surg\w*|gain\w*|higher|larger|greater|bigger|went up|up by|upward"
 _DOWN = r"decreas\w*|declin\w*|fell|fall(?:s|en|ing)?|drop\w*|reduc\w*|shr[au]nk|shrink\w*|dip\w*|lower|smaller|went down|down by|downward|cut"
 _DIR = re.compile(rf"\b(?P<up>{_UP})\b|\b(?P<down>{_DOWN})\b", re.I)
