@@ -330,8 +330,22 @@ def _publish_no_overwrite(tmp: Path, target: Path) -> None:
         raise
 
 
+def _open_validated(src: Path) -> int:
+    """A descriptor for the very file `validate` accepted: `src` is symlink-free, so a link put in its place (or in
+    place of one of its folders) is refused, and a FIFO or device never blocks the import."""
+    fd = os.open(src, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        opened = f"/proc/self/fd/{fd}"
+        if not _stat.S_ISREG(os.fstat(fd).st_mode) or (os.path.islink(opened) and os.readlink(opened) != str(src)):
+            raise CopyChangedError
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
 def _copy_into(
-    folder: Path, src: Path, name: str, by_digest: dict[str, Path] | None = None
+    folder: Path, src: Path, name: str, by_digest: dict[tuple[str, str], Path] | None = None, max_bytes: int = 0
 ) -> Path:
     """Copy `src` into `folder` under a safe name (a ' (n)' variant when
     different content already uses the name) and return the managed path.
@@ -339,15 +353,16 @@ def _copy_into(
     The source is streamed once into a private temp file while hashed; the
     final name is picked from the digest and published with a no-overwrite
     link, so an existing imported document is never replaced. `by_digest`
-    (one import run) maps content to the managed file already chosen for it,
-    so differently named files with identical bytes share one document."""
+    (one import run) maps content and extension to the managed file already
+    chosen, so differently named files with identical bytes share one document
+    only when the same parser would read them."""
     _check_cancel()
     tmp = folder / f"{TMP_PREFIX}{os.getpid()}-{next(_tmp_counter)}{TMP_SUFFIX}"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     try:
         digest = hashlib.sha256()
         copied = 0
-        with os.fdopen(fd, "wb") as out, open(src, "rb") as inp:
+        with os.fdopen(fd, "wb") as out, os.fdopen(_open_validated(src), "rb") as inp:
             before = os.fstat(inp.fileno())
             while True:
                 block = inp.read(_COPY_BLOCK)
@@ -356,6 +371,8 @@ def _copy_into(
                 digest.update(block)
                 out.write(block)
                 copied += len(block)
+                if max_bytes > 0 and copied > max_bytes:
+                    raise CopyChangedError  # it was within the limit when it was validated
                 _check_cancel()
             out.flush()
             after = os.fstat(inp.fileno())
@@ -367,11 +384,12 @@ def _copy_into(
         ):
             raise CopyChangedError
         hexdigest = digest.hexdigest()
-        if by_digest is not None and hexdigest in by_digest:
-            return by_digest[hexdigest]
-
         clean = safe_name(name)
         suffix = Path(clean).suffix
+        same = (hexdigest, suffix.lower())
+        if by_digest is not None and same in by_digest:
+            return by_digest[same]
+
         stem = clean[: len(clean) - len(suffix)] if suffix else clean
         folder_real = folder.resolve()
         n = 1
@@ -383,7 +401,7 @@ def _copy_into(
             if os.path.lexists(target):
                 if _is_plain_file(target) and _sha256(target) == hexdigest:
                     if by_digest is not None:
-                        by_digest[hexdigest] = target
+                        by_digest[same] = target
                     return target
                 n += 1
                 continue
@@ -392,7 +410,7 @@ def _copy_into(
             except FileExistsError:
                 continue  # raced: re-check this name (same bytes?) before moving on
             if by_digest is not None:
-                by_digest[hexdigest] = target
+                by_digest[same] = target
             return target
     finally:
         tmp.unlink(missing_ok=True)
@@ -507,7 +525,8 @@ def _version_state(context, source_id: str, path: Path) -> tuple[bool, int]:
 
 def run_import(context, paths: list[Path], emit: Emit) -> dict[str, Any]:
     """Run one import and emit events. Returns the `finished` event."""
-    cands = validate(paths, getattr(context.settings, "max_file_bytes", 0))
+    max_bytes = getattr(context.settings, "max_file_bytes", 0) or 0
+    cands = validate(paths, max_bytes)
     emit({
         "event": "validated",
         "files": [
@@ -573,11 +592,11 @@ def run_import(context, paths: list[Path], emit: Emit) -> dict[str, Any]:
         settle_interrupted(context, source.id, folder)
 
         to_ingest: list[Path] = []
-        by_digest: dict[str, Path] = {}
+        by_digest: dict[tuple[str, str], Path] = {}
         for index, cand in enumerate(accepted, start=1):
             _check_cancel()
             try:
-                target = _copy_into(folder, cand.source, cand.name, by_digest)
+                target = _copy_into(folder, cand.source, cand.name, by_digest, max_bytes)
             except OSError as exc:
                 code, message = _copy_failure(exc)
                 emit(_file_event("start", index, total, cand.name))
