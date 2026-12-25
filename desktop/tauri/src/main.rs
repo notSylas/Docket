@@ -8,6 +8,7 @@ mod hotkey;
 mod local;
 mod prefs;
 mod remove;
+mod single;
 mod voice;
 mod window;
 #[cfg(feature = "shots")]
@@ -254,6 +255,7 @@ fn prefer_system_graphics() {
 fn main() {
     prefer_system_graphics(); // before anything else: the approval channel is adopted by the process that stays
     approval::adopt();
+    let listener = single::hand_over(&socket_path()); // exits here if a window is already open
     let builder = tauri::Builder::default().manage(App { socket: socket_path(), gate: Gate::default() });
     #[cfg(not(feature = "shots"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
@@ -268,7 +270,7 @@ fn main() {
         local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
     ]);
     builder
-        .setup(|app| {
+        .setup(move |app| {
             let window = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
                 .title("Kivon")
                 .inner_size(1440.0, 900.0)
@@ -289,6 +291,12 @@ fn main() {
             });
             background::start(app);
             voice::start_with_window(app.state::<App>().socket.clone());
+            if let Some(listener) = listener {
+                single::listen(app.handle().clone(), listener);
+            }
+            if single::wanted() == single::Ask::Talk {
+                voice::talk(app.state::<App>().socket.clone());
+            }
             Ok(())
         })
         .run(tauri::generate_context!())
