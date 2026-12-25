@@ -13,7 +13,7 @@ const LIMIT: Duration = Duration::from_secs(150);
 const OFF: &str = "That needs the internet, and looking things up is turned off. Turn it on in Settings, under Internet.";
 
 /// `DOCKET_LOOKUP=on|off`, else the choice the window saved. An isolated test never reads the person's choice.
-fn enabled() -> bool {
+pub(super) fn enabled() -> bool {
     match std::env::var("DOCKET_LOOKUP").ok().as_deref() {
         Some("on") => true,
         Some(_) => false,
@@ -39,15 +39,52 @@ fn own_things(t: &str) -> bool {
         .any(|w| t.contains(w))
 }
 
+const WEATHER: [&str; 9] = [" weather ", " temperature ", " tempertature ", " temprature ", " forecast ", " will it rain ", " is it raining ", " going to rain ", " rain today "];
+
+/// A weather question that mentions the person's own things ("in my city", "for my meeting in Delhi"). Their words are not
+/// sent: only a place they named and the day, or nothing until they name one.
+enum Weather {
+    Ask(String),
+    WherePlease,
+}
+
+fn personal_weather(text: &str) -> Option<Weather> {
+    let t = words(text);
+    let about_records = [" document", " file", " report", " invoice", " spreadsheet", " email", " mail ", " inbox", " remind", " say", " said ", " did ", " wrote ", " remember"];
+    if !own_things(&t) || !WEATHER.iter().any(|w| t.contains(w)) || about_records.iter().any(|w| t.contains(w)) || general(&t) || super::semantics::general_question(text) {
+        return None;
+    }
+    let w: Vec<&str> = t.split_whitespace().collect();
+    let day = ["tomorrow", "tonight", "today"].into_iter().find(|d| w.contains(d)).unwrap_or("");
+    let ends = ["tomorrow", "tonight", "today", "this", "next", "on", "for", "at", "in", "please", "right", "now", "and", "when", "with", "during"];
+    let not_places = ["my", "our", "mine", "the", "a", "an", "meeting", "task"];
+    let place = w.iter().rposition(|x| *x == "in").map(|i| w[i + 1..].iter().take_while(|x| !ends.contains(x)).copied().collect::<Vec<_>>());
+    Some(match place {
+        Some(p) if (1..=4).contains(&p.len()) && p.iter().all(|x| !not_places.contains(x) && !x.contains('\'') && x.chars().all(char::is_alphabetic)) => {
+            Weather::Ask(format!("weather in {} {day}", p.join(" ")).trim_end().to_string())
+        }
+        _ => Weather::WherePlease,
+    })
+}
+
+/// Advice or general knowledge that happens to use a live-sounding word.
+fn general(t: &str) -> bool {
+    [" should i ", " should we ", " should you ", " bake ", " baking ", " cook ", " cooking ", " fry ", " roast ", " oven ", " boil ", " boiling ", " price of a ", " price of an "]
+        .iter()
+        .any(|w| t.contains(w))
+}
+
 /// The request plainly asks for something that changes from day to day, or says to look on the internet.
 fn wants(text: &str) -> bool {
     let t = words(text);
     let has = |list: &[&str]| list.iter().any(|w| t.contains(w));
-    if own_things(&t) || super::semantics::general_question(text) {
+    let asked_to = has(&[" search the web ", " search the internet ", " search online ", " look it up online ", " look up online ", " on the internet ", " on the web ", " on google ", " google it ", " google that "])
+        || [" google ", " please google ", " can you google "].iter().any(|w| t.starts_with(w));
+    if own_things(&t) || super::semantics::general_question(text) || (!asked_to && general(&t)) {
         return false;
     }
-    has(&[" search the web ", " search the internet ", " search online ", " look it up online ", " look up online ", " on the internet ", " on the web ", " google "])
-        || has(&[" weather ", " temperature ", " tempertature ", " temprature ", " forecast ", " will it rain ", " is it raining "])
+    asked_to
+        || has(&WEATHER)
         || has(&[" news ", " latest ", " stock price ", " share price ", " exchange rate ", " price of ", " score of "])
         || (has(&[" current ", " currently ", " today ", " today's ", " right now "]) && has(&[" price ", " rate ", " score ", " president ", " minister ", " ceo ", " version "]))
 }
@@ -67,16 +104,27 @@ impl Run<'_> {
     pub(super) async fn lookup_turn(&mut self, turn: &mut Turn, earlier: Option<&str>) -> bool {
         let t = words(&turn.original);
         let follows = earlier.filter(|_| [" and ", " what about ", " how about "].iter().any(|p| t.starts_with(p)) && !own_things(&t));
-        if follows.is_none() && !wants(&turn.original) {
+        let personal = personal_weather(&turn.original);
+        if follows.is_none() && personal.is_none() && !wants(&turn.original) {
             return false;
         }
         if !enabled() {
             self.end(turn, Status::NeedsClarification, OFF);
             return true;
         }
-        let question = match follows {
-            Some(before) => format!("{before} {}", turn.original),
-            None => turn.original.clone(),
+        let question = match (personal, follows) {
+            (Some(Weather::Ask(q)), _) => q,
+            (Some(Weather::WherePlease), _) => {
+                self.end(turn, Status::NeedsClarification, "Which place? Ask for the weather in a named city. I don't send anything about you to work it out.");
+                return true;
+            }
+            // The earlier question may have held personal words that were left out then, and stay out now.
+            (None, Some(before)) => match personal_weather(before) {
+                Some(Weather::Ask(q)) => format!("{q} {}", turn.original),
+                Some(Weather::WherePlease) => turn.original.clone(),
+                None => format!("{before} {}", turn.original),
+            },
+            (None, None) => turn.original.clone(),
         };
         self.look_up(turn, &question).await;
         true
@@ -142,6 +190,19 @@ mod tests {
         }
         for q in ["what is the latest report in my documents", "when is my next meeting", "what is a weather forecast", "summarise the contract"] {
             assert!(!wants(q), "{q}");
+        }
+        for q in ["What temperature should I bake a cake at?", "What is the price of a good habit?", "how does google make money"] {
+            assert!(!wants(q), "{q}");
+        }
+        assert!(wants("google the opening hours of the Louvre"));
+        for (q, sent) in [("weather for my meeting in Delhi tomorrow", "weather in delhi tomorrow"), ("what's the weather in New Delhi for our offsite", "weather in new delhi")] {
+            assert!(matches!(personal_weather(q), Some(Weather::Ask(s)) if s == sent), "{q}");
+        }
+        for q in ["What's the weather in my city?", "will it rain during my task"] {
+            assert!(matches!(personal_weather(q), Some(Weather::WherePlease)), "{q}");
+        }
+        for q in ["what does my report say about the weather in Delhi", "when is my next meeting", "weather in Delhi"] {
+            assert!(personal_weather(q).is_none(), "{q}");
         }
         assert!(admits("I currently don\u{2019}t have access to real-time weather data."));
         assert!(!admits("Water boils at 100 degrees."));

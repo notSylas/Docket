@@ -22,6 +22,26 @@ fn bare(said: &str) -> String {
         .join(" ")
 }
 
+const UNCLEAR: &str = "Morning or evening?";
+
+/// The question about an hour that could be either. Nothing is set until it is answered.
+pub(super) fn unclear(hour: u32) -> String {
+    format!("{UNCLEAR} Did you mean {hour} am or {hour} pm? Say \u{201c}am\u{201d} or \u{201c}pm\u{201d}.")
+}
+
+/// What follows "remind me" is a question about something, with no "to" to make it a task.
+fn asks_to_be_told(rest: &str) -> bool {
+    let low = rest.to_lowercase();
+    let low = ["about ", "of "]
+        .iter()
+        .find_map(|p| low.strip_prefix(p))
+        .unwrap_or(&low);
+    matches!(
+        low.split(|c: char| !c.is_alphanumeric()).next(),
+        Some("what" | "who" | "how" | "why" | "when" | "where" | "which" | "whether")
+    )
+}
+
 /// "the Atlas project status", "project Atlas": the name.
 pub(super) fn project_named(words: &str) -> Option<String> {
     let w: Vec<&str> = words.split_whitespace().collect();
@@ -313,13 +333,43 @@ impl Run<'_> {
             return true;
         }
 
+        // "pm", said to the question about an unclear hour, finishes the reminder that was being asked about.
+        let half = match words.strip_prefix("in the ").unwrap_or(&words) {
+            "am" | "a m" | "morning" => Some(false),
+            "pm" | "p m" | "afternoon" | "evening" | "night" => Some(true),
+            _ => None,
+        };
+        let asked = half.and_then(|_| {
+            let held = self.k.store.load(&self.conv)?;
+            let before = held.turns.iter().rev().find(|t| t.id != turn.id)?;
+            before
+                .answer
+                .starts_with(UNCLEAR)
+                .then(|| before.normalized.clone())
+        });
+        let half = half.filter(|_| asked.is_some());
+        let said = asked.unwrap_or(said);
+
         let lower = said.to_lowercase();
         let lead = ["remind me ", "please remind me ", "can you remind me "]
             .iter()
             .find(|l| lower.starts_with(**l));
-        if let Some(lead) = lead {
-            let rest = said[lead.len()..].trim();
-            let timed = schedule::when(rest, now);
+        // The model path may have asked about wording with no "remind me" in front.
+        if let Some(skip) = lead.map(|l| l.len()).or(half.map(|_| 0)) {
+            let rest = said[skip..].trim();
+            let timed = schedule::when_half(rest, now, half);
+            // "Remind me what the contract says" asks to be told something, not to be reminded later.
+            if timed.is_none() && asks_to_be_told(rest) {
+                return false;
+            }
+            if schedule::unsupported_repeat(rest) {
+                self.end(turn, Status::NeedsClarification, "I can only repeat a reminder daily, weekly or every few days, not by the hour or month, so I haven't set it. How should it repeat?");
+                return true;
+            }
+            if let Some(hour) = timed.as_ref().and_then(|w| w.unclear_hour) {
+                self.end(turn, Status::NeedsClarification, &unclear(hour));
+                return true;
+            }
             let mut purpose = timed
                 .as_ref()
                 .map_or(rest, |w| w.rest.as_str())

@@ -106,6 +106,17 @@ fn describe(r: &Record) -> String {
     s
 }
 
+impl Kernel {
+    /// Whether this turn showed a change that is still held for the owner's yes.
+    pub(super) fn awaits_yes(&self, session: &str, turn: &Turn) -> bool {
+        self.pending_memory
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(session)
+            .is_some_and(|held| held.iter().any(|p| turn.memories.contains(&p.id)))
+    }
+}
+
 impl Run<'_> {
     fn pending(&self) -> Option<Pending> {
         let held = self
@@ -1390,15 +1401,23 @@ impl Run<'_> {
                 {
                     return self.end(turn, Status::NeedsClarification, &format!("When should I remind you: \u{201c}{about}\u{201d}? Or say \u{201c}remember that \u{2026}\u{201d} to keep it without a time."));
                 }
+                if let Some(hour) = timed.as_ref().and_then(|w| w.unclear_hour) {
+                    return self.end(
+                        turn,
+                        Status::NeedsClarification,
+                        &super::schedule_turn::unclear(hour),
+                    );
+                }
                 // The time comes from the user's own words, never from the model's rendering of them.
                 let words = match &timed {
                     Some(w) => format!(
                         "remind me about {about} on {}{}",
                         super::clock::date_time(w.at_ms),
                         match w.every_days {
-                            0 => "",
-                            1 => " daily",
-                            _ => " weekly",
+                            0 => String::new(),
+                            1 => " daily".into(),
+                            7 => " weekly".into(),
+                            n => format!(" every {n} days"),
                         }
                     ),
                     None => format!("remind me about {about}"),
