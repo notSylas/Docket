@@ -59,7 +59,7 @@ def test_failure_ladder_each_category(make_record):
     assert _category(q, make_record(answer="thirty [f #c0]", cited=[0], **good_kw)) == "generation_error"
     assert _category(q, make_record(answer=ABSTENTION_PHRASE, **good_kw)) == "generation_error"
     assert _category(q, make_record(answer="25 days", **good_kw)) == "citation_error"
-    assert _category(_answerable(must_contain=["twenty-five"]),
+    assert _category(_answerable(must_contain=["paid vacation"]),
                      make_record(answer="25 days [f #c0]", cited=[0], **good_kw)) == "judge_doubt"
     assert _category(q, make_record(error="down", **good_kw)) == "run_error"
     assert _category(_unanswerable(), make_record(answer="Bob [f #c0]")) == "generation_error"
@@ -111,7 +111,7 @@ def test_report_rates_slices_and_metrics(make_record):
 
 
 def test_needs_judge_brackets_the_headline(make_record):
-    gold = GoldSet(questions=[_answerable("a", must_contain=["twenty-five"])])
+    gold = GoldSet(questions=[_answerable("a", must_contain=["paid vacation"])])
     record = make_record(question_id="a", answer="25 days [f #c0]", chunks=[CHUNK], cited=[0],
                          prompt=f"Context:\n{CHUNK}\n\nQuestion: q", spans_indexed=[True])
     report = build_report(gold, [record])

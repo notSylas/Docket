@@ -33,6 +33,8 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from docket.intelligence.outcome import OUTCOMES
+
 GOLD_SPAN_MIN_CHARS = 20
 GOLD_SPAN_MAX_CHARS = 60
 DEV_FRACTION_PERCENT = 70
@@ -84,6 +86,21 @@ class HistoryTurn(BaseModel):
     answer: str = Field(min_length=1)
 
 
+class Scope(BaseModel):
+    """The documents or sources a question is restricted to, as a user's selection would restrict it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    documents: list[str] = Field(default_factory=list)  # corpus-relative file paths
+    sources: list[str] = Field(default_factory=list)  # source names (corpus sub-folders)
+
+    @model_validator(mode="after")
+    def _non_empty(self) -> Scope:
+        if not (self.documents or self.sources):
+            raise ValueError("scope needs documents or sources")
+        return self
+
+
 class Setup(BaseModel):
     """Per-question preconditions applied by the runner before asking."""
 
@@ -121,6 +138,13 @@ class Question(BaseModel):
     origin: str | None = None  # where a drafted question came from (informational)
     source_documents: list[str] = Field(default_factory=list)
     formula_dependent: bool | None = None  # None means not reviewed for formula dependence
+    # Outcomes that count as declining an unanswerable question; empty = a justified refusal only.
+    acceptable_outcomes: list[str] = Field(default_factory=list)
+    scope: Scope | None = None
+    # Id of the earlier turn of a rolled-out conversation: history is then the candidate's own answers.
+    follows: str | None = None
+    # Reviewed family of related documents (versions, templates); families never cross dev/test.
+    document_family: str | None = None
 
     @model_validator(mode="after")
     def _validate(self) -> Question:
@@ -152,8 +176,13 @@ class Question(BaseModel):
                 raise ValueError("revoked questions need setup.revoke")
         if self.type is QuestionType.ENUMERATION and not self.enumeration:
             raise ValueError("enumeration questions need an enumeration list")
-        if self.type is QuestionType.FOLLOW_UP and not self.history:
-            raise ValueError("follow_up questions need history")
+        if self.follows and self.history:
+            raise ValueError("use either fixed history or follows, not both")
+        if self.type is QuestionType.FOLLOW_UP and not (self.history or self.follows):
+            raise ValueError("follow_up questions need history or follows")
+        unknown = set(self.acceptable_outcomes) - OUTCOMES
+        if unknown:
+            raise ValueError(f"unknown acceptable_outcomes: {sorted(unknown)}")
         if self.type is QuestionType.MULTI_DOC and len(self.gold_spans) < 2:
             raise ValueError("multi_doc questions need at least two gold_spans")
 
@@ -173,7 +202,17 @@ class GoldSet(BaseModel):
     def _unique_ids(self) -> GoldSet:
         seen: set[str] = set()
         document_splits: dict[str, Split] = {}
+        family_splits: dict[str, Split] = {}
+        splits = {q.id: q.split for q in self.questions}
         for question in self.questions:
+            if question.follows:
+                if question.follows not in seen:
+                    raise ValueError(f"{question.id}: follows must name an earlier question")
+                if splits[question.follows] != question.split:
+                    raise ValueError(f"{question.id}: a conversation cannot cross dev and test")
+            if question.document_family:
+                if family_splits.setdefault(question.document_family, question.split) != question.split:
+                    raise ValueError(f"document family {question.document_family!r} appears in both dev and test")
             if question.id in seen:
                 raise ValueError(f"duplicate question id: {question.id!r}")
             seen.add(question.id)
@@ -307,6 +346,16 @@ class RunRecord(BaseModel):
     # Baseline manifest (eval.manifest.BaselineManifest dump); None on older runs.
     manifest: dict[str, Any] | None = None
     error: str | None = None
+    # Every chunk id of each named source document, so that "not in the document" can be checked.
+    document_chunk_ids: dict[str, list[str]] | None = None
+    # Which engine answered: requested ("python" | "rust") and what was observed to answer.
+    engine: str | None = None
+    engine_observed: str | None = None
+
+
+# Fields added after artifacts were first written: absent values do not change fingerprints.
+_ADDITIVE_QUESTION = ("acceptable_outcomes", "scope", "follows", "document_family")
+_ADDITIVE_RECORD = ("manifest", "document_chunk_ids", "engine", "engine_observed")
 
 
 def load_records(path: str | Path) -> list[RunRecord]:
@@ -326,8 +375,15 @@ def load_records(path: str | Path) -> list[RunRecord]:
 def fingerprint(value: BaseModel | dict) -> str:
     """Stable digest binding evaluation artifacts to the exact inputs scored."""
     payload = value.model_dump(mode="json") if isinstance(value, BaseModel) else value
-    if isinstance(value, RunRecord) and payload.get("manifest") is None:
-        payload.pop("manifest", None)  # additive field: keeps pre-manifest fingerprints stable
+    if isinstance(value, RunRecord):
+        for name in _ADDITIVE_RECORD:
+            if payload.get(name) is None:
+                payload.pop(name, None)
+    elif isinstance(value, GoldSet):
+        for question in payload["questions"]:
+            for name in _ADDITIVE_QUESTION:
+                if not question.get(name):
+                    question.pop(name, None)
     encoded = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 

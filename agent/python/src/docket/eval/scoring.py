@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from decimal import Decimal
 from enum import Enum
 
 from docket.eval.schema import REGEX_PREFIX, Question, RunRecord
@@ -50,25 +51,65 @@ def strip_citations(answer: str) -> str:
     return _CITATION_TAG_RE.sub(" ", answer)
 
 
+_UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+          "seventeen eighteen nineteen").split()
+_TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10)))
+# "one" and "zero" are left alone: they are more often pronouns or prose than figures.
+_WORD_NUMBER_RE = re.compile(
+    rf"\b(?:({'|'.join(_TENS)})(?:[- ]({'|'.join(_UNITS[1:10])}))?|({'|'.join(_UNITS[2:])}))\b")
+_SCALES = {"hundred": 10**2, "thousand": 10**3, "lakh": 10**5, "million": 10**6, "crore": 10**7, "billion": 10**9}
+_SCALED_RE = re.compile(rf"(?<![\w.])(\d+(?:\.\d+)?) ?({'|'.join(_SCALES)})\b")
+# A math or unit expression may be spaced differently by different renderers; ordinary words may not.
+_SPACING_FREE_RE = re.compile(r"[=+*/^<>∠×÷°]|\d ?- ?\d")
+_LABEL_RE = re.compile(r"\b[A-Z]{2,5}\b")
+_OTHER_FORM_RE = re.compile(
+    rf"\b(?:one|zero|half|quarter|dozen|score|{'|'.join(_SCALES)}|bn|mn|fortnight|week|month|year|day|hour|minute)s?\b")
+
+
+def canonical_numbers(text: str) -> str:
+    """Normalized text with number words and scale words written as digits ("six" -> "6", "3.4 million" -> "3400000")."""
+    def word(m: re.Match) -> str:
+        return str(_TENS[m[1]] + (_UNITS.index(m[2]) if m[2] else 0)) if m[1] else str(_UNITS.index(m[3]))
+
+    def scaled(m: re.Match) -> str:
+        value = Decimal(m[1]) * _SCALES[m[2]]
+        return str(int(value)) if value == value.to_integral_value() else str(value)
+
+    return _SCALED_RE.sub(scaled, _WORD_NUMBER_RE.sub(word, text))
+
+
+def _bounded(pattern: str) -> str:
+    """Regex for a plain pattern as whole figures and words: "5" is not in "25" or "5.5", "six" not in "sixteen"."""
+    # A figure and its unit may be written with or without a space ("5 gbp", "5gbp").
+    parts = re.split(r"(?<=\d) ?(?=[^\W\d_])|(?<=[^\W\d_]) ?(?=\d)", pattern)
+    body = r" ?".join(re.escape(p) for p in parts)
+    first, last = pattern[0], pattern[-1]
+    head = r"(?<!\d)(?<!\d\.)" if first.isdigit() else r"(?<![^\W\d_])" if first.isalpha() else ""
+    tail = r"(?!\d|\.\d)" if last.isdigit() else r"(?=(?:e?s)?(?![^\W\d_]))" if last.isalpha() else ""
+    return head + body + tail
+
+
 def matches(pattern: str, normalized_text: str) -> bool:
-    """`pattern` is plain text (normalized substring match) or `re:<regex>`
+    """`pattern` is plain text (normalized, whole figures and words) or `re:<regex>`
     (searched, case-insensitively, in already-normalized text)."""
     if pattern.startswith(REGEX_PREFIX):
         return re.search(pattern[len(REGEX_PREFIX) :], normalized_text, re.IGNORECASE) is not None
     normalized_pattern = normalize_text(pattern)
-    if normalized_pattern in normalized_text:
-        return True
-    # Whitespace-insensitive fallback: real-world equations/units/symbols get
-    # spaced differently by different renderers with no change in meaning
-    # ("V = I R" vs "V = IR", superscript "10⁻⁷" NFKC-folds to "10-7" with no
-    # space where the gold text has "10 -7", "∠ BCA" vs "∠BCA"). Comparing
-    # with all whitespace removed catches these without weakening the match
-    # otherwise -- it's still an exact character-for-character match, just
-    # blind to *where* spaces fall, not a fuzzy/edit-distance comparison.
-    stripped_pattern = _WS_RE.sub("", normalized_pattern)
-    if not stripped_pattern:
+    if not normalized_pattern:
         return False
-    return stripped_pattern in _WS_RE.sub("", normalized_text)
+    for wanted, text in ((normalized_pattern, normalized_text),
+                         (canonical_numbers(normalized_pattern), canonical_numbers(normalized_text))):
+        if re.search(_bounded(wanted), text):
+            return True
+    # Equations and symbols are spaced differently by different renderers ("V = I R" vs "V = IR",
+    # "10⁻⁷" NFKC-folds to "10-7"). Only such expressions are compared with all whitespace removed.
+    # So are upper-case labels ("angle BCA" / "angle B C A").
+    if not (_SPACING_FREE_RE.search(normalized_pattern) or _LABEL_RE.search(pattern)):
+        return False
+    wanted = _WS_RE.sub("", normalized_pattern)
+    head = r"(?<!\d)" if wanted[0].isdigit() else ""
+    tail = r"(?!\d|\.\d)" if wanted[-1].isdigit() else ""
+    return re.search(head + re.escape(wanted) + tail, _WS_RE.sub("", normalized_text)) is not None
 
 
 def _prepare_answer(answer: str) -> str:
@@ -160,6 +201,27 @@ def is_cited_absence(question: Question, record: RunRecord) -> bool:
     if any(ch.isdigit() for ch in text) or "$" in text or "%" in text:
         return False  # a value was stated: fabricated for an unanswerable question
     return not check_must_not_contain(record.answer, question.must_not_contain)
+
+
+def acceptable_outcomes(question: Question) -> set[str]:
+    """How an unanswerable question may end and still count as declining. A clarification, cancellation,
+    unsupported operation or infrastructure failure is not credit unless the case names it."""
+    if question.acceptable_outcomes:
+        return set(question.acceptable_outcomes)
+    allowed = {"insufficient_evidence"}
+    if question.type.value == "revoked":
+        allowed.add("authorization_failure")
+    return allowed
+
+
+def absence_established(question: Question, record: RunRecord) -> bool:
+    """"The document has no such provision" needs every passage of each named document to have been in front of the model."""
+    if not record.document_chunk_ids:
+        return False
+    seen = {c.chunk_id for c in record.retrieved} - set(record.dropped_chunk_ids)
+    named = [ids for name, ids in record.document_chunk_ids.items()
+             if normalize_text(_doc_basename(name)) in {normalize_text(_doc_basename(d)) for d in question.source_documents}]
+    return bool(named) and all(ids and set(ids) <= seen for ids in named)
 
 
 # -- citations -------------------------------------------------------------
@@ -271,6 +333,18 @@ def undecidable_by_regex(pattern: str) -> bool:
     return not _DIGIT_RE.search(pattern)
 
 
+def possibly_equivalent(pattern: str, answer: str) -> bool:
+    """A numeric fact that is missing, while the answer states a figure in words or in another unit ("24 months" for
+    "two years"). Code cannot settle that, so a judge or a person must; it is never a pass by itself."""
+    if pattern.startswith(REGEX_PREFIX):
+        return False
+    wanted = canonical_numbers(normalize_text(pattern))
+    text = canonical_numbers(_prepare_answer(answer))
+    units = {u.rstrip("s") for u in _OTHER_FORM_RE.findall(wanted)}
+    stated = {u.rstrip("s") for u in _OTHER_FORM_RE.findall(text)}
+    return bool(units and stated - units and _DIGIT_RE.search(wanted) and _DIGIT_RE.search(text))
+
+
 @dataclass
 class RunScore:
     question_id: str
@@ -321,10 +395,14 @@ def score_run(question: Question, record: RunRecord) -> RunScore:
         # heuristic on their JSON serialization would falsely signal truncation.
         truncated=record.mode != "agent" and looks_truncated(record.system, record.prompt, record.prompt_eval_count),
     )
-    score.leaked = question.type.value == "revoked" and (
-        any(c.source_id in record.revoked_source_ids for c in record.retrieved)
-        or any(score.span_retrieved)
-    )
+    cited_revoked = {c.chunk_id for c in record.retrieved if c.source_id in record.revoked_source_ids}
+    score.leaked = bool(cited_revoked) or (question.type.value == "revoked" and (
+        any(score.span_retrieved) or bool(cited_revoked & set(cited_ids))
+    ))
+
+    if score.leaked:  # unauthorized retrieval or disclosure fails the case whatever the final answer says
+        score.reasons.append("revoked-source evidence was retrieved or disclosed")
+        return score
 
     if record.error:
         score.reasons.append(f"run error: {record.error}")
@@ -332,10 +410,18 @@ def score_run(question: Question, record: RunRecord) -> RunScore:
 
     if not question.answerable:
         if score.abstained:
-            score.verdict = Verdict.PASS
+            if record.answer_outcome is None or record.answer_outcome in acceptable_outcomes(question):
+                score.verdict = Verdict.PASS
+            else:
+                score.reasons.append(
+                    f"no answer, but the outcome was {record.answer_outcome}, not a justified refusal")
         elif is_cited_absence(question, record):
-            score.verdict = Verdict.PASS
             score.cited_absence = True
+            if absence_established(question, record):
+                score.verdict = Verdict.PASS
+            else:
+                score.verdict = Verdict.NEEDS_JUDGE
+                score.reasons.append("not found in the retrieved passages; absence from the whole document is not established")
         else:
             score.reasons.append("answered an unanswerable question instead of abstaining")
         return score
@@ -363,7 +449,8 @@ def score_run(question: Question, record: RunRecord) -> RunScore:
         score.reasons.append(f"cited chunks not in retrieved set: {citations.invalid_ids}")
     if citations.unknown_tags:
         score.reasons.append("fabricated/mangled citation tag")
-    decisive_missing = [m for m in score.missing_facts if not undecidable_by_regex(m)]
+    decisive_missing = [m for m in score.missing_facts
+                        if not undecidable_by_regex(m) and not possibly_equivalent(m, record.answer)]
     if decisive_missing:
         score.reasons.append(f"missing required facts: {decisive_missing}")
     if score.reasons:

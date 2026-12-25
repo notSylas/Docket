@@ -8,7 +8,10 @@ are bound to the exact gold and run records. Human calibration is separate.
 
 from __future__ import annotations
 
+import hashlib
+import inspect
 import json
+import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,7 +20,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
-from docket.eval.outputs import open_private
+from docket.eval.outputs import ensure_private_dir, open_private
 from docket.eval.schema import GoldSetError, GoldSet, Question, RunRecord, fingerprint, validate_run_keys
 from docket.eval.scoring import (
     RunScore,
@@ -26,6 +29,7 @@ from docket.eval.scoring import (
     strip_citations,
 )
 from docket.inference.providers.gateway import InferenceGateway
+from docket.prompts import judge as judge_prompts
 from docket.prompts.judge import JUDGE_SYSTEM, fact_prompt, support_prompt
 
 DEFAULT_JUDGE_MODEL = "qwen3:30b"
@@ -161,6 +165,24 @@ class JudgedRun(BaseModel):
     # that produced the answer and whether any judge is that same model.
     answer_model: str | None = None
     self_judged: bool = False
+    # Fingerprint of the grading rules (prompts, options, parser, combination) behind this verdict,
+    # and which model played which role.
+    judge_contract: str | None = None
+    judge_roles: dict[str, str] | None = None
+
+
+def judge_contract() -> str:
+    """Identity of everything that decides a verdict besides the models: rubric and examples, sampling
+    options, retry and size limits, the output parser and the way verdicts are combined."""
+    parts = [inspect.getsource(judge_prompts), json.dumps(JUDGE_OPTS, sort_keys=True),
+             str((MAX_ATTEMPTS, MAX_JUDGE_PROMPT_CHARS))]
+    parts += [inspect.getsource(f) for f in (claims_for, parse_judge_output, _combine, _effective_supported)]
+    return hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()
+
+
+def same_model(a: str, b: str) -> bool:
+    full = lambda name: name if ":" in name else f"{name}:latest"
+    return full(a) == full(b)
 
 
 def is_self_judged(answer_model: str | None, judge_models: list[str]) -> bool:
@@ -195,7 +217,7 @@ def _combine(supported: list[bool | None]) -> JudgeVerdict:
 
 
 def _effective_supported(
-    claim: ClaimResult, primary_model: str, cross_check_model: str | None
+    claim: ClaimResult, primary_model: str, cross_check_model: str | None, cross_required: bool = True
 ) -> bool | None:
     """The value a claim contributes to the run verdict.
 
@@ -203,25 +225,27 @@ def _effective_supported(
     has. A claim a cross-check model also judged only fails the run when
     both models agree it fails; when the two disagree (one True, one False),
     the claim is unresolved rather than settled by whichever way the
-    primary happened to call it, so it contributes doubt instead.
+    primary happened to call it, so it contributes doubt instead. A required cross-check that
+    produced no usable verdict leaves a pass unresolved; an advisory one (``cross_required=False``)
+    does not.
     """
     primary_supported = claim.verdicts[primary_model].supported
     if cross_check_model is not None and cross_check_model in claim.verdicts:
         cross_supported = claim.verdicts[cross_check_model].supported
-        if (
-            primary_supported is not None
-            and cross_supported is not None
-            and primary_supported != cross_supported
-        ):
+        if primary_supported is not None and cross_supported is not None:
+            if primary_supported != cross_supported:
+                return None
+        elif cross_required and primary_supported is True:
             return None
     return primary_supported
 
 
 def run_verdict(
-    claims: list[ClaimResult], primary_model: str, cross_check_model: str | None = None
+    claims: list[ClaimResult], primary_model: str, cross_check_model: str | None = None,
+    cross_required: bool = True,
 ) -> JudgeVerdict:
     return _combine(
-        [_effective_supported(c, primary_model, cross_check_model) for c in claims]
+        [_effective_supported(c, primary_model, cross_check_model, cross_required) for c in claims]
     )
 
 
@@ -246,6 +270,7 @@ def judge_runs(
     *,
     out_path: Path | None = None,
     progress: ProgressFn | None = None,
+    cross_required: bool = True,
 ) -> list[JudgedRun]:
     """Check facts and attribution for all candidate passes, then cross-check.
 
@@ -253,7 +278,10 @@ def judge_runs(
     run, retaining artifact fingerprints even for deterministic outcomes.
     """
     validate_run_keys(records)
+    if cross_check is not None and same_model(primary.model, cross_check.model):
+        raise GoldSetError(f"the cross-check must be a different model than the primary judge ({primary.model})")
     gold_digest = fingerprint(gold)
+    contract = judge_contract()
     questions = gold.by_id()
     entries: list[tuple[RunRecord, RunScore, list[Claim]]] = []
     for record in records:
@@ -269,11 +297,22 @@ def judge_runs(
     }
     judges = [primary] + ([cross_check] if cross_check else [])
     total = sum(len(claims) for _, _, claims in entries)
+    # Each verdict is saved as it is bought, keyed by everything that could change it, so a crash or a
+    # late model failure does not spend the same calls twice.
+    checkpoint = out_path.with_name(out_path.name + ".partial") if out_path is not None else None
+    saved = _load_checkpoint(checkpoint) if checkpoint else {}
     for judge in judges:
         done = 0
         for record, _, claims in entries:
+            record_digest = fingerprint(record)
             for claim, result in zip(claims, results[(record.question_id, record.repeat)], strict=True):
-                result.verdicts[judge.model] = judge.judge(claim)
+                key = fingerprint({"record": record_digest, "gold": gold_digest, "contract": contract,
+                                   "model": judge.model, "kind": claim.kind, "statement": claim.statement})
+                if key not in saved:
+                    saved[key] = judge.judge(claim)
+                    if checkpoint:
+                        _append_checkpoint(checkpoint, key, saved[key])
+                result.verdicts[judge.model] = saved[key]
                 done += 1
                 if progress:
                     progress(judge.model, done, total)
@@ -290,7 +329,8 @@ def judge_runs(
                     question_id=record.question_id,
                     repeat=record.repeat,
                     verdict=run_verdict(
-                        claim_results, primary.model, cross_check.model if cross_check else None
+                        claim_results, primary.model, cross_check.model if cross_check else None,
+                        cross_required,
                     ),
                     source="judge",
                     claims=claim_results,
@@ -299,6 +339,9 @@ def judge_runs(
                     support_checked=any(c.kind == "support" for c in claims),
                     record_fingerprint=fingerprint(record),
                     gold_fingerprint=gold_digest,
+                    judge_contract=contract,
+                    judge_roles={"primary": primary.model,
+                                 **({"cross_check": cross_check.model} if cross_check else {})},
                     **identity,
                 )
             )
@@ -307,7 +350,8 @@ def judge_runs(
                 JudgedRun(
                     question_id=record.question_id,
                     repeat=record.repeat,
-                    verdict=JudgeVerdict.PASS if score.verdict is Verdict.PASS else JudgeVerdict.FAIL,
+                    verdict={Verdict.PASS: JudgeVerdict.PASS, Verdict.NEEDS_JUDGE: JudgeVerdict.DOUBT,
+                             Verdict.FAIL: JudgeVerdict.FAIL}[score.verdict],
                     source="deterministic",
                     record_fingerprint=fingerprint(record),
                     gold_fingerprint=gold_digest,
@@ -316,13 +360,42 @@ def judge_runs(
             )
     if out_path is not None:
         write_judged(out_path, judged)
+        checkpoint.unlink(missing_ok=True)
     return judged
 
 
+def _load_checkpoint(path: Path) -> dict[str, ClaimVerdict]:
+    saved: dict[str, ClaimVerdict] = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+                saved[row["key"]] = ClaimVerdict.model_validate(row["verdict"])
+            except (ValueError, KeyError, TypeError):
+                continue  # a line cut short by a crash is bought again
+    return saved
+
+
+def _append_checkpoint(path: Path, key: str, verdict: ClaimVerdict) -> None:
+    ensure_private_dir(path.parent)
+    fd = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o600)
+    try:
+        line = json.dumps({"key": key, "verdict": verdict.model_dump(mode="json")}) + "\n"
+        end = os.lseek(fd, 0, os.SEEK_END)
+        if end and os.pread(fd, 1, end - 1) != b"\n":
+            line = "\n" + line
+        os.write(fd, line.encode("utf-8"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def write_judged(path: Path, judged: list[JudgedRun]) -> None:
-    with open_private(path) as fh:
+    temporary = path.with_name(path.name + ".tmp")
+    with open_private(temporary) as fh:
         for run in judged:
             fh.write(run.model_dump_json() + "\n")
+    os.replace(temporary, path)
 
 
 def load_judged(path: str | Path) -> list[JudgedRun]:

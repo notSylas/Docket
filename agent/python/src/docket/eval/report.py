@@ -13,7 +13,7 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from typing import Any, TYPE_CHECKING
 
-from docket.eval.judge import JudgedRun, judged_index, verdict_of
+from docket.eval.judge import JudgedRun, judge_contract, judged_index, verdict_of
 from docket.eval.schema import GoldSet, GoldSetError, Question, RunRecord, fingerprint, validate_run_keys
 from docket.eval.scoring import RunScore, Verdict, score_run
 from docket.eval.manifest import manifest_lines
@@ -104,6 +104,13 @@ class Report:
     manifest: dict | None = None
     gold_fingerprint: str = ""
     gold_binding: str = ""  # verified | N runs unbound | MISMATCH ...
+    # Completion against what the run set out to do; accuracy over an incomplete run is not an estimate.
+    expected_questions: int = 0
+    missing_questions: list[str] = field(default_factory=list)
+    short_questions: list[str] = field(default_factory=list)  # fewer repeats than expected
+    complete: bool = True
+    document_clusters: int = 0
+    provisional: bool = False  # some passing answer never had its citation support checked
 
 
 def classify_failure(question: Question, record: RunRecord, score: RunScore) -> str | None:
@@ -137,9 +144,15 @@ def classify_failure(question: Question, record: RunRecord, score: RunScore) -> 
     return "generation_error"
 
 
+def document_family(question: Question) -> str:
+    """The unit that shares dependence: a reviewed family, else the documents asked about, else itself."""
+    return question.document_family or "|".join(sorted(question.source_documents)) or question.id
+
+
 def _slice(
     questions: list[Question],
     scores: dict[str, list[RunScore]],
+    repeats: int = 0,
 ) -> Slice:
     strict_pass = optimistic_pass = all_pass = judge_runs = n = 0
     for question in questions:
@@ -149,11 +162,30 @@ def _slice(
         n += 1
         strict = [s.verdict is Verdict.PASS for s in runs]
         loose = [s.verdict is not Verdict.FAIL for s in runs]
+        strict += [False] * (repeats - len(strict))  # a repeat that never ran is not a pass
         strict_pass += pass_majority(strict)
         optimistic_pass += pass_majority(loose)
         all_pass += pass_all(strict)
         judge_runs += sum(s.verdict is Verdict.NEEDS_JUDGE for s in runs)
     return Slice(n, Rate.of(strict_pass, n), Rate.of(optimistic_pass, n), Rate.of(all_pass, n), judge_runs)
+
+
+def _calibration_problems(calibration, gold: GoldSet, test_questions, index, test_records) -> list[str]:
+    """Calibration must use other documents than acceptance, under the same grading rules."""
+    problems = []
+    questions = gold.by_id()
+    used = [questions.get(q) for q in calibration.judge_question_ids]
+    held_out = {document_family(q) for q in test_questions} | {d for q in test_questions for d in q.source_documents}
+    if not used or any(q is None for q in used):
+        problems.append("calibration cases cannot be identified in this gold set")
+    elif any(q.split.value != "dev" or document_family(q) in held_out or set(q.source_documents) & held_out
+             for q in used):
+        problems.append("calibration must use development cases from documents outside the test split")
+    contracts = {j.judge_contract for r in test_records
+                 if (j := index.get((r.question_id, r.repeat))) is not None and j.source == "judge"}
+    if calibration.judge_contract != judge_contract() or contracts - {judge_contract()}:
+        problems.append("calibration and test judgments must use the current grading rules")
+    return problems
 
 
 def resolve_scores(
@@ -200,6 +232,15 @@ def build_report(
         pairs.append((question, record, score))
 
     scored_questions = [q for q in gold.questions if q.id in scores]
+    roster = {qid for r in records if r.manifest for qid in r.manifest.get("expected_questions", [])}
+    if not roster:  # no recorded roster: the splits that were run are what was meant
+        splits = {q.split for q in scored_questions}
+        roster = {q.id for q in gold.questions if q.split in splits}
+    wanted_repeats = max(
+        [(r.manifest or {}).get("expected_repeats") or 0 for r in records]
+        + [len(v) for v in scores.values()], default=0)
+    missing_questions = sorted(roster - set(scores))
+    short_questions = sorted(q for q, runs in scores.items() if len(runs) < wanted_repeats)
 
     def group(key: Any) -> dict[str, list[Question]]:
         grouped: dict[str, list[Question]] = defaultdict(list)
@@ -207,20 +248,20 @@ def build_report(
             grouped[key(q)].append(q)
         return dict(sorted(grouped.items()))
 
-    by_type = {k: _slice(v, scores) for k, v in group(lambda q: q.type.value).items()}
-    by_split = {k: _slice(v, scores) for k, v in group(lambda q: q.split.value).items()}
+    by_type = {k: _slice(v, scores, wanted_repeats) for k, v in group(lambda q: q.type.value).items()}
+    by_split = {k: _slice(v, scores, wanted_repeats) for k, v in group(lambda q: q.split.value).items()}
     document_groups: dict[str, list[Question]] = defaultdict(list)
     for q in scored_questions:
         for document in q.source_documents or ["unattributed"]:
             document_groups[document].append(q)
-    by_document = {k: _slice(v, scores) for k, v in sorted(document_groups.items())}
+    by_document = {k: _slice(v, scores, wanted_repeats) for k, v in sorted(document_groups.items())}
     by_formula = {
         k: _slice(v, scores)
         for k, v in group(lambda q: "unlabeled" if q.formula_dependent is None else "formula_dependent" if q.formula_dependent else "not_formula_dependent").items()
     }
 
     test_questions = [q for q in gold.questions if q.split.value == "test"]
-    test_rate = by_split.get("test", _slice([], scores)).strict
+    test_rate = by_split.get("test", _slice([], scores, wanted_repeats)).strict
     reasons: list[str] = []
     if gold.population != "real_user_documents":
         reasons.append("population is not real_user_documents")
@@ -276,6 +317,10 @@ def build_report(
     configs = {fingerprint(r.configuration) for r in test_records}
     if len(configs) > 1 or any(not r.configuration for r in test_records):
         reasons.append("test runs need one recorded runtime configuration")
+    if set(missing_questions) & test_ids or set(short_questions) & test_ids:
+        reasons.append("the test run is incomplete")
+    if calibration is not None:
+        reasons.extend(_calibration_problems(calibration, gold, test_questions, index, test_records))
     if test_rate.lo < 0.90:
         reasons.append("test accuracy 95% lower bound is below 90%")
 
@@ -302,7 +347,7 @@ def build_report(
         row[category] += 1
 
     revoked = [(q, r, s) for q, r, s in pairs if q.type.value == "revoked" and not r.error]
-    if any(s.leaked or not s.abstained for _, _, s in revoked):
+    if any(s.leaked for _, _, s in pairs) or any(not s.abstained for _, _, s in revoked):
         reasons.append("revoked-source evidence or answer leak")
 
     latencies = [r.latency_s for _, r, _ in pairs if not r.error and r.latency_s > 0]
@@ -331,13 +376,21 @@ def build_report(
 
     return Report(
         runs=len(pairs),
-        overall_ci=cluster_bootstrap_ci(strict_runs) if strict_runs else None,
+        overall_ci=cluster_bootstrap_ci(
+            strict_runs, clusters={q.id: document_family(q) for q in scored_questions}) if strict_runs else None,
+        expected_questions=len(roster), missing_questions=missing_questions, short_questions=short_questions,
+        complete=not (missing_questions or short_questions),
+        document_clusters=len({document_family(q) for q in scored_questions}),
+        provisional=any(
+            q.answerable and s.verdict is Verdict.PASS and not (
+                (j := index.get((r.question_id, r.repeat))) is not None and j.support_checked)
+            for q, r, s in pairs),
         judge_models=judge_models, answer_models=answer_models, self_judged=self_judged,
         judge_identity=judge_identity, configurations=list(seen_configs.values()),
         manifest=manifests[0] if manifests else None,
         gold_fingerprint=gold_digest, gold_binding=gold_binding,
         repeats=max((len(v) for v in scores.values()), default=0),
-        overall=_slice(scored_questions, scores),
+        overall=_slice(scored_questions, scores, wanted_repeats),
         by_type=by_type,
         by_split=by_split,
         by_document=by_document,
@@ -350,7 +403,7 @@ def build_report(
         abstention_precision=Rate.of(correct_abstain, len(abstained_all)),
         abstention_recall=Rate.of(correct_abstain, len(unanswerable)),
         wrongful_abstention=Rate.of(sum(s.abstained for _, _, s in answerable), len(answerable)),
-        revoked_retrieval_leaks=sum(s.leaked for _, _, s in revoked),
+        revoked_retrieval_leaks=sum(s.leaked for _, _, s in pairs),
         revoked_answer_leaks=sum(not s.abstained for _, _, s in revoked),
         failures=failures,
         failures_by_type=dict(sorted(failures_by_type.items())),
@@ -383,10 +436,22 @@ def _slice_lines(title: str, slices: dict[str, Slice]) -> list[str]:
     return lines
 
 
+def _completion_lines(report: Report) -> list[str]:
+    if report.complete:
+        return []
+    return [
+        f"INCOMPLETE RUN: {len(report.missing_questions)} of {report.expected_questions} expected questions missing, "
+        f"{len(report.short_questions)} with missing repeats. The figures below cover completed work only and are "
+        "not an accuracy estimate.",
+    ]
+
+
 def _accuracy_lines(report: Report) -> list[str]:
     o = report.overall
     if report.judged_runs == 0:
         return [
+            *(["Provisional: deterministic passes; not every claim has had its citation support checked."]
+              if report.provisional else []),
             f"Accuracy strict      {o.strict.fmt()}",
             f"Accuracy optimistic  {o.optimistic.fmt()}   ({o.needs_judge_runs} runs need the judge)",
         ]
@@ -409,7 +474,7 @@ def _header_lines(report: Report) -> list[str]:
         f"n = {o.questions} questions, {report.runs} runs (repeats per question: {report.repeats})",
         f"CI method: {report.ci_method}"
         + (f"; overall strict {report.overall_ci[0]:.1%}-{report.overall_ci[1]:.1%}" if report.overall_ci else "")
-        + "; per-row brackets are Wilson 95%",
+        + f" over {report.document_clusters} document families; per-row brackets are Wilson 95%",
         f"Judge: {report.judge_identity or 'not recorded'}   answering model: "
         + (", ".join(report.answer_models) or "not recorded"),
     ]
@@ -433,6 +498,7 @@ def format_report(report: Report) -> str:
     lines = [
         *_header_lines(report),
         f"Questions: {o.questions}   repeats: {report.repeats}   (pass = majority of repeats)",
+        *_completion_lines(report),
         *_accuracy_lines(report),
         f"Pass-all repeats     {o.pass_all.fmt()}",
         "",
