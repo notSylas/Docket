@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answeringProblem, micAction, voiceCaption, voiceMode } from '../src/state/voice.ts';
+import { amplitude, answeringProblem, micAction, voiceCaption, voiceMode } from '../src/state/voice.ts';
 import type { VoiceState } from '../src/ipc/contract.ts';
 
-const on = (state: string, mode: string, left: number | null = null) => ({ running: true, state, mode, continuous_remaining_s: left }) as VoiceState;
+const on = (state: string, mode: string, left: number | null = null) => ({ running: true, state, mode, continuous_remaining_s: left, capture: true }) as VoiceState;
 
 test('voice that is not running is off and offers no control', () => {
   const v: VoiceState = { running: false };
@@ -20,9 +20,21 @@ test('the caption and microphone button follow the published state', () => {
   assert.match(voiceCaption(on('standby', 'continuous', 90)), /Continuous conversation.*90s left/);
   assert.match(voiceCaption(on('disabled', 'off')), /Microphone off/);
   assert.equal(micAction(on('standby', 'wake'))?.command, 'mode off');
-  assert.equal(micAction(on('disabled', 'off'))?.command, 'mode wake');
+  assert.equal(micAction(on('disabled', 'off'))?.command, 'mode ptt');
   assert.equal(micAction(on('standby', 'ptt'))?.command, 'ptt start');
   assert.equal(micAction(on('activated', 'ptt'))?.command, 'ptt end');
+});
+
+test('listening is never claimed without audio arriving', () => {
+  const deaf = { ...on('activated', 'ptt'), capture: false } as VoiceState;
+  assert.equal(voiceMode(deaf), null);
+  assert.match(voiceCaption(deaf), /No audio/);
+  assert.equal(voiceMode({ ...on('activated', 'ptt'), phase: 'speech' } as VoiceState), 'hearing');
+  assert.equal(voiceMode({ ...on('processing', 'ptt'), phase: 'transcribing' } as VoiceState), 'transcribing');
+  assert.equal(voiceMode({ ...on('activated', 'ptt'), error: { code: 'silent', message: 'x' } } as VoiceState), 'error');
+  assert.equal(voiceMode({ running: false, problem: 'gone' }), 'error');
+  assert.equal(amplitude(-90), 0);
+  assert.equal(amplitude(0), 1);
 });
 
 test('only a missing answering model raises the home notice', () => {

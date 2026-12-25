@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { Activity, Conversations, Readiness, Status, VoiceCommand, VoiceState } from '../ipc/contract.ts';
+import { levels } from '../state/levels.ts';
 import { initial, orbState, reduce, type Panel } from '../state/store.ts';
-import { answeringProblem, micAction, NOT_RUNNING, voiceMode } from '../state/voice.ts';
+import { answeringProblem, micAction, NOT_RUNNING, voiceCaption, voiceMode } from '../state/voice.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
 import { ConversationComposer } from './ConversationComposer.tsx';
 import { ConversationWorkspace } from './ConversationWorkspace.tsx';
@@ -20,7 +21,7 @@ import { VoiceSettings } from './VoiceSettings.tsx';
 const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
   conversation: ['Conversation', 'With Kivon, on this computer'], history: ['Conversations', 'Saved on this computer'],
   library: ['Library', 'Your documents'], activity: ['Activity', 'Tasks, reminders and approvals'],
-  settings: ['Settings', 'And diagnostics'], evidence: ['Source evidence', 'Source inspection'],
+  settings: ['Settings', 'And diagnostics'], voice: ['Voice & Audio', 'Settings'], evidence: ['Source evidence', 'Source inspection'],
 };
 
 // The one preference this window keeps between starts. It is presentation only, so it stays in the web view's own storage.
@@ -104,13 +105,24 @@ export function ApplicationShell() {
 
   // The microphone indicator is read even while the window is not in use: it says whether the computer is listening.
   useEffect(() => {
-    let timer = 0, live = true;
+    let timer = 0, live = true, shown = '';
     const read = async () => {
       let next: VoiceState;
       try { next = await bridge.voiceState(); } catch { next = NOT_RUNNING; }
       if (!live) return;
-      setVoice(next);
-      timer = window.setTimeout(read, next.running ? 400 : 2000);
+      // Levels change constantly and are drawn outside React; the window re-renders only when something else does.
+      let rest = next;
+      if (next.running) {
+        const { level_db, output_db, ...others } = next;
+        levels.in = level_db;
+        levels.out = output_db;
+        rest = { ...others, ...(level_db === undefined ? {} : { level_db: 0 }), ...(output_db === undefined ? {} : { output_db: 0 }) };
+      }
+      const key = JSON.stringify(rest);
+      if (key !== shown) { shown = key; setVoice(rest); }
+      // Quickly while there is a signal to follow, slowly otherwise.
+      const live_signal = next.running && (next.level_db !== undefined || next.output_db !== undefined);
+      timer = window.setTimeout(read, live_signal ? 70 : next.running || next.starting ? 250 : 2000);
     };
     read();
     return () => { live = false; clearTimeout(timer); };
@@ -146,7 +158,7 @@ export function ApplicationShell() {
     refreshHistory().catch(() => {});
   };
 
-  const talking = voice.running && (voice.state === 'processing' || voice.state === 'speaking');
+  const talking = voice.running && (voice.state === 'processing' || voice.state === 'speaking' || voice.phase === 'transcribing' || (voice.mode === 'ptt' && voice.state === 'activated'));
   const stop = useCallback(() => {
     if (talking) tellVoice('x');
     const requestId = state.busy;
@@ -229,11 +241,11 @@ export function ApplicationShell() {
         <section className="center">
           <div className="stage">
             <KivonPresence mode={mode} reduced={reduced} suspended={suspended} low={low} onSlow={() => setLowered(true)} />
-            <FloatingDock busy={state.busy !== null} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={() => { if (mic) tellVoice(mic.command); }} />
+            <FloatingDock busy={state.busy !== null} talking={talking} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={() => { if (mic) tellVoice(mic.command); else open('voice'); }} onMute={() => tellVoice('mode off')} />
           </div>
           {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
           {problem && <p className="small" role="alert">{problem}</p>}
-          {voiceProblem && state.panel !== 'settings' && <p className="small" role="alert">{voiceProblem}</p>}
+          {voiceProblem && state.panel !== 'voice' && <p className="small" role="alert">{voiceProblem}</p>}
           {missingModel && <p className="small" role="alert">{missingModel}</p>}
           {state.selected.length > 0 && (
             <p className="small scope" role="status">
@@ -265,9 +277,15 @@ export function ApplicationShell() {
             {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} />}
             {state.panel === 'settings' && <SettingsPanel status={status} motion={motion} onMotion={setMotion} lowered={lowered}>
-              <VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} />
+              <div className="section">
+                <div className="section-title">Voice &amp; Audio</div>
+                <div className="item"><strong>{voiceCaption(voice)}</strong>
+                  <div className="buttons"><button className="secondary" onClick={() => open('voice')}>Microphone, speaker and tests</button></div>
+                </div>
+              </div>
               <ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />
             </SettingsPanel>}
+            {state.panel === 'voice' && <VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} onBack={() => open('settings')} />}
           </div>
         </aside>
       </main>

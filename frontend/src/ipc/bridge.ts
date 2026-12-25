@@ -1,5 +1,5 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
-import type { Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Readiness, Status, VoiceCommand, VoiceState, TurnEvent } from './contract.ts';
+import type { Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
 
 // The whole surface of the native side, by name. There is deliberately no command that approves.
 export const bridge = {
@@ -25,6 +25,16 @@ export const bridge = {
   removeDocument: (id: string) => invoke<{ removed: boolean }>('document_remove', { id }),
   voiceState: () => invoke<VoiceState>('voice_state'),
   voiceCommand: (command: VoiceCommand) => invoke<void>('voice_command', { command }),
+  voiceDiagnose: () => invoke<VoiceDiagnosis>('voice_diagnose'),
+  saveVoiceDevices: (mic: string | null, speaker: string | null) => invoke<void>('voice_devices_save', { mic, speaker }),
+  startVoice: () => invoke<void>('voice_start'),
+  stopVoice: () => invoke<void>('voice_stop'),
+  voiceTest(kind: 'mic' | 'speaker', onEvent: (e: VoiceTestEvent) => void) {
+    const channel = new Channel<VoiceTestEvent>();
+    channel.onmessage = onEvent;
+    return invoke<void>('voice_test', { kind, onEvent: channel });
+  },
+  stopVoiceTest: () => invoke<void>('voice_test_stop'),
   readiness: () => invoke<Readiness>('readiness'),
   documents: () => invoke<Documents>('documents'),
   activity: () => invoke<Activity>('activity'),

@@ -37,7 +37,7 @@ export function SettingsPanel({ status, motion, onMotion, lowered, children }: {
       </div>
       <div className="section">
         <div className="section-title">Not connected to this window yet</div>
-        <p className="small">Starting the voice program, correcting saved memory by button, the mail inbox, and the application and record viewers. The earlier window still has them: start without --ui web.</p>
+        <p className="small">Correcting saved memory by button, the mail inbox, and the application and record viewers. The earlier window still has them: start without --ui web.</p>
       </div>
       {never.length > 0 && <p className="small">Docket never does this: {never.join('; ')}.</p>}
     </>

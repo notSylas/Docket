@@ -116,32 +116,61 @@ impl State {
     }
 }
 
+/// What is really happening to the audio. Levels and flags only: no audio and no words go into the state file.
+#[derive(Default, Clone, PartialEq)]
+pub struct Telemetry {
+    /// Audio frames are arriving from the microphone right now.
+    pub capture: bool,
+    /// Input level in dBFS, only while what is captured is being listened to.
+    pub level_db: Option<i32>,
+    /// Level of what is being sent to the loudspeaker, only while it is audible.
+    pub output_db: Option<i32>,
+    /// "speech" (someone is being heard) or "transcribing".
+    pub phase: Option<&'static str>,
+    /// (code, sentence for a person).
+    pub fault: Option<(&'static str, String)>,
+}
+
+/// Levels are published at most this often; anything else that changes goes out at once.
+const LEVEL_EVERY: Duration = Duration::from_millis(66);
+
 /// Writes the state file: on every change, and every 2 s so that a reader can tell the program is alive.
 #[derive(Default)]
 pub struct Publisher {
     path: Option<PathBuf>,
     last: Option<(State, &'static str)>,
     written: Option<Instant>,
+    pub telemetry: Telemetry,
+    sent: Telemetry,
 }
 
 impl Publisher {
     pub fn new(path: Option<&str>) -> Self {
-        Publisher { path: path.map(PathBuf::from), ..Default::default() }
+        let mut p = Publisher::default();
+        p.path = path.map(PathBuf::from);
+        p
     }
 
     /// Returns true when the state or mode changed (the caller logs it).
     pub fn set(&mut self, state: State, mode: Mode) -> bool {
         let now = Instant::now();
         let changed = self.last != Some((state, mode.name()));
-        if !changed && self.written.is_some_and(|t| now.duration_since(t) < Duration::from_secs(1)) {
+        let t = &self.telemetry;
+        let told = t.capture != self.sent.capture || t.phase != self.sent.phase || t.fault != self.sent.fault
+            || t.level_db.is_some() != self.sent.level_db.is_some() || t.output_db.is_some() != self.sent.output_db.is_some();
+        let every = if *t == self.sent { Duration::from_secs(1) } else { LEVEL_EVERY };
+        if !changed && !told && self.written.is_some_and(|w| now.duration_since(w) < every) {
             return false;
         }
+        self.sent = t.clone();
         self.last = Some((state, mode.name()));
         self.written = Some(now);
         if let Some(path) = &self.path {
             let ms = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
             let text = json!({"version": 1, "state": state.name(), "mode": mode.name(), "continuous_remaining_s": mode.remaining_s(now),
-                              "pid": std::process::id(), "updated_ms": ms}).to_string();
+                              "pid": std::process::id(), "updated_ms": ms, "capture": t.capture, "level_db": t.level_db,
+                              "output_db": t.output_db, "phase": t.phase,
+                              "error": t.fault.as_ref().map(|(code, message)| json!({"code": code, "message": message}))}).to_string();
             let tmp = path.with_extension("tmp");
             if let Some(dir) = path.parent() {
                 let _ = std::fs::create_dir_all(dir);
@@ -159,6 +188,7 @@ impl Drop for Publisher {
     fn drop(&mut self) {
         self.last = None;
         self.written = None;
+        self.telemetry = Telemetry::default();
         self.set(State::Disabled, Mode::Off);
     }
 }

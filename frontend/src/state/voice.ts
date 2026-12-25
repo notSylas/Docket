@@ -3,34 +3,55 @@ import type { VoiceCommand, VoiceState, Readiness } from '../ipc/contract.ts';
 
 export const NOT_RUNNING: VoiceState = { running: false };
 
-/** The orb follows the voice program only while it is doing something. */
-export function voiceMode(v: VoiceState): 'listening' | 'speaking' | null {
-  if (!v.running) return null;
-  if (v.state === 'activated') return 'listening';
+export type VoiceActivity = 'listening' | 'hearing' | 'transcribing' | 'thinking' | 'speaking' | 'error';
+const AUDIO_FAULTS = ['silent', 'no_audio', 'device_lost', 'audio'];
+
+/** The orb follows the voice program. "Listening" and "hearing" are claimed only while audio is really arriving. */
+export function voiceMode(v: VoiceState): VoiceActivity | null {
+  if (!v.running) return v.problem ? 'error' : null;
+  if (v.error && AUDIO_FAULTS.includes(v.error.code)) return 'error';
   if (v.state === 'speaking') return 'speaking';
-  return null;
+  if (v.phase === 'transcribing') return 'transcribing';
+  if (v.state === 'processing') return 'thinking';
+  if (v.capture && v.state !== 'disabled') {
+    if (v.phase === 'speech') return 'hearing';
+    if (v.state === 'activated') return 'listening';
+  }
+  return v.error ? 'error' : null;
 }
 
 const STATE_WORDS: Record<string, string> = {
-  disabled: 'Microphone off', standby: 'Waiting for the wake phrase', activated: 'Listening', processing: 'Working on what was said',
+  disabled: 'Microphone off', standby: 'Waiting for the wake phrase', activated: 'Listening', processing: 'Thinking',
   speaking: 'Speaking', interrupting: 'Stopping', cancelled: 'Cancelled',
 };
 
 /** The one line under the dock: it always says whether the microphone is in use. */
 export function voiceCaption(v: VoiceState): string {
-  if (!v.running) return 'Voice not connected · Microphone off';
+  if (!v.running) {
+    if (v.starting) return 'Voice starting: loading speech models · Not listening yet';
+    return v.problem ? 'Voice stopped · Microphone off' : 'Voice not connected · Microphone off';
+  }
+  if (v.error && AUDIO_FAULTS.includes(v.error.code)) return 'Microphone problem · Not hearing you';
   if (v.mode === 'off' || v.state === 'disabled') return 'Voice on · Microphone off';
+  if (v.capture === false) return 'Voice on · No audio from the microphone';
+  if (v.phase === 'transcribing') return 'Voice on · Transcribing';
+  const words = v.phase === 'speech' ? 'Hearing speech' : v.state === 'activated' && v.capture === undefined ? 'Activated' : STATE_WORDS[v.state];
   if (v.mode === 'ptt' && v.state === 'standby') return 'Push-to-talk · Not listening until you press the microphone';
-  if (v.mode === 'continuous') return `Continuous conversation · ${STATE_WORDS[v.state]}${v.continuous_remaining_s === null ? '' : ` · ${v.continuous_remaining_s}s left`}`;
-  return `Voice on · ${STATE_WORDS[v.state]}`;
+  if (v.mode === 'continuous') return `Continuous conversation · ${words}${v.continuous_remaining_s === null ? '' : ` · ${v.continuous_remaining_s}s left`}`;
+  return `Voice on · ${words}`;
 }
 
 /** What the microphone button does now. In push-to-talk it starts and ends a turn; otherwise it turns listening off and on. */
 export function micAction(v: VoiceState): { command: VoiceCommand; label: string } | null {
   if (!v.running) return null;
-  if (v.mode === 'off' || v.state === 'disabled') return { command: 'mode wake', label: 'Turn the microphone on' };
-  if (v.mode === 'ptt') return v.state === 'activated' ? { command: 'ptt end', label: 'Send what was said' } : { command: 'ptt start', label: 'Start talking' };
+  if (v.mode === 'off' || v.state === 'disabled') return { command: 'mode ptt', label: 'Unmute (push-to-talk)' };
+  if (v.mode === 'ptt') return v.state === 'activated' || v.phase === 'speech' ? { command: 'ptt end', label: 'Send what was said' } : { command: 'ptt start', label: 'Start talking' };
   return { command: 'mode off', label: 'Turn the microphone off' };
+}
+
+/** 0..1 for the meter and the orb, from a level in dBFS: -60 and below is nothing, -10 and above is full. */
+export function amplitude(db: number | undefined): number {
+  return db === undefined ? 0 : Math.min(1, Math.max(0, (db + 60) / 50));
 }
 
 /** A sentence for the home screen when a typed question cannot be answered for want of a model. */

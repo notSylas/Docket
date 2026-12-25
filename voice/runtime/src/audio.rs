@@ -93,6 +93,8 @@ pub struct Player {
     cap: usize,
     prebuffer: usize,
     ducked: std::sync::atomic::AtomicBool,
+    /// RMS of the last callback's audio, as f32 bits: what the loudspeaker is actually receiving.
+    level: std::sync::atomic::AtomicU32,
 }
 
 impl Player {
@@ -104,7 +106,13 @@ impl Player {
             cap: rate as usize * 30,
             prebuffer: rate as usize / 10,
             ducked: Default::default(),
+            level: Default::default(),
         }
+    }
+
+    /// RMS of what was last handed to the loudspeaker (0 when silent).
+    pub fn level(&self) -> f32 {
+        f32::from_bits(self.level.load(Ordering::Relaxed))
     }
 
     /// Lower the volume while it is not yet clear whether someone is interrupting.
@@ -220,6 +228,7 @@ impl Player {
     /// Fill one callback's worth of mono audio. `delay` is callback-to-speaker time reported by the device.
     pub fn pull(&self, out: &mut [f32], delay: Duration, stats: &DeviceStats) {
         out.fill(0.0);
+        self.level.store(0, Ordering::Relaxed);
         let now = Instant::now();
         let mut s = self.state.lock().unwrap();
         if s.flush_requested.is_some() && s.silent_at.is_none() {
@@ -237,6 +246,8 @@ impl Player {
             out[i] = v * level;
         }
         s.consumed(n);
+        let rms = (out.iter().map(|v| v * v).sum::<f32>() / out.len().max(1) as f32).sqrt();
+        self.level.store(rms.to_bits(), Ordering::Relaxed);
         if s.first_audible.is_none() && s.turn != 0 {
             if let Some(i) = out[..n].iter().position(|v| v.abs() > 0.004) {
                 s.first_audible = Some((s.turn, now + delay + Duration::from_secs_f64(i as f64 / self.rate as f64)));

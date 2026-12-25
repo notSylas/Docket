@@ -108,7 +108,7 @@ fn set(name: &str) -> Option<PathBuf> {
 }
 
 /// The launcher's defaults, unless the environment names the file.
-fn voice_file(variable: &str, name: &str) -> Option<PathBuf> {
+pub fn voice_file(variable: &str, name: &str) -> Option<PathBuf> {
     set(variable).or_else(|| {
         set("XDG_RUNTIME_DIR")
             .map(|d| d.join("docket"))
@@ -127,10 +127,31 @@ fn read_state(text: &str, now_ms: u64, alive: impl Fn(u64) -> bool) -> Value {
     if v["version"].as_u64() != Some(1) || !STATES.contains(&state) || !MODES.contains(&mode) || now_ms.saturating_sub(updated) > STALE_MS || !alive(pid) {
         return stopped;
     }
-    json!({"running": true, "state": state, "mode": mode, "continuous_remaining_s": v["continuous_remaining_s"].as_u64()})
+    let mut out = json!({"running": true, "state": state, "mode": mode, "continuous_remaining_s": v["continuous_remaining_s"].as_u64()});
+    telemetry(&v, &mut out);
+    out
 }
 
-fn current_state() -> Value {
+/// The audio telemetry of a current runtime, value by value: flags, bounded levels, closed words and a short sentence.
+fn telemetry(v: &Value, out: &mut Value) {
+    if let Some(capture) = v["capture"].as_bool() {
+        out["capture"] = json!(capture);
+    }
+    for key in ["level_db", "output_db"] {
+        if let Some(db) = v[key].as_f64() {
+            out[key] = json!(db.clamp(-120.0, 0.0));
+        }
+    }
+    if let Some(phase) = v["phase"].as_str().filter(|p| ["speech", "transcribing"].contains(p)) {
+        out["phase"] = json!(phase);
+    }
+    if let (Some(code), Some(message)) = (v["error"]["code"].as_str(), v["error"]["message"].as_str()) {
+        let code = ["silent", "no_audio", "device_lost", "turn_failed"].iter().find(|c| **c == code).copied().unwrap_or("audio");
+        out["error"] = json!({"code": code, "message": message.chars().take(300).collect::<String>()});
+    }
+}
+
+pub fn current_state() -> Value {
     let text = voice_file("DOCKET_VOICE_STATE", "voice-state.json")
         .and_then(|p| std::fs::File::open(p).ok())
         .and_then(|f| {
@@ -144,7 +165,14 @@ fn current_state() -> Value {
 
 #[tauri::command]
 pub fn voice_state() -> Value {
-    current_state()
+    let mut state = current_state();
+    let life = crate::voice::lifecycle();
+    state["started_here"] = life["started_here"].clone();
+    if state["running"] != json!(true) {
+        state["starting"] = life["started_here"].clone();
+        state["problem"] = life["problem"].clone();
+    }
+    state
 }
 
 /// Append one line. The file is the voice program's: it is never created or truncated here.

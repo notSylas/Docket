@@ -45,6 +45,10 @@ pub struct Turn {
 }
 
 pub struct Events {
+    /// The request's audio is being turned into words.
+    pub transcribing: std::sync::atomic::AtomicBool,
+    /// Why audio or the last turn failed, for the state file. Cleared when it works again.
+    pub fault: Mutex<Option<(&'static str, String)>>,
     t0: Instant,
     current: AtomicU64,
     next: AtomicU64,
@@ -83,6 +87,8 @@ impl Events {
             verbose,
             phases: Mutex::new(PhaseMachine::new()),
             timing: Mutex::new((None, None)),
+            transcribing: Default::default(),
+            fault: Mutex::new(None),
         }))
     }
 

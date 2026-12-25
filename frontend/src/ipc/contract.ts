@@ -41,9 +41,22 @@ export interface Evidence { passage?: Passage; context_before?: Passage[]; conte
 /** `saved` is in the provider file; `running` is the address of the service that opened this window, when one did. */
 export interface Endpoint { saved: string | null; effective: string; running: string | null; file: string }
 /** The voice program's listening state (voice/LISTENING.md). `running: false` for no file, a stale one or a dead program. */
+export interface VoiceTelemetry {
+  /** Audio is arriving from the microphone. Absent from an older voice program, and then never shown as listening. */
+  capture?: boolean; level_db?: number; output_db?: number; phase?: 'speech' | 'transcribing'; error?: { code: string; message: string };
+}
 export type VoiceState =
-  | { running: false }
-  | { running: true; state: 'disabled' | 'standby' | 'activated' | 'processing' | 'speaking' | 'interrupting' | 'cancelled'; mode: 'wake' | 'ptt' | 'continuous' | 'off'; continuous_remaining_s: number | null };
+  | { running: false; starting?: boolean; started_here?: boolean; problem?: string | null }
+  | ({ running: true; started_here?: boolean; state: 'disabled' | 'standby' | 'activated' | 'processing' | 'speaking' | 'interrupting' | 'cancelled'; mode: 'wake' | 'ptt' | 'continuous' | 'off'; continuous_remaining_s: number | null } & VoiceTelemetry);
+export interface AudioDevice { id: string; name: string; default: boolean; muted: boolean }
+export interface VoiceDiagnosis {
+  installed: boolean; problem?: string; audio_server: boolean; microphones: AudioDevice[]; speakers: AudioDevice[];
+  components: { id: string; title: string; ok: boolean; detail: string }[]; saved: { mic: string | null; speaker: string | null };
+}
+export type VoiceTestEvent =
+  | { event: 'recording'; seconds: number } | { event: 'level' | 'output'; db: number } | { event: 'recorded'; loudest_db: number; quiet: boolean }
+  | { event: 'playing'; what?: 'tone' | 'voice' } | { event: 'synthesising' | 'transcribing' | 'done' } | { event: 'transcript'; text: string }
+  | { event: 'error'; code: string; message: string };
 export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt end' | 'x';
 /** One feature line of `docket models list --json`. */
 export interface Feature { id: string; title: string; status: 'ready' | 'needs_install' | 'unknown'; action: string | null }

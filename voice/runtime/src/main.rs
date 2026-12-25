@@ -19,6 +19,7 @@ mod measure;
 mod mic;
 mod os_aec;
 mod pipeline;
+mod probe;
 mod proc;
 mod session;
 mod speech_plan;
@@ -63,6 +64,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
   cancel-test  interrupt the real daemon at each stage: --daemon-pid N --wav F --question Q --compute-question Q --follow-up Q
   say      speak text through the normal playback path (for checking audio quality)
   devices  list microphones and speakers
+  probe    for the desktop, JSON lines:  status | mic [--mic ID --speaker ID --seconds N] | speaker [--speaker ID]
   mic      live input level and speech detector:  --seconds N (default 10)  --keep DIR
  answering (default: kernel, the daemon's one conversation store; docket = legacy gateway):  --answerer kernel|docket|ollama  --conversation ID (join a named conversation; default: the session's current one, as the desktop)  --socket PATH (or DOCKET_SOCKET; never guessed)
          scope, chosen here and never by voice:  --source NAME|ID  --folder PATH  --documents ID,ID
@@ -224,6 +226,7 @@ fn start_turn(core: &Arc<Core>, input: Input) -> Active {
     let turn = core.events.new_turn();
     core.events.utterance_accepted();
     core.events.begin_turn(turn.id);
+    core.events.fault.lock().unwrap().take_if(|f| f.0 == "turn_failed");
     let (c, t) = (core.clone(), turn.clone());
     let handle = std::thread::spawn(move || {
         let ran = run_turn(&c, &t, input, true);
@@ -233,6 +236,7 @@ fn start_turn(core: &Arc<Core>, input: Input) -> Active {
                 c.player.flush();
                 c.events.emit(t.id, "error", json!(e.to_string()));
                 eprintln!("\nturn failed: {e}");
+                *c.events.fault.lock().unwrap() = Some(("turn_failed", friendly_error(&e.to_string()).to_string()));
                 // Never leave the user in silence, and never read an internal error aloud.
                 let spoken = friendly_error(&e.to_string());
                 let _ = pipeline::say_now(&c, &t, spoken);
@@ -362,6 +366,8 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     if spotting {
         println!("While I am speaking, say my name or \"stop\" to cut me off.");
     }
+    // When the microphone last delivered a frame, its level, and since when it has delivered nothing but digital silence.
+    let (mut frame_at, mut frame_db, mut silent_since): (Option<Instant>, f64, Option<Instant>) = (None, -90.0, None);
     if barge {
         println!("Barge-in is experimental: it has not been validated with a person talking over real loudspeakers.");
     }
@@ -413,10 +419,29 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 State::Speaking
             } else if active.is_some() || jobs.utterance.as_ref().is_some_and(|j| j.data.awake) {
                 State::Processing
-            } else if open || reply_until.is_some_and(|t| now < t) {
+            } else if mode != Mode::Ptt && (open || reply_until.is_some_and(|t| now < t)) {
                 State::Activated
             } else {
                 State::Standby
+            };
+            let capture = frame_at.is_some_and(|t| now.duration_since(t) < Duration::from_millis(600));
+            // Never "listening" without audio arriving.
+            let state = if state == State::Activated && !capture { State::Standby } else { state };
+            // Heard at all: not muted or off, and in push-to-talk only while it is held.
+            let listening = !muted && mode != Mode::Off && (mode != Mode::Ptt || ptt.is_some());
+            let fault = core.events.fault.lock().unwrap().clone().or_else(|| {
+                silent_since.filter(|t| listening && capture && now.duration_since(*t) > Duration::from_secs(3))
+                    .map(|_| ("silent", "The microphone is delivering only silence. It may be muted, or the wrong one is selected.".to_string()))
+            });
+            let recognising = core.events.transcribing.load(Ordering::SeqCst) || jobs.utterance.as_ref().is_some_and(|j| j.data.awake);
+            let speaking_now = ptt.as_ref().is_some_and(|l| l.end.speaking) || ((open || taken) && ear.as_ref().is_some_and(|l| l.end.speaking));
+            let output = core.player.level();
+            publisher.telemetry = listening::Telemetry {
+                capture,
+                level_db: (capture && listening).then(|| frame_db.round() as i32),
+                output_db: (output > 0.001).then(|| (20.0 * output.log10()).round() as i32),
+                phase: if recognising { Some("transcribing") } else if listening && capture && speaking_now { Some("speech") } else { None },
+                fault,
             };
             if publisher.set(state, mode) {
                 core.events.emit(0, "listening_state", json!({"state": state.name(), "mode": mode.name()}));
@@ -762,11 +787,21 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             }
             recv(frames) -> f => {
                 let Ok(f) = f else { anyhow::bail!("microphone stream stopped") };
+                frame_at = Some(Instant::now());
+                frame_db = dsp::dbfs(&f.pcm);
+                silent_since = (frame_db < -89.0).then(|| silent_since.unwrap_or_else(Instant::now));
                 if muted || mode == Mode::Off {
                     continue;
                 }
                 if let Some(l) = ptt.as_mut() {
                     l.push(f);
+                    continue;
+                }
+                // Push-to-talk, not held, nothing to stop and nothing asked: the audio goes nowhere.
+                if mode == Mode::Ptt && active.is_none() && reply_until.is_none() && activated_until.is_none() && held.is_none()
+                    && core.player.queued() == 0 {
+                    ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
+                    core.hearing.store(false, Ordering::SeqCst);
                     continue;
                 }
                 // Audio is actually coming out of the loudspeaker (not merely "a reply is running").
@@ -1154,6 +1189,7 @@ fn main() -> anyhow::Result<()> {
             println!("{}", serde_json::to_string_pretty(&r)?);
             return Ok(());
         }
+        "probe" => return probe::run(&root, args.rest.first().map(String::as_str).unwrap_or(""), &args.opts, gain),
         "talk" | "bench" | "batch" | "cancel-test" | "say" => {}
         _ => {
             println!("{HELP}");
@@ -1334,6 +1370,7 @@ fn main() -> anyhow::Result<()> {
                 } else {
                     ("audio_restored", "The chosen microphone is back.")
                 };
+                *ev.fault.lock().unwrap() = missing.then(|| ("device_lost", message.to_string()));
                 ev.emit(0, event, json!({"device": "microphone", "message": message}));
                 eprintln!("\n{message}");
             }
@@ -1362,6 +1399,7 @@ fn main() -> anyhow::Result<()> {
                 Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
                     if lost_since.is_none() {
                         lost_since = Some(Instant::now());
+                        *ev_lost.fault.lock().unwrap() = Some(("no_audio", "No audio is arriving from the microphone. It may have been unplugged or taken by another program.".to_string()));
                         ev_lost.emit(0, "audio_lost", json!({"device": "microphone", "message": "No audio from the microphone for 2 seconds. It may have been unplugged or taken by another program. KIVON is not listening."}));
                     }
                     continue;
@@ -1375,6 +1413,7 @@ fn main() -> anyhow::Result<()> {
                 continue; // the chosen microphone is gone: whatever is being delivered instead was not chosen
             }
             if let Some(t) = lost_since.take() {
+                ev_lost.fault.lock().unwrap().take_if(|f| f.0 == "no_audio");
                 ev_lost.emit(0, "audio_restored", json!({"device": "microphone", "lost_s": t.elapsed().as_secs_f64().round()}));
             }
             if reset_in.swap(false, Ordering::Relaxed) {

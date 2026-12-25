@@ -1,0 +1,28 @@
+import { useEffect, useRef } from 'react';
+import { levels } from '../state/levels.ts';
+import { amplitude } from '../state/voice.ts';
+
+/** A meter drawn from measured levels. With nothing measured it is empty: it never moves by itself. */
+export function LevelMeter({ source, label }: { source: 'in' | 'out'; label: string }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let frame = 0, shown = -1;
+    const draw = () => {
+      frame = requestAnimationFrame(draw);
+      const db = levels[source], width = Math.round(amplitude(db) * 100);
+      if (width === shown) return;
+      shown = width;
+      bar.current!.style.width = `${width}%`;
+      text.current!.textContent = db === undefined ? 'no signal' : `${Math.round(db)} dBFS`;
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
+  }, [source]);
+  return (
+    <div className="level">
+      <div className="row small"><span>{label}</span><span ref={text} /></div>
+      <div className="bartrack" role="meter" aria-label={label}><div ref={bar} className="fill" /></div>
+    </div>
+  );
+}

@@ -1,8 +1,13 @@
 // The approved orb: the same two SVG ribbons, CSS layers and canvas waveform. No shaders.
 import { useEffect, useRef } from 'react';
+import { levels } from '../state/levels.ts';
 import type { OrbState } from '../state/store.ts';
+import { amplitude } from '../state/voice.ts';
 
-const ENERGY: Record<OrbState, number> = { idle: 0.06, listening: 0.5, thinking: 0.22, speaking: 0.85, interrupted: 0, unavailable: 0 };
+// How lively the orb is at rest in each state. While listening, hearing or speaking the rest comes from the measured level,
+// so a silent microphone leaves it still.
+const ENERGY: Record<OrbState, number> = { idle: 0.06, listening: 0.08, hearing: 0.16, transcribing: 0.2, thinking: 0.22, speaking: 0.1, interrupted: 0, error: 0, unavailable: 0 };
+const AUDIBLE: OrbState[] = ['listening', 'hearing', 'speaking'];
 
 export function VoiceOrb({ mode, reduced, suspended, low, onSlow }: { mode: OrbState; reduced: boolean; suspended: boolean; low: boolean; onSlow: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -35,8 +40,10 @@ export function VoiceOrb({ mode, reduced, suspended, low, onSlow }: { mode: OrbS
       g.clearRect(0, 0, w, h);
       const step = Math.min(gap, 100) / (1000 / 60);
       if (!reduced) t += 0.015 * step;
-      const target = ENERGY[mode];
-      energy = reduced ? target : energy + (target - energy) * Math.min(1, 0.08 * step);
+      const loud = AUDIBLE.includes(mode) ? amplitude(mode === 'speaking' ? levels.out : levels.in) : 0;
+      const target = ENERGY[mode] + loud * 0.9;
+      energy = reduced ? ENERGY[mode] : energy + (target - energy) * Math.min(1, (AUDIBLE.includes(mode) ? 0.3 : 0.08) * step);
+      el.parentElement!.style.setProperty('--amp', String(reduced ? 0 : Math.round(loud * 100) / 100));
       const color = getComputedStyle(el).getPropertyValue('--glow').trim(), x = w / 2, y = h / 2, R = Math.min(h * 0.39, 120);
       for (let k = 0; k < 2; k++) {
         g.beginPath();

@@ -1,7 +1,8 @@
 // Presentation state only. Conversations, memory, tasks and approvals are the daemon's; this holds what is on screen.
+import type { VoiceActivity } from './voice.ts';
 import type { TurnEvent, TurnRecord, Citation } from '../ipc/contract.ts';
 
-export type Panel = '' | 'conversation' | 'history' | 'library' | 'activity' | 'settings' | 'evidence';
+export type Panel = '' | 'conversation' | 'history' | 'library' | 'activity' | 'settings' | 'voice' | 'evidence';
 export interface Turn {
   requestId: string; question: string; answer: string; status: string; stages: string[];
   citations: Citation[]; taskId: string | null; grounding: string; done: boolean; outcome: string | null;
@@ -187,10 +188,10 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
-export type OrbState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'interrupted' | 'unavailable';
+export type OrbState = 'idle' | VoiceActivity | 'interrupted' | 'unavailable';
 
 /** `voice` is what the voice program is doing (state/voice.ts), or null when it is idle or not running. */
-export function orbState(ready: boolean, state: State, voice: 'listening' | 'speaking' | null): OrbState {
+export function orbState(ready: boolean, state: State, voice: VoiceActivity | null): OrbState {
   if (!ready) return 'unavailable';
   if (state.interrupted) return 'interrupted';
   if (voice) return voice;

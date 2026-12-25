@@ -353,7 +353,10 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             // One primary recognizer. The second runs only when a wrong word could matter or the primary cannot be trusted:
             // a short clip (where recognizers invent text), a figure/period/unit/negation/document name, a hesitant word,
             // or text longer than the audio could hold. Plain questions skip it: less compute, less spurious disagreement.
-            let main: Transcript = core.stt.transcribe(&pcm, &turn.cancel)?;
+            ev.transcribing.store(true, Ordering::SeqCst);
+            let main = core.stt.transcribe(&pcm, &turn.cancel);
+            ev.transcribing.store(false, Ordering::SeqCst);
+            let main: Transcript = main?;
             ev.stamp(Stage::AsrFinal);
             let secs = pcm.len() as f64 / 16000.0;
             let woke_early = crate::wake::parse(&main.text, &core.wake_names).filter(|w| !w.command.is_empty());
