@@ -134,3 +134,11 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
   reads stored workbooks with openpyxl in the worker, bounded by `xlsx_budget` but not sandboxed.
 - Rust text, CSV, XLSX and PPTX import runs inside `docketd` under hard limits instead: 32 MiB a file, 96 MiB unpacked,
   10,000 zip entries, XML depth 64 and 1.2 million nodes, 200,000 cells, 500 slides, no DTDs or external references.
+
+## Kernel tests (26 December 2026)
+- A debug build of `docketd` needs more than the 2 MiB default thread stack on the deepest resolver paths: the full
+  `--test kernel` run aborts with a stack overflow (also before this change). Run it with `RUST_MIN_STACK=8388608`.
+  Release builds, which the launchers use, were not measured.
+- An aborted test run leaves its child `docketd` and `kernel_worker.py` alive, and they keep any lock file descriptor
+  they inherited. Compile under `build-slot.sh` with `--no-run`, then run the test binary outside it under `timeout`.
+- With a large stack, 10 tests fail both before and after this change: 8 in `nexus` and 2 in `flaws` (lookup).

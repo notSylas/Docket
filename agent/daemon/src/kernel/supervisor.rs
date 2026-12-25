@@ -340,6 +340,7 @@ impl Kernel {
                 completeness: None,
                 thread: None,
                 diagnostic_trace: None,
+                playback: None,
             };
             if self
                 .store

@@ -232,6 +232,11 @@ impl Computer {
         }
     }
 
+    /// Whether inputs go to a stand-in application.
+    pub fn simulated(&self) -> bool {
+        self.provider.simulated()
+    }
+
     pub fn selection(&self) -> Option<Selection> {
         self.selection
             .lock()

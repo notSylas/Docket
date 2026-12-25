@@ -178,6 +178,16 @@ pub struct Turn {
     /// produced one: `DOCKET_DIAG_TRACE=1` or the `diagnostics` request flag). Never used as context for a later turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diagnostic_trace: Option<serde_json::Value>,
+    /// What a voice client reports it actually played of the reply.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playback: Option<Box<Playback>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Playback {
+    pub spoken: String,
+    /// False when the reply was cut off before its end.
+    pub completed: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -581,6 +591,7 @@ impl Turn {
 /// Drop everything a turn took from its source. What the user said stays.
 pub(super) fn erase(t: &mut Turn) {
     t.answer.clear();
+    t.playback = None;
     t.citations.clear();
     t.drop_answer_details();
     t.proposal = None;

@@ -2079,6 +2079,9 @@ impl Run<'_> {
         };
         let cfg = self.k.pageread.clone().filter(|c| c.available());
         let Some(cfg) = cfg else {
+            if self.web().is_none() {
+                return self.end(turn, Status::Failed, NO_READER);
+            }
             // Unavailable reader: explicit, read-only fallback to the browser that already exists.
             turn.notes
                 .push("page reader unavailable: used the existing browser path instead".into());
@@ -2129,6 +2132,9 @@ impl Run<'_> {
                 );
             }
             // The reader vanished after the check. It was a read, so the same read may use the existing path; say so.
+            Err(PageError::Unavailable) if self.web().is_none() => {
+                self.finish(turn, Status::Failed, NO_READER)
+            }
             Err(PageError::Unavailable) => {
                 turn.notes
                     .push("page reader unavailable: used the existing browser path instead".into());
@@ -2152,16 +2158,17 @@ impl Run<'_> {
         tool: &str,
         args: &BTreeMap<String, String>,
     ) {
+        // The page reader stands on its own: it needs no portal browser.
+        if tool == "browser.read_page" {
+            return self
+                .read_page(turn, args.get("url").map(String::as_str).unwrap_or(""))
+                .await;
+        }
         if self.web().is_none() {
             return self.refuse(turn, "unknown tool");
         }
         if !tools::spec(tool).is_some_and(|s| tools::permitted(s.effect)) {
             return self.end(turn, Status::Denied, "I haven't done that.");
-        }
-        if tool == "browser.read_page" {
-            return self
-                .read_page(turn, args.get("url").map(String::as_str).unwrap_or(""))
-                .await;
         }
         let target = args
             .get("target")
@@ -2196,6 +2203,8 @@ impl Run<'_> {
         self.web_do(req, turn, context, want).await;
     }
 }
+
+const NO_READER: &str = "The page reader isn't available, so I haven't read that page.";
 
 fn web_title(o: Option<Observation>) -> String {
     o.map_or("the last page".into(), |o| {
