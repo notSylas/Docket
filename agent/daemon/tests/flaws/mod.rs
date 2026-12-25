@@ -110,47 +110,9 @@ async fn a_second_typed_question_does_not_cancel_the_first() {
 async fn a_search_the_model_chooses_is_still_checked_before_anything_is_sent() {
     let search = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     search.set_nonblocking(true).unwrap();
-    let dir = tempfile::tempdir().unwrap();
     let script = Arc::new(Mutex::new(Script::default()));
     let addr = model_server(script.clone()).await;
-    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_docketd"))
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .env("DOCKET_ISOLATED", "1")
-        .env("DOCKET_DATA_DIR", dir.path().join("data"))
-        .env("DOCKET_SOCKET", dir.path().join("rt/docket/docketd.sock"))
-        .env("XDG_RUNTIME_DIR", dir.path().join("rt"))
-        .env(
-            "DOCKET_WORKER_CMD",
-            format!(
-                "python3 {}/tests/fixtures/kernel_worker.py {}",
-                env!("CARGO_MANIFEST_DIR"),
-                dir.path().display()
-            ),
-        )
-        .env("DOCKET_KERNEL", "on")
-        .env("DOCKET_KERNEL_DIR", dir.path().join("kernel"))
-        .env("DOCKET_KERNEL_MODEL_ADDR", addr.to_string())
-        .env("DOCKET_KERNEL_MODEL", "scripted")
-        .env("DOCKET_KERNEL_COGNITION", "on")
-        .env("DOCKET_LOOKUP", "on")
-        .env(
-            "DOCKET_LOOKUP_SEARXNG",
-            format!("http://{}", search.local_addr().unwrap()),
-        )
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .unwrap();
-    let (stop, _rx) = oneshot::channel::<()>();
-    let w = World {
-        sock: dir.path().join("rt/docket/docketd.sock"),
-        dir,
-        script,
-        _stop: stop,
-        make: Box::new(|| unreachable!("this world is not restarted")),
-    };
-    up(&w).await;
+    let (w, mut child) = spawned(script, addr, search.local_addr().unwrap()).await;
 
     w.will(goal("web_lookup", "", "", "deposit on my lease"));
     let own = w
@@ -472,4 +434,93 @@ async fn a_full_conversation_rolls_over_for_a_client_that_names_none() {
 
 async fn listed(w: &World) -> String {
     answer(&w.say("c9", "show me my reminders").await).to_string()
+}
+
+/// The service as its own process, with lookup on, over a stand-in model and search service.
+async fn spawned(
+    script: Arc<Mutex<Script>>,
+    addr: std::net::SocketAddr,
+    search: std::net::SocketAddr,
+) -> (World, std::process::Child) {
+    let dir = tempfile::tempdir().unwrap();
+    let child = std::process::Command::new(env!("CARGO_BIN_EXE_docketd"))
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("DOCKET_ISOLATED", "1")
+        .env("DOCKET_DATA_DIR", dir.path().join("data"))
+        .env("DOCKET_SOCKET", dir.path().join("rt/docket/docketd.sock"))
+        .env("XDG_RUNTIME_DIR", dir.path().join("rt"))
+        .env(
+            "DOCKET_WORKER_CMD",
+            format!(
+                "python3 {}/tests/fixtures/kernel_worker.py {}",
+                env!("CARGO_MANIFEST_DIR"),
+                dir.path().display()
+            ),
+        )
+        .env("DOCKET_KERNEL", "on")
+        .env("DOCKET_KERNEL_DIR", dir.path().join("kernel"))
+        .env("DOCKET_KERNEL_MODEL_ADDR", addr.to_string())
+        .env("DOCKET_KERNEL_MODEL", "scripted")
+        .env("DOCKET_KERNEL_COGNITION", "on")
+        .env("DOCKET_LOOKUP", "on")
+        .env("DOCKET_LOOKUP_SEARXNG", format!("http://{}", search))
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let (stop, _rx) = oneshot::channel::<()>();
+    let w = World {
+        sock: dir.path().join("rt/docket/docketd.sock"),
+        dir,
+        script,
+        _stop: stop,
+        make: Box::new(|| unreachable!("this world is not restarted")),
+    };
+    up(&w).await;
+
+    (w, child)
+}
+
+/// AS-47: a lookup that is waiting on the web does not hold up an ordinary question.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_lookup_does_not_block_other_questions() {
+    // accepts the connection and never answers
+    let search = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let script = Arc::new(Mutex::new(Script::default()));
+    let addr = model_server(script.clone()).await;
+    let (w, mut child) = spawned(script, addr, search.local_addr().unwrap()).await;
+    let w = Arc::new(w);
+    w.will(goal("web_lookup", "", "", "mayor of Oslo"));
+    let looking = {
+        let w = w.clone();
+        tokio::spawn(async move { w.say("c1", "who is the mayor of Oslo?").await })
+    };
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    w.will(goal("chat", "", "", "Tea is a drink."));
+    let other = tokio::time::timeout(Duration::from_secs(5), w.say("c2", "what is tea?")).await;
+    let waiting = !looking.is_finished();
+    looking.abort();
+    let _ = child.kill();
+    let _ = child.wait();
+    let other = other.expect("the second question was held up");
+    assert_eq!(answer(&other), "Tea is a drink.", "{other}");
+    assert!(
+        waiting,
+        "the lookup had already ended, so nothing was shown"
+    );
+}
+
+/// AS-56: with the model down, the reply says what to start.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_model_that_is_down_is_said_with_what_to_do() {
+    let gone = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap();
+    let (w, mut child) = spawned(Arc::default(), gone, gone).await;
+    let r = w.say("c1", "how does a kiln work?").await;
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(answer(&r).contains("Ollama is running"), "{r}");
 }
