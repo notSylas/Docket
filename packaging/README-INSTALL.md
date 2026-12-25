@@ -62,11 +62,10 @@ Default `http://127.0.0.1:11434` (local Ollama; no model is bundled). Change it 
 (`show`, `set-model gen|embed NAME`, `set-provider`, `allow-remote on|off`, `reset`); the settings live in `~/.config/docket/provider.env`
 and an environment variable always wins. See `docs/INFERENCE-CONFIG.md`.
 
-## Rust query path (experimental)
-`DOCKET_QUERY_EXECUTION=rust` (in the environment or `provider.env`) makes the service answer document questions itself
-instead of asking the Python worker. Add `DOCKET_WORKER_LIFECYCLE=on_demand` so that no worker runs until something needs it
-(importing documents does). Remove both lines to go back to the Python path, which stays the default. Stop a running service
-(`docket-stop`) before switching.
+## Who answers questions
+The service answers document questions itself (Rust), and no Python worker runs until something needs it (importing
+documents does). To go back to the Python path, set `DOCKET_QUERY_EXECUTION=python` (in the environment or `provider.env`).
+Stop a running service (`docket-stop`) before switching.
 
 ## Core profile (documents only)
 `DOCKET_PROFILE=core` (in the environment, or as a line in `~/.config/docket/provider.env`) is the configuration for the

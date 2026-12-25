@@ -89,3 +89,17 @@ Native questions run one at a time but do not use `kernel/gate.rs`, so a questio
   proper noun is refused.
 - The Python path has no such check: `citation_audit.audit` passes "Harbor branch 122 lends for 132 days" as the answer
   about branch 17 (no violations).
+
+## Assistant basics and backup (25 December 2026)
+- `cargo test -p docketd --test kernel`: 31 of 179 failed in a worktree with and without the change (browser and
+  isolated-display paths, cause not confirmed). Watch and weekly-report flows are unverified there.
+- Date arithmetic is not computed in code. Document-query, Python worker and rewording prompts get no date.
+- Scheduled summaries with a bare "at 5" still mean 05:00; only reminders ask am or pm.
+- A backup made from a `./docket` library restores conversations under `.kernel/records`; the installed app reads
+  `kernel/`. Backups of unsealed records are plain text.
+
+## Rust is the launcher default (25 December 2026)
+- Made default with the gaps under "Native query path" still open.
+- After the prompt and table-reader fixes, 10 of the 41 comparison questions that use the model were not rerun on the real
+  model: branch, parking, notice, probation, probnotice, remote, hours, helpdesk, visitors, salary.
+- The package was not rebuilt or install-checked with the new default.

@@ -24,7 +24,7 @@ The report shows: the precedence rules; the matching **profile**; the **active e
 | `--model NAME` (answers and the conversation planner) | `DOCKET_GEN_MODEL` | `qwen3:14b` |
 | `--embed-model NAME` (search; reindex a library before changing it) | `DOCKET_EMBED_MODEL` | `qwen3-embedding:0.6b` |
 | `--allow-remote` | `KERNEL_ALLOW_REMOTE_INFERENCE=true` (an ambient `DOCKET_ALLOW_REMOTE_INFERENCE` is not read) | off |
-| `--rust-query` | `KERNEL_QUERY_EXECUTION=rust`, `KERNEL_WORKER_LIFECYCLE=on_demand` | Python worker |
+| `--python-query` | `KERNEL_QUERY_EXECUTION=python` | Rust service, worker `on_demand` |
 
 `DOCKET_PDFIUM_LIB`, `DOCKET_INFERENCE_AUTH_ENV` and `DOCKET_INFERENCE_AUTH_FILE` are passed through. Without `DOCKET_PDFIUM_LIB` the service uses the PDFium that `pypdfium2` ships in the worker environment (installed package: in `PREFIX/venv`). A remote server also has to be `https`, or `KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE=true`; the conversation planner and memory search stay on this machine. `CARGO_TARGET_DIR` is honoured. The first build from a fresh clone needs `cargo fetch` once, because the launcher builds offline.
 
@@ -173,7 +173,7 @@ Environment couplings are reported as findings by `docket config` and `docket do
 
 | Setting | Meaning |
 |---|---|
-| `DOCKET_QUERY_EXECUTION` | `python` (default) or `rust`: who answers document questions, lists documents and opens citations. Launcher: `KERNEL_QUERY_EXECUTION`. |
+| `DOCKET_QUERY_EXECUTION` | `rust` (launcher default; the bare service defaults to `python`) or `python`: who answers document questions, lists documents and opens citations. Launcher: `KERNEL_QUERY_EXECUTION`. |
 | `DOCKET_WORKER_LIFECYCLE` | `always` (default) or `on_demand`: start the Python worker only when something needs it; stop it after `DOCKET_WORKER_IDLE_MS` (default 300000; 0 never). Launcher: `KERNEL_WORKER_LIFECYCLE`. |
 | `DOCKET_INFERENCE_HOST`, `DOCKET_ALLOW_REMOTE_INFERENCE` | as for the Python path (above). Launcher: `KERNEL_INFERENCE_HOST`, `KERNEL_ALLOW_REMOTE_INFERENCE`. |
 | `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE` | native path only, in addition to the opt-in: allow plain `http://` to a remote server (document text crosses the network unencrypted; a token is never sent this way). Launcher: `KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE`. |
