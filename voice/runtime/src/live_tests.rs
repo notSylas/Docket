@@ -57,7 +57,7 @@ impl Answerer for Brain {
         self.asked.lock().unwrap().push(q.to_string());
         on(Progress::Phase(docket_proto::api::Phase::Retrieving));
         Ok(Outcome { meta: json!({}), verified: Some(Box::new(AskResult { answer: "The notice period is thirty days.".into(), ..Default::default() })),
-                     approvals: self.approvals.clone() })
+                     approvals: self.approvals.clone(), asks: false })
     }
 }
 
@@ -70,7 +70,8 @@ fn core(brain: Brain) -> Option<Arc<Core>> {
         confirm_rounds: Default::default(), sleep: AtomicBool::new(false), last_sources: Mutex::new(vec![]), proactivity: "off".into(),
         offer: Mutex::new(None), offered: Mutex::new(vec![]), last_result: Mutex::new(None), voiced: Default::default(),
         assistant: "Docket".into(), wake_names: vec![], spot_names: vec![], hearing: AtomicBool::new(false),
-        named_interrupt: Default::default(), pressed: Default::default(), doubtful: Default::default(), wait_playback: true, capture: None,
+        named_interrupt: Default::default(), pressed: Default::default(), doubtful: Default::default(), deafen: Default::default(), push_to_talk: Default::default(),
+        clarifying: Default::default(), chiming: Default::default(), speak_replies: AtomicBool::new(true), wait_playback: true, capture: None,
     }))
 }
 
@@ -309,6 +310,17 @@ mod control_loop {
     }
 
     #[test]
+    fn asking_it_to_stop_listening_turns_the_microphone_off_and_replies_can_be_silenced() {
+        let ask = "Stop listening.";
+        let Some(l) = start("deaf", Slow::new(ask, 10), Slow::new(ask, 10), None) else { return };
+        l.cmds.send("speak off".into()).unwrap();
+        l.within(500, "speak_replies");
+        l.utterance();
+        l.within(3000, "\"mode\":\"off\"");
+        assert!(l.core.voiced.lock().unwrap().is_empty(), "something was read aloud");
+    }
+
+    #[test]
     fn a_recognised_utterance_is_sent_once() {
         let Some(l) = start("ok", Slow::new(ASK, 50), Slow::new(ASK, 50), Some(Slow::new("", 20))) else { return };
         l.utterance();
@@ -395,7 +407,7 @@ mod control_loop {
         let mut jobs = crate::decide::Jobs::new(tx);
         let Some(core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
         jobs.decide(&core, None, crate::decide::Utterance {
-            before: vec![], piece: vec![0.1; 16000], t: Instant::now(), levels: Default::default(), awake: true,
+            before: vec![], piece: vec![0.1; 16000], t: Instant::now(), levels: Default::default(), awake: true, after_reply: false,
             over_reply: false, overlapped: false, answering: false, shown_open: false, waiting_reply: false, quiet_frames: 18,
             names: vec![], wake_mode: false,
         });

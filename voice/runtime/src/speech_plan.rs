@@ -159,7 +159,9 @@ pub fn page_summary(r: &AskResult) -> Option<Vec<String>> {
 /// reads all of it. `None`: not a new proposal, or a form this does not recognise (then it is read as written).
 pub fn preview_summary(answer: &str) -> Option<Vec<String>> {
     let rest = answer.strip_prefix("I've prepared this. Nothing has been changed yet.").or_else(|| answer.strip_prefix("That is already prepared. Nothing has been changed yet."))?;
-    let (preview, tail) = rest.split_once("It is waiting for your approval in the desktop Actions panel.")?;
+    // Where the person approves it is the daemon's wording and may change; the sentence that says it waits does not.
+    let (preview, after) = rest.split_once("It is waiting for your approval")?;
+    let tail = after.split_once('.').map_or("", |(_, t)| t);
     // Fields come before the message body, so that nothing written inside a message can pose as one.
     let head = preview.split_once("\nMessage:").map_or(preview, |(h, _)| h);
     let field = |name: &str| head.lines().find_map(|l| l.strip_prefix(name).and_then(|v| v.strip_prefix(": ")));

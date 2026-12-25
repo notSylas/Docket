@@ -51,6 +51,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
              --wake-names A,B,C      how the assistant's name may be transcribed (default kivon,kivan,keyvon,keevan,keeven,kiven)
              --sleep-after SECONDS   how long the request may take to begin after a bare wake phrase (default 8)
              --listen wake|ptt|continuous|off   starting mode (LISTENING.md); --continuous-s SECONDS (default 120, max 600)
+             --speak on|off          read replies aloud (default on); the control lines speak on / speak off change it
              --state-file PATH       listening state for the desktop, replaced atomically (LISTENING.md)
              --end-silence-ms MS     quiet that proposes an end of turn (default 576); the words and turn model then decide
              --turn-model on|off     hands-free: wait for a sentence that sounds unfinished (default on)
@@ -466,6 +467,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     let mut reply_until: Option<Instant> = None;
     // Latched when an utterance starts: it began while activated, or while a short answer was awaited.
     let (mut taken, mut answering) = (false, false);
+    let mut after_reply = false;
     // Push-to-talk is being held.
     let mut ptt: Option<Listener> = None;
     // When it was opened: with nothing said, it closes again by itself.
@@ -503,6 +505,10 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             // A question was asked or something offered: the answer may come without the wake phrase, for a while.
             let asked = core.awaiting.lock().unwrap().is_some() || core.offer.lock().unwrap().is_some();
             reply_until = asked.then(|| Instant::now() + listening::REPLY_WINDOW);
+            // "Which month?" is answered without saying the name again. Not in push-to-talk, where nothing opens by itself.
+            if core.clarifying.swap(false, Ordering::SeqCst) && mode == Mode::Wake {
+                activated_until = Some(Instant::now() + listening::REPLY_WINDOW);
+            }
         }
         if jobs.expired(now) {
             // Fail closed: an utterance that could not be checked is not sent anywhere.
@@ -527,6 +533,14 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             core.events.emit(0, "standby", json!({"asked": true}));
             println!("\nSTANDBY: say the wake phrase.");
         }
+        if active.is_none() && core.deafen.swap(false, Ordering::SeqCst) {
+            jobs.drop_all();
+            mode = Mode::Off;
+            (held, activated_until, reply_until, ptt, ear, taken) = (None, None, None, None, None, false);
+            core.events.emit(0, "mode", json!({"mode": mode.name(), "asked": true}));
+            println!("\nListening mode: off");
+        }
+        core.push_to_talk.store(mode == Mode::Ptt, Ordering::SeqCst);
         let continuous = matches!(mode, Mode::Continuous { .. });
         if activated_until.is_some_and(|t| now >= t) && !ear.as_ref().is_some_and(|l| l.end.speaking) && held.is_none() {
             activated_until = None;
@@ -683,6 +697,14 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                             ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
                         }
                     }
+                    "speak on" | "speak off" => {
+                        let on = c.trim() == "speak on";
+                        core.speak_replies.store(on, Ordering::SeqCst);
+                        if !on {
+                            core.player.flush_all();
+                        }
+                        core.events.emit(0, "speak_replies", json!({"on": on}));
+                    }
                     "x" => { held = None; ptt = None; activated_until = None; reply_until = None; cancel!(); ear = hands_free.then(|| fresh(EndpointCfg::LISTEN)); }
                     "m" => {
                         // Muting drops whatever was half-heard; nothing recorded while muted is ever used.
@@ -811,7 +833,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     }
                     decide::Accepted::Utterance(u, r) => {
                         let decide::Utterance { before, piece, t, levels, awake, mut over_reply, overlapped, answering: answered,
-                                                shown_open, quiet_frames, names, .. } = u;
+                                                shown_open, quiet_frames, names, after_reply, .. } = u;
                         // What was being held stays held when the latest piece turns out to be nothing.
                         macro_rules! put_back {
                             () => {
@@ -889,6 +911,11 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         if ear.as_ref().is_some_and(|l| l.end.speaking) {
                             held_wait = Duration::from_millis(quiet_frames as u64 * 32 + 1200);
                             held = Some((a, t));
+                            continue;
+                        }
+                        // The end of our own reply, picked up as it died away. An answer to a question is never dropped.
+                        if after_reply && !answered && r.words.as_ref().is_some_and(|(w, _)| pipeline::is_reply_tail(w, core.voiced.lock().unwrap().iter())) {
+                            core.events.emit(0, "overlap_ignored", json!({"why": "own voice"}));
                             continue;
                         }
                         // End of turn: the words and the turn model decide whether to commit now or wait a bounded while.
@@ -1006,7 +1033,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 }
                 // Audio is actually coming out of the loudspeaker (not merely "a reply is running").
                 let speaking = core.player.queued() > 0;
-                if speaking {
+                if speaking && !core.chiming.load(Ordering::SeqCst) {
                     quiet_since = Instant::now();
                 }
                 // The spotter's window is kept filled all the time, so a word that began just before playback did is whole.
@@ -1091,7 +1118,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     interrupt(&core, &mut active);
                     if std::mem::take(&mut held_bare) {
                         activated_until = Some(Instant::now() + activation + Duration::from_secs(1));
-                        active = Some(start_turn(&core, Input::Phrase("I'm listening.")));
+                        active = Some(start_turn(&core, Input::Chime));
                     } else {
                         core.events.emit(0, "endpoint", json!({"reason": "waited", "wait_ms": held_wait.as_millis() as u64}));
                         core.unfinished.store(true, Ordering::SeqCst);
@@ -1133,6 +1160,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         core.events.speech_started();
                         preview.reset();
                         taken = open;
+                        after_reply = hands_free && quiet_since.elapsed() < Duration::from_millis(1000);
                         answering = reply_until.is_some_and(|t| Instant::now() < t);
                         if taken {
                             core.events.emit(0, "speech_started", json!({}));
@@ -1181,7 +1209,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         let waiting_reply = core.awaiting.lock().unwrap().is_some() && a.len() < 16000 * 3;
                         jobs.decide(&core, turns.clone(), decide::Utterance {
                             before, piece: a, t, levels, awake, over_reply: over, overlapped, answering: answered, shown_open,
-                            waiting_reply, quiet_frames, names: wake.clone().unwrap_or_default(), wake_mode: mode == Mode::Wake,
+                            waiting_reply, after_reply, quiet_frames, names: wake.clone().unwrap_or_default(), wake_mode: mode == Mode::Wake,
                         });
                     }
                     Heard::Nothing => {
@@ -1291,7 +1319,7 @@ impl Preview {
 /// What another program may say through the control file. "1" and "2" answer the question on screen about which reading
 /// was meant; nothing here approves an action.
 fn is_control_line(line: &str) -> bool {
-    matches!(line, "m" | "x" | "1" | "2" | "ptt start" | "ptt end") || line.starts_with("mode ")
+    matches!(line, "m" | "x" | "1" | "2" | "ptt start" | "ptt end" | "speak on" | "speak off") || line.starts_with("mode ")
 }
 
 /// Commands written to a file by another program (the desktop app: "m" mute, "x" stop speaking), one per line, read as they arrive.
@@ -1526,6 +1554,11 @@ fn run() -> anyhow::Result<()> {
         named_interrupt: Default::default(),
         pressed: Default::default(),
         doubtful: Default::default(),
+        deafen: Default::default(),
+        push_to_talk: Default::default(),
+        clarifying: Default::default(),
+        chiming: Default::default(),
+        speak_replies: AtomicBool::new(args.get("speak", "on") != "off"),
         wait_playback: args.cmd != "batch",
         capture: (args.cmd == "batch").then(|| Mutex::new(Vec::new())),
         history: Mutex::new(Vec::new()),
@@ -1801,7 +1834,7 @@ mod overlap_tests {
 
     #[test]
     fn the_buttons_that_answer_which_did_you_mean_reach_the_runtime() {
-        for line in ["1", "2", "x", "m", "ptt start", "ptt end", "mode wake"] {
+        for line in ["1", "2", "x", "m", "speak off", "ptt start", "ptt end", "mode wake"] {
             assert!(super::is_control_line(line), "{line}");
         }
         for line in ["q", "t open the file", "w /tmp/a.wav", "e edited", "yes", "approve"] {

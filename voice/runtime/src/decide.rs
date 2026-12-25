@@ -42,6 +42,8 @@ pub struct Utterance {
     pub answering: bool,
     pub shown_open: bool,
     pub waiting_reply: bool,
+    /// Began within a moment of our own reply ending.
+    pub after_reply: bool,
     pub quiet_frames: u32,
     pub names: Vec<String>,
     pub wake_mode: bool,

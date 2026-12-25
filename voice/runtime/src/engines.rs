@@ -66,6 +66,8 @@ pub struct Outcome {
     /// Short prompts that ask the person to approve something. Spoken after the answer and uninterruptible once
     /// begun: talking over one does not skip the question, an explicit "stop" does.
     pub approvals: Vec<String>,
+    /// The reply is a question back ("which month?"): the answer may come without the wake phrase.
+    pub asks: bool,
 }
 
 pub struct WhisperServer {
