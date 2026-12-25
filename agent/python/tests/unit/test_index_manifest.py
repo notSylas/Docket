@@ -171,3 +171,26 @@ def test_query_side_without_manifest_is_unchecked(
 ) -> None:
     guard = IndexManifestGuard(tmp_path / "none.json", "m1")
     guard.check_query(7)  # no manifest -> nothing to compare, no error
+
+
+def test_a_model_updated_under_the_same_name_needs_a_reindex(tmp_path):
+    path = tmp_path / "manifest.json"
+    revision = ["sha-1"]
+    guard = IndexManifestGuard(path, "m", embed_digest=lambda: revision[0])
+    guard.check_write(8)
+    assert read_manifest(path).embed_digest == "sha-1"
+    revision[0] = None  # the server gives none: nothing is compared, and the record is kept
+    guard.check_query(8)
+    guard.check_write(8)
+    assert read_manifest(path).embed_digest == "sha-1"
+    revision[0] = "sha-2"
+    for check in (guard.check_write, guard.check_query):
+        with pytest.raises(IndexManifestMismatchError, match="updated"):
+            check(8)
+
+
+def test_an_older_manifest_takes_the_digest_on_the_next_write(tmp_path):
+    path = tmp_path / "manifest.json"
+    write_manifest(path, new_manifest("m", 8))
+    IndexManifestGuard(path, "m", embed_digest=lambda: "sha-1").check_write(8)
+    assert read_manifest(path).embed_digest == "sha-1"

@@ -117,9 +117,61 @@ pub fn bind(path: &Path, default_location: bool) -> io::Result<UnixListener> {
     Ok(listener)
 }
 
+/// A listener that answers only the user it runs as, whatever the file modes have become: the kernel says who is at
+/// the other end of a Unix socket.
+pub struct OwnerOnly {
+    inner: UnixListener,
+    uid: u32,
+}
+
+impl OwnerOnly {
+    pub fn new(inner: UnixListener) -> Self {
+        // SAFETY: geteuid has no preconditions and cannot fail.
+        let uid = unsafe { libc::geteuid() };
+        Self { inner, uid }
+    }
+}
+
+impl axum::serve::Listener for OwnerOnly {
+    type Io = tokio::net::UnixStream;
+    type Addr = tokio::net::unix::SocketAddr;
+
+    async fn accept(&mut self) -> (Self::Io, Self::Addr) {
+        loop {
+            let (stream, address) = axum::serve::Listener::accept(&mut self.inner).await;
+            match stream.peer_cred() {
+                Ok(peer) if peer.uid() == self.uid => return (stream, address),
+                _ => tracing::warn!(target: "docketd", "a connection from another user was closed"),
+            }
+        }
+    }
+
+    fn local_addr(&self) -> io::Result<Self::Addr> {
+        self.inner.local_addr()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn only_the_owner_is_answered() {
+        use axum::serve::Listener;
+        use tokio::net::UnixStream;
+        let tmp = tempfile::tempdir().unwrap();
+        let sock = tmp.path().join("rt/docket/docketd.sock");
+        let mut own = OwnerOnly::new(bind(&sock, true).unwrap());
+        let _client = UnixStream::connect(&sock).await.unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(2), own.accept())
+            .await
+            .expect("the owner is answered");
+        // As if the service ran as someone else: the same caller is turned away.
+        own.uid = own.uid.wrapping_add(1);
+        let _client = UnixStream::connect(&sock).await.unwrap();
+        let answered = tokio::time::timeout(std::time::Duration::from_millis(200), own.accept());
+        assert!(answered.await.is_err());
+    }
 
     #[tokio::test]
     async fn bind_sets_modes_and_replaces_stale_socket() {

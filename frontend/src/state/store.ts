@@ -99,6 +99,11 @@ const CHECK_WORDS: Record<string, string> = {
   source_conflict: 'The sources disagree.', unit_mismatch: 'A unit did not match the source.', sum_incomplete: 'A total may leave rows out.',
   ambiguous_referent: 'It is unclear which item was meant.', version_role_mismatch: 'The wrong version of a file may have been used.',
   audit_unavailable: 'The answer could not be checked.',
+  claim_omitted: 'A statement that could not be checked was left out.', answer_incomplete: 'Not every part of the question was answered.',
+  answer_truncated: 'The answer reached its length limit and may be cut off.',
+  keyword_search_only: 'Only the words of the question were searched; search by meaning was unavailable.',
+  rewrite_failed: 'The follow-up could not be reworded from the conversation, so it was searched as written.',
+  visual_search_unavailable: 'Pictures of pages were not searched.',
 };
 
 export function detailsOf(t: Pick<TurnRecord, 'abstention_reason' | 'warning_codes' | 'citation_violations' | 'completeness'>): string[] {

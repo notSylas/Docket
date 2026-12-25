@@ -78,6 +78,38 @@ fn numbered(word: &str) -> Option<Part> {
     }
 }
 
+/// "first half", "second quarter", with or without "of 2025", and the words taken. A financial or fiscal one is left
+/// unread: no fiscal calendar is known here.
+fn spelled(words: &[String], at: usize) -> Option<(Period, usize)> {
+    let ordinal = match words.get(at)?.as_str() {
+        "first" | "1st" => 1,
+        "second" | "2nd" => 2,
+        "third" | "3rd" => 3,
+        "fourth" | "4th" => 4,
+        _ => return None,
+    };
+    let part = match words.get(at + 1)?.as_str() {
+        "half" if ordinal <= 2 => Part::Half(ordinal),
+        "quarter" => Part::Quarter(ordinal),
+        _ => return None,
+    };
+    let around = words[at.saturating_sub(1)..].iter().take(7);
+    if around
+        .into_iter()
+        .any(|w| w == "financial" || w == "fiscal")
+    {
+        return None;
+    }
+    let dated = |skip: usize| words.get(at + 2 + skip).and_then(|w| year(w));
+    let of = words.get(at + 2).is_some_and(|w| w == "of");
+    let (year, used) = match (dated(0), dated(1).filter(|_| of)) {
+        (Some(y), _) => (Some(y), 3),
+        (None, Some(y)) => (Some(y), 4),
+        _ => (None, 2),
+    };
+    Some((Period { year, part }, used))
+}
+
 fn iso_month(word: &str) -> Option<Period> {
     let (y, m) = word.split_once('-')?;
     let month: u8 = (m.len() == 2).then(|| m.parse().ok()).flatten()?;
@@ -92,6 +124,9 @@ fn iso_month(word: &str) -> Option<Period> {
 pub fn at(words: &[String], at: usize) -> Option<(Period, usize)> {
     let word = words.get(at)?;
     let next_year = words.get(at + 1).and_then(|w| year(w));
+    if let Some(found) = spelled(words, at) {
+        return Some(found);
+    }
     if let Some(period) = iso_month(word) {
         return Some((period, 1));
     }

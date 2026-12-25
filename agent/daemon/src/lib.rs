@@ -37,10 +37,23 @@ pub async fn serve_with(
     kernel: Option<kernel::KernelConfig>,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
+    serve_with_execution(cfg, kernel, None, shutdown).await
+}
+
+/// `serve_with`, with the document engine chosen by the caller too (end-to-end tests give it an in-memory library).
+pub async fn serve_with_execution(
+    cfg: config::Config,
+    kernel: Option<kernel::KernelConfig>,
+    execution: Option<query::QueryExecution>,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
     let listener = socket::bind(&cfg.socket, cfg.socket_is_default)?;
     let (stop_tx, stop_rx) = watch::channel(false);
     let (handle, sup) = worker::WorkerHandle::spawn(&cfg, stop_rx.clone());
     let mut state = api::AppState::new(&cfg, handle);
+    if let Some(execution) = execution {
+        state = state.with_execution(execution);
+    }
     if let Some(k) = kernel {
         state = state.with_kernel(k)?;
         info!(target: "docketd", "experimental agent kernel enabled");
@@ -70,7 +83,7 @@ pub async fn serve_with(
             .wait_all_finished(std::time::Duration::from_secs(10))
             .await;
     };
-    let result = axum::serve(listener, app)
+    let result = axum::serve(socket::OwnerOnly::new(listener), app)
         .with_graceful_shutdown(shutdown)
         .await;
     let _ = stop_tx.send(true);

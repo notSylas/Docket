@@ -84,8 +84,12 @@ fn settings_that_native_answers_ignore_are_marked_and_their_real_values_shown() 
     let mut native = set.to_vec();
     native.push(("DOCKET_QUERY_EXECUTION", "rust"));
     let native = report(&env(&native)).unwrap();
-    assert_eq!(native["native_answers"]["values"]["num_ctx"], 8192);
-    assert_eq!(setting(&native, "num_ctx")["applies"], false);
+    assert_eq!(native["native_answers"]["values"]["num_ctx"], 32768);
+    assert_eq!(
+        native["native_answers"]["values"]["answer_num_predict"],
+        1024
+    );
+    assert_ne!(setting(&native, "num_ctx")["applies"], false);
     assert!(native["execution_path"]
         .to_string()
         .contains("with no thinking"));
@@ -93,8 +97,5 @@ fn settings_that_native_answers_ignore_are_marked_and_their_real_values_shown() 
         assert_eq!(setting(&native, name)["applies"], false, "{name}");
     }
     // The values reported are the ones the query code holds.
-    let prose = include_str!("../query/prose.rs");
-    assert!(prose.contains("const NUM_CTX: usize = 8192;"));
-    assert!(prose.contains("const ANSWER_RESERVE: usize = 1024;"));
     assert!(include_str!("../query/context.rs").contains("const REWRITE_TOKENS: u32 = 128;"));
 }

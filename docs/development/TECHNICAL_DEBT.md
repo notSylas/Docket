@@ -79,6 +79,11 @@ said. Full regression, packaging and qualification wait for a release milestone.
   service already owns the action journal" on reopen. Guess (not verified): a child process forked by a parallel test still
   holds the lock descriptor for a moment.
 
+- `tasks::tests::a_failed_check_closes_every_surface_of_the_published_result` failed once in a combined three-crate run;
+  passed 5 of 5 alone and in the next library run. Not investigated.
+- `tests/pageread.rs::only_an_address_the_user_typed_is_read_and_forbidden_addresses_are_refused` fails the same way on the
+  merged baseline afd9b1cc: a typed metadata address gets "not installed" (status failed) where the test expects denied.
+
 ## One inference scheduler (25 December 2026)
 Native questions run one at a time but do not use `kernel/gate.rs`, so a question and a kernel task can generate at once.
 

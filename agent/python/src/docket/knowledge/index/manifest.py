@@ -1,7 +1,8 @@
 """Index manifest -- records which embedding space the vector indexes live in.
 
 A small JSON file (`Settings.index_manifest_path`, next to the LanceDB
-directory) holding `schema_version`, `embed_model`, `embed_dimension`,
+directory) holding `schema_version`, `embed_model`, `embed_digest` (the model
+server's digest of that model, or null where it gives none), `embed_dimension`,
 `embed_instruction` (null for now), `tokenizer` (the chunk-size token counter's
 name, informational only: it decides chunk cuts, not the vector space, so a
 difference is never a mismatch), `index_text_version` (the chunk-context prefix
@@ -20,6 +21,10 @@ still be unprefixed), and a legacy adoption records 0 for the same reason.
 
 Policy, enforced by `IndexManifestGuard`:
 
+- A model tag can be updated under the same name. Where both the manifest and
+  the model server give a digest and they differ, writing and searching are
+  refused until `docket reindex`. A manifest without one takes the digest on
+  the next write.
 - Never mix vector spaces. Before embeddings are written (to `chunks` or
   `pages`), the configured embed model and the *actual* embedding dimension
   must equal the manifest's; otherwise `IndexManifestMismatchError` is
@@ -72,6 +77,8 @@ class IndexManifest:
     # space, never a mismatch (check_compatible ignores it); `docket reindex`
     # rebuilds it.
     ann_index: dict | None = None
+    # Absent in older manifests: nothing is known to compare with.
+    embed_digest: str | None = None
 
 
 def _now() -> str:
@@ -85,6 +92,7 @@ def new_manifest(
     created_at: str | None = None,
     tokenizer: str | None = None,
     index_text_version: int = INDEX_TEXT_VERSION,
+    embed_digest: str | None = None,
 ) -> IndexManifest:
     now = _now()
     return IndexManifest(
@@ -96,6 +104,7 @@ def new_manifest(
         created_at=created_at or now,
         updated_at=now,
         index_text_version=index_text_version,
+        embed_digest=embed_digest,
     )
 
 
@@ -137,12 +146,20 @@ def record_ann_index(path: Path, params: dict | None) -> None:
         write_manifest(path, replace(manifest, ann_index=params, updated_at=_now()))
 
 
-def check_compatible(manifest: IndexManifest, embed_model: str, dimension: int) -> None:
-    """Raise `IndexManifestMismatchError` unless model and dimension match."""
+def check_compatible(
+    manifest: IndexManifest, embed_model: str, dimension: int, digest: str | None = None
+) -> None:
+    """Raise `IndexManifestMismatchError` unless model, revision (where known) and dimension match."""
     if manifest.embed_model != embed_model:
         raise IndexManifestMismatchError(
             f"The index was built with embedding model {manifest.embed_model!r} but the "
             f"configured model is {embed_model!r}. Run `docket reindex` to rebuild it."
+        )
+    if digest and manifest.embed_digest and manifest.embed_digest != digest:
+        raise IndexManifestMismatchError(
+            f"The embedding model {embed_model!r} has been updated since the index was built "
+            "(its digest differs), so old and new vectors cannot be compared. Run "
+            "`docket reindex` to rebuild it."
         )
     if manifest.embed_dimension != dimension:
         raise IndexManifestMismatchError(
@@ -165,11 +182,13 @@ class IndexManifestGuard:
         embed_model: str,
         table_dimensions: Callable[[], Iterable[int | None]] = lambda: (),
         tokenizer_name: Callable[[], str] | None = None,
+        embed_digest: Callable[[], str | None] = lambda: None,
     ):
         self._path = path
         self._embed_model = embed_model
         self._table_dimensions = table_dimensions
         self._tokenizer_name = tokenizer_name
+        self._embed_digest = embed_digest
 
     @property
     def path(self) -> Path:
@@ -179,13 +198,17 @@ class IndexManifestGuard:
         """Call with the actual embedding dimension before writing vectors."""
         manifest = read_manifest(self._path)
         tokenizer = self._tokenizer_name() if self._tokenizer_name else None
+        digest = self._embed_digest()
         if manifest is not None:
-            check_compatible(manifest, self._embed_model, dimension)
-            if tokenizer and manifest.tokenizer != tokenizer:
+            check_compatible(manifest, self._embed_model, dimension, digest)
+            current = replace(
+                manifest,
                 # Informational only (see module docstring): keep it current.
-                write_manifest(
-                    self._path, replace(manifest, tokenizer=tokenizer, updated_at=_now())
-                )
+                tokenizer=tokenizer or manifest.tokenizer,
+                embed_digest=manifest.embed_digest or digest,
+            )
+            if current != manifest:
+                write_manifest(self._path, replace(current, updated_at=_now()))
             return
         legacy = False
         for existing in self._table_dimensions():
@@ -204,6 +227,7 @@ class IndexManifestGuard:
                 tokenizer=tokenizer,
                 # Adopted tables predate the prefix: their rows stay unprefixed.
                 index_text_version=0 if legacy else INDEX_TEXT_VERSION,
+                embed_digest=digest,
             ),
         )
 
@@ -211,4 +235,4 @@ class IndexManifestGuard:
         """Call with the query vector's dimension before searching."""
         manifest = read_manifest(self._path)
         if manifest is not None:
-            check_compatible(manifest, self._embed_model, dimension)
+            check_compatible(manifest, self._embed_model, dimension, self._embed_digest())

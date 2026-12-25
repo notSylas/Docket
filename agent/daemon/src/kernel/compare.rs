@@ -101,7 +101,7 @@ fn temporal(w: &str, _prev: Option<&str>, next: Option<&str>) -> bool {
 /// The question a figure answers: a pronoun follow-up forwarded with its antecedent ("... (this follows the earlier question: X)")
 /// answers X; file names are neither the measure nor the period (the version is compared by its evidence).
 fn effective(question: &str) -> String {
-    let base = match question.split_once("this follows the earlier question:") {
+    let base = match question.split_once(crate::query::request::FOLLOWS_MARKER) {
         Some((_, rest)) => rest.trim().trim_end_matches(')').to_string(),
         None => question.to_string(),
     };

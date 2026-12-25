@@ -15,6 +15,7 @@ mod transport;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use transport::{connected, refused_lately};
 pub use transport::{http_status, Fault};
 
 use std::net::IpAddr;
@@ -29,6 +30,33 @@ pub fn embed_keep_alive() -> String {
         .ok()
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| "10m".into())
+}
+
+/// The context window used when `DOCKET_NUM_CTX` does not name one.
+pub const DEFAULT_NUM_CTX: u32 = 8192;
+/// The longest answer asked for when `DOCKET_NUM_PREDICT` does not name one.
+pub const DEFAULT_NUM_PREDICT: u32 = 1024;
+
+fn number(var: &impl Fn(&str) -> Option<String>, name: &str) -> Option<u32> {
+    var(name).and_then(|v| v.trim().parse().ok())
+}
+
+/// `(num_ctx, num_predict)` of native model calls, as `var` sets them. A window too small to hold the instructions, or
+/// no number at all, gives the default; an answer never takes more than half the window.
+pub fn limits_from(var: impl Fn(&str) -> Option<String>) -> (u32, u32) {
+    let ctx = number(&var, "DOCKET_NUM_CTX")
+        .filter(|n| (2048..=1 << 20).contains(n))
+        .unwrap_or(DEFAULT_NUM_CTX);
+    let predict = number(&var, "DOCKET_NUM_PREDICT")
+        .filter(|n| *n >= 128)
+        .unwrap_or(DEFAULT_NUM_PREDICT)
+        .min(ctx / 2);
+    (ctx, predict)
+}
+
+/// [`limits_from`] this process.
+pub fn limits() -> (u32, u32) {
+    limits_from(|name| std::env::var(name).ok())
 }
 
 pub const ALLOW_REMOTE: &str = "DOCKET_ALLOW_REMOTE_INFERENCE";
@@ -293,5 +321,30 @@ impl Endpoint {
                 }
             )
         })
+    }
+}
+
+#[cfg(test)]
+mod limit_tests {
+    use super::limits_from;
+
+    #[test]
+    fn the_window_and_answer_length_follow_the_settings_within_bounds() {
+        let with = |ctx: &'static str, predict: &'static str| {
+            limits_from(move |name| {
+                Some(
+                    if name == "DOCKET_NUM_CTX" {
+                        ctx
+                    } else {
+                        predict
+                    }
+                    .to_string(),
+                )
+            })
+        };
+        assert_eq!(limits_from(|_| None), (8192, 1024));
+        assert_eq!(with("32768", "4096"), (32768, 4096));
+        assert_eq!(with("4096", "9000"), (4096, 2048));
+        assert_eq!(with("12", "x"), (8192, 1024));
     }
 }

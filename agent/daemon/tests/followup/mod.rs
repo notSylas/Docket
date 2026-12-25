@@ -729,6 +729,13 @@ async fn a_scope_switch_is_read_the_same_through_the_semantic_resolver() {
             .contains("14950 - 12900 = 2050 INR"),
         "{r}"
     );
+    // the second question asked again of the revised file is read with the first, and with no figure from the other one
+    let again = w.asked().last().unwrap().clone();
+    assert_eq!(
+        again["history"][0]["question"], "What was the expenditure in March?",
+        "{again}"
+    );
+    assert!(!again["history"].to_string().contains("12,400"), "{again}");
     assert_eq!(w.model_calls().len(), planned);
 }
 

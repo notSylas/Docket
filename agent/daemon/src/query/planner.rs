@@ -94,6 +94,7 @@ pub async fn route(
     question: &str,
     standalone: Option<&str>,
     history: &[Turn],
+    follows: bool,
     focus: &Focus,
 ) -> Result<Route, QueryError> {
     let boundary = &focus.boundary;
@@ -120,7 +121,26 @@ pub async fn route(
     {
         return Ok(Route::Text(passages));
     }
-    if let Some(reworded) = standalone {
+    // Words that only continue an earlier question are never computed or chosen from on their own.
+    let reads = |d: &Decision| matches!(d, Decision::Plan(_) | Decision::Choose(_));
+    let second = standalone.map(|reworded| (reworded, decide(reworded, &tables)));
+    if follows && second.as_ref().is_none_or(|(_, s)| !agree(&decision, s)) {
+        match second {
+            Some((reworded, second))
+                if reads(&second) && faithful(question, reworded, &history_block(history)) =>
+            {
+                turn::note(|n| n.read_as = Some(reworded.to_string()));
+                decision = second;
+            }
+            _ if reads(&decision) => {
+                decision = Decision::Clarify(
+                    "this follows an earlier question and I could not tell how; ask it in full"
+                        .into(),
+                );
+            }
+            _ => {}
+        }
+    } else if let Some(reworded) = standalone {
         let second = decide(reworded, &tables);
         if !agree(&decision, &second) {
             decision = match (decision, second) {

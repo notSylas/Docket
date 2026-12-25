@@ -55,6 +55,15 @@ fn strings<'a>(locator: &'a Map<String, Value>, key: &str) -> impl Iterator<Item
         .filter_map(Value::as_str)
 }
 
+/// Said with a citation into a file whose text encoding had to be guessed.
+fn uncertain(locator: &Map<String, Value>) -> &'static str {
+    if truthy(locator.get("lossy")) {
+        " (text encoding uncertain: characters may be wrong)"
+    } else {
+        ""
+    }
+}
+
 pub(crate) struct Position<'a> {
     pub file_name: &'a str,
     pub heading: Option<&'a str>,
@@ -132,8 +141,9 @@ pub(crate) fn describe(position: &Position) -> Option<String> {
         let column = locator.get("column_name").or_else(|| locator.get("column"));
         let column = clean(&column.map_or_else(|| "None".to_string(), printed));
         return Some(format!(
-            "Location: {file} > Record {}, column {column}{part}",
-            field(locator, "record")
+            "Location: {file} > Record {}, column {column}{}{part}",
+            field(locator, "record"),
+            uncertain(locator)
         ));
     }
     if has("line_start") || has("block") {
@@ -150,6 +160,7 @@ pub(crate) fn describe(position: &Position) -> Option<String> {
                 field(locator, "line_end")
             );
         }
+        text += uncertain(locator);
         return Some(text + &part);
     }
     if has("slide") {
@@ -199,4 +210,29 @@ pub(crate) fn describe(position: &Position) -> Option<String> {
     } else {
         format!("{text} ({pages})")
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_guessed_encoding_is_said_with_the_location() {
+        for locator in [
+            r#"{"line_start": 1, "line_end": 2, "lossy": true}"#,
+            r#"{"record": 3, "column_name": "Name", "lossy": true}"#,
+        ] {
+            let told = describe(&Position {
+                file_name: "a.txt",
+                heading: None,
+                unit_kind: "text",
+                locator_json: Some(locator),
+                page_start: None,
+                page_end: None,
+                ordinal: 0,
+            })
+            .unwrap();
+            assert!(told.contains("encoding uncertain"), "{told}");
+        }
+    }
 }

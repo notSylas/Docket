@@ -583,8 +583,6 @@ fn execution_path(v: &Values, env: &Env, kernel_on: bool) -> Value {
 
 /// The service answers document questions itself; it does not read these settings, and uses fixed values instead.
 const IGNORED_BY_NATIVE: &[&str] = &[
-    "num_ctx",
-    "num_predict",
     "answer_temperature",
     "deterministic_generation",
     "generation_seed",
@@ -601,8 +599,9 @@ fn native_answers(env: &Env) -> bool {
 }
 
 /// What a natively answered question is generated with (`query/prose.rs`, `query/context.rs`, `query/model.rs`).
-fn native_values() -> Value {
-    json!({"num_ctx": 8192, "answer_num_predict": 1024, "rewrite_num_predict": 128, "temperature": 0.0, "seed": 7,
+fn native_values(env: &Env) -> Value {
+    let (num_ctx, num_predict) = crate::inference::limits_from(|name| env.get(name).cloned());
+    json!({"num_ctx": num_ctx, "answer_num_predict": num_predict, "rewrite_num_predict": 128, "temperature": 0.0, "seed": 7,
            "think": false})
 }
 
@@ -927,7 +926,7 @@ pub fn report(env: &Env) -> Result<Value, String> {
             }
         }
         report["native_answers"] =
-            json!({"values": native_values(), "ignored_settings": IGNORED_BY_NATIVE});
+            json!({"values": native_values(env), "ignored_settings": IGNORED_BY_NATIVE});
     }
     Ok(report)
 }
