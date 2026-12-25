@@ -281,3 +281,24 @@ async fn a_request_is_not_saved_as_a_name() {
     let held = w.http("GET", "/v1/kernel/memory", None).await.1;
     assert_eq!(held["proposals"].as_array().unwrap().len(), 0, "{held}");
 }
+
+/// AS-03 and AS-36: a change no phrase list knows is read by the model and carried out by code on the named job only.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_model_may_choose_which_reminder_to_drop() {
+    let w = resolver().await;
+    w.say("c1", "remind me to call the plumber tomorrow at 4 pm")
+        .await;
+    w.say("c1", "yes").await;
+    w.say("c1", "remind me to water the ferns tomorrow at 9 am")
+        .await;
+    w.say("c1", "yes").await;
+    w.will(goal("change_reminder", "plumber", "cancel", ""));
+    let gone = w
+        .say("c2", "the plumber already came, so never mind nudging me")
+        .await;
+    let listed = w.say("c3", "show me my reminders").await;
+    assert!(
+        !answer(&listed).contains("plumber") && answer(&listed).contains("ferns"),
+        "{gone} {listed}"
+    );
+}
