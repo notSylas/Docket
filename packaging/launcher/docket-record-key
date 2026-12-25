@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The key that seals your records: --export (keep a recovery copy), --import (put it back), --delete. See README-INSTALL.md.
+# The service runs this by name; it needs the system Python with python3-secretstorage.
+exec /usr/bin/python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../share/keyring_key.py" "$@"

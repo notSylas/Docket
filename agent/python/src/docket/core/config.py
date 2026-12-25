@@ -556,7 +556,7 @@ class Settings(BaseSettings):
         return self.data_dir / "evidence_store"
 
     def ensure_data_dirs(self) -> None:
-        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)  # a new library is private to its owner
         self.lancedb_path.mkdir(parents=True, exist_ok=True)
         for sub in ("objects", "manifests", "quarantine", "trash"):
             (self.evidence_store_path / sub).mkdir(parents=True, exist_ok=True)

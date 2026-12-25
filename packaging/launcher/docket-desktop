@@ -8,7 +8,8 @@
 set -uo pipefail
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
 docket_kernel_env
-mkdir -p "$STATE" "$(dirname "$DOCKET_SOCKET")" "$DOCKET_DATA_DIR"
+mkdir -p "$STATE" "$(dirname "$DOCKET_SOCKET")"
+docket_private_data
 chmod 700 "$(dirname "$DOCKET_SOCKET")" 2>/dev/null || true
 docket_startup_diagnostics
 
@@ -36,11 +37,12 @@ trap 'on_signal 143' TERM; trap 'on_signal 130' INT; trap 'on_signal 129' HUP; t
 
 if docket_http GET /v1/status >/dev/null; then
   if [ "${DOCKET_PROFILE:-full}" = core ]; then
-    echo "docket: a service is already running and may have optional capabilities on; stop it (docket-stop) and start again for DOCKET_PROFILE=core." >&2; exit 1
+    docket_fail "a service is already running and may have optional capabilities on; stop it (docket-stop) and start again for DOCKET_PROFILE=core."
   fi
   echo "docket: using the service that is already running (it will be left running)." >&2
 else
   rm -f "$DOCKET_SOCKET"
+  docket_rotate_log "$STATE/docketd.log"
   setsid "$DOCKETD_BIN" </dev/null >"$STATE/docketd.log" 2>&1 &
   DAEMON_PID=$!
   printf '%s\n%s\n' "$DAEMON_PID" "$DOCKET_SOCKET" > "$STATE/daemon.pid"   # for docket-stop (the service hides its /proc entries)
@@ -50,10 +52,10 @@ else
   else OWNED=1; docket_start_reaper "$$" "$DAEMON_PID"; fi
   for _ in $(seq 300); do
     docket_http GET /v1/kernel/about >/dev/null && break
-    kill -0 "$DAEMON_PID" 2>/dev/null || { echo "docket: the service stopped while starting. Last lines of $STATE/docketd.log:" >&2; tail -5 "$STATE/docketd.log" >&2; exit 1; }
+    kill -0 "$DAEMON_PID" 2>/dev/null || { tail -5 "$STATE/docketd.log" >&2; docket_fail "the service stopped while starting. The reason is at the end of $STATE/docketd.log"; }
     sleep 0.2
   done
-  docket_http GET /v1/kernel/about >/dev/null || { echo "docket: the service did not become ready (see $STATE/docketd.log)." >&2; exit 1; }
+  docket_http GET /v1/kernel/about >/dev/null || docket_fail "the service did not become ready (see $STATE/docketd.log)."
 fi
 
 if [ "${DOCKET_NO_WINDOW:-0}" = 1 ]; then
@@ -64,11 +66,11 @@ if [ "${DOCKET_NO_WINDOW:-0}" = 1 ]; then
 fi
 # The service starts the window itself (it hands the window its private approval channel) and we wait until it is closed.
 BEFORE=" $(window_pids | tr '\n' ' ') "
-docket_http POST /v1/kernel/approver >/dev/null || { echo "docket: the window could not be started (see $STATE/docketd.log)." >&2; exit 1; }
+docket_http POST /v1/kernel/approver >/dev/null || docket_fail "the window could not be started (see $STATE/docketd.log)."
 sleep 1
 for w in $(window_pids); do case "$BEFORE" in *" $w "*) ;; *) MY_WINDOWS="$MY_WINDOWS $w" ;; esac; done
 while docket_http GET /v1/kernel/approver 2>/dev/null | grep -q '"open":true'; do
-  if [ -n "$DAEMON_PID" ] && ! kill -0 "$DAEMON_PID" 2>/dev/null; then echo "docket: the service ended." >&2; exit 1; fi
+  if [ -n "$DAEMON_PID" ] && ! kill -0 "$DAEMON_PID" 2>/dev/null; then docket_fail "the service ended unexpectedly (see $STATE/docketd.log)."; fi
   sleep 1 & wait $!
 done
 exit 0

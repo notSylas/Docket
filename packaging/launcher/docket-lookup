@@ -1,0 +1,5 @@
+#!/bin/sh
+# Internet lookup is not part of this package (it needs components that are not shipped). The service asks this instead, so
+# that the person is told why rather than "that did not work". No request is made and nothing is read but the question.
+cat >/dev/null
+printf '%s\n' '{"answer": "Internet lookup is not included in this installed version, so nothing was sent anywhere.", "abstained": true, "citations": []}'

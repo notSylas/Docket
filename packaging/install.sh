@@ -84,11 +84,12 @@ for b in docketd docket-cli docket-app docket-kivon docket-voice-rd; do
 done
 install -m 0755 "$HERE"/launcher/docket "$HERE"/launcher/docket-desktop "$HERE"/launcher/docket-desktop-egui \
   "$HERE"/launcher/docket-daemon "$HERE"/launcher/docket-stop "$HERE"/launcher/docket-voice \
-  "$HERE"/launcher/docket-provider "$HERE"/launcher/docket-obscura "$PREFIX/bin/"
+  "$HERE"/launcher/docket-provider "$HERE"/launcher/docket-obscura "$HERE"/launcher/docket-record-key \
+  "$HERE"/launcher/docket-lookup "$PREFIX/bin/"
 install -m 0644 "$HERE/launcher/docket-reaper.py" "$PREFIX/lib/docket-reaper.py"
 install -m 0755 "$HERE/uninstall.sh" "$PREFIX/bin/docket-uninstall"
 install -m 0644 "$HERE/launcher/docket-env.sh" "$PREFIX/lib/docket-env.sh"
-install -m 0644 "$HERE/share/kernel-settings.json" "$HERE/share/kivon.toml" "$PREFIX/share/"
+install -m 0644 "$HERE/share/kernel-settings.json" "$HERE/share/kivon.toml" "$HERE/share/keyring_key.py" "$PREFIX/share/"
 [ ! -d "$HERE/share/voice" ] || cp -a "$HERE/share/voice/." "$PREFIX/voice/"
 cp -a "$HERE/docs/." "$PREFIX/docs/"
 [ ! -d "$HERE/share/obscura" ] || cp -a "$HERE/share/obscura" "$PREFIX/share/"
@@ -106,7 +107,7 @@ if [ "$MENU" = 1 ]; then
 fi
 if [ "$LINK" = 1 ]; then
   BINDIR="${XDG_BIN_HOME:-$HOME/.local/bin}"; mkdir -p "$BINDIR"
-  for c in docket docket-desktop docket-daemon docket-stop docket-provider docket-obscura docket-uninstall; do
+  for c in docket docket-desktop docket-daemon docket-stop docket-provider docket-obscura docket-record-key docket-uninstall; do
     # A link into another Docket installation is moved to this one (an upgrade); anything else is left alone.
     old=""; if [ -L "$BINDIR/$c" ]; then old="$(dirname "$(dirname "$(readlink "$BINDIR/$c")")")"; fi
     if [ -n "$old" ] && [ -f "$old/MANIFEST.json" ] && [ -f "$old/venv/pyvenv.cfg" ]; then

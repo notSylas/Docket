@@ -21,7 +21,7 @@ fi
 # The commit is read ONCE, here at the start, and recorded as built (a later concurrent commit cannot change it).
 FULL_SHA="$(git -C "$REPO" rev-parse HEAD)"; SHA="${FULL_SHA:0:12}"; export FULL_SHA
 # Fail if tracked files in packaged paths differ from HEAD (staged or unstaged), in either mode.
-if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- agent desktop frontend voice packaging config Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
+if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- agent desktop frontend voice packaging config scripts/keyring_key.py Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
 if [ "${FROM_WORKTREE:-0}" = 1 ]; then :
 else
   EXPORT="$(mktemp -d "${TMPDIR:-/tmp}/docket-export.XXXXXX")"; trap 'rm -rf "$EXPORT"' EXIT
@@ -77,6 +77,7 @@ cp "$ROOT"/packaging/docs/*.md "$STAGE/docs/"
 mkdir -p "$STAGE/share/obscura" && cp -a "$ROOT"/packaging/obscura/. "$STAGE/share/obscura/"
 cp "$ROOT/config/kernel-settings.json" "$STAGE/share/"
 cp "$ROOT/voice/kivon/kivon.toml" "$STAGE/share/"
+cp "$ROOT/scripts/keyring_key.py" "$STAGE/share/"
 # The voice program starts these helper scripts from VOICE_RD_ROOT (speech engines and wording); without them it cannot run.
 if [ "$WITH_VOICE" = 1 ]; then
   cp "$ROOT"/voice/tools/*.py "$STAGE/share/voice/tools/"

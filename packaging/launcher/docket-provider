@@ -5,6 +5,7 @@
 #   docket-provider set-provider ollama|openai_compatible
 #   docket-provider set-model gen|embed NAME   answer model / embedding model (embed change needs `docket reindex`)
 #   docket-provider allow-remote on|off        permit a model server that is not this machine (sends your text there)
+#   docket-provider encrypt on                 seal conversations, memory and reminders (keyring key; stays on once used)
 #   docket-provider reset                      delete the saved settings (defaults return)
 # Saved in <config>/docket/provider.env (KEY=VALUE, allow-listed names only; the launchers parse it, never execute it).
 # Something already set in the environment overrides the file.
@@ -51,6 +52,11 @@ elif cmd == "allow-remote" and len(args) == 2 and args[1] in ("on", "off"):
     if args[1] == "on": d["DOCKET_ALLOW_REMOTE_INFERENCE"] = "true"
     else: d.pop("DOCKET_ALLOW_REMOTE_INFERENCE", None)
     save(d); print("saved" + (" (questions and retrieved passages may now be sent to a non-local server)" if args[1] == "on" else ""))
+elif cmd == "encrypt" and args[1:] == ["on"]:
+    d["DOCKET_ENCRYPT"] = "1"; save(d)
+    print("saved: from the next start, conversations, memory, reminders and action records are encrypted with a key in your keyring.")
+    print("Your documents and their index are NOT encrypted by this; use disk encryption for those.")
+    print("After the first start, keep a recovery copy:  docket-record-key --export")
 elif cmd == "reset":
     if os.path.exists(path): os.unlink(path)
     print("saved settings removed")

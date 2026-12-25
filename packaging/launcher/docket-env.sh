@@ -3,6 +3,7 @@
 #
 # Environment this file honours (all optional):
 #   DOCKET_DATA_DIR          library folder (default ~/.local/share/docket)
+#   DOCKET_ENCRYPT=1         seal conversations, memory, reminders and records with a key in the desktop keyring
 #   DOCKET_SOCKET            service socket (default $XDG_RUNTIME_DIR/docket/docketd.sock)
 #   OLLAMA_HOST / DOCKET_INFERENCE_HOST   model server (default http://127.0.0.1:11434); see docs/INFERENCE-CONFIG.md
 #   DOCKET_GEN_MODEL / DOCKET_EMBED_MODEL   answer and search models (defaults qwen3:14b, qwen3-embedding:0.6b)
@@ -28,7 +29,7 @@ docket_load_provider_env() {
   [ -f "$f" ] || return 0
   while IFS='=' read -r k v || [ -n "$k" ]; do
     case "$k" in
-      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_INFERENCE_AUTH_ENV|DOCKET_INFERENCE_AUTH_FILE|DOCKET_QUERY_EXECUTION|DOCKET_WORKER_LIFECYCLE|DOCKET_KERNEL_MODEL|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD|DOCKET_PROFILE) ;;
+      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_INFERENCE_AUTH_ENV|DOCKET_INFERENCE_AUTH_FILE|DOCKET_QUERY_EXECUTION|DOCKET_WORKER_LIFECYCLE|DOCKET_KERNEL_MODEL|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD|DOCKET_PROFILE|DOCKET_ENCRYPT) ;;
       *) continue ;;
     esac
     v="${v%\"}"; v="${v#\"}"
@@ -49,7 +50,8 @@ docket_apply_profile() {
   unset DOCKET_KERNEL_VISION DOCKET_KERNEL_OCR DOCKET_KERNEL_DESK DOCKET_KERNEL_PAGEREAD_OBSCURA
   export DOCKET_KERNEL_PAGEREAD=off DOCKET_KERNEL_COMPUTER=off
 }
-export PATH="$PREFIX/venv/bin:$PATH"
+# By name, not by path, for the helpers the service starts: the installation folder may hold a space.
+export PATH="$PREFIX/venv/bin:$PREFIX/bin:$PATH"
 export DOCKET_PREFIX="$PREFIX"
 # Speech engines installed by `docket models install --profile voice` live in their own environment under the prefix.
 if [ -z "${ORT_DYLIB_PATH:-}" ]; then
@@ -114,10 +116,37 @@ docket_kernel_env() {
     export DOCKET_KERNEL_EMBED_ADDR="$DOCKET_KERNEL_MODEL_ADDR"
   fi
   docket_apply_kernel_settings
+  # Encryption of conversations, memory, reminders and records is opt-in (docket-provider encrypt on) and stays on once used.
+  if [ -f "$DOCKET_DATA_DIR/kernel/vault.check" ]; then export DOCKET_KERNEL_KEY_CMD="docket-record-key --existing"
+  elif [ "${DOCKET_ENCRYPT:-}" = 1 ]; then export DOCKET_KERNEL_KEY_CMD="docket-record-key"; fi
+  export DOCKET_LOOKUP_CMD="${DOCKET_LOOKUP_CMD:-docket-lookup}"
   docket_apply_profile
 }
 
 docket_apply_profile
+
+# A library made here is readable by its owner only. A folder that already existed keeps the permissions it was given,
+# except the default location, which is Docket's own.
+docket_private_data() {
+  local new=0; [ -e "$DOCKET_DATA_DIR" ] || new=1
+  mkdir -p "$DOCKET_DATA_DIR"
+  if [ "$new" = 1 ] || [ "$DOCKET_DATA_DIR" = "$HOME/.local/share/docket" ]; then chmod 700 "$DOCKET_DATA_DIR" 2>/dev/null || true; fi
+}
+# Keep the last three logs: restarting after a crash must not erase what explains it.
+docket_rotate_log() {
+  local n
+  for n in 2 1; do [ ! -f "$1.$n" ] || mv -f "$1.$n" "$1.$((n + 1))"; done
+  [ ! -f "$1" ] || mv -f "$1" "$1.1"
+}
+# Started from the menu icon there is no terminal to read, so a failure to start is also shown on the desktop.
+docket_fail() {
+  echo "docket: $*" >&2
+  if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    if command -v notify-send >/dev/null 2>&1; then notify-send -u critical -a Docket "Docket did not start" "$*" 2>/dev/null || true
+    elif command -v zenity >/dev/null 2>&1; then zenity --error --no-markup --title="Docket did not start" --text="$*" >/dev/null 2>&1 & fi
+  fi
+  exit 1
+}
 
 # Ask the running service a question over its socket (no curl needed). Prints the body; exit status 0 only for HTTP 2xx.
 docket_http() {  # METHOD PATH

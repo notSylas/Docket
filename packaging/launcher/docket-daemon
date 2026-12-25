@@ -2,6 +2,7 @@
 # The service without a window (headless). Same environment as the desktop. Runs in the foreground; stop it with SIGTERM.
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
 [ "${DOCKET_KERNEL_ON:-1}" = 1 ] && docket_kernel_env
-mkdir -p "$(dirname "$DOCKET_SOCKET")" "$DOCKET_DATA_DIR"
+mkdir -p "$(dirname "$DOCKET_SOCKET")"
+docket_private_data
 mkdir -p "$STATE"; printf '%s\n%s\n' "$$" "$DOCKET_SOCKET" > "$STATE/daemon.pid"   # the pid survives exec; docket-stop reads it
 exec "$DOCKETD_BIN" "$@"
