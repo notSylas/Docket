@@ -105,7 +105,7 @@ class Session:
         t = time.time()
         self.window = E.wait("the window", 90, lambda: self.x.windows(WINDOW))[0][0]
         self.x.place(self.window, *size)
-        self.app.wait("connected window", 60, contains="ON-DEVICE")
+        self.app.wait("connected window", 60, contains="On-device")
         self.ready_seconds = time.time() - t
 
     def close(self):
@@ -244,9 +244,7 @@ def renaissance():
             shot = s.shot("home-1440x900")
             share, colours = blankness(shot)
             check(share < 0.98 and colours > 20, f"the window looks blank ({share:.0%} one colour)")
-            s.press("Type a request")  # the text box is behind this button, and stays open once opened
-            for label in ("New conversation", "Library", "Activity", "Settings", "Show documents", "Send request",
-                          "Type a request", "Earlier conversations"):
+            for label in ("New conversation", "History", "Library", "Activity", "Settings", "Documents", "Send"):
                 check(s.app.find(label=label), f"missing control {label!r}")
             suite.metric("window ready after launcher start", round(s.ready_seconds, 2), "s", "cold")
             return f"window up and connected {s.ready_seconds:.1f}s after it appeared; all primary controls present", [shot]
@@ -273,7 +271,7 @@ def renaissance():
                 s.press("Close panel")
                 check(not s.app.find(label="Close panel") or "SHOWING" not in s.app.find(label="Close panel").states
                       or marker not in s.app.text(), f"{button} panel did not close")
-            s.press("Earlier conversations")
+            s.press("History")
             s.app.wait_text("Saved on this computer", 15)
             shots.append(s.shot("panel-history-empty-1440x900"))
             s.x.key("Escape")
@@ -339,7 +337,7 @@ def renaissance():
                                   "Writing the answer") if w in s.app.text()]
             RESULTS["stages"] = stages
             working = s.shot("working-1440x900")
-            stop = s.button("Stop response")
+            stop = s.button("Stop the answer")
             check("ENABLED" in stop.states or "SENSITIVE" in stop.states, "Stop is not enabled during work")
             s.click(stop)
             pressed = time.time()
@@ -377,7 +375,7 @@ def renaissance():
             article = s.ask("What time does the bakery open?")
             check(len(s.articles()) == 1, "new conversation has other turns")
             s.press("Close panel")
-            s.press("Earlier conversations")
+            s.press("History")
             s.app.wait_text(f"{count} turns", 15)
             history = s.shot("history-1440x900")
             row = [n for n in s.app.nodes() if n.role == "push button" and Q1[:30] in n.label]
@@ -415,7 +413,7 @@ def renaissance():
             if not s.x.windows(WINDOW):
                 s.boot()
             s.press("Close panel") if s.app.find(label="Close panel") else None
-            s.press("Earlier conversations")
+            s.press("History")
             s.app.wait_text(Q1[:30], 20)
             return "conversations are listed after closing the window and starting again", [s.shot("history-after-restart-1440x900")]
         step(s, "kivon.restart-history", "Conversations survive restart", history_restart)
@@ -599,7 +597,7 @@ def keyboard(s):
                 shots.append(s.shot(f"focus-{len(shots) + 1}-1440x900"))
         RESULTS["focus"] = sorted(seen)
         wanted = ["New conversation", "Library", "Activity", "Settings", "Type a request", "Show documents", "Ask Kivon",
-                  "Earlier conversations", "Close panel", "Supplier-Agreement.docx"]
+                  "History", "Close panel", "Supplier-Agreement.docx"]
         missing = [w for w in wanted if not any(w in k for k in seen)]
         check(not missing, f"Tab never reached: {missing}; reached {sorted(seen)}")
         check(not ringless, f"no visible focus change on: {ringless}")
@@ -815,7 +813,7 @@ def layout_audit():
                     s.app.wait_text(marker, 15)
                     audit(label.lower(), width, height)
                     s.press("Close panel")
-                s.press("Earlier conversations")
+                s.press("History")
                 audit("history", width, height)
                 s.press("Close panel")
                 audit("conversation", width, height)

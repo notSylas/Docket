@@ -298,3 +298,7 @@ kbd{font:12px ui-monospace,monospace;color:var(--muted);border:1px solid var(--l
 .way button,.modelhelp button{min-height:32px;padding:3px 12px;border:0;border-radius:8px;background:#ffffff17;font-size:12.5px}
 .way button .icon{width:14px;height:14px}
 .settings-body .modelhelp{margin:4px 0 12px}
+.deck>.modelhelp{max-height:42vh;overflow:auto}
+.setting select[aria-label="Answer model"]{width:310px;text-align:left}
+.choice>.pair{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.flow>.modelhelp{margin-top:14px}

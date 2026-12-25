@@ -21,7 +21,7 @@ export function useModels(ready: boolean) {
     if (!ready) return;
     void refresh();
     const again = () => { if (!document.hidden) void refresh(); };
-    const timer = window.setInterval(again, wrong ? 5000 : 60000);
+    const timer = window.setInterval(again, wrong ? 5000 : 30000);
     window.addEventListener('focus', again);
     return () => { clearInterval(timer); window.removeEventListener('focus', again); };
   }, [ready, wrong, refresh]);

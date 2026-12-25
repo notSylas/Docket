@@ -49,7 +49,8 @@ export function ModelChoice({ models, fallback, busy }: { models: ModelState; fa
         : 'Runs on this computer.'}>
         <span className="value">{current}</span>
       </Row>}
-      {problem && <>
+      {/* A silent server is already said above, with the way out. */}
+      {problem && models.trouble?.kind !== 'server' && <>
         <p className="note" role="alert">{problem} The model cannot be changed until the list of installed models can be read.</p>
         <button className="secondary" onClick={() => void refresh()} disabled={checking}>Try again</button>
       </>}
