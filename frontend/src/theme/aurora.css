@@ -277,3 +277,6 @@ kbd{font:12px ui-monospace,monospace;color:var(--muted);border:1px solid var(--l
 
 .group{margin:16px 0 4px}
 .buttons.centred{justify-content:center}
+.dropzone{position:fixed;inset:10px;z-index:30;display:grid;place-items:center;border:2px dashed #c4b5fd;border-radius:22px;background:#04050ad9;pointer-events:none}
+.dropzone p{font-size:22px;margin:0}
+.drawer-content .section p.small{flex-basis:100%;margin:0}

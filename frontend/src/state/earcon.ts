@@ -1,8 +1,8 @@
 // Short notes so that nobody has to watch the window: rising when the microphone opens, falling when it closes, and a
-// low double note when something did not work.
+// low double note when something did not work. Reminders are sounded by the window program.
 let audio: AudioContext | undefined;
 
-const NOTES = { open: [523, 784], close: [659, 440], error: [220, 220], notice: [784, 1047] };
+const NOTES = { open: [523, 784], close: [659, 440], error: [220, 220] };
 
 /** `prime` only readies the sound output, from a click, so that the first note is not lost. */
 export function earcon(kind: keyof typeof NOTES | 'prime') {

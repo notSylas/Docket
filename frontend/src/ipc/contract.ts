@@ -59,11 +59,13 @@ export interface AudioDevice { id: string; name: string; default: boolean; muted
 export interface VoiceDiagnosis {
   installed: boolean; problem?: string; audio_server: boolean; microphones: AudioDevice[]; speakers: AudioDevice[];
   components: { id: string; title: string; ok: boolean; detail: string }[]; saved: { mic: string | null; speaker: string | null };
+  /** A saved device that is not connected now. */
+  missing?: { mic: boolean; speaker: boolean };
 }
 export type VoiceTestEvent =
   | { event: 'recording'; seconds: number } | { event: 'level' | 'output'; db: number } | { event: 'recorded'; loudest_db: number; quiet: boolean }
   | { event: 'playing'; what?: 'tone' | 'voice' } | { event: 'synthesising' | 'transcribing' | 'done' } | { event: 'transcript'; text: string }
-  | { event: 'error'; code: string; message: string };
+  | { event: 'error'; code: string; message: string } | { event: 'notice'; message: string };
 export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt end' | 'x' | '1' | '2'
   /** Toggles the microphone mute; the listening mode is kept. */
   | 'm' | 'speak on' | 'speak off';
@@ -73,3 +75,12 @@ export interface Readiness { features: Feature[] }
 export interface ImportFile { name: string; state: string; message?: string }
 export interface ImportStatus { import_id: string; state: string; files: ImportFile[]; message?: string; done: number; total: number }
 export interface Documents { documents: { document_id: string; name: string; file_type: string; source_name: string }[]; total: number }
+/** Kept and acted on by the window program. */
+export interface ShellSettings {
+  remember_mode: boolean; start_voice: boolean; speak_replies: boolean; diagnostic_log: boolean; notify_sound: boolean;
+  voice: string; voices: string[]; speed: number; volume: number; zoom: number;
+}
+export type ShellChanges = Partial<Omit<ShellSettings, 'voices'>>;
+/** What happened to something dragged onto the window. The page is never told a path. */
+export type DropEvent = { event: 'over' | 'left' } | { event: 'started'; import: { cancelled?: boolean; import_id?: string } } | { event: 'failed'; message: string };
+export interface LibraryInfo { folder: string; exists: boolean }

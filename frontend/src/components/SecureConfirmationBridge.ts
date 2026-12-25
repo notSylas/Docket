@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 
-// The service refuses a second confirmation straight after one closes, so the buttons wait that long.
-const PAUSE = 2100;
-
 /** Asks the native side to open its confirmation and reports what happened there. It cannot decide anything. */
 export function useConfirmation(after: () => void) {
   const [open, setOpen] = useState<string | null>(null);
@@ -18,7 +15,7 @@ export function useConfirmation(after: () => void) {
     } catch (e) {
       tell(id, String(e));
     } finally {
-      window.setTimeout(() => setOpen(null), PAUSE);
+      setOpen(null);
       after();
     }
   };
@@ -35,7 +32,7 @@ export function useConfirmation(after: () => void) {
     } catch (e) {
       tell(id, String(e));
     } finally {
-      window.setTimeout(() => setOpen(null), PAUSE);
+      setOpen(null);
       after();
     }
   };

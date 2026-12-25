@@ -48,9 +48,8 @@ export function voiceCaption(v: VoiceState): string {
   return `Wake phrase on · ${words}`;
 }
 
-/** A listening mode the person can keep. Continuous ends by itself, so it is never restored. */
+/** A listening mode that can be gone back to. Continuous ends by itself, so it is never one. */
 export type KeptMode = 'ptt' | 'wake';
-export const keptMode = (value: string | null): KeptMode => (value === 'wake' ? value : 'ptt');
 
 /** Mute and unmute are one toggle. Listening that was switched off altogether is switched on in the kept mode instead. */
 export const unmute = (v: VoiceState, before: KeptMode): VoiceCommand => (v.running && v.mode === 'off' ? `mode ${before}` : 'm');
@@ -77,6 +76,9 @@ export function heardLine(v: VoiceState): string {
 
 /** A failure of the voice program in plain words. The program's own line is kept as detail. */
 export function voiceTrouble(raw: string): { text: string; detail: string; deviceMissing: boolean } {
+  // The window program already puts a failure in words and keeps the program's own line after it.
+  const said = /^(?:The voice program stopped\. )?(.*?) \(Details: ([\s\S]*)\)$/.exec(raw);
+  if (said) return { text: said[1], detail: said[2], deviceMissing: /matches \d+ of the (sources|sinks)|no input device/i.test(said[2]) };
   const known: [RegExp, string][] = [
     [/matches \d+ of the (sources|sinks)/i, 'The chosen microphone or speaker is not connected.'],
     [/already (running|starting)/i, 'Voice is already running.'],

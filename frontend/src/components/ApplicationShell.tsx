@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { Activity, Conversations, Readiness, Status } from '../ipc/contract.ts';
-import { earcon } from '../state/earcon.ts';
 import { initial, orbState, reduce, type Panel } from '../state/store.ts';
 import { answeringProblem, voiceTrouble } from '../state/voice.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
@@ -20,6 +19,7 @@ import { useConfirmation } from './SecureConfirmationBridge.ts';
 import { SettingsDialog, type Motion, type SettingsSection } from './SettingsPanel.tsx';
 import { Toasts, useToasts } from './Toasts.tsx';
 import { Tooltip } from './Tooltip.tsx';
+import { useShell } from './useShell.ts';
 import { ENDINGS, useImport } from './useImport.ts';
 import { useVoice } from './useVoice.ts';
 import { VoiceSettings } from './VoiceSettings.tsx';
@@ -127,7 +127,10 @@ export function ApplicationShell() {
   const panelNow = useRef(state.panel);
   panelNow.current = state.panel;
   const openVoiceSettings = useCallback(() => dispatch({ type: 'panel', panel: 'voice' }), []);
-  const talk = useVoice({ ready, sounds, say, onStartFailed: openVoiceSettings });
+  const talk = useVoice({ sounds, say, onStartFailed: openVoiceSettings });
+  const shell = useShell();
+  // Text size can also be changed from the keyboard, which the window program handles: read it again on opening.
+  useEffect(() => { if (state.panel === 'settings' || state.panel === 'voice') shell.load(); }, [state.panel]);
   const { voice } = talk;
 
   const checkModels = useCallback(() => {
@@ -165,9 +168,11 @@ export function ApplicationShell() {
     bridge.cancel(requestId).catch(e => setProblem(`Stopping failed: ${e}`));
   }, [state.busy, talking, talk.tell]);
 
-  const importing = useImport(end => {
-    if (panelNow.current !== 'library') show({ id: 'import', text: ENDINGS[end.state] ?? 'Adding documents finished.', ms: 10000, action: { label: 'Show', run: () => dispatch({ type: 'panel', panel: 'library' }) } });
-  });
+  const toLibrary = { label: 'Show', run: () => dispatch({ type: 'panel', panel: 'library' }) };
+  const importing = useImport(
+    end => { if (panelNow.current !== 'library') show({ id: 'import', text: ENDINGS[end.state] ?? 'Adding documents finished.', ms: 10000, action: toLibrary }); },
+    failed => { if (panelNow.current !== 'library') show({ id: 'import', text: failed, ms: 10000, action: toLibrary }); },
+  );
   const inLibrary = useCallback((ids: string[]) => dispatch({ type: 'library', ids }), []);
   // Answers that cited a removed document are withdrawn by the service; show the conversation as it now stands.
   const reload = async () => {
@@ -244,10 +249,6 @@ export function ApplicationShell() {
     } catch (e) { setProblem(String(e)); }
   };
 
-  // A choice of zoom is kept: the text in this window is sized in pixels.
-  const [zoom, setZoom] = useState(() => Number(localStorage.getItem('docket.zoom')) || 1);
-  useEffect(() => { localStorage.setItem('docket.zoom', String(zoom)); }, [zoom]);
-
   const chat = state.panel === '' || state.panel === 'conversation';
   const settings = state.panel === 'settings' || state.panel === 'voice';
 
@@ -262,9 +263,6 @@ export function ApplicationShell() {
         if (k === 'n') { e.preventDefault(); if (ready && state.busy === null) void startNew(); }
         else if (k === 'k') { e.preventDefault(); if (ready) open('history'); }
         else if (k === ',') { e.preventDefault(); setSection('general'); open('settings'); }
-        else if (k === '=' || k === '+') { e.preventDefault(); setZoom(z => Math.min(1.5, Math.round((z + 0.1) * 10) / 10)); }
-        else if (k === '-') { e.preventDefault(); setZoom(z => Math.max(0.9, Math.round((z - 0.1) * 10) / 10)); }
-        else if (k === '0') { e.preventDefault(); setZoom(1); }
         return;
       }
       if (e.key === ' ' && chat && !control && !e.altKey) {
@@ -346,7 +344,6 @@ export function ApplicationShell() {
     const fresh = known.current === null ? [] : notices.filter(n => !known.current!.has(n.id));
     known.current = new Set(notices.map(n => n.id));
     for (const n of fresh) show({ id: `notice-${n.id}`, text: n.text, ms: 0, action: { label: 'Done', run: () => { bridge.dismissNotice(n.id).then(refreshActivity, e => setProblem(String(e))); } } });
-    if (fresh.length && sounds) earcon('notice');
   }, [activity]);
   useEffect(() => { if (confirmation.note) show({ id: 'confirmation', text: confirmation.note.text, ms: 8000 }); }, [confirmation.note?.n]);
 
@@ -384,7 +381,7 @@ export function ApplicationShell() {
   const chatting = state.turns.length > 0 || mine.length > 0 || asked.length > 0;
 
   return (
-    <div id="app" style={zoom === 1 ? undefined : { zoom, height: `calc(100dvh / ${zoom})` }} className={[mode, reduced && 'reduced', low && 'low', suspended && 'suspended'].filter(Boolean).join(' ')}>
+    <div id="app" className={[mode, reduced && 'reduced', low && 'low', suspended && 'suspended'].filter(Boolean).join(' ')}>
       <header inert={settings}>
         <div className="brand"><div className="mark" />KIVON</div>
         <nav className="tabs" aria-label="Primary" data-at={tab}>
@@ -484,11 +481,12 @@ export function ApplicationShell() {
       </main>
       {settings && (
         <SettingsDialog section={state.panel === 'voice' ? 'voice' : section} onSection={showSection} onClose={() => dispatch({ type: 'panel', panel: '' })}
-          status={status} motion={motion} onMotion={setMotion} lowered={lowered} systemReduced={systemReduced} zoom={zoom} onZoom={setZoom} sounds={sounds} onSounds={setSounds}
+          status={status} motion={motion} onMotion={setMotion} lowered={lowered} systemReduced={systemReduced} shell={shell} sounds={sounds} onSounds={setSounds}
           onWelcome={() => { setWelcomed(false); dispatch({ type: 'panel', panel: '' }); }}
-          voice={<VoiceSettings voice={voice} readiness={readiness} send={talk.choose} problem={talk.problem} kept={talk.kept} speak={talk.speak} onSpeak={talk.speakReplies} onMute={talk.mute} autostart={talk.autostart} onAutostart={talk.setAutostart} onStart={talk.start} />}
+          voice={<VoiceSettings voice={voice} readiness={readiness} send={c => void talk.tell(c)} problem={talk.problem} shell={shell} onMute={talk.mute} onStart={talk.start} />}
           models={<ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />} />
       )}
+      {importing.dragging && <div className="dropzone" aria-hidden="true"><p>Drop to add to your library</p></div>}
       <Toasts toasts={toasts} drop={drop} />
       <Tooltip />
     </div>

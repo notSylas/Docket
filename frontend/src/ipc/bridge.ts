@@ -1,5 +1,5 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
-import type { Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
+import type { DropEvent, LibraryInfo, ShellChanges, ShellSettings, Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
 
 // The whole surface of the native side, by name. There is deliberately no command that approves.
 export const bridge = {
@@ -39,7 +39,18 @@ export const bridge = {
   },
   stopVoiceTest: () => invoke<void>('voice_test_stop'),
   readiness: () => invoke<Readiness>('readiness'),
-  documents: () => invoke<Documents>('documents'),
+  documents: (offset = 0) => invoke<Documents>('documents', { offset }),
+  /** Every document in a folder picked in the native chooser. */
+  importFolder: () => invoke<{ cancelled?: boolean; import_id?: string }>('import_folder'),
+  watchDrops(onEvent: (e: DropEvent) => void) {
+    const channel = new Channel<DropEvent>();
+    channel.onmessage = onEvent;
+    return invoke<void>('drop_watch', { onEvent: channel });
+  },
+  libraryInfo: () => invoke<LibraryInfo>('library_info'),
+  libraryOpen: () => invoke<void>('library_open'),
+  shellSettings: () => invoke<ShellSettings>('shell_settings'),
+  saveShellSettings: (changes: ShellChanges) => invoke<ShellSettings>('shell_settings_save', { changes }),
   activity: () => invoke<Activity>('activity'),
   cancelWork: (id: string) => invoke<unknown>('work_cancel', { id }),
   dismissNotice: (id: string) => invoke<unknown>('notice_dismiss', { id }),
