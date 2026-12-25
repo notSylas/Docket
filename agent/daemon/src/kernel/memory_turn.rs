@@ -1551,6 +1551,13 @@ impl Run<'_> {
                         return;
                     }
                 }
+                // A model that could not tell what was meant sometimes answers in the field for what to be reminded of.
+                if ["I can", "I'm ", "I am ", "I need", "I don't", "I cannot"]
+                    .iter()
+                    .any(|lead| about.trim_start().starts_with(lead))
+                {
+                    return self.end(turn, Status::NeedsClarification, "What should I remind you about, and when?");
+                }
                 // "Don't let me forget that …" with no time and no saved date is something to keep.
                 let now = self.k.clock.now();
                 if timed.is_none()
