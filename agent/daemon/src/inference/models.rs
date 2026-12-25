@@ -85,7 +85,7 @@ impl Thinking {
     pub fn of(model: &str, described: Option<&Description>) -> Self {
         match described {
             Some(d) if !d.has("thinking") => Self::None,
-            Some(d) if d.family == "gptoss" => Self::Levels,
+            Some(d) if matches!(d.family.as_str(), "gptoss" | "gpt-oss") => Self::Levels,
             Some(_) => Self::Switch,
             None if model.starts_with("gpt-oss") => Self::Levels,
             None => Self::Switch,
@@ -166,7 +166,7 @@ mod tests {
 
     #[test]
     fn reasoning_follows_what_the_server_says_and_falls_back_on_the_name() {
-        let levels = described("gptoss", &["completion", "thinking"]);
+        let levels = described("gpt-oss", &["completion", "thinking"]);
         let switch = described("qwen3", &["completion", "thinking"]);
         let plain = described("llama", &["completion"]);
         assert_eq!(Thinking::of("renamed", Some(&levels)), Thinking::Levels);

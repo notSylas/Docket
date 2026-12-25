@@ -2,9 +2,10 @@
  "schema": 1,
  "precedence": [
   "1. Arguments passed in code (tests, embedding applications)",
-  "2. Process environment: DOCKET_<SETTING NAME IN CAPITALS> (nothing else is read: no .env file, no settings file)",
-  "3. Defaults in docket/core/config.py",
-  "Launchers: scripts/launch/kernel.sh removes every inherited DOCKET_* variable, then exports config/kernel-settings.json as DOCKET_<NAME>, then its own fixed values; a DOCKET_* value set in your shell does not reach the service.",
+  "2. Process environment: DOCKET_<SETTING NAME IN CAPITALS> (no .env file is read)",
+  "3. The settings file <config>/docket/provider.env (or DOCKET_CONFIG_FILE): allow-listed model and server keys only",
+  "4. Defaults in docket/core/config.py",
+  "Launchers: scripts/launch/kernel.sh removes every inherited DOCKET_* variable, then exports config/kernel-settings.json as DOCKET_<NAME>, then its own values: apart from the model and server choices, a DOCKET_* value set in your shell does not reach the service.",
   "Kernel (Rust) variables are read once at start-up from the same environment; only the exact words given below enable a feature."
  ],
  "safety_settings": [
@@ -62,7 +63,7 @@
     "DOCKET_KERNEL"
    ],
    "exact": null,
-   "meaning": "Model the kernel's planner asks (default qwen3:14b)."
+   "meaning": "Model the kernel's planner asks, when it is not the answer model (default: DOCKET_GEN_MODEL)."
   },
   {
    "name": "DOCKET_KERNEL_MODEL_ADDR",
@@ -370,6 +371,14 @@
    "`off` removes the task routes."
   ],
   [
+   "DOCKET_CONFIG_FILE",
+   "Another settings file than <config>/docket/provider.env."
+  ],
+  [
+   "DOCKET_ALLOW_REMOTE_PLANNER",
+   "With DOCKET_ALLOW_REMOTE_INFERENCE, lets the conversation planner use a remote server."
+  ],
+  [
    "OLLAMA_HOST",
    "Where the document worker finds its model server when inference_host is not set."
   ],
@@ -475,6 +484,19 @@
    "kind": "str",
    "optional": false,
    "default": "qwen3-embedding:0.6b"
+  },
+  {
+   "name": "reasoning",
+   "kind": "choice",
+   "optional": false,
+   "default": "auto",
+   "choices": [
+    "auto",
+    "off",
+    "low",
+    "medium",
+    "high"
+   ]
   },
   {
    "name": "inference_provider",

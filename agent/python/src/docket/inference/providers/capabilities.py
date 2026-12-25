@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 #: Families that take a reasoning level and cannot be switched off. Every other reasoning model takes on or off.
-LEVEL_FAMILIES = frozenset({"gptoss"})
+LEVEL_FAMILIES = frozenset({"gptoss", "gpt-oss"})
 #: Room reasoning needs on top of the answer budget (added to the reply limit and to the context window).
 ROOM = {"low": 1200, "medium": 2400, "high": 3600}
 ON_ROOM = 3600

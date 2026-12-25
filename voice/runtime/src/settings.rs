@@ -45,7 +45,7 @@ pub fn think(model: &str, show: Option<&Value>, level: &str) -> (Value, u32) {
     let capabilities = show.and_then(|s| s["capabilities"].as_array());
     let levels = match (capabilities, show) {
         (Some(all), _) if !all.iter().any(|c| c == "thinking") => return (json!(false), 0),
-        (Some(_), Some(s)) => s["details"]["family"] == "gptoss",
+        (Some(_), Some(s)) => matches!(s["details"]["family"].as_str(), Some("gptoss" | "gpt-oss")),
         _ => model.rsplit('/').next().is_some_and(|n| n.starts_with("gpt-oss")),
     };
     let asked = match level {
