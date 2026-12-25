@@ -29,19 +29,11 @@ export function VoiceLines({ voice, reduced }: { voice: VoiceState; reduced: boo
     const timer = window.setTimeout(() => setFaded(missed), 8000);
     return () => clearTimeout(timer);
   }, [missed]);
-  const open = voice.running && voice.state === 'activated';
-  const [long, setLong] = useState(false);
-  // A request is cut at 30 seconds; say so before it happens.
-  useEffect(() => {
-    if (!open) return setLong(false);
-    const timer = window.setTimeout(() => setLong(true), 22000);
-    return () => clearTimeout(timer);
-  }, [open]);
   return (
     <>
       {voice.running && voice.capture !== false && reduced && voice.level_db !== undefined && <div className="quietmeter"><LevelMeter source="in" label="Microphone level" /></div>}
       <div className="caption">{voiceCaption(voice)}</div>
-      {long && <div className="heard missed" role="status">Recording stops at 30 seconds. Finish soon, or send now.</div>}
+      {voice.running && voice.notice && <div className="heard missed" role="status">{voice.notice}</div>}
       {missed !== 0 && missed !== faded && heardLine(voice) && <div className="heard missed" role="status">{heardLine(voice)}</div>}
       {voice.running && voice.state === 'speaking' && <div className="caption">Press Esc or the microphone to interrupt.</div>}
       {voice.running && voice.mode === 'continuous' && <div className="caption">Every word near the microphone is being taken as a request.</div>}

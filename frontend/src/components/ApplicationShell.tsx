@@ -255,7 +255,7 @@ export function ApplicationShell() {
   const holding = useRef(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      const at = e.target as HTMLElement;
+      const at = e.target instanceof Element ? e.target : document.body;
       const control = !!at.closest('input,textarea,select,button,summary,[role=switch]');
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
@@ -486,7 +486,7 @@ export function ApplicationShell() {
         <SettingsDialog section={state.panel === 'voice' ? 'voice' : section} onSection={showSection} onClose={() => dispatch({ type: 'panel', panel: '' })}
           status={status} motion={motion} onMotion={setMotion} lowered={lowered} systemReduced={systemReduced} zoom={zoom} onZoom={setZoom} sounds={sounds} onSounds={setSounds}
           onWelcome={() => { setWelcomed(false); dispatch({ type: 'panel', panel: '' }); }}
-          voice={<VoiceSettings voice={voice} readiness={readiness} send={talk.choose} problem={talk.problem} kept={talk.kept} autostart={talk.autostart} onAutostart={talk.setAutostart} onStart={talk.start} />}
+          voice={<VoiceSettings voice={voice} readiness={readiness} send={talk.choose} problem={talk.problem} kept={talk.kept} speak={talk.speak} onSpeak={talk.speakReplies} onMute={talk.mute} autostart={talk.autostart} onAutostart={talk.setAutostart} onStart={talk.start} />}
           models={<ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />} />
       )}
       <Toasts toasts={toasts} drop={drop} />

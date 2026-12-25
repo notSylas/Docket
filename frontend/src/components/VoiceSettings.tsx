@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { AudioDevice, Readiness, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent } from '../ipc/contract.ts';
 import { levels } from '../state/levels.ts';
-import { voiceTrouble, type KeptMode } from '../state/voice.ts';
+import { isMuted, voiceTrouble, type KeptMode } from '../state/voice.ts';
 import { LevelMeter } from './LevelMeter.tsx';
 import { Row } from './SettingsPanel.tsx';
 
@@ -11,7 +11,6 @@ const CHOICES: [VoiceCommand, string, string, string][] = [
   ['mode ptt', 'ptt', 'Tap to talk', 'Listens when you press the microphone or hold Space. After Kivon asks you something, or while it answers, it also listens briefly for “yes”, “no” or “stop”.'],
   ['mode wake', 'wake', 'Wake phrase', 'The microphone stays on; only “Hey Kivon …” starts a request.'],
   ['mode continuous', 'continuous', 'Continuous (2 minutes)', 'Everything said is taken as a request, then it goes back by itself.'],
-  ['mode off', 'off', 'Muted', 'Nothing is listened to. The program keeps the microphone open and discards what arrives.'],
 ];
 
 interface Test { kind: 'mic' | 'speaker'; running: boolean; step: string; transcript?: string; problem?: string; quiet?: boolean }
@@ -52,10 +51,10 @@ function DevicePicker({ label, devices, saved, onPick, disabled }: { label: stri
 
 interface Props {
   voice: VoiceState; readiness: Readiness | null; send: (c: VoiceCommand) => void; problem: string;
-  kept: KeptMode; autostart: boolean; onAutostart: (on: boolean) => void; onStart: () => void;
+  kept: KeptMode; speak: boolean; onSpeak: (on: boolean) => void; onMute: () => void; autostart: boolean; onAutostart: (on: boolean) => void; onStart: () => void;
 }
 
-export function VoiceSettings({ voice, readiness, send, problem, kept, autostart, onAutostart, onStart }: Props) {
+export function VoiceSettings({ voice, readiness, send, problem, kept, speak, onSpeak, onMute, autostart, onAutostart, onStart }: Props) {
   const [found, setFound] = useState<VoiceDiagnosis | null>(null);
   const [failure, setFailure] = useState('');
   const [test, setTest] = useState<Test | null>(null);
@@ -134,6 +133,12 @@ export function VoiceSettings({ voice, readiness, send, problem, kept, autostart
         {CHOICES.map(([command, id, label]) => <button key={id} disabled={id === 'continuous' && !voice.running} aria-pressed={chosen === id} onClick={() => send(command)}>{label}</button>)}
       </div>
       <p className="note">{mode?.[3]} Voice never approves an action.</p>
+      {voice.running && <Row title="Mute the microphone" help="Nothing is listened to until you unmute. The listening mode is kept.">
+        <input type="checkbox" role="switch" className="switch" aria-label="Mute the microphone" checked={isMuted(voice)} onChange={onMute} />
+      </Row>}
+      <Row title="Speak replies" help="Read answers aloud. Turn it off where others can hear; the answer is still on screen.">
+        <input type="checkbox" role="switch" className="switch" aria-label="Speak replies" checked={speak} onChange={e => onSpeak(e.target.checked)} />
+      </Row>
       <Row title="Start voice when Kivon opens" help={kept === 'wake' ? 'With the wake phrase chosen, the microphone is on as soon as Kivon opens.' : 'So the first press does not have to wait for the speech models to load.'}>
         <input type="checkbox" role="switch" className="switch" aria-label="Start voice when Kivon opens" checked={autostart} onChange={e => onAutostart(e.target.checked)} />
       </Row>

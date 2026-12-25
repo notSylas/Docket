@@ -5,7 +5,7 @@ import { bridge } from '../ipc/bridge.ts';
 import type { VoiceCommand, VoiceState } from '../ipc/contract.ts';
 import { earcon } from '../state/earcon.ts';
 import { levels } from '../state/levels.ts';
-import { keptMode, micAction, NOT_RUNNING, sending, voiceMode, type KeptMode } from '../state/voice.ts';
+import { isMuted, keptMode, micAction, NOT_RUNNING, sending, unmute, voiceMode, type KeptMode } from '../state/voice.ts';
 
 export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean; sounds: boolean; say: (text: string) => void; onStartFailed: () => void }) {
   const [voice, setVoice] = useState<VoiceState>(NOT_RUNNING);
@@ -15,6 +15,8 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
   const [autostart, setAutostart] = useState(() => localStorage.getItem('docket.voiceAutostart') === 'yes');
   useEffect(() => { localStorage.setItem('docket.voiceMode', kept); }, [kept]);
   useEffect(() => { localStorage.setItem('docket.voiceAutostart', autostart ? 'yes' : 'no'); }, [autostart]);
+  const [speak, setSpeak] = useState(() => localStorage.getItem('docket.speakReplies') !== 'no');
+  useEffect(() => { localStorage.setItem('docket.speakReplies', speak ? 'yes' : 'no'); }, [speak]);
   // The microphone button was pressed before voice was running: start talking as soon as it is ready.
   const [wanted, setWanted] = useState(false);
   const [since, setSince] = useState(0);
@@ -71,9 +73,9 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
   };
   const mute = () => {
     if (!voice.running) return;
-    if (voice.mode === 'off' || voice.state === 'disabled') return void tell(`mode ${before.current === 'off' ? 'ptt' : before.current}`);
+    if (isMuted(voice)) return void tell(unmute(voice, before.current));
     before.current = voice.mode === 'wake' ? 'wake' : 'ptt';
-    void tell('mode off');
+    void tell('m');
   };
   /** A mode chosen in Settings, which may be before voice is running. */
   const choose = (command: VoiceCommand) => {
@@ -83,6 +85,10 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
       if (!voice.running) return;
     }
     void tell(command);
+  };
+  const speakReplies = (on: boolean) => {
+    setSpeak(on);
+    if (voice.running) void tell(on ? 'speak on' : 'speak off');
   };
   const cancelStart = () => { setWanted(false); setSince(0); void bridge.stopVoice().catch(e => setProblem(String(e))); };
 
@@ -101,7 +107,9 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
     if (applied.current || !voice.started_here || voice.state !== 'standby') return;
     applied.current = true;
     const commands: VoiceCommand[] = [];
-    if (kept !== voice.mode && !(wanted && kept === 'off')) commands.push(`mode ${kept}`);
+    // The voice program starts with replies spoken and in tap-to-talk.
+    if (!speak) commands.push('speak off');
+    if (kept !== voice.mode) commands.push(`mode ${kept}`);
     if (wanted) {
       // Never open the microphone behind the person's back after a long wait.
       if (Date.now() - since > 20000 && !(document.hasFocus() && !document.hidden)) say('Voice is ready. Press the microphone to talk.');
@@ -110,7 +118,7 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
     setWanted(false);
     setSince(0);
     if (commands.length) void tell(...commands);
-  }, [voice, wanted, kept, since, say, tell]);
+  }, [voice, wanted, kept, speak, since, say, tell]);
   useEffect(() => {
     if (!wanted) return;
     const timer = window.setTimeout(() => { setWanted(false); setSince(0); say('Voice is taking too long to start. Press the microphone to try again.'); }, 180000);
@@ -143,7 +151,7 @@ export function useVoice({ ready, sounds, say, onStartFailed }: { ready: boolean
   useEffect(() => { if (failed && sounds) earcon('error'); }, [failed, sounds]);
 
   return {
-    voice, problem, activity, kept, autostart, setAutostart, since, onMic, mute, choose, tell, start, cancelStart,
+    voice, problem, activity, kept, speak, speakReplies, autostart, setAutostart, since, onMic, mute, choose, tell, start, cancelStart,
     pressed: pressed.current && sending(voice, true), before: before.current,
     starting: !voice.running && voice.starting === true,
   };

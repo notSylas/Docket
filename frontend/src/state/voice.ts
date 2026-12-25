@@ -49,8 +49,11 @@ export function voiceCaption(v: VoiceState): string {
 }
 
 /** A listening mode the person can keep. Continuous ends by itself, so it is never restored. */
-export type KeptMode = 'ptt' | 'wake' | 'off';
-export const keptMode = (value: string | null): KeptMode => (value === 'wake' || value === 'off' ? value : 'ptt');
+export type KeptMode = 'ptt' | 'wake';
+export const keptMode = (value: string | null): KeptMode => (value === 'wake' ? value : 'ptt');
+
+/** Mute and unmute are one toggle. Listening that was switched off altogether is switched on in the kept mode instead. */
+export const unmute = (v: VoiceState, before: KeptMode): VoiceCommand => (v.running && v.mode === 'off' ? `mode ${before}` : 'm');
 
 /** Whether the microphone button would send what is being said. `pressed` says this window opened the request. */
 export const sending = (v: VoiceState, pressed: boolean) =>
@@ -59,7 +62,7 @@ export const sending = (v: VoiceState, pressed: boolean) =>
 /** The microphone button always means "talk now" (or "send", once talking). Muting is a separate button. */
 export function micAction(v: VoiceState, pressed = false, before: KeptMode = 'ptt'): { commands: VoiceCommand[]; label: string } | null {
   if (!v.running) return null;
-  if (isMuted(v)) return { commands: [`mode ${before === 'off' ? 'ptt' : before}`, 'ptt start'], label: 'Unmute and talk' };
+  if (isMuted(v)) return { commands: [unmute(v, before), 'ptt start'], label: 'Unmute and talk' };
   if (sending(v, pressed)) return { commands: ['ptt end'], label: 'Send what you said' };
   return { commands: ['ptt start'], label: 'Talk now' };
 }

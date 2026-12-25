@@ -29,6 +29,8 @@ test('the microphone button always talks or sends, in every mode', () => {
   assert.deepEqual(micAction(on('activated', 'wake'), true)?.commands, ['ptt end']);
   assert.deepEqual(micAction(on('activated', 'wake'), false)?.commands, ['ptt start']);
   assert.deepEqual(micAction(on('disabled', 'off'), false, 'wake')?.commands, ['mode wake', 'ptt start']);
+  // Muted keeps its mode: one toggle brings it back.
+  assert.deepEqual(micAction(on('disabled', 'wake'))?.commands, ['m', 'ptt start']);
   assert.deepEqual(micAction(on('disabled', 'off'))?.commands, ['mode ptt', 'ptt start']);
 });
 
