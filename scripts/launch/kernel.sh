@@ -43,9 +43,16 @@ die() { echo "kernel: $*" >&2; exit 1; }
 # deliberately travels under another name.
 web_bin="$web_target/release/docket-kivon"
 app_bin() { if [ -n "${KERNEL_APP_BIN:-${DOCKET_APP_BIN:-}}" ]; then echo "${KERNEL_APP_BIN:-$DOCKET_APP_BIN}"; elif [ "${KERNEL_UI:-egui}" = web ]; then echo "$web_bin"; else echo "$target/release/docket-app"; fi; }
+# The page is built again only when something it is made from is newer than it.
+page_is_current() {
+  local made="$repo/frontend/dist/index.html"
+  [ -f "$made" ] && [ -z "$(find "$repo/frontend" -path "$repo/frontend/node_modules" -prune -o -path "$repo/frontend/dist" -prune -o -type f -newer "$made" -print -quit)" ]
+}
 build_web() {
-  [ -d "$repo/frontend/node_modules" ] || die "web window: run \`npm ci\` in frontend first"
-  (cd "$repo/frontend" && npm run -s build >/dev/null) || die "web window: the page did not build"
+  if ! page_is_current; then
+    [ -d "$repo/frontend/node_modules" ] || die "web window: run \`npm ci\` in frontend first"
+    (cd "$repo/frontend" && npm run -s build >/dev/null) || die "web window: the page did not build"
+  fi
   (cd "$repo/desktop/tauri" && cargo build --release --offline -q) || die "web window: cargo build failed"
 }
 cmd="${1:-help}"; shift || true
@@ -74,6 +81,17 @@ alive() {
 }
 cli="$target/release/docket-cli"       # the Rust terminal client (agent/cli), built by `start`
 client() { [ -x "$cli" ] || die "the terminal client is not built; start the service first"; "$cli" "$1" --socket "$sock" "${@:2}"; }
+# Keep the last three logs: restarting after a crash must not erase what explains it.
+rotate() { local n; for n in 2 1; do [ ! -f "$1.$n" ] || mv -f "$1.$n" "$1.$((n + 1))"; done; [ ! -f "$1" ] || mv -f "$1" "$1.1"; }
+# The web search container that a lookup started during this session is stopped with the service. One that was already
+# running before it is left alone.
+stop_search() {
+  local at
+  [ "${DOCKET_ISOLATED:-}" != 1 ] && command -v docker >/dev/null 2>&1 || return 0
+  at="$(timeout 10 docker inspect -f '{{if .State.Running}}{{.State.StartedAt}}{{end}}' kivon-searxng 2>/dev/null)"
+  [ -n "$at" ] && [ "$(date -d "$at" +%s 2>/dev/null || echo 0)" -ge "$(stat -c %Y "$1")" ] || return 0
+  timeout 30 docker stop kivon-searxng >/dev/null 2>&1 || true
+}
 # The app starts and stops the voice companion itself, through this script; typed and spoken turns share the kernel's
 # current conversation.
 run_app() {
@@ -94,6 +112,7 @@ status) alive && { echo "docketd with kernel: running (pid $(cat "$st/docketd.pi
 gens) wc -l < "$(cat "$st/genlog" 2>/dev/null)" 2>/dev/null || echo 0; exit 0 ;;
 stop)
   alive || { echo "not running"; exit 0; }
+  stop_search "$st/docketd.pid"
   kill "$(cat "$st/docketd.pid")"; for _ in $(seq 150); do alive || break; sleep 0.1; done
   alive && die "docketd did not exit (pid $(cat "$st/docketd.pid"))"; rm -f "$st/docketd.pid"; echo "stopped"; exit 0 ;;
 config) alive || die "not running; start it first"
@@ -119,7 +138,7 @@ voices) exec "$here/alpha.sh" voices "${rest[@]}" --data "$data" ;;
 voice) alive || die "not running; start it first"
   vr="$repo/voice"; bin="$vr/runtime/target/release/docket-voice-rd"; [ -x "$bin" ] || die "voice runtime not built"
   cfg() { "$vr/.venv-kivon/bin/python" -c "import tomllib,sys;c=tomllib.load(open('$vr/kivon/kivon.toml','rb'));v=c[sys.argv[1]][sys.argv[2]];print(','.join(v) if isinstance(v,list) else v)" "$1" "$2"; }
-  : > "$st/voice.jsonl"; : > "$st/voice.cmd"
+  rotate "$st/voice.jsonl"; : > "$st/voice.jsonl"; : > "$st/voice.cmd"
   bargeopts=(); [ "$barge" = 1 ] && { bargeopts=(--barge-in --aec speex); echo "kernel: barge-in is experimental; use headphones if it cuts itself off." >&2; }
   cd "$vr/runtime" && . ./env.sh
   exec "$bin" talk --answerer kernel --socket "$sock" --log "$st/voice.jsonl" --control "$st/voice.cmd" --partials on --hands-free \
@@ -129,9 +148,12 @@ start) ;;
 *) die "unknown command '$cmd'" ;;
 esac
 
+[ -e "$data" ] || mkdir -p -m 700 "$data"   # a new library is private to its owner
 mkdir -p "$data" "$st"; chmod 700 "$st"; touch "$data/.docket-kernel-scratch"
 alive && die "already running for $data"
-[ -x "$PY" ] || die "worker python missing: $PY"
+[ -x "$PY" ] || die "worker python missing: $PY (create it with scripts/launch/make-venv.sh)"
+# The service splits the helper commands on spaces, so these paths must not hold one.
+case "$repo$PY" in *[[:space:]]*) die "move this checkout (and its Python environment) to a folder whose path has no spaces: $repo" ;; esac
 # A Unix socket path has a fixed limit, and the service's own message about it does not name the folder.
 [ "$(printf %s "$sock" | wc -c)" -le 107 ] || die "the data folder path is too long for a socket ($sock); use a shorter --data"
 # Where the models are, decided before the DOCKET_* variables are cleared.
@@ -152,9 +174,13 @@ if [ -z "$model_addr" ]; then
   echo "kernel: the conversation planner and memory search stay on this machine and use 127.0.0.1:11434." >&2
   docket_model_answers http://127.0.0.1:11434 || echo "kernel: WARNING: nothing answers on 127.0.0.1:11434, so the chat window cannot plan a request." >&2
 fi
-echo "building (offline, release)..." >&2
-(cd "$repo" && cargo build --release --offline -q -p docketd -p docket-app -p docket-proto) || die "cargo build failed"
-[ "${KERNEL_UI:-egui}" != web ] || build_web
+if [ "${KERNEL_BUILD:-1}" = 0 ]; then
+  [ -x "$target/release/docketd" ] && [ -x "$cli" ] && [ -x "$(app_bin)" ] || die "--no-build: nothing built yet; start once without it"
+else
+  echo "building (offline, release)..." >&2
+  (cd "$repo" && cargo build --release --offline -q -p docketd -p docket-app -p docket-proto) || die "cargo build failed (a fresh clone needs \`cargo fetch\` once; see the README)"
+  [ "${KERNEL_UI:-egui}" != web ] || build_web
+fi
 for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
 exports="$("$cli" env "$SETTINGS")" || die "could not read $SETTINGS"
 eval "$exports"
@@ -195,7 +221,8 @@ export DOCKET_KERNEL=on DOCKET_KERNEL_DIR="$st/records" DOCKET_KERNEL_INTERPRET=
 [ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="${embed_model:-qwen3-embedding:0.6b}"
 # Records that were once sealed are only ever opened sealed.
 if [ "$encrypt" = 1 ] || [ -f "$st/records/vault.check" ]; then
-  export DOCKET_KERNEL_KEY_CMD="${KERNEL_KEY_CMD:-/usr/bin/python3 $repo/scripts/keyring_key.py}"
+  existing=""; [ -f "$st/records/vault.check" ] && existing=" --existing"   # sealed records never get a new key
+  export DOCKET_KERNEL_KEY_CMD="${KERNEL_KEY_CMD:-/usr/bin/python3 $repo/scripts/keyring_key.py$existing}"
 fi
 if [ -n "$gmail" ]; then
   [ -f "$gmail" ] || die "Gmail client file not found: $gmail"
@@ -241,6 +268,7 @@ if [ "$web" = 1 ]; then
   [ "${KERNEL_WEB_SHOTS:-0}" = 1 ] && export DOCKET_KERNEL_WEB_SHOTS=1
 fi
 rm -f "$sock"
+rotate "$st/docketd.log"
 setsid "$target/release/docketd" > "$st/docketd.log" 2>&1 & echo $! > "$st/docketd.pid"
 for _ in $(seq 150); do [ -S "$sock" ] && break; alive || { tail -5 "$st/docketd.log" >&2; die "docketd exited"; }; sleep 0.2; done
 [ -S "$sock" ] || die "docketd did not create its socket"

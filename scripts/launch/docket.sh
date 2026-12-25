@@ -2,7 +2,7 @@
 # Docket: the one supported way to start the product. Experimental; test data only.
 #
 #   ./docket start [options]   start the service and the desktop; closing the window stops everything
-#   ./docket stop  [options]   stop what `start` started
+#   ./docket stop  [options]   stop what `start` started (every library it started, unless --data names one)
 #   ./docket status|diagnose   what is running and whether the pieces are there
 #   ./docket config [--all]    the running service's effective configuration, its sources and findings (read only)
 #   ./docket chat|voice        a terminal conversation, or the voice companion, against the running service
@@ -10,6 +10,7 @@
 #   ./docket backup [DEST]     save documents, imported files, conversations, memory and reminders (new folder or .zip)
 #   ./docket restore SRC [--force]   put a backup back; the current library is kept beside it. Close the window first.
 #                              Both use the library the window last opened, or --data DIR.
+#   ./docket key export|import|delete   the key behind --encrypt: keep a recovery copy, put it back, remove it
 #   ./docket version
 #
 #   --demo       made-up mail, portal, workspace, test applications and sample documents, with changes switched on
@@ -20,6 +21,8 @@
 #   --data DIR   default ~/docket-product (or ~/docket-demo with --demo). Never your real Docket library.
 #                Starting without --demo also makes the `docket` command work on this library.
 #   --ui NAME    egui (default, the fallback) or web: the experimental KIVON window (Tauri; needs `npm ci` in frontend).
+#   --no-build   start what is already built (no cargo or npm)
+#   --gmail-client FILE [--gmail-account ADDRESS]  allow Gmail, read only, from your OAuth desktop client file
 #   --no-app     leave the service running without a window.
 #   --rust-query EXPERIMENTAL: document questions are answered by the Rust service itself; the Python worker starts only
 #                when something needs it. Importing documents still uses Python.
@@ -32,10 +35,11 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." &
 VERSION="0.11.0-experimental"
 die() { echo "docket: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
-demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=(); rustq=0
+demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=(); rustq=0; gmail=()
 while [ $# -gt 0 ]; do case "$1" in
   --demo) demo=1; shift ;; --qwen4) qwen4=1; shift ;; --encrypt) encrypt=1; shift ;; --data) data="${2:-}"; [ -n "$data" ] || die "--data needs a folder"; shift 2 ;;
-  --ui) ui="${2:-}"; shift 2 ;; --no-app) noapp=1; shift ;; --rust-query) rustq=1; shift ;;
+  --ui) ui="${2:-}"; shift 2 ;; --no-app) noapp=1; shift ;; --no-build) export KERNEL_BUILD=0; shift ;;
+  --gmail-client|--gmail-account) [ -n "${2:-}" ] || die "$1 needs a value"; gmail+=("$1" "$2"); shift 2 ;; --rust-query) rustq=1; shift ;;
   --ollama) [ -n "${2:-}" ] || die "--ollama needs an address"; export KERNEL_INFERENCE_HOST="$2"; shift 2 ;;
   --model) [ -n "${2:-}" ] || die "--model needs a name"; export KERNEL_GEN_MODEL="$2"; shift 2 ;;
   --embed-model) [ -n "${2:-}" ] || die "--embed-model needs a name"; export KERNEL_EMBED_MODEL="$2"; shift 2 ;;
@@ -43,6 +47,9 @@ while [ $# -gt 0 ]; do case "$1" in
 case "$ui" in egui|web) export KERNEL_UI="$ui" ;; *) die "--ui must be egui or web" ;; esac
 # Where the window's library is recorded for the `docket` command (docket.core.config.default_data_dir).
 pointer="${XDG_CONFIG_HOME:-$HOME/.config}/docket/library"
+# Libraries `start` has started, so that `stop` finds them.
+started="${XDG_STATE_HOME:-$HOME/.local/state}/docket/started"
+named=0; [ -z "$data" ] || named=1
 if [ -z "$data" ]; then
   data="$HOME/docket-product"
   case "$cmd" in backup|restore) [ -s "$pointer" ] && [ -d "$(cat "$pointer")" ] && data="$(cat "$pointer")" ;; esac
@@ -54,6 +61,13 @@ models="${QWEN4_DIR:-$HOME/docket-m7-models}"; llama="${LLAMA_SERVER:-$HOME/dock
 run_qwen="${XDG_RUNTIME_DIR:-/tmp}/docket-qwen4"
 # The way the service was started decides how it is stopped.
 used_qwen4() { [ -f "$data/.kernel/model" ] && [ "$(cat "$data/.kernel/model")" = qwen4 ]; }
+stop_all() {
+  local d any=0
+  while IFS= read -r d; do
+    case "$("$here/kernel.sh" status --data "$d" 2>/dev/null)" in *": running"*) echo "docket: stopping $d"; data="$d"; stop; any=1 ;; esac
+  done < <({ printf '%s\n' "$HOME/docket-product" "$HOME/docket-demo" "$data"; cat "$started" 2>/dev/null; } | awk 'NF && !seen[$0]++')
+  [ "$any" = 1 ] || echo "not running"
+}
 stop() {
   if used_qwen4; then "$repo/agent/inference/qwen4.sh" stop --data "$data"; else "$here/kernel.sh" stop --data "$data"; fi
 }
@@ -112,7 +126,12 @@ status)
   "$here/kernel.sh" status --data "$data"
   [ -f "$run_qwen/llama.pid" ] && kill -0 "$(cat "$run_qwen/llama.pid")" 2>/dev/null && echo "Qwen4 server: running (pid $(cat "$run_qwen/llama.pid"))"
   exit 0 ;;
-stop) stop; exit $? ;;
+stop) if [ "$named" = 1 ] || [ "$demo" = 1 ]; then stop; else stop_all; fi; exit $? ;;
+key)
+  case "${rest[0]:-}" in
+    export|import|delete) exec /usr/bin/python3 "$repo/scripts/keyring_key.py" "--${rest[0]}" "${rest[@]:1}" ;;
+    *) die "use: ./docket key export|import|delete" ;;
+  esac ;;
 backup|restore)
   py="${DOCKET_WORKER_PYTHON:-$repo/.venv-docket/bin/python}"
   [ -x "$py" ] || py="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"
@@ -135,6 +154,7 @@ if [ "$rustq" = 1 ]; then
 fi
 args=(start --data "$data")
 [ "$encrypt" = 1 ] && args+=(--encrypt)
+args+=("${gmail[@]}")
 [ -n "${KERNEL_CAP:-}" ] && args+=(--cap "$KERNEL_CAP")   # evaluation only: refuse generations beyond this
 if [ "$demo" = 1 ]; then
   args+=(--sample --mail --web --actions --workspace)
@@ -152,6 +172,11 @@ fi
 # A partial start leaves nothing behind.
 kernel "${args[@]}" || { [ "$qwen4" = 1 ] && kernel stop --data "$data" >/dev/null 2>&1; "$here/kernel.sh" stop --data "$data" >/dev/null 2>&1; die "it did not start"; }
 if [ "$qwen4" = 1 ]; then echo qwen4 > "$data/.kernel/model"; else echo default > "$data/.kernel/model"; fi
+case "$data/" in
+  /tmp/*|"$(realpath -m "${TMPDIR:-/tmp}")"/*) ;;
+  *) mkdir -p "$(dirname "$started")" && { grep -qxF "$data" "$started" 2>/dev/null || printf '%s\n' "$data" >> "$started"; } ;;
+esac
+[ "$encrypt" != 1 ] || echo "docket: encryption is on. Keep a recovery copy of the key: ./docket key export"
 # One library for the window and the `docket` command. Demo and temporary folders are not recorded.
 if [ "$demo" = 0 ]; then
   case "$data/" in
