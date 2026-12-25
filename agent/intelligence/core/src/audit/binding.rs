@@ -53,6 +53,17 @@ fn value(text: &str) -> Option<Decimal> {
     Decimal::parse(&text.replace(',', "")).ok()
 }
 
+/// "The annual fee in 2024": where the question names the year and no frequency of its own, how often the fee falls due
+/// is not another period.
+fn without_cadence(found: Words, asked: &Words) -> Words {
+    let cadence = |w: &str| one_of(w, "annual yearly monthly weekly daily");
+    let year = |w: &String| is_match(re!(r"^(?:19|20)\d{2}$"), w);
+    if !asked.iter().any(year) || asked.iter().any(|w| cadence(w)) || !found.iter().any(year) {
+        return found;
+    }
+    found.into_iter().filter(|w| !cadence(w)).collect()
+}
+
 /// Capitalised words of the question that are names: not sentence openers, periods or common words.
 fn question_entities(question: &str) -> Words {
     find(re!(NAME), question)
@@ -153,7 +164,7 @@ fn facts(question: &str, passage: usize, text: &str) -> Vec<Fact> {
             if there.intersection(&wanted).count() < need || !entities.is_subset(&there) {
                 continue;
             }
-            let found = periods(clause);
+            let found = without_cadence(periods(clause), &asked_periods);
             let fits = if asked_periods.is_empty() {
                 found.is_empty()
             } else {
@@ -428,7 +439,7 @@ pub(super) fn unbound(draft: &Draft, out: &mut Audit) {
             .iter()
             .map(|(clause, _, p)| {
                 let names = clause_names(clause, identity_hit.contains(&p.chunk_id.as_str()));
-                let found = periods(clause);
+                let found = without_cadence(periods(clause), &q_periods);
                 let there = content(clause);
                 if !q_names.is_empty()
                     && !names.is_empty()

@@ -282,3 +282,39 @@ fn march_evidence_does_not_support_an_april_claim() {
     );
     assert_eq!(answer_status(&[]), ClaimStatus::Withheld);
 }
+
+/// A02: "annual" or "monthly" beside the asked year does not make it another period.
+#[test]
+fn a_cadence_word_beside_the_asked_year_is_not_another_period() {
+    use docket_core::audit::{audit, Evidence, UNBOUND};
+    let unbound = |question: &str, text: &str| {
+        let held = Evidence {
+            chunk_id: "c1".into(),
+            version_id: "v1".into(),
+            label: "[policy.txt #c1]".into(),
+            source_name: "policy.txt".into(),
+            text: text.into(),
+            trusted: text.into(),
+            plain: text.into(),
+            ..Evidence::default()
+        };
+        let draft = format!("{text} [policy.txt #c1]");
+        audit(question, &draft, &[&held], &[&held], &[], &[], &[]).has(UNBOUND)
+    };
+    for text in [
+        "The annual membership fee in 2024 was 5 GBP.",
+        "The monthly membership fee in 2024 was 5 GBP.",
+        "In 2024 the weekly membership fee was 5 GBP.",
+    ] {
+        assert!(!unbound("What was the membership fee in 2024?", text), "{text}");
+    }
+    // another year, or another frequency than the one asked, is still another period
+    assert!(unbound(
+        "What was the membership fee in 2024?",
+        "The annual membership fee in 2023 was 5 GBP."
+    ));
+    assert!(unbound(
+        "What was the annual membership fee in 2024?",
+        "The monthly membership fee in 2024 was 5 GBP."
+    ));
+}
