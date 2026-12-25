@@ -35,6 +35,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." &
 VERSION="0.11.0-experimental"
 die() { echo "docket: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
+# As started, for a restart the window asks for: the saved choices are then read afresh.
+restart_env="$(export -p)"; restart_args=("$cmd" "$@")
 demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=(); gmail=()
 while [ $# -gt 0 ]; do case "$1" in
   --demo) demo=1; shift ;; --qwen4) qwen4=1; shift ;; --encrypt) encrypt=1; shift ;; --data) data="${2:-}"; [ -n "$data" ] || die "--data needs a folder"; shift 2 ;;
@@ -199,3 +201,10 @@ if [ "$noapp" = 1 ]; then echo "docket: running. Stop with: ./docket stop --data
 trap 'stop >/dev/null 2>&1' EXIT
 trap 'exit 0' INT TERM
 "$here/kernel.sh" app --data "$data"
+rc=$?
+if [ -f "$data/.kernel/restart" ]; then
+  rm -f "$data/.kernel/restart"
+  stop >/dev/null 2>&1; trap - EXIT
+  exec env -i "$BASH" -c 'eval "$1"; shift; exec "$0" "$@"' "$here/docket.sh" "$restart_env" "${restart_args[@]}"
+fi
+exit $rc

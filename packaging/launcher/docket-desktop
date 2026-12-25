@@ -6,6 +6,8 @@
 #     service and all its descendants within about a second.
 #   * DOCKET_SHARED_DAEMON=1 starts a service for the whole session and leaves it running on exit.
 set -uo pipefail
+# As started, for a restart the window asks for: the saved choices are then read afresh.
+RESTART_ENV="$(export -p)"
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
 docket_kernel_env
 mkdir -p "$STATE" "$(dirname "$DOCKET_SOCKET")"
@@ -42,6 +44,8 @@ if docket_http GET /v1/status >/dev/null; then
   echo "docket: using the service that is already running (it will be left running)." >&2
 else
   rm -f "$DOCKET_SOCKET"
+  # Only a service this launcher owns can be restarted by it.
+  [ "${DOCKET_SHARED_DAEMON:-0}" = 1 ] || { export DOCKET_RESTART_MARK="$STATE/restart"; rm -f "$DOCKET_RESTART_MARK"; }
   docket_rotate_log "$STATE/docketd.log"
   setsid "$DOCKETD_BIN" </dev/null >"$STATE/docketd.log" 2>&1 &
   DAEMON_PID=$!
@@ -77,4 +81,10 @@ while docket_http GET /v1/kernel/approver 2>/dev/null | grep -q '"open":true'; d
   if [ -n "$DAEMON_PID" ] && ! kill -0 "$DAEMON_PID" 2>/dev/null; then docket_fail "the service ended unexpectedly (see $STATE/docketd.log)."; fi
   sleep 1 & wait $!
 done
+if [ "$OWNED" = 1 ] && [ -f "$STATE/restart" ]; then
+  rm -f "$STATE/restart"
+  [ -z "${REAPER_PID:-}" ] || kill "$REAPER_PID" 2>/dev/null   # before the next service makes its socket
+  MY_WINDOWS=""; cleanup; trap - EXIT
+  exec env -i "$BASH" -c 'eval "$1"; exec "$2"' _ "$RESTART_ENV" "$0"
+fi
 exit 0

@@ -296,6 +296,8 @@ if [ "$web" = 1 ]; then
   fi
   [ "${KERNEL_WEB_SHOTS:-0}" = 1 ] && export DOCKET_KERNEL_WEB_SHOTS=1
 fi
+# The window may ask to be restarted by writing this file; ./docket start acts on it.
+export DOCKET_RESTART_MARK="$st/restart"; rm -f "$DOCKET_RESTART_MARK"
 rm -f "$sock"
 rotate "$st/docketd.log"
 setsid "$target/release/docketd" > "$st/docketd.log" 2>&1 & echo $! > "$st/docketd.pid"
