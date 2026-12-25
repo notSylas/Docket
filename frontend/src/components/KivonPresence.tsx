@@ -1,4 +1,5 @@
 import type { OrbState } from '../state/store.ts';
+import { Dots } from './Dots.tsx';
 import { VoiceOrb } from './VoiceOrb.tsx';
 
 const WORDS: Record<OrbState, [string, string, string]> = {
@@ -17,7 +18,7 @@ export function KivonPresence(props: { mode: OrbState; reduced: boolean; suspend
   const [state, headline, hint] = WORDS[props.mode];
   return (
     <>
-      <div className="state" role="status"><i /><span>{state}</span></div>
+      <div className="state" role="status">{props.mode === 'transcribing' ? <Dots order="sweep" /> : props.mode === 'thinking' ? <Dots order="ring" /> : <i />}<span>{state}</span></div>
       <VoiceOrb {...props} />
       <h1 className="headline">{headline}</h1>
       <p className="hint">{hint}</p>

@@ -8,14 +8,15 @@ import { ActivityDrawer } from './ActivityDrawer.tsx';
 import { ConversationComposer } from './ConversationComposer.tsx';
 import { ConversationWorkspace } from './ConversationWorkspace.tsx';
 import { EvidencePanel } from './EvidencePanel.tsx';
-import { FloatingDock } from './FloatingDock.tsx';
-import { ActivityIcon, CloseIcon, ExpandIcon, LibraryIcon, Plus, SettingsIcon } from './icons.tsx';
+import { VoiceButtons, VoiceLines } from './FloatingDock.tsx';
+import { CloseIcon, HistoryIcon, Plus, SettingsIcon } from './icons.tsx';
 import { KivonPresence } from './KivonPresence.tsx';
 import { LibraryPanel } from './LibraryPanel.tsx';
 import { ModelReadiness } from './ModelReadiness.tsx';
 import { RecoveryState } from './RecoveryState.tsx';
 import { useConfirmation } from './SecureConfirmationBridge.ts';
 import { SettingsPanel, type Motion } from './SettingsPanel.tsx';
+import { Tooltip } from './Tooltip.tsx';
 import { VoiceSettings } from './VoiceSettings.tsx';
 
 const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
@@ -246,56 +247,65 @@ export function ApplicationShell() {
     bridge.startVoice().catch(e => { setVoiceProblem(String(e)); open('voice'); });
   };
   const missingModel = answeringProblem(readiness);
-  const panelButton = (panel: Panel, label: string, icon: React.ReactNode) => (
-    <button onClick={() => toggle(panel)} aria-label={label} title={label} aria-expanded={state.panel === panel}>{icon}<span>{label}</span></button>
-  );
+  // The conversation is the window itself; everything else is a page over it.
+  const chat = state.panel === '' || state.panel === 'conversation';
+  const tab = chat ? 0 : state.panel === 'library' ? 1 : state.panel === 'activity' ? 2 : -1;
   const [title, meta] = state.panel ? TITLES[state.panel] : ['', ''];
   const mine = activity?.actions.actions.filter(a => a.conversation === state.conversation) ?? [];
   const asked = activity?.memory.proposals.filter(p => p.conversation === state.conversation) ?? [];
   const waiting = (activity?.memory.proposals.length ?? 0) + (activity?.actions.actions.filter(a => a.state === 'awaiting_approval').length ?? 0) + (activity?.memory.notices.length ?? 0);
+  const chatting = state.turns.length > 0 || mine.length > 0 || asked.length > 0;
 
   return (
     <div id="app" className={[mode, reduced && 'reduced', low && 'low', suspended && 'suspended'].filter(Boolean).join(' ')}>
       <header>
         <div className="brand"><div className="mark" />KIVON</div>
-        <nav className="tools" aria-label="Primary">
-          <button aria-label="New conversation" title="New conversation" onClick={startNew} disabled={!ready}><Plus /></button>
-          <span className="local">{ready ? 'On-device' : 'Connecting'}</span>
-          {panelButton('library', 'Library', <LibraryIcon />)}
-          {panelButton('activity', waiting ? `Activity (${waiting})` : 'Activity', <ActivityIcon />)}
-          <button onClick={() => toggle('settings')} aria-label="Settings" title="Settings" aria-expanded={state.panel === 'settings'}><SettingsIcon /></button>
+        <nav className="tabs" aria-label="Primary" data-at={tab}>
+          <i className="glide" aria-hidden="true" />
+          <button onClick={() => open('')} aria-label="Chat" aria-current={chat ? 'page' : undefined}>Chat</button>
+          <button onClick={() => toggle('library')} aria-label="Library" aria-expanded={state.panel === 'library'}>Library</button>
+          <button onClick={() => toggle('activity')} aria-label={waiting ? `Activity (${waiting})` : 'Activity'} aria-expanded={state.panel === 'activity'}>Activity{waiting > 0 && <b className="badge">{waiting}</b>}</button>
         </nav>
+        <div className="tools">
+          <span className="local">{ready ? 'On-device' : 'Connecting'}</span>
+          <button aria-label="New conversation" data-tip="New conversation" onClick={startNew} disabled={!ready}><Plus /></button>
+          <button onClick={() => open('history')} aria-label="Earlier conversations" data-tip="Earlier conversations" aria-expanded={state.panel === 'history'} disabled={!ready}><HistoryIcon /></button>
+          <button onClick={() => toggle('settings')} aria-label="Settings" data-tip="Settings" aria-expanded={state.panel === 'settings' || state.panel === 'voice'}><SettingsIcon /></button>
+        </div>
       </header>
       <main className="workspace">
-        <section className="center">
-          <div className="stage">
-            <KivonPresence mode={mode} reduced={reduced} suspended={suspended} low={low} onSlow={() => setLowered(true)} />
-            <FloatingDock busy={state.busy !== null} talking={talking} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={onMic} onMute={() => tellVoice('mode off')} onWake={on => tellVoice(on ? 'mode wake' : 'mode ptt')} />
+        <section className={`center ${chatting ? 'chatting' : 'fresh'}`} inert={!chat}>
+          <div className="flow">
+            <div className="hero">
+              <KivonPresence mode={mode} reduced={reduced} suspended={suspended} low={low} onSlow={() => setLowered(true)} />
+            </div>
+            {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
+            {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} onEvidence={(taskId, chunkId) => dispatch({ type: 'evidence', taskId, chunkId })} /></div>}
           </div>
-          {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
-          {problem && <p className="small" role="alert">{problem}</p>}
-          {voiceProblem && state.panel !== 'voice' && <p className="small" role="alert">{voiceProblem}</p>}
-          {missingModel && <p className="small" role="alert">{missingModel}</p>}
-          {state.selected.length > 0 && (
-            <p className="small scope" role="status">
-              <span>Asking only about: {state.selected.map(d => d.name).join(', ')}</span>
-              <button onClick={() => dispatch({ type: 'unchoose' })}>Search all documents</button>
-            </p>
-          )}
-          <ConversationComposer ref={input} disabled={!ready || state.busy !== null} onSend={send} onLibrary={() => toggle('library')} />
-          <div className="suggest">
-            {state.turns.length > 0 && state.panel !== 'conversation' && <button onClick={() => open('conversation')}>Show conversation</button>}
-            <button onClick={() => open('history')} disabled={!ready}>Earlier conversations</button>
+          <div className="deck">
+            {problem && <p className="small" role="alert">{problem}</p>}
+            {voiceProblem && state.panel !== 'voice' && <p className="small" role="alert">{voiceProblem}</p>}
+            {missingModel && <p className="small" role="alert">{missingModel}</p>}
+            {state.selected.length > 0 && (
+              <p className="small scope" role="status">
+                <span>Asking only about: {state.selected.map(d => d.name).join(', ')}</span>
+                <button onClick={() => dispatch({ type: 'unchoose' })}>Search all documents</button>
+              </p>
+            )}
+            <ConversationComposer ref={input} disabled={!ready || state.busy !== null} onSend={send} onLibrary={() => toggle('library')}>
+              <VoiceButtons busy={state.busy !== null} talking={talking} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={onMic} onMute={() => tellVoice('mode off')} />
+            </ConversationComposer>
+            <VoiceLines voice={voice} onWake={on => tellVoice(on ? 'mode wake' : 'mode ptt')} />
           </div>
         </section>
-        <aside className={`drawer${state.panel ? ' open' : ''}${state.wide ? ' wide' : ''}`} aria-label="Contextual workspace" inert={!state.panel}>
-          <div className="drawer-head">
-            <div className="panel-title"><h2>{title}</h2><span className="small">{meta}</span></div>
-            <button onClick={() => dispatch({ type: 'wide' })} aria-label={state.wide ? 'Compact workspace' : 'Expand workspace'} aria-pressed={state.wide} title="Expand or compact"><ExpandIcon /></button>
-            <button onClick={() => dispatch({ type: 'panel', panel: '' })} aria-label="Close panel" title="Close panel"><CloseIcon /></button>
-          </div>
-          <div className="drawer-content" tabIndex={0}>
-            {state.panel === 'conversation' && <ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} onEvidence={(taskId, chunkId) => dispatch({ type: 'evidence', taskId, chunkId })} />}
+        {state.panel && !chat && (
+          <section className="page" key={state.panel} aria-label={title}>
+            <div className="page-inner">
+              <div className="drawer-head">
+                <div className="panel-title"><h2>{title}</h2><span className="small">{meta}</span></div>
+                <button onClick={() => dispatch({ type: 'panel', panel: '' })} aria-label="Close panel" data-tip="Back to chat (Esc)"><CloseIcon /></button>
+              </div>
+              <div className="drawer-content" tabIndex={0}>
             {state.panel === 'evidence' && state.evidence && <EvidencePanel {...state.evidence} onBack={() => open('conversation')} />}
             {state.panel === 'history' && history?.conversations.map(c => (
               <div className="item" key={c.id}>
@@ -315,9 +325,12 @@ export function ApplicationShell() {
               <ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />
             </SettingsPanel>}
             {state.panel === 'voice' && <VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} onBack={() => open('settings')} />}
-          </div>
-        </aside>
+              </div>
+            </div>
+          </section>
+        )}
       </main>
+      <Tooltip />
       <div className="banner">Experimental · test data only</div>
     </div>
   );

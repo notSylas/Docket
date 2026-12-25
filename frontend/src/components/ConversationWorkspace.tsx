@@ -3,20 +3,28 @@ import { citationNames, citationNotes, statusLabel, type Turn } from '../state/s
 import type { ActionView, Proposal } from '../ipc/contract.ts';
 import { ProposalCard } from './ProposalCard.tsx';
 import { ActionPreview } from './ActionPreview.tsx';
+import { Dots } from './Dots.tsx';
+import { Answer } from './Answer.tsx';
 import type { Confirmation } from './SecureConfirmationBridge.ts';
 
 export function ConversationWorkspace({ turns, actions, proposals, confirmation, onEvidence }: { turns: Turn[]; actions: ActionView[]; proposals: Proposal[]; confirmation: Confirmation; onEvidence: (taskId: string, chunkId: string) => void }) {
   const end = useRef<HTMLDivElement>(null);
   const last = turns.at(-1);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [turns.length, last?.answer, last?.stages.length, actions.length, proposals.length]);
+  // Words fade in only for an answer that arrives now, never for history being shown again.
+  const before = useRef<string[]>([]), pending = useRef(new Set<string>()), arrived = useRef(new Set<string>());
+  const ids = before.current;
+  for (const t of turns) if (!t.done) pending.current.add(t.requestId); else if (pending.current.has(t.requestId)) arrived.current.add(t.requestId);
+  if (last?.done && ids.length > 0 && turns.length === ids.length + 1 && ids.every((id, i) => turns[i].requestId === id)) arrived.current.add(last.requestId);
+  useEffect(() => { before.current = turns.map(t => t.requestId); }, [turns]);
   if (!turns.length) return <p className="empty item">Nothing has been asked in this conversation yet.</p>;
   return (
     <>
       {turns.map(t => (
         <article className="turn" key={t.requestId}>
           <p className="said">{t.question}</p>
-          {t.stages.length > 0 && !t.done && <ul className="stages">{t.stages.map((s, i) => <li key={i} className={i === t.stages.length - 1 ? 'now' : ''}>{i === t.stages.length - 1 ? '…' : '✓'} {s}</li>)}</ul>}
-          {t.answer && <div className="answer" aria-live="polite">{t.answer}</div>}
+          {t.stages.length > 0 && !t.done && <ul className="stages">{t.stages.map((s, i) => <li key={i} className={i === t.stages.length - 1 ? 'now' : ''}>{i === t.stages.length - 1 ? <Dots order={s.includes('internet') ? 'diagonal' : 'ring'} /> : '✓'} {s}</li>)}</ul>}
+          {t.answer && <Answer text={t.answer} arriving={arrived.current.has(t.requestId)} />}
           {t.grounding === 'web' && t.done && (
             <div className="status">Looked up on the internet.{t.citations.map(c => <div key={c.label} className="passage">{c.label} {c.source_display_name}</div>)}</div>
           )}

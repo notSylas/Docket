@@ -304,7 +304,6 @@ def renaissance():
             s.x.key("Escape")
             time.sleep(0.8)
             check("Back to conversation" not in s.app.text(), "Escape did not close the inspector")
-            s.press("Show conversation")
             s.click([n for n in s.app.nodes() if n.label == "Supplier-Agreement.docx" and n.role == "push button"][-1])
             s.app.wait_text("Back to conversation", 20)
             s.press("Back to conversation")
@@ -596,7 +595,7 @@ def keyboard(s):
                 shots.append(s.shot(f"focus-{len(shots) + 1}-1440x900"))
         RESULTS["focus"] = sorted(seen)
         wanted = ["New conversation", "Library", "Activity", "Settings", "Type a request", "Show documents", "Ask Kivon",
-                  "Earlier conversations", "Expand workspace", "Close panel", "Supplier-Agreement.docx"]
+                  "Earlier conversations", "Close panel", "Supplier-Agreement.docx"]
         missing = [w for w in wanted if not any(w in k for k in seen)]
         check(not missing, f"Tab never reached: {missing}; reached {sorted(seen)}")
         check(not ringless, f"no visible focus change on: {ringless}")
@@ -814,9 +813,7 @@ def layout_audit():
                 s.press("Earlier conversations")
                 audit("history", width, height)
                 s.press("Close panel")
-                s.press("Show conversation") if s.app.find(label="Show conversation") else s.press("Earlier conversations")
                 audit("conversation", width, height)
-                s.press("Close panel")
             (suite.dir / "layout-audit.json").write_text(json.dumps({"states": states, "findings": findings}, indent=1))
             check(not findings, f"{len(findings)} findings: " + " || ".join(findings[:8]))
             return f"{len(states)} screen states at {len(SIZES)} sizes: no page overflow, clipped text, off-screen, covered or overlapping controls", []

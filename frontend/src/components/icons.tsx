@@ -10,3 +10,4 @@ export const SendIcon = () => <Icon d="M12 19V5m-6 6 6-6 6 6" />;
 export const ExpandIcon = () => <Icon d="M14 4h6v6M20 4l-6 6M10 20H4v-6m0 6 6-6" />;
 export const CloseIcon = () => <Icon d="m6 6 12 12M18 6 6 18" />;
 export const MuteIcon = () => <Icon><path d="M9 9v3a3 3 0 0 0 5 2M15 10V6a3 3 0 0 0-6 0M5 11a7 7 0 0 0 11 5M19 11a7 7 0 0 1-1 3M12 18v3m-4 0h8M4 4l16 16" /></Icon>;
+export const HistoryIcon = () => <Icon><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Icon>;

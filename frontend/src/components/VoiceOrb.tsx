@@ -43,7 +43,9 @@ export function VoiceOrb({ mode, reduced, suspended, low, onSlow }: { mode: OrbS
       const loud = AUDIBLE.includes(mode) ? amplitude(mode === 'speaking' ? levels.out : levels.in) : 0;
       const target = ENERGY[mode] + loud * 0.9;
       energy = reduced ? ENERGY[mode] : energy + (target - energy) * Math.min(1, (AUDIBLE.includes(mode) ? 0.3 : 0.08) * step);
-      el.parentElement!.style.setProperty('--amp', String(reduced ? 0 : Math.round(loud * 100) / 100));
+      // The orb and the composer's rim both follow this.
+      const amp = String(reduced ? 0 : Math.round(loud * 20) / 20), app = el.closest<HTMLElement>('#app');
+      if (app && app.style.getPropertyValue('--amp') !== amp) app.style.setProperty('--amp', amp);
       const color = getComputedStyle(el).getPropertyValue('--glow').trim(), x = w / 2, y = h / 2, R = Math.min(h * 0.39, 120);
       for (let k = 0; k < 2; k++) {
         g.beginPath();

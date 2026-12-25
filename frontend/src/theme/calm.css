@@ -1,0 +1,100 @@
+/* The Calm look. Fonts are bundled (OFL, licences in ./fonts): the window loads nothing from a network. */
+@font-face{font-family:'Geist';font-style:normal;font-weight:300 600;font-display:swap;src:url(./fonts/geist-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Geist';font-style:normal;font-weight:300 600;font-display:swap;src:url(./fonts/geist-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/instrument-serif-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/instrument-serif-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url(./fonts/instrument-serif-latin-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url(./fonts/instrument-serif-latin-ext-italic.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--bg:#14120f;--panel:#1d1a16;--surface:#1d1a16;--line:#ffffff17;--border:#ffffff17;--text:#f3eee6;--muted:#a59c8e;--a:#e9b872;--b:#c8785a;--c:#8fa68a;--accent:#e9b872;--glow:233,184,114;--warm:243,238,230;--display:'Instrument Serif',Georgia,serif;--amp:0}
+body{font-family:Geist,ui-sans-serif,system-ui,sans-serif}
+#app{background:radial-gradient(900px 500px at 50% 115%,color-mix(in srgb,var(--b) 18%,transparent),transparent),var(--bg)}
+#app:before{display:none}
+button.primary,.drawer-content button.primary,.composer .send{background:var(--accent);color:#1c150b}
+
+header{height:68px;border-bottom:0;gap:12px}
+.brand{font-size:14px;letter-spacing:.32em;font-weight:500;flex:1}
+.mark{background:conic-gradient(from 210deg,var(--a),var(--b),var(--c),var(--a));border:0;width:18px;height:18px}
+.tools{flex:1;justify-content:flex-end}
+.tools button{padding:0;width:40px;justify-content:center}
+.tabs{--tab:88px;position:relative;display:flex;padding:4px;border:1px solid var(--line);border-radius:40px;background:#ffffff06}
+.tabs button{width:var(--tab);min-height:34px;padding:0;border:0;border-radius:30px;background:none;color:var(--muted);font-size:13px;position:relative;z-index:1}
+.tabs button:hover{color:var(--text)}
+.tabs .glide{position:absolute;left:4px;top:4px;bottom:4px;width:var(--tab);border-radius:30px;background:#ffffff14;transition:transform .35s cubic-bezier(.3,1.3,.5,1),opacity .2s}
+.tabs[data-at='0'] button:nth-of-type(1),.tabs[data-at='1'] button:nth-of-type(2),.tabs[data-at='2'] button:nth-of-type(3){color:var(--text)}
+.tabs[data-at='1'] .glide{transform:translateX(100%)}
+.tabs[data-at='2'] .glide{transform:translateX(200%)}
+.tabs[data-at='-1'] .glide{opacity:0}
+.badge{display:inline-block;margin-left:6px;min-width:16px;padding:0 4px;border-radius:9px;background:var(--accent);color:#1c150b;font-size:10px;font-weight:600;line-height:16px}
+
+/* The conversation column: what is said above, the composer held at the bottom. */
+#app .center{justify-content:flex-start;overflow:hidden;padding:0 20px 8px}
+.flow{flex:1;min-height:0;width:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center}
+.hero{display:flex;flex-direction:column;align-items:center;flex-shrink:0;width:min(100%,650px)}
+.fresh .hero{margin:auto 0}
+.thread{width:min(100%,720px);padding:14px 4px 8px}
+.deck{width:min(100%,720px);display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:4px}
+.deck>p{margin:0 0 4px;text-align:center}
+.headline{font-family:var(--display);font-size:52px;font-weight:400;letter-spacing:-.5px;line-height:1.1}
+.hint{font-size:14.5px}
+.state{background:none;border:0;color:var(--muted)}
+.chatting .hero{flex-direction:row;justify-content:center;gap:12px;padding-top:4px;position:sticky;top:0;z-index:2}
+.chatting .hero .headline,.chatting .hero .hint,.chatting .hero canvas{display:none}
+.chatting .hero .orb-stage,#app .chatting .orb-stage{width:52px;height:52px;margin:0;order:-1}
+#app .chatting .orb{width:40px;height:40px}
+
+/* The orb: one quiet gradient sphere. Its size and glow follow the measured level. */
+.orb svg.ribbon{display:none}
+.orb{width:190px;height:190px;border:0;background:var(--b);box-shadow:0 0 calc(60px + var(--amp) * 60px) rgba(var(--glow),calc(.22 + var(--amp) * .3))!important}
+.orb:before{inset:-25%;background:conic-gradient(from 0deg,var(--a),var(--b),var(--c),var(--a));filter:blur(18px);z-index:0;animation:turn 14s linear infinite}
+.orb:after{background:radial-gradient(circle at 32% 24%,#fff6,transparent 45%),radial-gradient(circle at 60% 85%,#0005,transparent 60%);box-shadow:none}
+.thinking .orb:before,.transcribing .orb:before{animation-duration:3s}
+.speaking .orb:before{animation-duration:5s}
+.error .orb:before,.unavailable .orb:before{animation:none}
+@keyframes turn{to{transform:rotate(360deg)}}
+
+/* Composer: one pill. Its rim is lit only while the microphone is really open. */
+.composer{width:100%;border-radius:40px;background:var(--panel);padding:7px;gap:6px;position:relative;box-shadow:0 14px 40px #0004}
+.composer>button{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;flex-shrink:0}
+.composer .dock{margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;gap:4px}
+.composer .dock button{width:40px;height:40px;background:none;border-color:transparent}
+.composer .dock button:hover:not(:disabled){background:#ffffff0d;border-color:var(--line)}
+.composer .dock button.main{width:40px;height:40px;background:#ffffff0d;border-color:var(--line);box-shadow:none}
+.composer .dock .main svg{width:21px;height:21px}
+.composer:before{content:'';position:absolute;inset:-2px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--spin),var(--a),var(--b),var(--c),var(--a));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .25s;pointer-events:none}
+.listening .composer:before,.hearing .composer:before{opacity:calc(.55 + var(--amp) * .45);animation:spin 5s linear infinite}
+.listening .composer,.hearing .composer{box-shadow:0 0 calc(18px + var(--amp) * 40px) rgba(var(--glow),calc(.18 + var(--amp) * .35))}
+@property --spin{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--spin:360deg}}
+.caption{margin-top:2px}
+
+/* Conversation */
+.turn .said{background:#ffffff0f;border-color:transparent;border-radius:18px 18px 4px 18px;font-size:14px}
+.turn .answer{font-size:15.5px;line-height:1.75}
+.citation{border-radius:30px;padding:5px 11px;min-height:0}
+.word{animation:word .45s ease both}
+@keyframes word{from{opacity:0;filter:blur(5px)}}
+.dots{display:inline-grid;grid-template-columns:repeat(5,2px);gap:1px;vertical-align:middle;margin-right:4px}
+.dots i{width:2px;height:2px;border-radius:50%;background:var(--accent);animation:dot 1.2s ease-in-out infinite both}
+@keyframes dot{0%,100%{opacity:.18}40%{opacity:1}}
+.state .dots i{height:2px;width:2px}
+
+/* Pages (library, activity, settings and the rest) slide in over the conversation. */
+.page{position:absolute;inset:0;z-index:4;background:var(--bg);display:flex;justify-content:center;animation:page .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes page{from{opacity:0;transform:translateX(40px);filter:blur(8px)}}
+.page-inner{width:min(100%,760px);display:flex;flex-direction:column;min-height:0}
+.drawer-head{border-bottom:0;padding:14px 26px 0}
+.drawer-head h2,.page .drawer-head h2{font-family:var(--display);font-size:38px;font-weight:400;letter-spacing:0}
+.item,.file{border-radius:18px;background:var(--panel)}
+.drawer-content .field input,.drawer-content .field select,.drawer-content .field textarea,.field input,.field textarea,.field select{background:var(--bg)}
+.search{border-radius:30px}
+.dialog{background:var(--panel);border-color:var(--line)}
+
+.tip{position:fixed;z-index:20;transform:translateX(-50%);padding:5px 10px;border-radius:9px;background:#f3eee6;color:#1c150b;font-size:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,left .22s cubic-bezier(.3,1.2,.5,1),top .22s}
+.tip.shown{opacity:1}
+
+@media(max-height:750px){#app .fresh .orb-stage{height:160px}#app .fresh .orb{width:130px;height:130px}.headline{font-size:40px}}
+@media(max-height:600px){header{height:56px}#app .fresh .orb-stage{height:88px}#app .fresh .orb{width:76px;height:76px}.headline{font-size:30px}.hint{display:none}}
+@media(max-width:680px){.brand{font-size:0;flex:0}.tabs{--tab:72px}.local{display:none}.composer .dock button[aria-label='Type a request']{display:none}}
+@media(prefers-reduced-motion:reduce){.page,.word,.dots i,.composer:before,.orb:before{animation:none!important}}
+/* The rings around the orb fade out before the edge of their canvas instead of being cut by it. */
+.orb-stage canvas{-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
