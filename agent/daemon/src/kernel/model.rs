@@ -237,11 +237,12 @@ impl Model {
         Fut: std::future::Future<Output = Result<Vec<u8>, bool>>,
     {
         // gpt-oss cannot switch reasoning off; its lowest level needs room beside the answer. Others run without it.
-        let (think, max_tokens) = if self.name.starts_with("gpt-oss") {
-            (json!("low"), max_tokens + 1200)
+        let (think, reasoning) = if self.name.starts_with("gpt-oss") {
+            (json!("low"), 1200)
         } else {
-            (json!(false), max_tokens)
+            (json!(false), 0)
         };
+        let max_tokens = max_tokens + reasoning;
         let prompt: usize = messages.as_array().map_or(0, |all| {
             all.iter()
                 .map(|m| estimate_tokens(m["content"].as_str().unwrap_or("")) + 4)
@@ -251,6 +252,8 @@ impl Model {
         if prompt + 256 > num_ctx as usize {
             return Err(ModelError::TooLong);
         }
+        // Prompts are packed to the window less the answer, so what the reasoning takes is added to the window.
+        let num_ctx = num_ctx + reasoning;
         let mut body = json!({"model": self.name, "messages": messages, "stream": false, "think": think, "keep_alive": keep_alive(),
                               "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": num_ctx, "num_predict": max_tokens}});
         if let Some(s) = schema {
@@ -540,6 +543,35 @@ mod tests {
     }
 
     use super::*;
+
+    #[tokio::test]
+    async fn a_reasoning_model_gets_a_wider_window_as_well_as_a_longer_reply() {
+        let asked = async |name: &str| {
+            let model = Model {
+                addr: "127.0.0.1:1".parse().unwrap(),
+                name: name.into(),
+                gen_log: None,
+                gen_cap: None,
+                timeout: Duration::from_secs(5),
+                retry: Retry::NONE,
+                temperature: 0.0,
+                seed: 7,
+            };
+            let seen = std::sync::Mutex::new(String::new());
+            let _ = model
+                .chat_over_full(json!([]), None, 1000, &CancelToken::default(), |body| {
+                    *seen.lock().unwrap() = body;
+                    async { Err(false) }
+                })
+                .await;
+            let sent: serde_json::Value =
+                serde_json::from_str(&seen.into_inner().unwrap()).unwrap();
+            let option = |k: &str| sent["options"][k].as_u64().unwrap();
+            (option("num_ctx"), option("num_predict"))
+        };
+        let (window, reply) = asked("qwen3:14b").await;
+        assert_eq!(asked("gpt-oss:20b").await, (window + 1200, reply + 1200));
+    }
 
     #[test]
     fn reads_plain_and_chunked_bodies_and_refuses_errors() {
