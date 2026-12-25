@@ -492,6 +492,16 @@ mod tests {
     }
 
     #[test]
+    fn text_a_style_sheet_hides_is_left_out() {
+        let a = extract(
+            "<html><head><style>.gone { display: none } #x{visibility:hidden}</style></head><body>\
+             <p class=\"gone\">HIDDEN-ONE</p><p id=\"x\">HIDDEN-TWO</p><p class=\"sr-only\">HIDDEN-THREE</p>\
+             <p>Shown to the reader.</p></body></html>",
+        );
+        assert_eq!(a.text, "Shown to the reader.\n");
+    }
+
+    #[test]
     fn broken_markup_does_not_panic() {
         for s in [
             "<",

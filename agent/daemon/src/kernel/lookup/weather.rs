@@ -233,3 +233,24 @@ pub async fn run(net: &Net, place: &Place, when: When) -> Option<Value> {
     let page = net.fetch(&url, "weather").await.ok()?;
     say(&page.body, place, when, Utc::now(), &url, &now())
 }
+
+#[cfg(test)]
+mod flaw_tests {
+    use super::*;
+
+    #[test]
+    fn another_day_is_not_answered_with_the_present_one() {
+        assert_eq!(When::of("weather in Pune"), When::Now);
+        assert_eq!(When::of("weather in Pune tomorrow"), When::Ahead(1));
+        assert_eq!(
+            When::of("weather in Pune the day after tomorrow"),
+            When::Ahead(2)
+        );
+        assert_eq!(When::of("weather in Pune this weekend"), When::Weekend);
+        assert_eq!(
+            When::of("weather in Pune on Friday"),
+            When::On(Weekday::Fri)
+        );
+        assert_eq!(When::of("weather in Pune next month"), When::TooFar);
+    }
+}

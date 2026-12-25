@@ -924,9 +924,7 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
             {
                 time = Some((h, m));
                 (used[i], used[i + 1]) = (true, true);
-                if ate {
-                    used[i + 2] = true;
-                } else if after == "o'clock" {
+                if ate || after == "o'clock" {
                     used[i + 2] = true;
                 }
                 // "05:00" is a 24-hour time, and "9:30" is read as the morning.

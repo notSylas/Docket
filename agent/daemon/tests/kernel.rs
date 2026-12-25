@@ -3436,6 +3436,14 @@ async fn a_project_is_changed_through_the_browser_only_as_previewed_and_read_bac
 
 /// The real daemon as a process of its own, so that it can die.
 fn daemon(dir: &std::path::Path, model: std::net::SocketAddr) -> std::process::Child {
+    daemon_declared(dir, model, true)
+}
+
+fn daemon_declared(
+    dir: &std::path::Path,
+    model: std::net::SocketAddr,
+    isolated: bool,
+) -> std::process::Child {
     let worker = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/fixtures/kernel_worker.py"
@@ -3468,7 +3476,7 @@ fn daemon(dir: &std::path::Path, model: std::net::SocketAddr) -> std::process::C
         .env("DOCKET_KERNEL_ACTIONS", "on")
         .env("DOCKET_KERNEL_APPROVAL", "http-test")
         // Approval over the socket is honoured only in an isolated run.
-        .env("DOCKET_ISOLATED", "1")
+        .env("DOCKET_ISOLATED", if isolated { "1" } else { "0" })
         .env("DOCKET_DATA_DIR", dir.join("data"))
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -3487,6 +3495,36 @@ async fn up(w: &World) {
         assert!(t0.elapsed() < T, "daemon did not start");
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
+}
+
+/// SAF-11: the test-only approval over the socket does nothing in a run that is not declared isolated.
+#[tokio::test(flavor = "multi_thread")]
+async fn test_approval_needs_an_isolated_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = Arc::new(Mutex::new(Script::default()));
+    let addr = model_server(script.clone()).await;
+    let mut child = daemon_declared(dir.path(), addr, false);
+    let (stop, _rx) = oneshot::channel::<()>();
+    let w = World {
+        sock: dir.path().join("rt/docket/docketd.sock"),
+        dir,
+        script,
+        _stop: stop,
+        make: Box::new(|| unreachable!("this world is not restarted")),
+    };
+    up(&w).await;
+    let a = w.prepare_reply("c1").await;
+    let (code, body) = w
+        .http(
+            "POST",
+            &format!("/v1/kernel/actions/{}/approve", a["id"].as_str().unwrap()),
+            Some(json!({"digest": a["digest"]})),
+        )
+        .await;
+    let sent = w.sent().len();
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(code != 200 && sent == 0, "{code} {body}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -3877,6 +3915,13 @@ impl World {
         let r = self.ask_ws(conv, said, reading).await;
         let a = self.last_action().await;
         assert_eq!(a["state"], "awaiting_approval", "{r}");
+        // A workspace change touches this computer, and says so.
+        if a["tool"]
+            .as_str()
+            .is_some_and(|t| t.starts_with("workspace."))
+        {
+            assert_eq!(a["simulated"], false, "{a}");
+        }
         a
     }
 

@@ -432,7 +432,7 @@ pub(super) fn direct_weather(text: &str) -> bool {
     // "weather", "weather today", "Pune weather this weekend".
     rest.first().is_some_and(subject) && rest.len() <= 4
         || w.len() <= 6
-            && rest.iter().position(|x| subject(&x)).is_some_and(|i| {
+            && rest.iter().position(subject).is_some_and(|i| {
                 rest[i + 1..].iter().all(|x| {
                     DAYS.contains(x) || ["this", "next", "now", "please", "right"].contains(x)
                 })

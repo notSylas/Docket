@@ -537,4 +537,13 @@ mod tests {
         assert!(!doubtful("timber", Some(0.4), None, false));
         assert!(!doubtful("yes", Some(0.2), None, true));
     }
+
+    #[test]
+    fn general_advice_is_not_taken_as_quoting_a_file() {
+        assert!(!claims_a_source(
+            "Make flashcards based on the notes you take."
+        ));
+        assert!(!claims_a_source("Read it from the page one onwards."));
+        assert!(claims_a_source("Based on the notes, the launch is late."));
+    }
 }

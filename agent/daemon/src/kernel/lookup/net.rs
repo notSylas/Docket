@@ -393,3 +393,25 @@ async fn unchunk(
         at = 0;
     }
 }
+
+#[cfg(test)]
+mod flaw_tests {
+    use super::*;
+
+    #[test]
+    fn the_outbound_log_keeps_sizes_and_not_words() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut net = Net::new(dir.path().join("outbound.jsonl"));
+        net.log_content = false;
+        net.record("search", "http://127.0.0.1", "quartz falcon")
+            .unwrap();
+        let log = std::fs::read_to_string(&net.audit).unwrap();
+        assert!(
+            log.contains("\"sent_chars\":13") && !log.contains("quartz"),
+            "{log}"
+        );
+        std::fs::write(&net.audit, vec![b'x'; MAX_LOG as usize + 1]).unwrap();
+        net.record("search", "http://127.0.0.1", "again").unwrap();
+        assert!(std::fs::metadata(&net.audit).unwrap().len() < 1000);
+    }
+}

@@ -970,4 +970,17 @@ mod tests {
             println!("n={n} save_each={:?} open={open:?} recall={recall:?} recall_miss={miss:?} forget_one={forget:?} file_bytes={bytes} recalled_context_chars={chars}", save / n as u32);
         }
     }
+
+    #[test]
+    fn what_was_saved_from_a_document_goes_when_the_document_does() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Memory::open(dir.path().into(), Default::default()).unwrap();
+        let mut r = record("m1", "me", "the Atlas testing deadline is January 15");
+        r.source.version = Some("v_atlas".into());
+        store.save(r).unwrap();
+        assert!(!store.recall("me", "Atlas testing deadline", 2).is_empty());
+        store.withdraw_versions(&["v_atlas".into()]);
+        assert!(store.recall("me", "Atlas testing deadline", 2).is_empty());
+        assert_eq!(store.get("me", "m1").unwrap().validity, Validity::Withdrawn);
+    }
 }

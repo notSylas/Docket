@@ -147,7 +147,7 @@ impl Model {
     pub fn used(&self) -> usize {
         self.gen_log
             .as_ref()
-            .and_then(|p| Some(counted(p, &mut std::fs::File::open(p).ok()?).ok()?))
+            .and_then(|p| counted(p, &mut std::fs::File::open(p).ok()?).ok())
             .unwrap_or(0)
     }
 

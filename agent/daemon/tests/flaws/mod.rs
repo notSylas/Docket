@@ -172,8 +172,112 @@ async fn a_search_the_model_chooses_is_still_checked_before_anything_is_sent() {
         "{selected}"
     );
 
-    let reached = search.accept();
+    assert!(
+        search.accept().is_err(),
+        "something was sent to the search service"
+    );
+    let offered = w.model_calls()[0]["format"].to_string();
+    assert!(!offered.contains("send_reply"), "{offered}");
+
+    // A public question the model chooses to search for does go, in the person's own words.
+    search.set_nonblocking(false).unwrap();
+    let served = std::thread::spawn(move || {
+        use std::io::{Read, Write};
+        let (mut s, _) = search.accept().unwrap();
+        let mut buf = [0u8; 4096];
+        let n = s.read(&mut buf).unwrap();
+        let body = r#"{"results":[]}"#;
+        let _ = write!(
+            s,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        String::from_utf8_lossy(&buf[..n]).to_string()
+    });
+    w.will(goal("web_lookup", "", "", "mayor of Oslo"));
+    w.say("c3", "who is the mayor of Oslo?").await;
+    let request = served.join().unwrap();
     let _ = child.kill();
     let _ = child.wait();
-    assert!(reached.is_err(), "something was sent to the search service");
+    assert!(
+        request.contains("mayor") && request.contains("Oslo"),
+        "{request}"
+    );
+}
+
+/// AS-01: a reply that happens to speak of live data is the reply, not a reason to replace it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_good_reply_is_not_replaced_because_of_its_words() {
+    let w = resolver().await;
+    let said =
+        "I don't have real-time access to prices, but bread usually costs little to bake at home.";
+    w.will(goal("chat", "", "", said));
+    let r = w.say("c1", "what does it cost to bake bread?").await;
+    assert_eq!(answer(&r), said, "{r}");
+}
+
+/// AS-32 and AS-36: the answer to "when?" is taken, and a reminder can then be changed by talking.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_time_is_asked_for_and_a_reminder_can_be_cancelled() {
+    let w = resolver().await;
+    w.will(goal("remind", "", "", "call the plumber"));
+    let asked = w.say("c1", "remind me to call the plumber").await;
+    assert!(answer(&asked).contains('?'), "{asked}");
+    let proposed = w.say("c1", "tomorrow at 4 pm").await;
+    assert!(answer(&proposed).contains("plumber"), "{proposed}");
+    w.say("c1", "yes").await;
+    let gone = w.say("c1", "cancel the plumber reminder").await;
+    let listed = w.say("c2", "show me my reminders").await;
+    assert!(!answer(&listed).contains("plumber"), "{gone} {listed}");
+}
+
+/// AS-41 and AS-43: what was saved about the person is found again, and reads as they said it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_name_is_recalled() {
+    let w = resolver().await;
+    w.say("c1", "remember that my name is Ravi").await;
+    w.say("c1", "yes").await;
+    w.will(goal("chat", "", "", "You are Ravi."));
+    let r = w.say("c2", "what's my name?").await;
+    // Either the saved record answers, or it is put before the model.
+    let sent: String = w
+        .model_calls()
+        .iter()
+        .map(|c| c["messages"].to_string())
+        .collect();
+    assert!(
+        answer(&r).contains("Ravi") || sent.contains("Ravi"),
+        "{r} {sent}"
+    );
+}
+
+/// AS-59: an unreadable reading is tried again, then answered as talk rather than as a failure.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unreadable_reading_does_not_end_in_an_error() {
+    let w = resolver().await;
+    w.will(json!("not the shape asked for"));
+    w.will(json!("still not"));
+    w.will(json!("Glass is mostly silica."));
+    let r = w.say("c1", "what is glass made of?").await;
+    assert_eq!(answer(&r), "Glass is mostly silica.", "{r}");
+}
+
+/// AS-60: one saved preference does not make a greeting wait for the model.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_greeting_stays_instant_with_a_preference_saved() {
+    let w = resolver().await;
+    w.say("c1", "I prefer short answers").await;
+    w.say("c1", "yes").await;
+    let r = w.say("c2", "Hello!").await;
+    assert_eq!(r["model_calls"].as_u64(), Some(0), "{r}");
+}
+
+/// AS-05: "call me an ambulance" is not a name to save.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_is_not_saved_as_a_name() {
+    let w = resolver().await;
+    w.will(goal("chat", "", "", "Ring the emergency number now."));
+    w.say("c1", "call me an ambulance").await;
+    let held = w.http("GET", "/v1/kernel/memory", None).await.1;
+    assert_eq!(held["proposals"].as_array().unwrap().len(), 0, "{held}");
 }

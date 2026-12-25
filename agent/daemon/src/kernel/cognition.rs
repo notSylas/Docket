@@ -1847,3 +1847,56 @@ impl Run<'_> {
             .await
     }
 }
+
+#[cfg(test)]
+mod flaw_tests {
+    use super::*;
+
+    #[test]
+    fn only_goals_that_can_be_carried_out_are_offered_and_described() {
+        let none = Enabled {
+            mail: false,
+            web: false,
+            actions: false,
+            workspace: false,
+            vision: false,
+            lookup: false,
+        };
+        let goals = offered(none);
+        for gone in [
+            "web_lookup",
+            "send_reply",
+            "open_browser",
+            "task_report",
+            "task_check",
+        ] {
+            assert!(!goals.contains(&gone), "{gone}");
+        }
+        assert!(goals.contains(&"list_reminders") && goals.contains(&"chat"));
+        let prompt = only_offered("- web_lookup: search. \n- chat: talk.", &goals);
+        assert_eq!(prompt, "- chat: talk.");
+    }
+
+    #[test]
+    fn the_situation_is_brought_within_its_budget() {
+        let turns: Vec<Value> = (0..20)
+            .map(|i| json!({"user": format!("question {i}"), "assistant": "word ".repeat(400)}))
+            .collect();
+        let mut s = Map::new();
+        s.insert("recent_oldest_first".into(), json!(turns));
+        fit(&mut s, 1000);
+        assert!(
+            super::super::model::estimate_tokens(&Value::Object(s.clone()).to_string()) <= 1000
+        );
+        let kept = s["recent_oldest_first"].as_array().unwrap();
+        assert_eq!(kept.last().unwrap()["user"], "question 19");
+    }
+
+    #[test]
+    fn what_is_said_in_passing_and_what_declines_are_told_apart() {
+        assert!(about_self("My name is Raj"));
+        assert!(!about_self("What is my name?"));
+        assert!(declines("I can\u{2019}t book flights."));
+        assert!(!declines("Done, your flight is booked."));
+    }
+}
