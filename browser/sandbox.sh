@@ -32,7 +32,10 @@ done
 if [ "$headed" = 1 ]; then
   # Only an explicitly supplied disposable display, never the ambient desktop.
   display="${DOCKET_BROWSER_DISPLAY:-}"
-  [[ "$display" =~ ^:([0-9]+)(\.[0-9]+)?$ ]] && (( 10#${BASH_REMATCH[1]} >= 10 )) && [ "$display" != "${DISPLAY:-}" ] || {
+  # Display numbers are compared, not spellings: `:12`, `:12.0` and `localhost:12` are one display.
+  ambient="${DISPLAY:-}"; ambient="${ambient##*:}"; ambient="${ambient%%.*}"
+  [[ "$display" =~ ^:([0-9]+)(\.[0-9]+)?$ ]] && (( 10#${BASH_REMATCH[1]} >= 10 )) \
+    && ! { [[ "$ambient" =~ ^[0-9]+$ ]] && (( 10#$ambient == 10#${BASH_REMATCH[1]} )); } || {
     echo '{"fatal":"headed browser requires a distinct disposable DOCKET_BROWSER_DISPLAY (:N, N >= 10)"}'; exit 1;
   }
   n="${display#*:}"; n="${n%%.*}"

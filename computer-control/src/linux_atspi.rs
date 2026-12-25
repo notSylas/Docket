@@ -34,6 +34,81 @@ fn display_number(d: &str) -> Option<u32> {
     d.strip_prefix(':')?.split('.').next()?.parse().ok()
 }
 
+/// The display an ambient `DISPLAY` names, however it is spelled (`:1`, `:1.0`, `localhost:1`, `unix:1`).
+fn ambient_display_number(d: &str) -> Option<u32> {
+    d.rsplit_once(':')?.1.split('.').next()?.parse().ok()
+}
+
+/// What a bus address reaches.
+#[derive(Debug, PartialEq, Eq)]
+enum Bus {
+    /// A socket file that exists, by device and inode.
+    Node(u64, u64),
+    Path(std::path::PathBuf),
+    Abstract(Vec<u8>),
+}
+
+/// `%XX` in an address value.
+fn unescape(value: &str) -> Vec<u8> {
+    let bytes = value.as_bytes();
+    let (mut out, mut i) = (Vec::new(), 0);
+    while i < bytes.len() {
+        let hex = |b: &u8| (*b as char).to_digit(16);
+        match (
+            bytes[i],
+            bytes.get(i + 1).and_then(hex),
+            bytes.get(i + 2).and_then(hex),
+        ) {
+            (b'%', Some(high), Some(low)) => {
+                out.push((high * 16 + low) as u8);
+                i += 3;
+            }
+            (byte, ..) => {
+                out.push(byte);
+                i += 1;
+            }
+        }
+    }
+    out
+}
+
+fn socket_at(path: std::path::PathBuf) -> Bus {
+    use std::os::unix::fs::MetadataExt;
+    match std::fs::metadata(&path) {
+        Ok(meta) => Bus::Node(meta.dev(), meta.ino()),
+        Err(_) => Bus::Path(path.components().collect()),
+    }
+}
+
+/// The unix sockets a bus address list reaches. `None` for one that cannot be told (`autolaunch:`, `tcp:` and others).
+fn buses(address: &str) -> Option<Vec<Bus>> {
+    use std::os::unix::ffi::OsStringExt;
+    address
+        .split(';')
+        .filter(|a| !a.is_empty())
+        .map(|one| {
+            let keys = one.strip_prefix("unix:")?;
+            keys.split(',').find_map(|pair| {
+                let (key, value) = pair.split_once('=')?;
+                match key {
+                    "path" => Some(socket_at(
+                        std::ffi::OsString::from_vec(unescape(value)).into(),
+                    )),
+                    "abstract" => Some(Bus::Abstract(unescape(value))),
+                    _ => None,
+                }
+            })
+        })
+        .collect()
+}
+
+/// The user's own systemd session bus, whatever the environment says.
+fn user_bus() -> Option<Bus> {
+    use std::os::unix::fs::MetadataExt;
+    let uid = std::fs::metadata("/proc/self").ok()?.uid();
+    Some(socket_at(format!("/run/user/{uid}/bus").into()))
+}
+
 impl LinuxConfig {
     pub fn validate(
         display: &str,
@@ -51,13 +126,18 @@ impl LinuxConfig {
             Some(n) if n >= 10 => {}
             _ => return Err(format!("DOCKET_COMPUTER_DISPLAY={display:?}: must be a private display `:N` with N >= 10, never the desktop display")),
         }
-        if ambient_display.is_some_and(|a| a == display) {
+        if ambient_display.and_then(ambient_display_number) == display_number(display) {
             return Err("DOCKET_COMPUTER_DISPLAY equals the ambient DISPLAY: refused".into());
         }
         if dbus.trim().is_empty() {
             return Err("DOCKET_COMPUTER_DBUS must name the disposable session bus".into());
         }
-        if ambient_dbus.is_some_and(|a| a == dbus) {
+        let Some(chosen) = buses(dbus).filter(|b| !b.is_empty()) else {
+            return Err("DOCKET_COMPUTER_DBUS must be a unix: socket address".into());
+        };
+        let mut desktop: Vec<Bus> = ambient_dbus.and_then(buses).unwrap_or_default();
+        desktop.extend(user_bus());
+        if ambient_dbus.is_some_and(|a| a == dbus) || chosen.iter().any(|b| desktop.contains(b)) {
             return Err("DOCKET_COMPUTER_DBUS equals the ambient session bus: refused".into());
         }
         if dbus.contains('\n') || display.contains('\n') {
@@ -127,6 +207,8 @@ pub struct LinuxAtspi {
     start: Instant,
     n: AtomicU64,
     revocation: Revocation,
+    /// Per node of the last observation, the names of its window and containers, outermost first.
+    lineage: std::collections::HashMap<String, Vec<String>>,
 }
 
 impl LinuxAtspi {
@@ -136,6 +218,7 @@ impl LinuxAtspi {
             start: Instant::now(),
             n: AtomicU64::new(0),
             revocation,
+            lineage: Default::default(),
         }
     }
 
@@ -202,11 +285,27 @@ pub fn snapshot_from_helper(id: &str, v: &Value) -> Result<Snapshot, BackendErro
     Ok(Snapshot::new(id, roots))
 }
 
+fn remember_lineage(
+    into: &mut std::collections::HashMap<String, Vec<String>>,
+    nodes: &[UiNode],
+    above: &mut Vec<String>,
+) {
+    for node in nodes {
+        into.insert(node.id.clone(), above.clone());
+        above.push(node.name.clone());
+        remember_lineage(into, &node.children, above);
+        above.pop();
+    }
+}
+
 impl Backend for LinuxAtspi {
     fn observe(&mut self) -> Result<Snapshot, BackendError> {
         let v = self.call("observe", &json!({"apps": self.cfg.apps}))?;
         let id = format!("atspi-{}", self.n.fetch_add(1, Ordering::SeqCst) + 1);
-        snapshot_from_helper(&id, &v)
+        let snapshot = snapshot_from_helper(&id, &v)?;
+        self.lineage.clear();
+        remember_lineage(&mut self.lineage, &snapshot.roots, &mut Vec::new());
+        Ok(snapshot)
     }
 
     fn perform(&mut self, action: &Action) -> Result<(), BackendError> {
@@ -239,7 +338,12 @@ impl Backend for LinuxAtspi {
         if names.is_empty() {
             return Err(BackendError("role is not targetable".into()));
         }
-        let mut req = json!({"op": op, "path": t.node_id, "roles": names, "name": t.name});
+        let Some(ancestors) = self.lineage.get(&t.node_id) else {
+            return Err(BackendError(
+                "target was not in the last observation".into(),
+            ));
+        };
+        let mut req = json!({"op": op, "path": t.node_id, "roles": names, "name": t.name, "ancestors": ancestors});
         if let (Some(o), Some(e)) = (req.as_object_mut(), extra.as_object()) {
             o.extend(e.clone());
         }
@@ -298,6 +402,41 @@ mod tests {
         )
         .is_err());
         assert!(v(":77", "unix:path=/tmp/x", true, Some(":77"), None).is_err());
+    }
+    #[test]
+    fn another_spelling_of_the_desktop_is_still_the_desktop() {
+        let ok = "unix:path=/tmp/disposable";
+        for ambient in [":77", ":77.0", "localhost:77", "unix:77.1"] {
+            assert!(
+                v(":77", ok, true, Some(ambient), None).is_err(),
+                "{ambient}"
+            );
+        }
+        assert!(v(":77.0", ok, true, Some(":77"), None).is_err());
+        let dir = std::env::temp_dir().join(format!("docket-bus-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let socket = dir.join("bus");
+        std::fs::write(&socket, "").unwrap();
+        let ambient = format!("unix:path={},guid=abc", socket.display());
+        let link = dir.join("other-name");
+        let _ = std::os::unix::fs::symlink(&socket, &link);
+        for spelled in [
+            format!("unix:path={}", socket.display()),
+            format!("unix:path={}", link.display()),
+            format!("unix:guid=xyz,path={}/./bus", dir.display()),
+            format!("unix:path={}/%62us", dir.display()),
+            format!("unix:path=/tmp/fine;unix:path={}", socket.display()),
+        ] {
+            assert!(
+                v(":77", &spelled, true, None, Some(&ambient)).is_err(),
+                "{spelled}"
+            );
+        }
+        assert!(v(":77", ok, true, None, Some(&ambient)).is_ok());
+        for unknown in ["autolaunch:", "tcp:host=localhost,port=1"] {
+            assert!(v(":77", unknown, true, None, None).is_err());
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
     #[test]
     fn helper_output_becomes_snapshot_and_fails_closed() {

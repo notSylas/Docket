@@ -17,16 +17,27 @@ def child(node, i):
     return node.get_child_at_index(i)
 
 
-def resolve(path):
+def resolve(path, ancestors):
+    """The node at `path` ("app@pid/window/..."), only if it is still the same process and every window and container
+    above it is still called what it was when observed. A child index alone can come to mean another control."""
+    first, *rest = path.split("/")
+    index, _, pid = first.partition("@")
     n = Atspi.get_desktop(0)
-    for p in path.split("/"):
+    above = []
+    for depth, p in enumerate([index] + rest):
         i = int(p)
         if i < 0 or i >= n.get_child_count():
             return None
         n = child(n, i)
         if n is None:
             return None
-    return n
+        if depth == 0:
+            if str(n.get_process_id()) != pid:
+                return None
+        else:
+            above.append(n.get_name() or "")
+    # `above` ends with the target itself; the application is not part of the observed tree.
+    return n if above[:-1] == ancestors else None
 
 
 def states(n):
@@ -90,7 +101,8 @@ def observe(req):
         name = app.get_name() or ""
         if not name or (allow and name not in allow):
             continue
-        wins = [conv(child(app, wi), "%d/%d" % (ai, wi), budget, 0) for wi in range(app.get_child_count()) if child(app, wi) is not None]
+        where = "%d@%d" % (ai, app.get_process_id())
+        wins = [conv(child(app, wi), "%s/%d" % (where, wi), budget, 0) for wi in range(app.get_child_count()) if child(app, wi) is not None]
         out.append({"app": name, "windows": wins})
     return {"ok": True, "apps": out}
 
@@ -167,7 +179,7 @@ def scroll(n, dy):
 
 
 def perform(req):
-    n = resolve(req["path"])
+    n = resolve(req["path"], req["ancestors"])
     if n is None:
         return fail("target no longer exists")
     role, name = n.get_role_name(), n.get_name() or ""
