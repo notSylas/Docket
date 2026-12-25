@@ -212,6 +212,10 @@ pub enum Subject {
         suffix: String,
     },
     Year(u32),
+    /// A month the figure is of, 1 to 12.
+    Month(usize),
+    /// A kind of person a rule applies to ("contractors").
+    Role(&'static str),
     /// The words of a name, and the kind of thing it names when the question says ("Aldwick depot").
     Name {
         words: Vec<String>,
@@ -229,6 +233,8 @@ impl Subject {
                 suffix,
             } => format!("{prefix}-{digits}{suffix}"),
             Self::Year(year) => year.to_string(),
+            Self::Month(month) => MONTHS[month - 1].to_string(),
+            Self::Role(role) => format!("{role}s"),
             Self::Name { words, label } => words
                 .iter()
                 .chain(label)
@@ -294,7 +300,159 @@ fn starts_sentence(text: &str, at: usize) -> bool {
         .is_none_or(|c| ".?!:;".contains(c))
 }
 
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+
+/// Specific groups of people. "Staff" and "employees" are not listed: what is said of them may well apply to any of these.
+const ROLES: [(&str, &str); 12] = [
+    ("contractor", "contractors?"),
+    ("intern", "interns?"),
+    ("apprentice", "apprentices?"),
+    ("volunteer", "volunteers?"),
+    ("visitor", "visitors?"),
+    ("temp", "temps|temporary (?:staff|workers?|employees?)"),
+    ("manager", "managers?"),
+    ("director", "directors?"),
+    ("student", "students?"),
+    ("customer", "customers?"),
+    ("supplier", "suppliers?"),
+    ("trainee", "trainees?"),
+];
+
+/// "branch seventeen" as "branch 17": a number written as a word, after a kind of thing.
+fn worded(text: &str) -> String {
+    const UNITS: [&str; 19] = [
+        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
+        "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+    ];
+    const TENS: [&str; 8] = [
+        "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+    ];
+    let pattern = format!(
+        r"(?i)\b({})(e?s)?[ \t]+(?:({})(?:[- ]({}))?|({}))\b(?!-)",
+        LABELS.join("|"),
+        TENS.join("|"),
+        UNITS[..9].join("|"),
+        UNITS.join("|")
+    );
+    let Some(re) = built(&pattern) else {
+        return text.to_string();
+    };
+    let at = |list: &[&str], word: &str| list.iter().position(|w| w.eq_ignore_ascii_case(word));
+    let (mut out, mut done) = (String::new(), 0);
+    for found in re.captures_iter(text).filter_map(Result::ok) {
+        let Some(all) = found.get(0) else { continue };
+        let tens = at(&TENS, group(&found, 3)).map_or(0, |i| 10 * (i + 2));
+        let unit = [group(&found, 4), group(&found, 5)]
+            .iter()
+            .find_map(|w| at(&UNITS, w))
+            .map_or(0, |i| i + 1);
+        // "a room one person can use": "one" is a number here only where nothing follows it
+        if tens == 0 && unit == 1 && matches(r"^[ \t]+[a-z]", &text[all.end()..]) {
+            continue;
+        }
+        out.push_str(&text[done..all.start()]);
+        out.push_str(&format!(
+            "{}{} {}",
+            group(&found, 1),
+            group(&found, 2),
+            tens + unit
+        ));
+        done = all.end();
+    }
+    out.push_str(&text[done..]);
+    out
+}
+
+/// "for March", "March's figures": the month a figure is of. A bound ("before March") is not.
+fn months_asked(text: &str) -> Vec<Subject> {
+    let names = MONTHS.join("|");
+    captures(
+        &format!(r"\b(?:for|in|during|of) ({names})\b|\b({names})(?:'s|\u{{2019}}s)"),
+        text,
+    )
+    .iter()
+    .filter_map(|c| {
+        let name = if group(c, 1).is_empty() {
+            group(c, 2)
+        } else {
+            group(c, 1)
+        };
+        MONTHS.iter().position(|m| *m == name)
+    })
+    .map(|i| Subject::Month(i + 1))
+    .collect()
+}
+
+/// The months a text speaks of as periods: not the month of a day ("5 April" may be a deadline for any month).
+fn months_of(text: &str) -> BTreeSet<usize> {
+    let mut out = BTreeSet::new();
+    for (i, month) in MONTHS.iter().enumerate() {
+        let short = &month[..3];
+        if matches(
+            &format!(
+                r"(?<!\d )(?<!\d(?:st|nd|rd|th) )\b(?:{month}|{short}\b\.?)(?![a-z])(?!\s+\d{{1,2}}(?!\d))"
+            ),
+            text,
+        ) {
+            out.insert(i + 1);
+        }
+    }
+    out
+}
+
+fn holds_month(text: &str, month: usize) -> bool {
+    let name = MONTHS[month - 1];
+    let ranges = format!(
+        r"\b({0})\s*(?:to|-|\u{{2013}}|through|until)\s*({0})\b",
+        MONTHS.join("|")
+    );
+    // a date written in figures may be of any month: it is not read, so it refuses nothing
+    matches(&format!(r"\b(?:{name}|{}\b)", &name[..3]), text)
+        || matches(r"\b\d{4}-\d\d-\d\d\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b", text)
+        || captures(&ranges, text).iter().any(|c| {
+            let at = |i| MONTHS.iter().position(|m| *m == group(c, i)).unwrap_or(0) + 1;
+            (at(1)..=at(2)).contains(&month)
+        })
+}
+
+/// "for contractors", "do interns get": the group a question asks a rule about.
+fn roles_asked(text: &str) -> Vec<Subject> {
+    ROLES
+        .iter()
+        .filter(|(_, forms)| {
+            matches(
+                &format!(
+                    r"(?i)\b(?:for|as|can|do|does|may|must|are|is|about|to)\s+(?:(?:a|an|the|new|our|all)\s+)?(?:{forms})\b"
+                ),
+                text,
+            )
+        })
+        .map(|(role, _)| Subject::Role(role))
+        .collect()
+}
+
+fn role_in(text: &str, role: &str) -> bool {
+    ROLES
+        .iter()
+        .filter(|r| r.0 == role)
+        .any(|(_, forms)| matches(&format!(r"(?i)\b(?:{forms})\b"), text))
+}
+
 fn numbered(text: &str) -> Vec<Subject> {
+    let text = &worded(text);
     let mut out = vec![];
     let pattern = re!(
         r"\b([A-Za-z]+)\s+(?:(?i:no\.?|number)\s*|#)?(\d+(?:\s*(?:,|and|&|or)\s*\d+)*)(?![\w]|\.\d)"
@@ -435,6 +593,8 @@ fn named_in(question: &str) -> Vec<Subject> {
     let mut out = numbered(question);
     out.extend(codes(question));
     out.extend(years_asked(question));
+    out.extend(months_asked(question));
+    out.extend(roles_asked(question));
     out.extend(names(question));
     out.dedup();
     out
@@ -457,6 +617,7 @@ pub fn asked(question: &str, history: &[Turn]) -> Vec<Subject> {
 /// Whether the text names the numbered thing: "branch 17", "branches 12 and 17", "branches 10 to 20", "17th branch",
 /// or a table column headed "Branch" holding 17.
 fn mentions_number(text: &str, label: &str, number: &str) -> bool {
+    let text = &worded(text);
     let plural = if label == "policy" {
         "polic(?:y|ies)".to_string()
     } else {
@@ -526,6 +687,7 @@ fn column<'a>(text: &'a str, label: &'a str) -> impl Iterator<Item = String> + '
 
 /// The numbers the text gives for the label.
 fn numbers_of(text: &str, label: &str) -> BTreeSet<String> {
+    let text = &worded(text);
     let mut out: BTreeSet<String> = numbered(&format!("x {}", text.replace('_', " ")))
         .into_iter()
         .filter_map(|s| match s {
@@ -783,6 +945,55 @@ fn one(subject: &Subject, asked: &[Subject], read: &Read) -> Verdict {
                 None => Verdict::About,
             }
         }
+        Subject::Month(_) => {
+            let wanted: Vec<usize> = asked
+                .iter()
+                .filter_map(|s| match s {
+                    Subject::Month(m) => Some(*m),
+                    _ => None,
+                })
+                .collect();
+            let holds = |t: &str| wanted.iter().any(|m| holds_month(t, *m));
+            let rivals = |t: &str| {
+                months_of(t)
+                    .into_iter()
+                    .filter(|m| !wanted.contains(m))
+                    .map(|m| MONTHS[m - 1].to_string())
+                    .collect()
+            };
+            if holds(&read.cited) || holds(&read.beside) {
+                return Verdict::About;
+            }
+            match judged(read, holds, rivals) {
+                Some(found) => different(found),
+                None => Verdict::Unmentioned(subject.asked()),
+            }
+        }
+        Subject::Role(_) => {
+            let wanted: Vec<&str> = asked
+                .iter()
+                .filter_map(|s| match s {
+                    Subject::Role(r) => Some(*r),
+                    _ => None,
+                })
+                .collect();
+            let holds = |t: &str| wanted.iter().any(|r| role_in(t, r));
+            let rivals = |t: &str| {
+                ROLES
+                    .iter()
+                    .filter(|(r, _)| !wanted.contains(r) && role_in(t, r))
+                    .map(|(r, _)| format!("{r}s"))
+                    .collect()
+            };
+            if holds(&read.cited) {
+                return Verdict::About;
+            }
+            match judged(read, holds, rivals) {
+                Some(found) => different(found),
+                None if held(&holds) => Verdict::About,
+                None => Verdict::Unmentioned(subject.asked()),
+            }
+        }
         Subject::Name { words, label } => {
             if let Some(label) = label {
                 if !holds_name(&read.answer, words) && other_of_kind(&read.answer, words, label) {
@@ -889,6 +1100,8 @@ pub fn names_it(subject: &Subject, passage: &Passage) -> bool {
             suffix,
         } => mentions_code(&text, prefix, digits, suffix),
         Subject::Year(year) => years_of(&text).contains(year),
+        Subject::Month(month) => holds_month(&text, *month),
+        Subject::Role(role) => role_in(&text, role),
         Subject::Name { words, .. } => holds_name(&text, words),
     }
 }
@@ -907,6 +1120,70 @@ mod tests {
             &[&held],
             std::slice::from_ref(&held),
         )
+    }
+
+    /// The wrong-entity gap: months, groups of people and numbers written as words name a subject too.
+    #[test]
+    fn a_month_a_group_or_a_worded_number_is_a_subject() {
+        for (question, text) in [
+            (
+                "What were the travel expenses for March?",
+                "Travel expenses in April were 900 pounds.",
+            ),
+            (
+                "What notice period applies to contractors?",
+                "Interns must give a notice period of 7 days.",
+            ),
+            (
+                "How long does branch seventeen lend books?",
+                "Branch 122 lends books for 132 days.",
+            ),
+            (
+                "How long does branch 17 lend books?",
+                "Branch twenty-two lends books for 132 days.",
+            ),
+        ] {
+            let found = verdict(question, text, text);
+            assert!(
+                matches!(found, Verdict::Different { .. }),
+                "{question} / {text}: {found:?}"
+            );
+        }
+        for (question, text) in [
+            (
+                "What were the travel expenses for March?",
+                "Travel expenses from January to June were 900 pounds.",
+            ),
+            (
+                "How long does branch seventeen lend books?",
+                "Branch 17 lends books for 32 days.",
+            ),
+            (
+                "What notice period applies to contractors?",
+                "Contractors give their managers 7 days notice.",
+            ),
+        ] {
+            assert_eq!(verdict(question, text, text), Verdict::About, "{question}");
+        }
+        // the month of a deadline is not another period's figure: the answer stands
+        let deadline = "Expenses are submitted by 5 April.";
+        assert_eq!(
+            verdict(
+                "When must the expenses for March be submitted?",
+                deadline,
+                deadline
+            ),
+            Verdict::Unmentioned("March".into())
+        );
+        // a rule for everyone may apply: it is given, and said not to mention them
+        assert_eq!(
+            verdict(
+                "Do contractors need a badge?",
+                "All staff must wear a badge.",
+                "All staff must wear a badge."
+            ),
+            Verdict::Unmentioned("contractors".into())
+        );
     }
 
     #[test]
