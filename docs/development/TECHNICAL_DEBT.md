@@ -84,8 +84,10 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - `tests/pageread.rs::only_an_address_the_user_typed_is_read_and_forbidden_addresses_are_refused` fails the same way on the
   merged baseline afd9b1cc: a typed metadata address gets "not installed" (status failed) where the test expects denied.
 
-## One inference scheduler (25 December 2026)
-Native questions run one at a time but do not use `kernel/gate.rs`, so a question and a kernel task can generate at once.
+## One inference scheduler (26 December 2026)
+`kernel/gate.rs` admits questions, kernel generations, lookups, memory embeddings and import embeddings inside `docketd`.
+Outside it: the Python importer's own embedding (and, when enabled, vision) calls, and the voice processes. A lookup made
+by a background task queues as interactive (`kernel/lookup/web.rs`).
 
 ## Wrong-subject guard (native answers, 25 December 2026)
 - `agent/daemon/src/query/publish/subject.rs` reads subjects from the wording: a numbered thing, code, year or
