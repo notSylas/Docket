@@ -19,6 +19,7 @@ mod cognition;
 mod compare;
 mod compose;
 pub mod computer;
+mod continuity;
 mod draft;
 pub mod embed;
 pub mod envelope;
@@ -1163,6 +1164,7 @@ impl Kernel {
             completeness: None,
             thread: None,
             diagnostic_trace: None,
+            playback: None,
         };
         // A secret somebody asked to have kept is refused before it is written anywhere.
         let secret = asks_to_keep_a_secret(&turn.original);
@@ -1665,7 +1667,7 @@ impl Kernel {
                 .is_none_or(|th| th.superseded_by.is_none())
         });
         Context {
-            turns,
+            turns: self.with_earlier(turns, session),
             followup,
             lapsed,
             replaced,
@@ -3890,6 +3892,7 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
     Router::new()
         .route("/v1/kernel/turns", post(post_turn))
         .route("/v1/kernel/sessions", post(new_session))
+        .route("/v1/kernel/turns/heard", post(continuity::post_heard))
         .route("/v1/kernel/cancel", post(post_cancel))
         .route(
             "/v1/kernel/conversations",

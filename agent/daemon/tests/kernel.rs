@@ -16,6 +16,7 @@ use tokio::sync::oneshot;
 mod ascension;
 mod authz;
 mod comparison;
+mod continuity;
 mod conversation;
 mod daily;
 mod flaws;
@@ -308,10 +309,11 @@ impl World {
                 browser: browser.clone(),
                 gmail: gmail.clone(),
                 web: web.clone(),
-                pageread: None,
+                pageread: dir_flag(&root, "pageread")
+                    .then(|| docketd::kernel::pageread::PageReadConfig::new("/bin/true".into())),
                 computer: None,
                 interpret,
-                cognition: workspace,
+                cognition: workspace || dir_flag(&root, "cognition"),
                 actions: actions.clone(),
                 workspace: workspace.then(|| docketd::kernel::workspace::WorkspaceConfig {
                     root: root.join("data/workspace"),

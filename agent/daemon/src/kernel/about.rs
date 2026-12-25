@@ -22,6 +22,7 @@ impl Kernel {
             &[
                 (self.workspace.is_some(), " You can also use a scratch folder of test files when this session is allowed to."),
                 (self.web.is_some(), " You can also read and propose changes in a sandboxed test portal."),
+                (self.pageread.is_some() && self.cognition, " You can also read a web page when the user gives you its address."),
                 (self.actions.is_some(), " Changes happen only after the user approves them on screen."),
             ]
             .iter()
@@ -73,6 +74,15 @@ impl Kernel {
                  if self.web.is_some() { "A sandboxed browser over a made-up portal, with no network." } else { "Not started." }),
             item("Test applications on screen", if self.desk.is_some() { "simulated" } else { "off" },
                  "Only Docket's own test applications on a private display. Your desktop is never captured or controlled."),
+            item("Computer control", match &self.computer {
+                     Some(c) if c.simulated() => "simulated",
+                     Some(_) => "on",
+                     None => "off",
+                 },
+                 if self.computer.is_some() { "One window you select, on a separate display; every step needs your approval. It is not driven from conversation." }
+                 else { "Docket cannot click or type in your applications." }),
+            item("Reading web pages", on(self.pageread.is_some()),
+                 if self.pageread.is_some() { "A page at an address you type is fetched in a sandbox and quoted." } else { "No page reader is switched on." }),
             item("Looking at pictures", on(vision), "Pictures of those test applications only."),
             mail,
             item("Changes", if self.actions.is_some() { "simulated" } else { "off" },
