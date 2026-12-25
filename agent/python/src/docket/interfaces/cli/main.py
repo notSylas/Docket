@@ -1105,6 +1105,7 @@ def reindex() -> None:
             embed_model=settings.embed_model,
             batch_size=settings.embed_batch_size,
             tokenizer=get_token_counter().name,
+            embed_digest=context.embed_digest,
         )
     except (InferenceError, ValueError) as exc:
         typer.echo(

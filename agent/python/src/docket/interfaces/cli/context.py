@@ -23,6 +23,8 @@ Two deliberate choices:
 
 from __future__ import annotations
 
+import os
+
 import contextlib
 
 import importlib.resources as resources
@@ -382,7 +384,20 @@ class AppContext:
                 self.visual_index_writer.vector_dimension(),
             ],
             tokenizer_name=lambda: get_token_counter().name,
+            embed_digest=lambda: self.embed_digest,
         )
+
+    @cached_property
+    def embed_digest(self) -> str | None:
+        """The model server's digest of the embedding model: Ollama only, `None` where it cannot be had."""
+        if self.settings.inference_provider != "ollama":
+            return None
+        from docket.inference.models.manager import ollama_models
+
+        models, _ = ollama_models(os.environ)
+        name = str(self.settings.embed_model)
+        held = models or {}
+        return held.get(name) or held.get(f"{name}:latest") or None
 
     @cached_property
     def index_manager(self) -> IndexManager:
@@ -470,6 +485,7 @@ class AppContext:
                 embed_model=self.settings.embed_model,
                 batch_size=self.settings.embed_batch_size,
                 tokenizer=get_token_counter().name,
+                embed_digest=self.embed_digest,
             )
 
         return LibraryMaintenance(

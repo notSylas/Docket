@@ -294,6 +294,7 @@ def reindex(
     embed_model: str,
     batch_size: int = 32,
     sleep: Callable[[float], None] | None = None,
+    embed_digest: str | None = None,
     tokenizer: str | None = None,
     writer_lock: WriterLock | None = None,
 ) -> ReindexResult:
@@ -301,6 +302,7 @@ def reindex(
         return _reindex_unlocked(
             engine=engine, db_path=db_path, gateway=gateway, manifest_path=manifest_path,
             embed_model=embed_model, batch_size=batch_size, sleep=sleep, tokenizer=tokenizer,
+            embed_digest=embed_digest,
         )
 
 
@@ -313,6 +315,7 @@ def _reindex_unlocked(
     embed_model: str,
     batch_size: int = 32,
     sleep: Callable[[float], None] | None = None,
+    embed_digest: str | None = None,
     tokenizer: str | None = None,
 ) -> ReindexResult:
     import lancedb
@@ -414,6 +417,7 @@ def _reindex_unlocked(
                     dimension,
                     created_at=previous.created_at if previous else None,
                     tokenizer=tokenizer or (previous.tokenizer if previous else None),
+                    embed_digest=embed_digest,
                 ),
             )
             _journal_path(manifest_path).unlink()
