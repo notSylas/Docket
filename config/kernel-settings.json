@@ -1,8 +1,6 @@
 {
   "data_dir": "/tmp/DOCKET_EVALUATOR_SCRATCH/library",
   "feedback_enabled": false,
-  "gen_model": "qwen3:14b",
-  "embed_model": "qwen3-embedding:0.6b",
   "vision_model": "qwen2.5vl:7b",
   "visual_index_enabled": false,
   "store_page_images": false,

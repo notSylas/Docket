@@ -6,7 +6,10 @@
 #   DOCKET_ENCRYPT=1         seal conversations, memory, reminders and records with a key in the desktop keyring
 #   DOCKET_SOCKET            service socket (default $XDG_RUNTIME_DIR/docket/docketd.sock)
 #   OLLAMA_HOST / DOCKET_INFERENCE_HOST   model server (default http://127.0.0.1:11434); see docs/INFERENCE-CONFIG.md
-#   DOCKET_GEN_MODEL / DOCKET_EMBED_MODEL   answer and search models (defaults qwen3:14b, qwen3-embedding:0.6b)
+#   DOCKET_GEN_MODEL / DOCKET_EMBED_MODEL   answer and search models (the built-in defaults are in docket/core/config.py)
+#   DOCKET_REASONING         auto (default), off, low, medium or high
+#   DOCKET_ALLOW_REMOTE_PLANNER=true   with DOCKET_ALLOW_REMOTE_INFERENCE, the conversation planner may use a remote server too
+#   DOCKET_CONFIG_FILE       another settings file than <config>/docket/provider.env
 #   DOCKET_QUERY_EXECUTION   who answers document questions: rust (default), the service itself, or python, the worker.
 #                            With rust, DOCKET_WORKER_LIFECYCLE defaults to on_demand: no worker runs until needed
 #   DOCKET_SHARED_DAEMON=1   start the service for the whole session and leave it running when the window closes
@@ -27,15 +30,16 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/docket"
 umask 077
 # Persistent provider settings. Parsed, never sourced: only these names are read, nothing in the file is executed.
 docket_load_provider_env() {
-  local f="$CONFIG_DIR/provider.env" k v
-  [ -f "$f" ] || return 0
+  local f="${DOCKET_CONFIG_FILE:-}" k v
+  [ -n "$f" ] || { [ "${DOCKET_ISOLATED:-}" = 1 ] || f="$CONFIG_DIR/provider.env"; }
+  [ -n "$f" ] && [ -f "$f" ] || return 0
   while IFS='=' read -r k v || [ -n "$k" ]; do
     case "$k" in
-      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_INFERENCE_AUTH_ENV|DOCKET_INFERENCE_AUTH_FILE|DOCKET_QUERY_EXECUTION|DOCKET_WORKER_LIFECYCLE|DOCKET_KERNEL_MODEL|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD|DOCKET_PROFILE|DOCKET_ENCRYPT) ;;
+      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_REASONING|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE|DOCKET_ALLOW_REMOTE_PLANNER|DOCKET_INFERENCE_AUTH_ENV|DOCKET_INFERENCE_AUTH_FILE|DOCKET_QUERY_EXECUTION|DOCKET_WORKER_LIFECYCLE|DOCKET_KERNEL_MODEL|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD|DOCKET_PROFILE|DOCKET_ENCRYPT) ;;
       *) continue ;;
     esac
     v="${v%\"}"; v="${v#\"}"
-    [ -z "${!k+x}" ] && export "$k=$v"
+    [ -n "${!k:-}" ] || [ -z "$v" ] || export "$k=$v"
   done < "$f"
   return 0
 }

@@ -3,6 +3,8 @@ import datetime, fcntl, json, os, pathlib, threading, time, tomllib, http.client
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = tomllib.loads((ROOT / "kivon/kivon.toml").read_text())
+# The launcher exports the configured answer model (env, else the saved settings); the file's name is only the fallback.
+CONFIG["model"]["name"] = os.environ.get("DOCKET_GEN_MODEL") or CONFIG["model"]["name"]
 AUDIT = ROOT / "data/kivon/outbound.jsonl"
 _lock = threading.Lock()
 

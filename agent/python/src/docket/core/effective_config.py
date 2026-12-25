@@ -17,17 +17,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
-from docket.core.config import Settings
+from docket.core.config import Settings, effective_env, provider_file_values
 
 SCHEMA = 1
 ENV_PREFIX = "DOCKET_"
 
 PRECEDENCE = [
     "1. Arguments passed in code (tests, embedding applications)",
-    "2. Process environment: DOCKET_<SETTING NAME IN CAPITALS> (nothing else is read: no .env file, no settings file)",
-    "3. Defaults in docket/core/config.py",
+    "2. Process environment: DOCKET_<SETTING NAME IN CAPITALS> (no .env file is read)",
+    "3. The settings file <config>/docket/provider.env (or DOCKET_CONFIG_FILE): allow-listed model and server keys only",
+    "4. Defaults in docket/core/config.py",
     "Launchers: scripts/launch/kernel.sh removes every inherited DOCKET_* variable, then exports config/kernel-settings.json "
-    "as DOCKET_<NAME>, then its own fixed values; a DOCKET_* value set in your shell does not reach the service.",
+    "as DOCKET_<NAME>, then its own values: apart from the model and server choices, a DOCKET_* value set in your shell does not reach the service.",
     "Kernel (Rust) variables are read once at start-up from the same environment; only the exact words given below enable a feature.",
 ]
 
@@ -68,7 +69,7 @@ class KernelVar:
 KERNEL_VARS: tuple[KernelVar, ...] = (
     KernelVar("DOCKET_KERNEL", (), "on", "Agent kernel in the daemon. Anything but exactly `on` leaves every DOCKET_KERNEL_* variable unread."),
     KernelVar("DOCKET_KERNEL_DIR", ("DOCKET_KERNEL",), None, "Folder for conversations, memory, tasks and action records (default: $DOCKET_DATA_DIR/kernel)."),
-    KernelVar("DOCKET_KERNEL_MODEL", ("DOCKET_KERNEL",), None, "Model the kernel's planner asks (default qwen3:14b)."),
+    KernelVar("DOCKET_KERNEL_MODEL", ("DOCKET_KERNEL",), None, "Model the kernel's planner asks, when it is not the answer model (default: DOCKET_GEN_MODEL)."),
     KernelVar("DOCKET_KERNEL_MODEL_ADDR", ("DOCKET_KERNEL",), None, "Where that model is served; must be a loopback ip:port (default 127.0.0.1:11434)."),
     KernelVar("DOCKET_KERNEL_MODEL_RETRIES", ("DOCKET_KERNEL",), None, "Bounded retries of a transient model failure (connection reset, 5xx, timeout before any token); default 2, at most 4."),
     KernelVar("DOCKET_KERNEL_INTERPRET", ("DOCKET_KERNEL",), "on", "The model reads each request into a typed proposal."),
@@ -112,6 +113,8 @@ RELATED_ENV = (
     ("DOCKET_GMAIL_CLIENT", "Gmail OAuth client file (read only mail)."),
     ("DOCKET_GMAIL_ACCOUNT", "Account the Gmail connection must match."),
     ("DOCKET_TASKS", "`off` removes the task routes."),
+    ("DOCKET_CONFIG_FILE", "Another settings file than <config>/docket/provider.env."),
+    ("DOCKET_ALLOW_REMOTE_PLANNER", "With DOCKET_ALLOW_REMOTE_INFERENCE, lets the conversation planner use a remote server."),
     ("OLLAMA_HOST", "Where the document worker finds its model server when inference_host is not set."),
     ("ALPHA_GEN_LOG", "Generation ledger: one line is appended before every model call."),
     ("ALPHA_GEN_CAP", "Refuses model calls once the ledger holds this many lines."),
@@ -254,7 +257,9 @@ def _coerce(value: Any) -> Any:
 
 
 def build_report(settings: Settings | None = None, environ: Mapping[str, str] | None = None) -> dict[str, Any]:
-    env = os.environ if environ is None else environ
+    base = os.environ if environ is None else environ
+    env = effective_env(base)
+    saved = provider_file_values(base)
     passed = settings is not None
     settings = settings or Settings()
     defaults = {n: f.get_default(call_default_factory=True) for n, f in Settings.model_fields.items()}
@@ -264,11 +269,11 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
     fields: list[dict[str, Any]] = []
     for name, field in Settings.model_fields.items():
         var = ENV_PREFIX + name.upper()
-        in_env = var in env and env[var] != ""
+        in_env = var in base and base[var] != ""
         value = _coerce(values[name])
         fields.append({
             "name": name, "env": var, "value": redact(name, value), "default": redact(name, _coerce(defaults[name])),
-            "source": "code argument" if _coerce(from_env[name]) != value else ("environment" if in_env else "default"), "changed": _coerce(defaults[name]) != value,
+            "source": "code argument" if _coerce(from_env[name]) != value else ("environment" if in_env else "settings file" if var in saved else "default"), "changed": _coerce(defaults[name]) != value,
             "flag": field.annotation is bool, "safety": name in SAFETY_SETTINGS,
         })
 
@@ -341,7 +346,7 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
         "table_plan": values["table_query_model"] or values["gen_model"],
         "compute": (values["compute_model"] or values["gen_model"]) if values["compute_stage_enabled"] else None,
         "vision": values["vision_model"] if (values["visual_index_enabled"] or values["formula_transcription_enabled"]) else None,
-        "kernel_planner": (env.get("DOCKET_KERNEL_MODEL", "").strip() or "qwen3:14b") if kernel_on else None,
+        "kernel_planner": (env.get("DOCKET_KERNEL_MODEL", "").strip() or values["gen_model"]) if kernel_on else None,
         "kernel_embedding": env.get("DOCKET_KERNEL_EMBED", "").strip() or None if kernel_on else None,
     }
     if kernel_on and models["kernel_planner"] != values["gen_model"]:

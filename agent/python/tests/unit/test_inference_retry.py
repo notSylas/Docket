@@ -29,6 +29,9 @@ class Stub:
             def do_POST(self):  # noqa: N802
                 length = int(self.headers.get("Content-Length") or 0)
                 self.rfile.read(length)
+                if self.path == "/api/show":    # the model description is not a generation: not scripted, not counted
+                    self.send_error(404)
+                    return
                 step = stub.script[min(stub.hits, len(stub.script) - 1)]
                 stub.hits += 1
                 stub.paths.append(self.path)

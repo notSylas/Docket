@@ -15,7 +15,7 @@
 #
 #   --demo       made-up mail, portal, workspace, test applications and sample documents, with changes switched on
 #                (each needs your approval). Without it: your conversation, documents you import, memory and reminders.
-#   --qwen4      EXPERIMENTAL model (llama.cpp, with its picture projector) instead of the default qwen3:14b on Ollama.
+#   --qwen4      EXPERIMENTAL model (llama.cpp, with its picture projector) instead of the configured model on Ollama.
 #   --encrypt    seal conversations, memory, reminders, tasks and action records with a key in your desktop keyring.
 #                Once used for a data folder it stays on.
 #   --data DIR   default ~/docket-product (or ~/docket-demo with --demo). Never your real Docket library.
@@ -27,8 +27,8 @@
 #   --python-query  document questions are answered by the Python worker, as before. By default the Rust service answers
 #                them itself and the Python worker starts only when something needs it. Importing documents uses Python.
 #   --ollama URL        model server (default: OLLAMA_HOST, else http://127.0.0.1:11434)
-#   --model NAME        answer and planner model (default qwen3:14b)
-#   --embed-model NAME  search model (default qwen3-embedding:0.6b; a library keeps the one it was indexed with)
+#   --model NAME        answer and planner model (default: the saved choice, else the built-in default)
+#   --embed-model NAME  search model (default: the saved choice; a library keeps the one it was indexed with)
 #   --allow-remote      permit a model server that is not this machine: questions and document passages are sent to it
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
@@ -57,6 +57,7 @@ if [ -z "$data" ]; then
 fi
 data="$(realpath -m "$data")"
 . "$here/inference.sh"
+docket_load_config   # the saved model and server choices; options and the environment come first
 models="${QWEN4_DIR:-$HOME/docket-m7-models}"; llama="${LLAMA_SERVER:-$HOME/docket-m7-llama/bin/llama-server}"
 run_qwen="${XDG_RUNTIME_DIR:-/tmp}/docket-qwen4"
 # The way the service was started decides how it is stopped.
@@ -80,7 +81,7 @@ diagnose() {
   url="$(docket_configured_url)"
   have "model server at $url" "docket_model_answers '$url'" "start Ollama, or --ollama URL"
   tags="$(curl -fsS -m 5 "$url/api/tags" 2>/dev/null)"   # asked of that server, not of the local `ollama` program
-  for m in "${KERNEL_GEN_MODEL:-${DOCKET_GEN_MODEL:-qwen3:14b}}" "${KERNEL_EMBED_MODEL:-${DOCKET_EMBED_MODEL:-qwen3-embedding:0.6b}}"; do
+  for m in "${KERNEL_GEN_MODEL:-${DOCKET_GEN_MODEL:-$DOCKET_DEFAULT_GEN_MODEL}}" "${KERNEL_EMBED_MODEL:-${DOCKET_EMBED_MODEL:-$DOCKET_DEFAULT_EMBED_MODEL}}"; do
     case "$m" in *:*) full="$m" ;; *) full="$m:latest" ;; esac
     have "model $m" 'grep -qF "\"$full\"" <<<"$tags"' "ollama pull $m"
   done

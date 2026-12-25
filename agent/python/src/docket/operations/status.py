@@ -511,7 +511,8 @@ def models_section(gen_model: str, embed_model: str, host: str | None = None, *,
     if configured is not None and configured.remote:
         base = configured.host    # remote inference was explicitly allowed (resolve refused it otherwise)
     else:
-        host = host or (configured.host if configured is not None else None) or os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434"
+        from docket.core.config import effective_env
+        host = host or (configured.host if configured is not None else None) or effective_env().get("OLLAMA_HOST") or "http://127.0.0.1:11434"
         try:
             tags_url = local_tags_url(host)
         except ValueError:

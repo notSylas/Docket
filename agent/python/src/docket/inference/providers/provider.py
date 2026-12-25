@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
+from docket.core.config import effective_env
 from docket.inference.providers.gateway import InferenceConfigError
 
 KINDS = ("ollama", "openai_compatible")
@@ -159,7 +160,8 @@ def _count_port(host: str) -> None:
 def resolve(settings: Any, environ: Mapping[str, str] | None = None, *, enforce: bool = True) -> ProviderConfig:
     """The provider the settings and environment name. With `enforce` (the default) a host that is not this machine is refused
     unless `allow_remote_inference` is on, an unknown kind is refused, and both token sources together are refused."""
-    env = os.environ if environ is None else environ
+    base = os.environ if environ is None else environ
+    env = effective_env(base)
     kind = (getattr(settings, "inference_provider", "") or "ollama").strip().lower()
     if kind not in KINDS:
         raise InferenceConfigError(f"inference_provider {kind!r} is not one of {', '.join(KINDS)}; no request was sent.")
@@ -184,7 +186,9 @@ def resolve(settings: Any, environ: Mapping[str, str] | None = None, *, enforce:
                 f"https, or set {ALLOW_INSECURE_REMOTE}=true. No request was sent.")
         if auth_env or auth_file:
             raise InferenceConfigError("A token is never sent to a remote host over plain http; use https. No request was sent.")
-    explicit = bool(configured_host) or kind != "ollama"
+    # An address from the settings file is unknown to the `ollama` package (it reads the process environment), so it is explicit.
+    from_file = not configured_host and not base.get("OLLAMA_HOST") and bool(env.get("OLLAMA_HOST"))
+    explicit = bool(configured_host) or from_file or kind != "ollama"
     _count_port(host)
     return ProviderConfig(kind=kind, host=host, loopback=loopback, remote_allowed=allowed, explicit=explicit,
                           auth_env=auth_env, auth_file=auth_file, _environ=env)

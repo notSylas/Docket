@@ -12,7 +12,7 @@
 #   scripts/launch/kernel.sh config [--data DIR] [--all]                                what the running service is configured to do (read only; secrets replaced)
 #   Model server (start, up): OLLAMA_HOST (or DOCKET_INFERENCE_HOST), default http://127.0.0.1:11434. A server that is not
 #     this machine needs KERNEL_ALLOW_REMOTE_INFERENCE=true (document text leaves this machine). Models: DOCKET_GEN_MODEL,
-#     DOCKET_EMBED_MODEL. KERNEL_QUERY_EXECUTION=rust answers document questions in the service, without the Python worker.
+#     DOCKET_EMBED_MODEL, DOCKET_REASONING; all also saved in <config>/docket/provider.env. KERNEL_QUERY_EXECUTION=rust answers document questions in the service, without the Python worker.
 #   --encrypt: seal conversations, memory, reminders, tasks and action records with a key kept in the desktop keyring.
 #   --mail (with up or start): add the SIMULATED mailbox and an isolated local page view; no real account exists
 #   --gmail-client FILE [--gmail-account ADDRESS]: allow Gmail, read only, from this OAuth desktop client file. Nothing
@@ -35,6 +35,7 @@ if [ -z "${DOCKET_WORKER_PYTHON:-}" ] && [ -x "$repo/.venv-docket/bin/python" ];
 PY="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"
 case "$PY" in /*) ;; */*) PY="$PWD/$PY" ;; *) PY="$(command -v "$PY" || echo "$PY")" ;; esac   # PDFium is located from this path
 . "$here/inference.sh"
+docket_load_config
 . "$here/build.sh"
 target="$(realpath -m "${CARGO_TARGET_DIR:-$repo/target}")"
 web_target="$(realpath -m "${CARGO_TARGET_DIR:-$repo/desktop/tauri/target}")"
@@ -158,13 +159,22 @@ case "$repo$PY" in *[[:space:]]*) die "move this checkout (and its Python enviro
 # A Unix socket path has a fixed limit, and the service's own message about it does not name the folder.
 [ "$(printf %s "$sock" | wc -c)" -le 107 ] || die "the data folder path is too long for a socket ($sock); use a shorter --data"
 # Where the models are, decided before the DOCKET_* variables are cleared.
+config_file="$(docket_config_file)"
+[ -n "$config_file" ] || config_file=/dev/null   # isolated: the service, too, reads no saved file
+allow_remote="${KERNEL_ALLOW_REMOTE_INFERENCE:-}"; allow_insecure="${KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE:-}"; allow_planner=""
+[ -n "$allow_remote" ] || ! docket_opted_in DOCKET_ALLOW_REMOTE_INFERENCE || allow_remote=true
+[ -n "$allow_insecure" ] || ! docket_opted_in DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE || allow_insecure=true
+# The planner's own opt-in may also come from the shell: it does nothing without the remote-inference one.
+! docket_truthy "${DOCKET_ALLOW_REMOTE_PLANNER:-$(docket_config_value DOCKET_ALLOW_REMOTE_PLANNER)}" || allow_planner=true
+reasoning="${DOCKET_REASONING:-}"; provider_kind="${DOCKET_INFERENCE_PROVIDER:-}"
+planner_model="${KERNEL_MODEL:-${DOCKET_KERNEL_MODEL:-}}"
 model_url="$(docket_configured_url)"
 model_addr="$(docket_loopback_addr "$model_url")"
-if [ -z "$model_addr" ] && [ "${KERNEL_ALLOW_REMOTE_INFERENCE:-}" != true ]; then
+if [ -z "$model_addr" ] && [ "$allow_remote" != true ]; then
   die "the model server $model_url is not this machine; document text would leave it. Allow that with ./docket start --allow-remote (or KERNEL_ALLOW_REMOTE_INFERENCE=true), or unset OLLAMA_HOST/DOCKET_INFERENCE_HOST"
 fi
 case "$model_url" in http://*)
-  [ -n "$model_addr" ] || [ "${KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE:-}" = true ] || die "$model_url is remote and not encrypted; use https, or set KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE=true" ;;
+  [ -n "$model_addr" ] || [ "$allow_insecure" = true ] || die "$model_url is remote and not encrypted; use https, or set KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE=true" ;;
 esac
 gen_model="${KERNEL_GEN_MODEL:-${DOCKET_GEN_MODEL:-}}"; embed_model="${KERNEL_EMBED_MODEL:-${DOCKET_EMBED_MODEL:-}}"
 pdfium="${DOCKET_PDFIUM_LIB:-}"; auth_env="${DOCKET_INFERENCE_AUTH_ENV:-}"; auth_file="${DOCKET_INFERENCE_AUTH_FILE:-}"
@@ -176,8 +186,12 @@ docket_model_answers "$model_url" || { model_up=0; echo "kernel: WARNING: no mod
 [ "$model_up" = 1 ] || [ "$sample" = 0 ] || die "--sample imports documents, which needs the model server at $model_url"
 if [ -z "$model_addr" ]; then
   echo "kernel: REMOTE model server $model_url: document questions and retrieved passages leave this machine." >&2
-  echo "kernel: the conversation planner and memory search stay on this machine and use 127.0.0.1:11434." >&2
-  docket_model_answers http://127.0.0.1:11434 || echo "kernel: WARNING: nothing answers on 127.0.0.1:11434, so the chat window cannot plan a request." >&2
+  if [ "$allow_planner" = true ] && [ "$allow_remote" = true ]; then
+    echo "kernel: the conversation planner may use it too (conversation, memory and mail text leave this machine); memory search stays here." >&2
+  else
+    echo "kernel: the conversation planner and memory search stay on this machine and use 127.0.0.1:11434." >&2
+    docket_model_answers http://127.0.0.1:11434 || echo "kernel: WARNING: nothing answers on 127.0.0.1:11434, so the chat window cannot plan a request." >&2
+  fi
 fi
 if [ "${KERNEL_BUILD:-1}" = 0 ]; then
   [ -x "$target/release/docketd" ] && [ -x "$cli" ] && [ -x "$(app_bin)" ] || die "--no-build: nothing built yet; start once without it"
@@ -192,14 +206,17 @@ for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
 exports="$("$cli" env "$SETTINGS")" || die "could not read $SETTINGS"
 eval "$exports"
 export DOCKET_DATA_DIR="$data" DOCKET_SOCKET="$sock" DOCKET_NO_HISTORY=1 DOCKET_EMBED_TOKENIZER=heuristic
-export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="$model_url"
+# Both names carry the decided address, so that the saved file cannot send the service anywhere else.
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="$model_url" DOCKET_INFERENCE_HOST="$model_url" DOCKET_CONFIG_FILE="$config_file"
+[ -n "$reasoning" ] && export DOCKET_REASONING="$reasoning"
+[ -n "$provider_kind" ] && export DOCKET_INFERENCE_PROVIDER="$provider_kind"
 # The planner and memory search follow a model server on this machine. KERNEL_MODEL_ADDR (evaluation gate, --qwen4) decides
 # the planner's address alone: memory search never goes through the gate. KERNEL_MODEL is another local model to plan with.
 if [ -n "${KERNEL_MODEL_ADDR:-}" ]; then export DOCKET_KERNEL_MODEL_ADDR="$KERNEL_MODEL_ADDR"
 elif [ -n "$model_addr" ]; then export DOCKET_KERNEL_MODEL_ADDR="$model_addr" DOCKET_KERNEL_EMBED_ADDR="$model_addr"; fi
 [ -n "$gen_model" ] && export DOCKET_GEN_MODEL="$gen_model" DOCKET_KERNEL_MODEL="$gen_model"
 [ -n "$embed_model" ] && export DOCKET_EMBED_MODEL="$embed_model"
-[ -n "${KERNEL_MODEL:-}" ] && export DOCKET_KERNEL_MODEL="$KERNEL_MODEL"
+[ -n "$planner_model" ] && export DOCKET_KERNEL_MODEL="$planner_model"
 [ -n "$pdfium" ] && export DOCKET_PDFIUM_LIB="$pdfium"
 [ -n "$auth_env" ] && export DOCKET_INFERENCE_AUTH_ENV="$auth_env"
 [ -n "$auth_file" ] && export DOCKET_INFERENCE_AUTH_FILE="$auth_file"
@@ -210,8 +227,8 @@ elif [ -n "$model_addr" ]; then export DOCKET_KERNEL_MODEL_ADDR="$model_addr" DO
 export DOCKET_QUERY_EXECUTION="${KERNEL_QUERY_EXECUTION:-rust}"
 if [ "$DOCKET_QUERY_EXECUTION" = rust ]; then export DOCKET_WORKER_LIFECYCLE="${KERNEL_WORKER_LIFECYCLE:-on_demand}"
 elif [ -n "${KERNEL_WORKER_LIFECYCLE:-}" ]; then export DOCKET_WORKER_LIFECYCLE="$KERNEL_WORKER_LIFECYCLE"; fi
-[ -n "${KERNEL_ALLOW_REMOTE_INFERENCE:-}" ] && export DOCKET_ALLOW_REMOTE_INFERENCE="$KERNEL_ALLOW_REMOTE_INFERENCE"
-[ -n "${KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE:-}" ] && export DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE="$KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE"
+# Always stated, so that what was decided here is what runs (the saved file is read again by the service).
+export DOCKET_ALLOW_REMOTE_INFERENCE="${allow_remote:-false}" DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE="${allow_insecure:-false}" DOCKET_ALLOW_REMOTE_PLANNER="${allow_planner:-false}"
 # One generation counter for the document worker and the kernel's planner; --cap stops both.
 genlog="$(realpath -m "${genlog:-$st/generations.jsonl}")"; echo "$genlog" > "$st/genlog"
 export PYTHONPATH="$repo/agent/python/src:$repo/scripts/alpha" ALPHA_GEN_LOG="$genlog"
@@ -232,7 +249,7 @@ for o in "${KERNEL_OBSCURA:-}" "$repo"/../Artifacts/packages/obscura/*-docket*/o
 done
 export DOCKET_KERNEL=on DOCKET_KERNEL_DIR="$st/records" DOCKET_KERNEL_INTERPRET=on
 # Saved memory is also matched by meaning, with the embedding model the document library uses; never through the gate.
-[ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="${embed_model:-qwen3-embedding:0.6b}"
+[ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="${embed_model:-$DOCKET_DEFAULT_EMBED_MODEL}"
 # Records that were once sealed are only ever opened sealed.
 if [ "$encrypt" = 1 ] || [ -f "$st/records/vault.check" ]; then
   existing=""; [ -f "$st/records/vault.check" ] && existing=" --existing"   # sealed records never get a new key

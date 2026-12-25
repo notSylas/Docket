@@ -12,21 +12,41 @@ The report shows: the precedence rules; the matching **profile**; the **active e
 
 ## Precedence (highest first)
 1. Arguments passed in code.
-2. `DOCKET_<NAME>` in the process environment. No `.env` or settings file is read.
-3. Defaults in `agent/python/src/docket/core/config.py`.
+2. `DOCKET_<NAME>` in the process environment, when set and not empty. No `.env` file is read.
+3. The settings file (below), for the model and server keys only.
+4. Defaults in `agent/python/src/docket/core/config.py`.
 
 `scripts/launch/kernel.sh` first removes every inherited `DOCKET_*` variable, then exports `config/kernel-settings.json`, then its own values. A value exported in your shell does not reach the service it starts, except the ones below.
+
+## The settings file
+`<config>/docket/provider.env` (`<config>` is `$XDG_CONFIG_HOME` or `~/.config`): `KEY=VALUE` lines, parsed and never executed; any other key is ignored. `DOCKET_CONFIG_FILE` names another file. With `DOCKET_ISOLATED=1` no file is read or written unless `DOCKET_CONFIG_FILE` names it. The desktop's Settings page and `docket-provider` write it; a change applies when the service next starts.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `DOCKET_GEN_MODEL` | the one answer model, for document answers and the conversation planner (`DOCKET_KERNEL_MODEL` still overrides the planner) | `qwen3:14b` |
+| `DOCKET_EMBED_MODEL` | search model; reindex a library before changing it | `qwen3-embedding:0.6b` |
+| `DOCKET_REASONING` | `auto`, `off`, `low`, `medium`, `high` | `auto` |
+| `DOCKET_INFERENCE_HOST`, `OLLAMA_HOST` | model server | `http://127.0.0.1:11434` |
+| `DOCKET_ALLOW_REMOTE_INFERENCE` | permit a server that is not this machine (it must be `https`) | off |
+| `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE` | permit remote plain `http` | off |
+| `DOCKET_ALLOW_REMOTE_PLANNER` | separate opt-in: the conversation planner, which sees conversation, memory and mail text, may use the remote server too. It needs the remote-inference opt-in as well. Memory embeddings stay local. | off |
+| `DOCKET_INFERENCE_PROVIDER`, `DOCKET_INFERENCE_AUTH_ENV`, `DOCKET_INFERENCE_AUTH_FILE` | server kind and token source (never the token) | `ollama`, none |
+
+One model is configured and used; there is no automatic routing between models.
+
+### Reasoning
+What a model can do is read from the server (`/api/show`). `gpt-oss` models take `low`, `medium` or `high` and cannot be switched off (`auto` and `off` mean `low`). Other reasoning models are on or off: `auto` and `off` are off, any level is on. A model that cannot reason is never asked to. Reasoning gets room on top of the answer limit (low 1200, medium 2400, high or on 3600 tokens). Steps that need no reasoning (follow-up rewrite, table planning, the quick path) never get more than the minimum. Under `auto`, `DOCKET_ANSWER_THINK` alone no longer turns reasoning on: set a level.
 
 ## Choosing the model server, models and query path (source checkout)
 | `./docket start` option | Also read from the environment | Default |
 |---|---|---|
 | `--ollama URL` (`host`, `host:port` or `http(s)://...`) | `DOCKET_INFERENCE_HOST`, then `OLLAMA_HOST` (`0.0.0.0` is read as `127.0.0.1`) | `http://127.0.0.1:11434` |
-| `--model NAME` (answers and the conversation planner) | `DOCKET_GEN_MODEL` | `qwen3:14b` |
-| `--embed-model NAME` (search; reindex a library before changing it) | `DOCKET_EMBED_MODEL` | `qwen3-embedding:0.6b` |
-| `--allow-remote` | `KERNEL_ALLOW_REMOTE_INFERENCE=true` (an ambient `DOCKET_ALLOW_REMOTE_INFERENCE` is not read) | off |
+| `--model NAME` (answers and the conversation planner) | `DOCKET_GEN_MODEL`, then the settings file | `qwen3:14b` |
+| `--embed-model NAME` (search; reindex a library before changing it) | `DOCKET_EMBED_MODEL`, then the settings file | `qwen3-embedding:0.6b` |
+| `--allow-remote` | `KERNEL_ALLOW_REMOTE_INFERENCE=true`, or the settings file (an ambient `DOCKET_ALLOW_REMOTE_INFERENCE` cannot switch it on) | off |
 | `--python-query` | `KERNEL_QUERY_EXECUTION=python` | Rust service, worker `on_demand` |
 
-`DOCKET_PDFIUM_LIB`, `DOCKET_INFERENCE_AUTH_ENV` and `DOCKET_INFERENCE_AUTH_FILE` are passed through. Without `DOCKET_PDFIUM_LIB` the service uses the PDFium that `pypdfium2` ships in the worker environment (installed package: in `PREFIX/venv`). A remote server also has to be `https`, or `KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE=true`; the conversation planner and memory search stay on this machine. `CARGO_TARGET_DIR` is honoured. The first build from a fresh clone needs `cargo fetch` once, because the launcher builds offline.
+`DOCKET_PDFIUM_LIB`, `DOCKET_INFERENCE_AUTH_ENV` and `DOCKET_INFERENCE_AUTH_FILE` are passed through. Without `DOCKET_PDFIUM_LIB` the service uses the PDFium that `pypdfium2` ships in the worker environment (installed package: in `PREFIX/venv`). A remote server also has to be `https`, or `KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE=true`; the conversation planner stays on this machine unless `DOCKET_ALLOW_REMOTE_PLANNER` is also on; memory search always does. `CARGO_TARGET_DIR` is honoured. The first build from a fresh clone needs `cargo fetch` once, because the launcher builds offline.
 
 The Rust kernel reads its `DOCKET_KERNEL*` variables once at start. **Only the exact word enables a feature**: `on` for `DOCKET_KERNEL`, `_ACTIONS`, `_INTERPRET`, `_COGNITION`; `1` for `_WEB_HEADED`, `_WEB_SHOTS`; `http-test` for `_APPROVAL`. `true`, `yes` or `1` are silently off, and the report says so.
 

@@ -354,6 +354,7 @@ class OllamaGateway:
         self.gen_model = gen_model or self._settings.gen_model
         self.embed_model = embed_model or self._settings.embed_model
         self._think_unsupported: set[str] = set()
+        self._shown: dict[str, object] = {}  # `/api/show` replies; a failed lookup is asked again
         self._clients: dict[tuple[str, str], object] = {}
 
     def _backend(self):
@@ -376,15 +377,13 @@ class OllamaGateway:
             self._clients[key] = _ollama.Client(host=config.host, headers=headers or None, timeout=OLLAMA_TIMEOUT)
         return self._clients[key]
 
-    def _generate_response(self, *, system: str, prompt: str, **opts):
-        """Raw `ollama.generate` response (dict-like) with default options
-        applied. `think` (if passed) is dropped for good on this gateway for
-        a model the server rejects it for (HTTP 400 "does not support
-        thinking"), and the call is retried once without it."""
+    def _reasoned(self, model: str, opts: dict) -> dict:
+        """The options as sent: defaults applied, and `think` set from what the model can do and the `reasoning` setting. A caller
+        that passes `think=False` wants none (the lowest level from a model that cannot be switched off); otherwise the setting
+        decides. Reasoning's room is added to the reply limit and the window."""
+        from docket.inference.providers import capabilities
+
         opts = dict(opts)
-        # Per-call model override (e.g. a smaller rewrite model); None or
-        # absent means this gateway's own generation model.
-        model = require_model_id(opts.pop("model", None) or self.gen_model)
         options = dict(opts.get("options") or {})
         # self._settings.num_ctx/num_predict are defaults, not overrides: a caller
         # that already put num_ctx/num_predict in its own `options` dict
@@ -392,9 +391,34 @@ class OllamaGateway:
         options.setdefault("num_ctx", self._settings.num_ctx)
         options.setdefault("num_predict", self._settings.num_predict)
         opts["options"] = options
-        if opts.get("think") is not None and model in self._think_unsupported:
-            opts.pop("think")
+        if model in self._think_unsupported:
+            opts.pop("think", None)
+            return opts
+        if model not in self._shown:
+            try:
+                self._shown[model] = self._backend().show(model)
+            except Exception as exc:  # not a generation; without a reply the name decides, and the real call reports faults
+                logger.debug("no model description for %r (%s)", model, type(exc).__name__)
+        level = "off" if opts.get("think") is False else getattr(self._settings, "reasoning", "auto")
+        think, room = capabilities.think_value(capabilities.reasoning_style(model, self._shown.get(model)), level)
+        opts["think"] = think
+        if room:
+            for key in ("num_ctx", "num_predict"):
+                if options[key] and options[key] > 0:  # -1 means unlimited
+                    options[key] += room
+        return opts
+
+    def _generate_response(self, *, system: str, prompt: str, **opts):
+        """Raw `ollama.generate` response (dict-like) with default options
+        applied (`_reasoned`). `think` is dropped for good on this gateway for
+        a model the server rejects it for (HTTP 400 "does not support
+        thinking"), and the call is retried once without it."""
+        opts = dict(opts)
+        # Per-call model override (e.g. a smaller rewrite model); None or
+        # absent means this gateway's own generation model.
+        model = require_model_id(opts.pop("model", None) or self.gen_model)
         backend = self._backend()
+        opts = self._reasoned(model, opts)
         retry = self._retry()
         try:
             try:
@@ -419,8 +443,11 @@ class OllamaGateway:
     def generate(self, *, system: str, prompt: str, **opts) -> str:
         response = self._generate_response(system=system, prompt=prompt, **opts)
         text = strip_think_block(response["response"])
-        if not text.strip() and self._thought_away_the_budget(response, opts):
-            text = strip_think_block(self._generate_response(system=system, prompt=prompt, **{**opts, "think": False})["response"])
+        if not text.strip():
+            model = opts.get("model") or self.gen_model
+            sent = self._reasoned(model, {k: v for k, v in opts.items() if k != "model"})
+            if self._thought_away_the_budget(response, sent):
+                text = strip_think_block(self._generate_response(system=system, prompt=prompt, **{**opts, "think": False})["response"])
         return text
 
     @staticmethod
@@ -438,21 +465,18 @@ class OllamaGateway:
         logger.warning("empty reply: done_reason=%s prompt_eval_count=%s eval_count=%s thinking_chars=%s think=%s",
                        field("done_reason"), field("prompt_eval_count"), field("eval_count"),
                        len(thinking) if isinstance(thinking, str) else 0, opts.get("think"))
-        return bool(opts.get("think")) and field("done_reason") == "length"
+        # "low" is the least a level-taking model does: asking again would send the same request.
+        return opts.get("think") not in (None, False, "low") and field("done_reason") == "length"
 
     def generate_stream(self, *, system: str, prompt: str, **opts) -> Iterator[str]:
         """Streaming twin of `generate`: same options and `think` handling,
         yields text pieces. Errors (also mid-stream) become `InferenceError`."""
         opts = dict(opts)
         model = require_model_id(opts.pop("model", None) or self.gen_model)
-        options = dict(opts.get("options") or {})
-        options.setdefault("num_ctx", self._settings.num_ctx)
-        options.setdefault("num_predict", self._settings.num_predict)
-        opts["options"] = options
-        if opts.get("think") is not None and model in self._think_unsupported:
-            opts.pop("think")
         think_filter = ThinkStreamFilter()
         backend = self._backend()
+        asked = opts  # the caller's own options, for a repeat
+        opts = self._reasoned(model, opts)
 
         def open_stream(call_opts: dict):
             it = iter(backend.generate(model=model, system=system, prompt=prompt, stream=True, **call_opts))
@@ -485,7 +509,7 @@ class OllamaGateway:
                 answered = answered or bool(tail.strip())
                 yield tail
             if not answered and last is not None and self._thought_away_the_budget(last, opts):
-                again = strip_think_block(self._generate_response(system=system, prompt=prompt, **{**opts, "model": model, "think": False})["response"])
+                again = strip_think_block(self._generate_response(system=system, prompt=prompt, **{**asked, "model": model, "think": False})["response"])
                 if again:
                     yield again
         except Exception as exc:
@@ -522,24 +546,8 @@ class OllamaGateway:
 
     def describe_image(self, image_bytes: bytes, *, prompt: str, model: str, **opts) -> str:
         require_model_id(model, "vision model")
-        opts = dict(opts)
-        options = dict(opts.get("options") or {})
-        # Same defaulting rationale as `generate` -- a caller-supplied
-        # options dict still wins.
-        options.setdefault("num_ctx", self._settings.num_ctx)
-        options.setdefault("num_predict", self._settings.num_predict)
-        opts["options"] = options
-        backend = self._backend()
-        try:
-            # ollama's `generate` accepts `images` as a list of raw bytes (or
-            # base64 strings) -- verified against the installed `ollama`
-            # package's actual signature, no base64 encoding needed here.
-            response = backend.generate(
-                model=model, prompt=prompt, images=[image_bytes], **opts
-            )
-        except Exception as exc:
-            raise _translate_error(exc, model) from exc
-        return response["response"]
+        # Use the same capability lookup, budgets and unsupported-thinking recovery as text generation.
+        return self.generate(system="", prompt=prompt, model=model, images=[image_bytes], **opts)
 
 
 class FakeInferenceGateway:
