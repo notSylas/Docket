@@ -26,7 +26,10 @@ class Conn(http.client.HTTPConnection):
 
 
 class Service:
-    def __init__(self, docketd, log_dir: pathlib.Path):
+    def __init__(self, docketd, log_dir: pathlib.Path, execution: str = "python"):
+        """`execution` says which engine answers questions; it is always set, never left to the daemon's default."""
+        assert execution in ("python", "rust"), execution
+        self.execution = execution
         self.model = standin.Model()
         self.base = pathlib.Path(tempfile.mkdtemp(prefix="qa-sec-"))
         self.sock, self.log = str(self.base / "d.sock"), log_dir / "docketd.log"
@@ -43,10 +46,21 @@ class Service:
                    DOCKET_KERNEL_EMBED_ADDR=addr, DOCKET_KERNEL="on", DOCKET_KERNEL_DIR=str(self.base / "records"), DOCKET_KERNEL_INTERPRET="on",
                    DOCKET_KERNEL_COGNITION="on", DOCKET_KERNEL_EMBED="qwen3-embedding:0.6b", ALPHA_GEN_LOG=str(self.base / "standin-calls.jsonl"),
                    PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=f"{ROOT}/agent/python/src:{ROOT}/scripts/alpha",
-                   DOCKET_WORKER_CMD=f"{VENV}/bin/python {ROOT}/scripts/alpha/worker.py", DOCKET_IMPORT_CMD=f"{VENV}/bin/python -m docket import-run")
+                   DOCKET_QUERY_EXECUTION=execution, DOCKET_QUERY_MODEL_ADDR=addr,
+                   DOCKET_IMPORT_CMD=f"{VENV}/bin/python -m docket import-run")
+        self.launches = self.base / "launches.log"
+        worker = self.base / "worker.sh"  # records every start of the Python worker
+        worker.write_text(f'#!/bin/sh\necho worker >> "{self.launches}"\nexec "{VENV}/bin/python" "{ROOT}/scripts/alpha/worker.py" "$@"\n')
+        worker.chmod(0o700)
+        env["DOCKET_WORKER_CMD"] = str(worker)
+        if execution == "rust":
+            env["DOCKET_WORKER_LIFECYCLE"] = "on_demand"
         with open(self.log, "wb") as out:
             self.proc = subprocess.Popen([str(docketd)], env=env, stdout=out, stderr=out, start_new_session=True)
-        self._wait(lambda: self.get("/v1/status")[1]["worker"]["state"] == "up", "worker ready", 180)
+        if execution == "rust":
+            self._wait(lambda: self.get("/v1/status")[0] == 200, "service ready", 180)
+        else:
+            self._wait(lambda: self.get("/v1/status")[1]["worker"]["state"] == "up", "worker ready", 180)
 
     def _wait(self, check, what, seconds):
         end = time.monotonic() + seconds
@@ -73,6 +87,9 @@ class Service:
 
     def get(self, path):
         return self.call("GET", path)
+
+    def worker_launches(self) -> int:
+        return len(self.launches.read_text().splitlines()) if self.launches.exists() else 0
 
     def ingest(self):
         for name, text in DOCS.items():
