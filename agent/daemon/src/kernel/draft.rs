@@ -7,6 +7,7 @@ use serde_json::json;
 use std::sync::Mutex;
 
 /// Why a model-written reply is not published as it stands.
+#[derive(Debug, PartialEq, Eq)]
 pub(super) enum Objection {
     /// It restates this checked result, which is given instead.
     Restates(String),
@@ -17,6 +18,8 @@ pub(super) enum Objection {
 
 /// What a model-written reply is checked against, gathered before it is judged.
 pub(super) struct Gate {
+    /// The request being answered.
+    pub asked: String,
     /// Everything the user themselves said or asked to have kept.
     pub mine: String,
     pub verified: Vec<Figure>,
@@ -27,7 +30,25 @@ pub(super) struct Gate {
 
 impl Gate {
     pub fn objection(&self, text: &str) -> Option<Objection> {
-        let in_play = self.checked.iter().any(|c| c.2.is_some());
+        // Money is held back where the reply, or what was asked, is about something a checked answer was about, or
+        // leans on the conversation or the user's own things. A general example elsewhere is left alone.
+        let has = |said: &str, words: &[&str]| {
+            said.to_lowercase()
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|w| words.contains(&w))
+        };
+        // A reply about "your" money is about the user's, however the question was put.
+        let own = has(
+            &self.asked,
+            &[
+                "my", "our", "we", "us", "it", "that", "they", "their", "this",
+            ],
+        ) || has(text, &["your"]);
+        let in_play = self.checked.iter().any(|c| {
+            c.2.as_ref().is_some_and(|a| {
+                own || semantics::related(text, a) || semantics::related(&self.asked, a)
+            })
+        });
         let bad = semantics::unchecked_figures(text, &self.mine, &self.verified, in_play);
         let copied = self.checked.iter().rev().find(|c| {
             c.2.as_ref()
@@ -45,7 +66,9 @@ impl Gate {
         if !bad.is_empty() {
             return Some(Objection::Amount);
         }
-        if execute::claims_change(text) || (execute::claims_pending(text) && self.nothing_waiting) {
+        if execute::claims_action(text, execute::asks_for_wording(&self.asked))
+            || (execute::claims_pending(text) && self.nothing_waiting)
+        {
             return Some(Objection::Change);
         }
         semantics::claims_a_source(text).then_some(Objection::Source)
@@ -206,6 +229,7 @@ mod tests {
         assert_eq!(whole_sentences("- one\n- two"), "- one");
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let gate = Gate {
+            asked: String::new(),
             mine: String::new(),
             verified: vec![],
             checked: vec![],
@@ -220,5 +244,35 @@ mod tests {
             .map(|v| v["text"].as_str().unwrap_or("?").to_string())
             .collect();
         assert_eq!(got, ["Here is a thought.".to_string(), String::new()]);
+    }
+
+    #[test]
+    fn money_is_held_where_it_could_pass_for_the_users_and_not_in_a_general_example() {
+        let gate = |asked: &str| Gate {
+            asked: asked.into(),
+            mine: String::new(),
+            verified: vec![],
+            checked: vec![(
+                "What was revenue in January?".into(),
+                vec![],
+                Some("Revenue in January was 15,200 rupees.".into()),
+            )],
+            nothing_waiting: true,
+        };
+        for (asked, said) in [
+            ("guess how we are doing", "Probably about $900 a week."),
+            ("guess the weekly take", "Your studio earns about $900."),
+            ("what was revenue in February", "Revenue was about $900."),
+        ] {
+            assert_eq!(
+                gate(asked).objection(said),
+                Some(Objection::Amount),
+                "{asked}"
+            );
+        }
+        assert_eq!(
+            gate("how much is a cinema ticket in London").objection("A ticket is roughly $15."),
+            None
+        );
     }
 }

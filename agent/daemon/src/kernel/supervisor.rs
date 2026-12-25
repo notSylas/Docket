@@ -137,6 +137,7 @@ impl Kernel {
     /// and approvals meanwhile. A panic in a step ends that task and frees its place.
     fn start_task(self: &Arc<Self>, id: &str, enter: impl FnOnce(&mut Task)) {
         let active = Arc::new(Active {
+            said: String::new(),
             turn: self.id("tk"),
             request: id.to_string(),
             stop: CancelToken::new(),
@@ -370,6 +371,7 @@ impl Kernel {
                 session: session.clone(),
                 events: vec![],
                 calls: 0,
+                cut_off: false,
                 progress: None,
                 drafts: false,
                 draft: None,

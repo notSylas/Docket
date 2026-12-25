@@ -111,7 +111,7 @@ async fn a_reply_that_does_not_fit_the_goal_is_written_on_its_own_and_remembered
     // The next request is read with that reply nearly whole, so its end can be asked about.
     w.will(chat("On day thirty you rest."));
     w.say("c1", "What did you say about the last day?").await;
-    let seen = w.model_calls()[2]["messages"][0]["content"]
+    let seen = w.model_calls()[2]["messages"][1]["content"]
         .as_str()
         .unwrap()
         .to_string();
@@ -160,7 +160,7 @@ async fn yes_after_did_you_mean_that_runs_what_was_heard() {
         (Some("Yes."), Some("Timber is wood prepared for building.")),
         "{r}"
     );
-    let sent = &w.model_calls()[1]["messages"][1]["content"];
+    let sent = &w.model_calls()[1]["messages"][2]["content"];
     assert_eq!(sent, "timber.");
 }
 

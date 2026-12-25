@@ -845,13 +845,22 @@ async fn the_time_is_read_here_and_a_reminder_waiting_for_yes_has_no_outcome() {
     let w = World::start().await;
     let calls = w.model_calls().len();
     let r = w.say("t", "What time is it?").await;
-    assert!(text(&r).starts_with("It's ") && r["turn"]["status"] == "answered", "{r}");
+    assert!(
+        text(&r).starts_with("It's ") && r["turn"]["status"] == "answered",
+        "{r}"
+    );
     assert!(text(&w.say("t", "what day is it").await).starts_with("Today is "));
     let r = w.say("t", "remind me to call Priya at 5").await;
     assert!(text(&r).starts_with("Morning or evening?"), "{r}");
     let r = w.say("t", "pm").await;
-    assert!(text(&r).contains("at 17:00") && text(&r).contains("schedule it"), "{r}");
-    assert!(r["turn"]["status"] == "needs_clarification" && r["turn"]["outcome"].is_null(), "{r}");
+    assert!(
+        text(&r).contains("at 17:00") && text(&r).contains("schedule it"),
+        "{r}"
+    );
+    assert!(
+        r["turn"]["status"] == "needs_clarification" && r["turn"]["outcome"].is_null(),
+        "{r}"
+    );
     assert!(r["answer_status"].is_null(), "{r}");
     let r = w
         .say_with(json!({"conversation_id": r["conversation_id"], "utterance": "yes", "channel": "webview"}))

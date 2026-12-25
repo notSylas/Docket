@@ -254,7 +254,14 @@ pub fn claims_a_source(text: &str) -> bool {
                 " from the ",
             ]
             .iter()
-            .any(|l| t.contains(&format!("{l}{s} ")))
+            .any(|l| {
+                // "Based on the notes you take" and "from the page one" are about no record of the user's.
+                let found = format!("{l}{s} ");
+                t.match_indices(&found).any(|(i, _)| {
+                    let next = t[i + found.len()..].split(' ').next().unwrap_or("");
+                    !matches!(next, "you" | "one" | "you'd" | "you'll")
+                })
+            })
     })
 }
 
@@ -529,5 +536,14 @@ mod tests {
         assert!(!doubtful("what is timber", Some(0.4), None, true));
         assert!(!doubtful("timber", Some(0.4), None, false));
         assert!(!doubtful("yes", Some(0.2), None, true));
+    }
+
+    #[test]
+    fn general_advice_is_not_taken_as_quoting_a_file() {
+        assert!(!claims_a_source(
+            "Make flashcards based on the notes you take."
+        ));
+        assert!(!claims_a_source("Read it from the page one onwards."));
+        assert!(claims_a_source("Based on the notes, the launch is late."));
     }
 }

@@ -194,6 +194,9 @@ pub struct Record {
     pub resource: String,
     /// The resource as a person would name it.
     pub target: String,
+    /// The change reaches a real application, not one of the test fixtures.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub real: bool,
     /// What the application must still look like for the approved operation to be the one shown.
     pub precondition: String,
     pub digest: String,
@@ -832,6 +835,7 @@ mod tests {
 
     fn record(id: &str, to: &str) -> Record {
         Record {
+            real: false,
             id: id.into(),
             tool: "mail.send".into(),
             version: 1,

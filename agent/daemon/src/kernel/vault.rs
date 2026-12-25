@@ -96,19 +96,25 @@ impl Vault {
             }
             Err(e) => return Err(e),
         }
+        // Everything is sealed before anything is read; a folder that cannot be listed stops the start.
+        let mut paths = vec![dir.join("pending.json")];
         for sub in SEALED {
-            let Ok(entries) = std::fs::read_dir(dir.join(sub)) else {
-                continue;
+            let entries = match std::fs::read_dir(dir.join(sub)) {
+                Ok(entries) => entries,
+                Err(e) if e.kind() == ErrorKind::NotFound => continue,
+                Err(e) => return Err(e),
             };
-            for path in entries
-                .flatten()
-                .map(|e| e.path())
-                .filter(|p| p.extension().is_some_and(|x| x == "json"))
-            {
-                let held = std::fs::read(&path)?;
-                if !held.starts_with(MAGIC) {
-                    write_private(&path, &vault.seal(&held)?)?;
-                }
+            for entry in entries {
+                paths.push(entry?.path());
+            }
+        }
+        for path in paths
+            .into_iter()
+            .filter(|p| p.extension().is_some_and(|x| x == "json") && p.is_file())
+        {
+            let held = std::fs::read(&path)?;
+            if !held.starts_with(MAGIC) {
+                write_private(&path, &vault.seal(&held)?)?;
             }
         }
         Ok(vault)
@@ -136,10 +142,15 @@ impl Vault {
         Ok([MAGIC, &nonce, &body].concat())
     }
 
-    /// A file that is not sealed is returned as it is: it was written before encryption was turned on.
+    /// Without a key the records are plain. With one, everything was sealed at the start, so a plain record now was put
+    /// there by something else and is refused.
     pub fn unseal(&self, held: Vec<u8>) -> std::io::Result<Vec<u8>> {
         if !held.starts_with(MAGIC) {
-            return Ok(held);
+            return if self.0.is_some() {
+                Err(bad("not sealed, in a store that is encrypted"))
+            } else {
+                Ok(held)
+            };
         }
         let key = self
             .0
@@ -187,6 +198,10 @@ mod tests {
         let held = std::fs::read(&old).unwrap();
         assert!(held.starts_with(MAGIC) && !held.windows(5).any(|w| w == b"Atlas"));
         assert_eq!(v.read(&old).unwrap(), b"the Atlas deadline is Friday");
+        // A plain file slipped in afterwards is not taken for a record.
+        let slipped = dir.path().join("memory/records/m2.json");
+        std::fs::write(&slipped, "planted").unwrap();
+        assert!(v.read(&slipped).is_err());
         // Two writes of the same words differ.
         assert_ne!(v.seal(b"same").unwrap(), v.seal(b"same").unwrap());
         // A changed byte is noticed.
