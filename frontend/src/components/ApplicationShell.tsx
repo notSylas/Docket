@@ -216,6 +216,13 @@ export function ApplicationShell() {
 
   const mode = orbState(ready, state, voiceMode(voice));
   const mic = micAction(voice);
+  // With no voice program the button starts one, in push-to-talk. If that cannot be done, the voice screen says why.
+  const onMic = () => {
+    if (mic) return tellVoice(mic.command);
+    if (voice.running || voice.starting) return;
+    setVoiceProblem('');
+    bridge.startVoice().catch(e => { setVoiceProblem(String(e)); open('voice'); });
+  };
   const missingModel = answeringProblem(readiness);
   const panelButton = (panel: Panel, label: string, icon: React.ReactNode) => (
     <button onClick={() => toggle(panel)} aria-label={label} title={label} aria-expanded={state.panel === panel}>{icon}<span>{label}</span></button>
@@ -241,7 +248,7 @@ export function ApplicationShell() {
         <section className="center">
           <div className="stage">
             <KivonPresence mode={mode} reduced={reduced} suspended={suspended} low={low} onSlow={() => setLowered(true)} />
-            <FloatingDock busy={state.busy !== null} talking={talking} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={() => { if (mic) tellVoice(mic.command); else open('voice'); }} onMute={() => tellVoice('mode off')} />
+            <FloatingDock busy={state.busy !== null} talking={talking} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={onMic} onMute={() => tellVoice('mode off')} />
           </div>
           {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
           {problem && <p className="small" role="alert">{problem}</p>}

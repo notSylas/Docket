@@ -9,7 +9,7 @@ export function FloatingDock({ busy, talking, onStop, onType, voice, onMic, onMu
     <>
       <div className="dock" role="toolbar" aria-label="Response controls">
         <button onClick={onStop} disabled={!busy && !talking} title="Stop response (Esc)" aria-label="Stop response"><StopIcon /></button>
-        <button className="main" onClick={onMic} title={mic?.label ?? 'Voice is not running: set it up'} aria-label={mic?.label ?? 'Set up voice'}><MicIcon /></button>
+        <button className="main" onClick={onMic} title={mic?.label ?? 'Start voice (push-to-talk)'} aria-label={mic?.label ?? 'Start voice'} disabled={!voice.running && voice.starting}><MicIcon /></button>
         {voice.running && !muted && voice.mode === 'ptt' && <button onClick={onMute} title="Mute the microphone" aria-label="Mute the microphone"><MuteIcon /></button>}
         <button onClick={onType} title="Type a request" aria-label="Type a request"><KeyboardIcon /></button>
       </div>

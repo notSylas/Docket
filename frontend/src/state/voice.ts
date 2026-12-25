@@ -29,7 +29,7 @@ const STATE_WORDS: Record<string, string> = {
 export function voiceCaption(v: VoiceState): string {
   if (!v.running) {
     if (v.starting) return 'Voice starting: loading speech models · Not listening yet';
-    return v.problem ? 'Voice stopped · Microphone off' : 'Voice not connected · Microphone off';
+    return v.problem ? 'Voice stopped · Press the microphone to start again' : 'Voice not connected · Press the microphone to start';
   }
   if (v.error && AUDIO_FAULTS.includes(v.error.code)) return 'Microphone problem · Not hearing you';
   if (v.mode === 'off' || v.state === 'disabled') return 'Voice on · Microphone off';

@@ -7,7 +7,7 @@ const on = (state: string, mode: string, left: number | null = null) => ({ runni
 
 test('voice that is not running is off and offers no control', () => {
   const v: VoiceState = { running: false };
-  assert.equal(voiceCaption(v), 'Voice not connected · Microphone off');
+  assert.equal(voiceCaption(v), 'Voice not connected · Press the microphone to start');
   assert.equal(micAction(v), null);
   assert.equal(voiceMode(v), null);
 });
