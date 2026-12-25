@@ -159,19 +159,27 @@ pub(super) fn json_dumps(value: &Value) -> String {
 }
 
 impl Options<'_> {
-    /// Whether `text` is certainly (or, with a counter, measurably) within the cap.
-    pub(super) fn fits(&self, text: &str) -> bool {
-        let count = match &self.counter {
+    fn count(&self, text: &str) -> usize {
+        match &self.counter {
             // A byte-level tokenizer never makes more tokens than bytes; twice that for text its normalizer may expand.
-            Counter::Bounded => text
-                .chars()
-                .map(|c| if c.is_ascii() { 1 } else { 2 * c.len_utf8() })
-                .sum(),
+            Counter::Bounded => bound(text),
             Counter::Heuristic => text.chars().count().div_ceil(3),
-            Counter::Exact(count) => count(text),
-        };
-        count <= self.max_tokens
+            Counter::Exact(tokenizer) => tokenizer.count(text).unwrap_or(usize::MAX),
+        }
     }
+
+    /// Whether `text` is within the cap: certainly, or as the counter measures it.
+    pub(super) fn fits(&self, text: &str) -> bool {
+        // The bound settles most units without encoding them.
+        let certain = matches!(self.counter, Counter::Exact(_)) && bound(text) <= self.max_tokens;
+        certain || self.count(text) <= self.max_tokens
+    }
+}
+
+fn bound(text: &str) -> usize {
+    text.chars()
+        .map(|c| if c.is_ascii() { 1 } else { 2 * c.len_utf8() })
+        .sum()
 }
 
 fn joined(prefix: &str, body: &str) -> String {
@@ -273,8 +281,9 @@ pub(super) fn split_to_fit(
     options: &Options,
     prefix: &str,
 ) -> Result<Vec<String>, Refusal> {
+    // A label line that alone fills the cap leaves nothing to split.
     if options.fits(&joined(prefix, text))
-        || (!prefix.is_empty() && !options.fits(&format!("{prefix} ")))
+        || (!prefix.is_empty() && options.count(prefix) >= options.max_tokens)
     {
         return Ok(vec![text.to_string()]);
     }

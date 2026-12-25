@@ -38,6 +38,9 @@ fancy-regex = "0.14"
 # Excel and PowerPoint import (`office`): the zip entries and their XML. Both already in the workspace lock.
 flate2 = "1.1"
 quick-xml = "0.41"
+# The embedding model's tokenizer (`tokens`), the release the Python package counts chunk sizes with. Without the default
+# features there is no download code and no C library; `fancy-regex` runs the tokenizer's patterns.
+tokenizers = { version = "=0.23.2", default-features = false, features = ["fancy-regex"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

@@ -14,6 +14,8 @@ mod xlsx_layout;
 
 use serde_json::{json, Value};
 
+use crate::tokens::EmbeddingTokenizer;
+
 /// The parser identity the Python importer stamps (the installed library versions its recipes are made from).
 pub const XLSX_PARSER: (&str, &str) = ("openpyxl", "3.1.5");
 pub const PPTX_PARSER: (&str, &str) = ("python-pptx", "1.0.2");
@@ -26,14 +28,26 @@ pub(crate) fn refuse(reason: impl Into<String>) -> Refusal {
     Refusal(reason.into())
 }
 
-/// How chunk sizes are counted. Python uses the embedding model's tokenizer, which is not available here.
+/// How chunk sizes are counted. Python uses the embedding model's tokenizer ([`crate::tokens`]).
 pub enum Counter<'a> {
     /// No tokenizer: a unit that certainly fits under the cap is emitted; a longer one refuses the file.
     Bounded,
     /// `ceil(characters / 3)`, Python's fallback when it has no tokenizer.
     Heuristic,
     /// The embedding tokenizer itself.
-    Exact(&'a dyn Fn(&str) -> usize),
+    Exact(&'a EmbeddingTokenizer),
+}
+
+impl<'a> Counter<'a> {
+    /// What the Python setting `embed_tokenizer` gives: `tokenizer` is [`EmbeddingTokenizer::cached`] of that setting.
+    /// Without it a unit that might need splitting is left to Python.
+    pub fn of(setting: &str, tokenizer: Option<&'a EmbeddingTokenizer>) -> Self {
+        match tokenizer {
+            _ if setting == "heuristic" => Counter::Heuristic,
+            Some(tokenizer) => Counter::Exact(tokenizer),
+            None => Counter::Bounded,
+        }
+    }
 }
 
 pub struct Options<'a> {
