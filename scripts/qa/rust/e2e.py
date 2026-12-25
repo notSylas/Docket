@@ -52,6 +52,8 @@ class Service:
         (base / "regions.txt").write_text(PROSE)
         traffic, shim, worker = base / "core", base / "execute.sh", base / "worker.sh"
         python = ROOT / "agent/python/.venv/bin/python"
+        if not python.exists():  # a worktree has no environment of its own: the one running this script
+            python = sys.executable
         shim.write_text(f"#!/bin/sh\ntee -a {traffic}.requests | {binary} execute | tee -a {traffic}.replies\n")
         # the daemon names its own binary for the worker; this wrapper puts the pass-through in front of it
         override = f"export DOCKET_RUST_EXECUTION_BIN={shim}\n" if pass_through else ""
