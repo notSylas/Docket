@@ -23,6 +23,7 @@ pub mod table_rows;
 pub mod text;
 pub mod withhold;
 
+use super::contradiction::{self, Token};
 use citations::ABSTENTION;
 use docket_core::audit::{self, dates, Audit, Evidence, Proof};
 use docket_core::decimal::Decimal;
@@ -69,14 +70,18 @@ pub fn showable(text: &str) -> bool {
 /// Two passages that word the same statement with different figures: the figure given is not a settled one.
 fn conflicting(cited: &[Support], offered: &[Support], answer: &str) -> bool {
     let stated = text::figures(&text::without_tags(answer));
+    // the same reading as the other document's check: years and the numbers that name a subject are words
     let shape = |s: &str| {
-        let words: std::collections::BTreeSet<String> = s
-            .to_lowercase()
-            .split(|c: char| !c.is_alphabetic())
-            .filter(|w| !w.is_empty())
-            .map(str::to_string)
-            .collect();
-        (words, text::figures(s))
+        let (mut words, mut values) = (std::collections::BTreeSet::new(), vec![]);
+        for token in contradiction::tokens(s) {
+            match token {
+                Token::Word(word) => {
+                    words.insert(word);
+                }
+                Token::Figure(value) => values.push(value),
+            }
+        }
+        (words, values)
     };
     let lines =
         |p: &Support| -> Vec<_> { text::segments(&p.text).iter().map(|s| shape(s)).collect() };

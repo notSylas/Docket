@@ -149,3 +149,40 @@ fn abbreviations_and_list_markers_do_not_split_sentences() {
     assert!(published(source, "Loans need approval by Dr. Maria Lopez."));
     assert!(published("1. Switch off the mains. 2. Open the panel.", "Open the panel."));
 }
+
+/// A05: how a number or a date is written decides nothing; its value still does.
+#[test]
+fn a_number_or_date_written_another_way_is_the_same_one() {
+    for (source, same, other) in [
+        (
+            "The notice period is three months.",
+            "The notice period is 3 months.",
+            "The notice period is 4 months.",
+        ),
+        (
+            "The contract ends on 2027-03-01.",
+            "The contract ends on 1 March 2027.",
+            "The contract ends on 2 March 2027.",
+        ),
+        (
+            "The budget is £1.5 million.",
+            "The budget is £1,500,000.",
+            "The budget is £1,500.",
+        ),
+    ] {
+        let passage = crate::query::fakes::passage("c1", "v1", source);
+        let boundary = docket_core::query::Boundary {
+            version_ids: vec!["v1".into()],
+        };
+        let out = |draft: &str| {
+            let draft = format!("{draft} [policy.txt #c1]");
+            let passages = std::slice::from_ref(&passage);
+            super::publish("What does it say?", &draft, passages, &boundary, &[])
+        };
+        let good = out(same);
+        assert!(!good.abstained && good.violations.is_empty(), "{good:?}");
+        assert!(good.answer.starts_with(same), "{good:?}");
+        let bad = out(other);
+        assert!(bad.abstained || !bad.answer.starts_with(other), "{bad:?}");
+    }
+}

@@ -4,7 +4,7 @@
 
 use super::publish::screen::{self, Screener};
 use super::publish::showable;
-use super::publish::text::{self, find_all, is_match, re};
+use super::publish::text::{self, is_match, re};
 use super::respond::{Cite, Outcome, Reply};
 use docket_core::audit::CONFLICT;
 use docket_core::decimal::Decimal;
@@ -18,23 +18,51 @@ const GENERAL_NOTE: &str =
     "\nNot established: the sources disagree about a figure given above; it is not confirmed.";
 
 #[derive(Debug, PartialEq)]
-enum Token {
+pub(crate) enum Token {
     Word(String),
     Figure(Decimal),
 }
 
-/// Years stay words: figures of different years are different facts, not a disagreement.
-fn tokens(sentence: &str) -> Vec<Token> {
-    let lowered = text::without_tags(sentence).to_lowercase();
-    find_all(re!(r"\d[\d,]*(?:\.\d+)?|[^\W\d_]+"), &lowered)
-        .map(|t| {
-            let plain = t.replace(',', "");
-            match Decimal::parse(&plain) {
-                Ok(value) if !is_match(re!(r"^(?:19|20)\d\d$"), t) => Token::Figure(value),
-                _ => Token::Word(plain),
-            }
-        })
-        .collect()
+/// What a number after one of these names: "Room 2" is another room, not another figure.
+const NAMING: &str = " room building floor plan tier grade level clause section chapter phase stage zone gate unit site block team group class type option version item number no table figure appendix schedule part step branch depot flat bay route model form band category ";
+
+/// Years, ordinals and identifiers stay words: figures of different years or different rooms are different facts, not a
+/// disagreement.
+pub(crate) fn tokens(sentence: &str) -> Vec<Token> {
+    let plain = text::without_tags(sentence);
+    let found = re!(r"\d[\d,]*(?:\.\d+)?|[^\W\d_]+");
+    let mut out: Vec<Token> = vec![];
+    // the word just before, and where it starts and ends
+    let mut before: Option<(&str, usize, usize)> = None;
+    for m in found.find_iter(&plain).filter_map(Result::ok) {
+        let word = m.as_str();
+        let value = word
+            .starts_with(|c: char| c.is_ascii_digit())
+            .then(|| Decimal::parse(&word.replace(',', "")).ok())
+            .flatten();
+        let names = || {
+            is_match(re!(r"^(?:19|20)\d\d$"), word)
+                || is_match(re!(r"^(?:st|nd|rd|th)\b"), &plain[m.end()..])
+                || before.is_some_and(|(w, start, end)| {
+                    let between = &plain[end..m.start()];
+                    let lower = w.to_lowercase();
+                    between.is_empty()
+                        || (matches!(between.trim(), "" | "-" | "#" | ".")
+                            && (NAMING.contains(&format!(" {lower} "))
+                                // "Aldgate 2", not a sentence's first word and not a currency code
+                                || (!plain[..start].trim().is_empty()
+                                    && w.starts_with(char::is_uppercase)
+                                    && w.chars().skip(1).any(char::is_lowercase))))
+                })
+        };
+        let was_word = value.is_none();
+        match value {
+            Some(value) if !names() => out.push(Token::Figure(value)),
+            _ => out.push(Token::Word(word.replace(',', "").to_lowercase())),
+        }
+        before = was_word.then(|| (word, m.start(), m.end()));
+    }
+    out
 }
 
 /// The figures `theirs` puts where `ours` has a figure the answer states, when the two sentences are otherwise the same.
@@ -212,5 +240,10 @@ mod tests {
         // a figure the answer does not state (a clause number) may not be what differs
         let clause = tokens("Under clause 3 the fee is 5.");
         assert!(differing(&clause, &tokens("Under clause 4 the fee is 5."), &stated).is_none());
+        // A09: a number that names the subject is not a figure the two disagree on
+        let stated = [Decimal::parse("1").unwrap(), Decimal::parse("10").unwrap()];
+        let room = tokens("Room 1 holds 10 people.");
+        assert!(differing(&room, &tokens("Room 2 holds 12 people."), &stated).is_none());
+        assert!(differing(&room, &tokens("Room 1 holds 12 people."), &stated).is_some());
     }
 }

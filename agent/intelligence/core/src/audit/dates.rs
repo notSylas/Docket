@@ -47,11 +47,14 @@ fn ordinal(year: i64, month: u32, day: u32) -> Option<i64> {
     Some(y * 365 + y / 4 - y / 100 + y / 400 + i64::from(before + day))
 }
 
-fn dates_in(text: &str) -> Vec<i64> {
+/// Every full date of `text`: where it is written, and its year, month and day.
+fn written_dates(text: &str) -> Vec<(std::ops::Range<usize>, i64, u32, u32)> {
     let mut out = vec![];
-    let mut add = |y: &str, m: Option<u32>, d: &str| {
-        if let (Ok(y), Some(m), Ok(d)) = (y.parse(), m, d.parse()) {
-            out.extend(ordinal(y, m, d));
+    let mut add = |c: &fancy_regex::Captures, y: &str, m: Option<u32>, d: &str| {
+        if let (Ok(y), Some(m), Ok(d), Some(all)) = (y.parse(), m, d.parse(), c.get(0)) {
+            if ordinal(y, m, d).is_some() {
+                out.push((all.range(), y, m, d));
+            }
         }
     };
     let dmy = re!(
@@ -61,15 +64,53 @@ fn dates_in(text: &str) -> Vec<i64> {
         r"(?i)\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+((?:19|20)\d{2})\b"
     );
     for c in captures(dmy, text) {
-        add(&c[3], month(&c[2]), &c[1]);
+        add(&c, &c[3], month(&c[2]), &c[1]);
     }
     for c in captures(mdy, text) {
-        add(&c[3], month(&c[1]), &c[2]);
+        add(&c, &c[3], month(&c[1]), &c[2]);
     }
     for c in captures(re!(r"\b((?:19|20)\d{2})-(\d{2})-(\d{2})\b"), text) {
-        add(&c[1], c[2].parse().ok(), &c[3]);
+        add(&c, &c[1], c[2].parse().ok(), &c[3]);
     }
+    out.sort_by_key(|d| d.0.start);
     out
+}
+
+fn dates_in(text: &str) -> Vec<i64> {
+    written_dates(text)
+        .into_iter()
+        .filter_map(|(_, y, m, d)| ordinal(y, m, d))
+        .collect()
+}
+
+fn rewrite_dates(text: &str, with: impl Fn(i64, u32, u32) -> Option<String>) -> String {
+    let mut out = String::new();
+    let mut at = 0;
+    for (range, y, m, d) in written_dates(text) {
+        if let Some(new) = (range.start >= at).then(|| with(y, m, d)).flatten() {
+            out.push_str(&text[at..range.start]);
+            out.push_str(&new);
+            at = range.end;
+        }
+    }
+    out.push_str(&text[at..]);
+    out
+}
+
+/// Full dates written one way ("1 March 2027" and "2027-03-01" are both "date20270301"), for comparing word by word.
+pub fn canonical_dates(text: &str) -> String {
+    rewrite_dates(text, |y, m, d| Some(format!("date{y}{m:02}{d:02}")))
+}
+
+/// A date the evidence prints, in whatever form, is left as its year alone, as a printed ISO date is read: its day is
+/// then not a figure of its own. A date the evidence does not print is left, so that its day still has to be found.
+pub fn printed_dates_as_years(line: &str, evidence: &[&str]) -> String {
+    let printed: Vec<i64> = evidence.iter().flat_map(|t| dates_in(t)).collect();
+    rewrite_dates(line, |y, m, d| {
+        ordinal(y, m, d)
+            .is_some_and(|o| printed.contains(&o))
+            .then(|| y.to_string())
+    })
 }
 
 /// Is `target` the number of days between two dates that the answer writes and a cited passage or the question prints.

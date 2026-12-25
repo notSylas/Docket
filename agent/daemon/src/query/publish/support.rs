@@ -11,6 +11,8 @@ use super::text::{
     contains, figures, find_all, is_match, re, replace_all, segments, sentence_spans, without_tags,
     CITATION_TAG,
 };
+use docket_core::audit::dates::canonical_dates;
+use docket_core::audit::text::canonical_numbers;
 use docket_core::decimal::Decimal;
 use docket_core::derive::Derivation;
 use std::collections::BTreeSet;
@@ -55,6 +57,7 @@ pub(super) fn tokens(text: &str) -> Vec<String> {
         .replace('$', " dollarsign ")
         .to_lowercase();
     let text = replace_all(re!(r"\bfy\s?(\d{4})\b"), &text, "full year $1");
+    let text = canonical_numbers(&canonical_dates(&text));
     let mut text = text;
     for (word, n) in [("first", 1), ("second", 2), ("third", 3), ("fourth", 4)] {
         text = text.replace(&format!("{word} quarter"), &format!("q{n}"));
