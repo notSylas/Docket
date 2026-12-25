@@ -30,9 +30,9 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 }
 
 /** Turning the lookup on is a privacy choice: what it does is on screen, and it can be for this question only. */
-function LookupOffer({ onLookup }: { onLookup: (always: boolean) => void }) {
+function LookupOffer({ label, onLookup }: { label: string; onLookup: (always: boolean) => void }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <div className="fix"><button onClick={() => setAsking(true)}>Look it up on the internet…</button></div>;
+  if (!asking) return <div className="fix"><button onClick={() => setAsking(true)}>{label}</button></div>;
   return (
     <div className="fix consent" role="group" aria-label="Internet lookup">
       <p>The words of your question will be sent to search engines and weather services. Your documents and mail are not sent.</p>
@@ -87,6 +87,12 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
                 {t.at ? <li><Elapsed since={t.at} /></li> : null}
               </ul>
             )}
+            {!t.done && t.draft && (
+              <div className="drafting">
+                <Answer text={t.draft} arriving={false} />
+                <div className="status">Still being written. This may change.</div>
+              </div>
+            )}
             {t.answer && !onCard && <Answer text={t.answer} arriving={arrived.current.has(t.requestId)} failed={t.outcome === 'infrastructure_failure'} />}
             {cards.map(p => <ProposalCard key={p.id} proposal={p} confirmation={confirmation} />)}
             {t.grounding === 'web' && t.done && (
@@ -103,9 +109,11 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
             )}
             {citationNotes(t.citations).map(note => <div className="status" key={note}>{note}</div>)}
             {t.done && t.grounding === 'model' && t.status === 'answered' && <div className="status">General answer · not checked against your documents</div>}
-            {t === last && t.done && onLookup && !busy && (t.grounding === 'model' || !t.grounding) && NO_LIVE_DATA.test(t.answer) && <LookupOffer onLookup={always => onLookup(t.question, always)} />}
+            {t === last && t.done && onLookup && !busy && (t.lookupOff || ((t.grounding === 'model' || !t.grounding) && NO_LIVE_DATA.test(t.answer))) && (
+              <LookupOffer label={t.lookupOff ? 'Turn on internet lookup and ask again' : 'Look it up on the internet…'} onLookup={always => onLookup(t.question, always)} />
+            )}
             {t === last && t.done && (t.status === 'failed' || t.outcome === 'infrastructure_failure') && <div className="fix"><button onClick={() => onRetry(t.question)} disabled={busy}>Try again</button></div>}
-            {statusLabel(t) !== '' && !onCard && <div className={`status outcome-${t.outcome ?? 'none'}`} data-outcome={t.outcome ?? ''}>{statusLabel(t)}</div>}
+            {statusLabel(t) !== '' && !onCard && !t.lookupOff && <div className={`status outcome-${t.outcome ?? 'none'}`} data-outcome={t.outcome ?? ''}>{statusLabel(t)}</div>}
             {t.details.length > 0 && <ul className="small">{t.details.map(line => <li key={line}>{line}</li>)}</ul>}
             {t.done && t.answer && !onCard && (
               <div className="acts">

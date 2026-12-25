@@ -5,6 +5,7 @@ import { CopyButton } from './ConversationWorkspace.tsx';
 import { CloseIcon, InfoIcon, InternetIcon, MicIcon, ModelIcon, SettingsIcon } from './icons.tsx';
 import { ModelEndpoint } from './ModelEndpoint.tsx';
 import type { Shell } from './useShell.ts';
+import { lookupUnavailable } from '../state/store.ts';
 
 export type Motion = 'auto' | 'reduced' | 'low' | 'full';
 
@@ -97,7 +98,7 @@ export function SettingsDialog({ section, onSection, onClose, status, motion, on
           </>}
           {section === 'voice' && voice}
           {section === 'privacy' && <>
-            <Internet />
+            <Internet unavailable={lookupUnavailable(status?.about)} />
             <Row title="Encryption" help={about.encrypted ? 'Your saved data is encrypted.' : 'Conversations, memory and reminders are saved as ordinary files that other programs under your account can read.'}>
               <span className="value">{about.encrypted ? 'On' : 'Off'}</span>
             </Row>
@@ -130,15 +131,17 @@ export function SettingsDialog({ section, onSection, onClose, status, motion, on
   );
 }
 
-function Internet() {
+function Internet({ unavailable }: { unavailable: boolean }) {
   const [on, setOn] = useState<boolean | null>(null);
   const [problem, setProblem] = useState('');
   const save = (set: boolean | null) => bridge.lookup(set).then(v => { setOn(v); setProblem(''); }, e => setProblem(String(e)));
   useEffect(() => { save(null); }, []);
   return (
     <>
-      <Row title="Look things up on the internet" help="For weather, news and prices. The words of your question go to search engines and weather services; your documents and mail do not.">
-        {on === null
+      <Row title="Look things up on the internet" help={unavailable ? 'Not available: the part that looks things up is not installed, so nothing is sent.' : 'For weather, news and prices. The words of your question go to search engines and weather services; your documents and mail do not.'}>
+        {unavailable
+          ? <input type="checkbox" role="switch" className="switch" aria-label="Look things up on the internet" checked={false} disabled readOnly />
+          : on === null
           ? <span className="value">{problem ? 'Unknown' : 'Checking…'}</span>
           : <input type="checkbox" role="switch" className="switch" aria-label="Look things up on the internet" checked={on} onChange={e => save(e.target.checked)} />}
       </Row>
