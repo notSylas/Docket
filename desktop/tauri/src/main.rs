@@ -92,6 +92,17 @@ async fn cancel(app: State<'_, App>, request_id: String) -> Result<Value, String
     request(app, "POST", "/v1/kernel/cancel".into(), Some(body)).await
 }
 
+/// The documents ticked in a conversation, so that a spoken question keeps to them too. The daemon checks each one.
+#[tauri::command]
+async fn conversation_scope(app: State<'_, App>, id: String, documents: Vec<String>) -> Result<Value, String> {
+    if documents.len() > 50 {
+        return Err("Too many documents chosen.".into());
+    }
+    let documents = documents.iter().map(|d| daemon::id(d)).collect::<Result<Vec<_>, _>>()?;
+    let path = format!("/v1/kernel/conversations/{}/scope", daemon::id(&id)?);
+    request(app, "POST", path, Some(json!({"documents": documents}))).await
+}
+
 #[tauri::command]
 async fn evidence(app: State<'_, App>, task_id: String, chunk_id: String) -> Result<Value, String> {
     let body = json!({"task_id": daemon::id(&task_id)?, "chunk_id": daemon::id(&chunk_id)?, "before": 1, "after": 1});
@@ -261,13 +272,13 @@ fn main() {
     let builder = tauri::Builder::default().manage(App { socket: socket_path(), gate: Gate::default() });
     #[cfg(not(feature = "shots"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
-        status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
+        status, conversations, conversation_open, conversation_new, conversation_delete, conversation_scope, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
         local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness
     ]);
     #[cfg(feature = "shots")]
     let builder = builder.invoke_handler(tauri::generate_handler![
-        status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
+        status, conversations, conversation_open, conversation_new, conversation_delete, conversation_scope, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
         local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
     ]);

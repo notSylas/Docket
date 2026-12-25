@@ -29,6 +29,16 @@ fn main() {
         docket_knowledge::pdf_helper_main();
         return;
     }
+    // The service takes no options. Anything unrecognised ends here: starting anyway once opened, and upgraded, a real
+    // library for someone who only asked which version this was.
+    if let Some(other) = std::env::args_os().nth(1).filter(|a| a != "execute") {
+        if other == "--version" || other == "-V" {
+            println!("docketd {}", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+        eprintln!("docketd takes no options; it is started by ./docket or the desktop launcher.");
+        std::process::exit(2);
+    }
     if let Ok(program) = std::env::current_exe() {
         docket_knowledge::use_pdf_helper(program);
     }

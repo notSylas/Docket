@@ -51,7 +51,7 @@ pub fn turn_body(text: &str, conversation: Option<&str>, request: &str, document
         return Err("Too many documents chosen.".into());
     }
     let documents = documents.iter().map(|d| id(d)).collect::<Result<Vec<_>, _>>()?;
-    let mut body = json!({"utterance": text, "request_id": id(request)?, "documents": documents, "stream": true, "channel": "webview"});
+    let mut body = json!({"utterance": text, "request_id": id(request)?, "documents": documents, "stream": true, "drafts": true, "channel": "webview"});
     if let Some(c) = conversation {
         body["conversation_id"] = json!(id(c)?);
     }
@@ -99,7 +99,7 @@ mod tests {
         let body = turn_body("  hello ", Some("c1"), "r1", &[]).unwrap();
         let mut keys: Vec<&String> = body.as_object().unwrap().keys().collect();
         keys.sort();
-        assert_eq!(keys, ["channel", "conversation_id", "documents", "request_id", "stream", "utterance"]);
+        assert_eq!(keys, ["channel", "conversation_id", "documents", "drafts", "request_id", "stream", "utterance"]);
         assert_eq!(body["utterance"], "hello");
         // The daemon takes no agreement from this channel, and the page has no say in it.
         assert_eq!(body["channel"], "webview");
