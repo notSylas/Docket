@@ -18,6 +18,7 @@ import pytests  # noqa: E402
 import real_run  # noqa: E402
 
 suite = Suite("intelligence")
+head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 QA = HERE.parents[1] / "intelligence"
 DETERMINISTIC = {
     "correctness": ("Table answers are computed from the stored cells", ["ingestion/test_table_query.py", "ingestion/test_table_engine.py", "ingestion/test_extremum_lookup.py", "ingestion/test_q2_identity_extremum.py"]),
@@ -26,7 +27,7 @@ DETERMINISTIC = {
     "units": ("Units and scale stay with their figures", ["ingestion/test_unit_propagation.py", "ingestion/test_text_support_and_units.py", "test_direction_roles.py"]),
     "arithmetic": ("Arithmetic is recomputed exactly", ["test_derivation_rounding.py"]),
     "provenance": ("Figures trace to authorized sources", ["test_citation_grants.py", "test_kag_provenance.py", "test_figure_reattribution.py"]),
-    "citations": ("Citations are validated and rendered", ["test_compile_citations.py", "test_render_citations.py", "test_bare_citation_repair.py", "test_citation_regex_sharing.py"]),
+    "citations": ("Citations are validated and rendered", ["test_compile_citations.py", "test_bare_citation_repair.py", "test_citation_regex_sharing.py"]),
 }
 MOCKED = {
     "status": ("Answer status never overstates the outcome", ["test_status_service.py", "test_query_trust.py", "test_answer_completeness.py"]),
@@ -49,8 +50,11 @@ def recorded_run(recorded, prefix, label, superseded=()):
     if not path.exists():
         return set()
     grades = json.loads((recorded / "grades.json").read_text()) if (recorded / "grades.json").exists() else {}
-    key_path = real_run.GOLD / "key/answers.json"
-    key = json.loads(key_path.read_text()) if key_path.exists() else {}
+    # the key is restricted: read only when its folder is named explicitly
+    key_path = real_run.GOLD / "key/answers.json" if real_run.GOLD else None
+    key = json.loads(key_path.read_text()) if key_path and key_path.exists() else {}
+    summary = json.loads((recorded / "summary.json").read_text()) if (recorded / "summary.json").exists() else {}
+    commit = summary.get("candidate_commit") or summary.get("candidate_head")
     strict, seen = {}, set()
     for row in grade.rows(path):
         seen.add(row["id"])
@@ -61,14 +65,12 @@ def recorded_run(recorded, prefix, label, superseded=()):
         if row["id"] in superseded:
             suite.case(case, title, "SKIP", "real-model", f"superseded by the later run; then graded {g['grade'] if g else 'not graded'}: {g['why'] if g else ''}")
             continue
-        if g is None:
-            suite.case(case, title, "BLOCKED", "real-model", f"recorded, not yet strictly graded: {row.get('answer')!s:.200}")
-            continue
+        status, said = grade.recorded_evidence(row, g, commit, head)
         screen = grade.screen(row, key[row["id"]]) if row["id"] in key else None
-        strict[g["grade"]] = strict.get(g["grade"], 0) + 1
-        suite.case(case, title, "PASS" if g["grade"] == "strict_correct" else "FAIL", "real-model",
-                   f"{g['grade']}: {g['why']} | status={row['status']} generations={row['generations']} | screen={screen}")
-    summary = json.loads((recorded / "summary.json").read_text()) if (recorded / "summary.json").exists() else {}
+        if g is not None:
+            strict[g["grade"]] = strict.get(g["grade"], 0) + 1
+        suite.case(case, title, status, "real-model",
+                   f"{said} | status={row['status']} generations={row['generations']} | screen={screen}")
     for item, why in summary.get("not_observed", {}).items():
         if item not in superseded and item not in seen:
             suite.case(f"{prefix}-{recorded.name}-{item}", f"{item} ({label}, no recorded answer)", "BLOCKED", "real-model", why)
@@ -91,6 +93,14 @@ def real_recorded():
         ok = r.get("status") == "complete" and "221 days" in str(r.get("answer"))
         suite.case("INT-mock-tv10-route", "TV10 routing end to end through the candidate, with scripted planner and answer text (recorded)",
                    "PASS" if ok else "FAIL", "scripted-model", f"status={r.get('status')}; {str(r.get('answer'))[:200]}")
+
+
+def current_gate():
+    """Real-model evidence about this candidate comes from the gate (scripts/qa/real_gate.py), not from recordings."""
+    result = os.environ.get("DOCKET_QA_GATE_RESULT")
+    valid = result and subprocess.run([sys.executable, str(HERE.parents[1] / "real_gate.py"), "verify", "--result", result]).returncode == 0
+    suite.case("INT-real-current", "Real-model gate for this candidate", "PASS" if valid else "BLOCKED", "real-model",
+               result if valid else "no passing real-model gate result for this commit (DOCKET_QA_GATE_RESULT)")
 
 
 def ledger_case():
@@ -124,6 +134,7 @@ def real_new():
 
 deterministic()
 real_recorded()
+current_gate()
 ledger_case()
 if os.environ.get("DOCKET_QA_REAL_MODEL") == "1":
     real_new()

@@ -3,17 +3,41 @@
 Exit code: 0 nothing failed (which is not the same as passed: read the verdicts), 1 a suite or the report failed,
 2 the harness itself failed (suite missing, killed or without results; report crashed or unreadable input),
 3 --strict (the release gate) and the profile's overall verdict is not PASS."""
-import argparse, os, pathlib, subprocess, sys, time
+import argparse, json, os, pathlib, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from qalib import candidate_identity  # noqa: E402
 ORDER = ["doctor", "engineering", "intelligence", "security", "desktop", "voice", "computer", "browser", "performance", "package"]
 CORE_ORDER = ["doctor", "engineering", "intelligence", "security"]  # see report/verdicts.py CORE
 
 
-def run_dir():
-    base = HERE.parents[1] / "research" / "automated-qualification"
-    path = pathlib.Path(os.environ.get("QA_RUN") or base / time.strftime("%Y-%m-%d-%H%M"))
-    path.mkdir(parents=True, exist_ok=True)
+def run_dir(identity, profile):
+    """A run directory belongs to one candidate and profile. A new one is never shared; a named one (QA_RUN) may be
+    continued only for the same candidate."""
+    wanted = {"candidate": identity, "profile": profile}
+    named = os.environ.get("QA_RUN")
+    if named:
+        path = pathlib.Path(named)
+        path.mkdir(parents=True, exist_ok=True)
+    else:
+        base = HERE.parents[1] / "research" / "automated-qualification"
+        base.mkdir(parents=True, exist_ok=True)
+        stem = time.strftime("%Y-%m-%d-%H%M%S") + "-" + identity["commit"][:8]
+        for attempt in range(100):
+            path = base / (stem if not attempt else f"{stem}-{attempt}")
+            try:
+                path.mkdir()
+                break
+            except FileExistsError:
+                continue
+    marker = path / "run.json"
+    if marker.is_file():
+        if json.loads(marker.read_text()).get("candidate") != identity:
+            raise SystemExit(f"harness: {path} holds a run of another candidate; use a new directory")
+    elif any(path.glob("*/results.json")):
+        raise SystemExit(f"harness: {path} holds results with no recorded candidate; use a new directory")
+    marker.write_text(json.dumps(wanted))
     return path
 
 
@@ -39,7 +63,7 @@ def main(argv):
     names = args.names
     if names == ["all"]:
         names = CORE_ORDER if args.profile == "core" else ORDER
-    out, worst = run_dir(), 0
+    out, worst = run_dir(candidate_identity(), args.profile), 0
     for name in names:
         if args.profile == "core" and name not in CORE_ORDER:
             print(f"excluded by the core profile (not run, not passed): {name}")

@@ -11,7 +11,7 @@ import procs  # noqa: E402
 import scripted_model  # noqa: E402
 
 suite = Suite("performance")
-MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
+MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or ROOT)
 VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "agent/python/.venv")
 TARGET = pathlib.Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target")
 sys.path.insert(0, str(ROOT / "agent/python/tests/e2e"))
