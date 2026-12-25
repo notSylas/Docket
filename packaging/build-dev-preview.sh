@@ -78,6 +78,7 @@ mkdir -p "$STAGE/share/obscura" && cp -a "$ROOT"/packaging/obscura/. "$STAGE/sha
 cp "$ROOT/config/kernel-settings.json" "$STAGE/share/"
 cp "$ROOT/voice/kivon/kivon.toml" "$STAGE/share/"
 cp "$ROOT/scripts/keyring_key.py" "$STAGE/share/"
+cp "$ROOT/agent/python/src/docket/assets/docket.svg" "$STAGE/share/"
 # The voice program starts these helper scripts from VOICE_RD_ROOT (speech engines and wording); without them it cannot run.
 if [ "$WITH_VOICE" = 1 ]; then
   cp "$ROOT"/voice/tools/*.py "$STAGE/share/voice/tools/"

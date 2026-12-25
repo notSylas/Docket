@@ -9,7 +9,7 @@ button.primary,.drawer-content button.primary,.composer .send{background:#fff;co
 
 header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .brand{font-size:13px;letter-spacing:.3em;font-weight:500;flex:1;color:#ffffffb0}
-.mark{background:linear-gradient(135deg,#7dd3fc,#c4b5fd,#f9a8d4);border:0;width:14px;height:14px}
+.mark{background:url(./orb.svg) center/contain no-repeat;border:0;width:20px;height:20px}
 .tools button{padding:0;width:40px;justify-content:center}
 .local{margin:0 8px 0 0}
 .local:before{background:#7dd3fc}

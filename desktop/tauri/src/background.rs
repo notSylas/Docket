@@ -34,6 +34,10 @@ pub fn start(app: &tauri::App) {
     let close_hides = tray.is_some();
     watch(app.handle().clone(), socket, tray);
     let Some(window) = app.get_webview_window("main") else { return };
+    // the dock and the window switcher read the icon from the window itself
+    if let Some(icon) = app.default_window_icon() {
+        let _ = window.set_icon(icon.clone());
+    }
     if !close_hides {
         return;
     }

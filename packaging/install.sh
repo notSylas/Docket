@@ -89,7 +89,7 @@ install -m 0755 "$HERE"/launcher/docket "$HERE"/launcher/docket-desktop "$HERE"/
 install -m 0644 "$HERE/launcher/docket-reaper.py" "$PREFIX/lib/docket-reaper.py"
 install -m 0755 "$HERE/uninstall.sh" "$PREFIX/bin/docket-uninstall"
 install -m 0644 "$HERE/launcher/docket-env.sh" "$PREFIX/lib/docket-env.sh"
-install -m 0644 "$HERE/share/kernel-settings.json" "$HERE/share/kivon.toml" "$HERE/share/keyring_key.py" "$PREFIX/share/"
+install -m 0644 "$HERE/share/docket.svg" "$HERE/share/kernel-settings.json" "$HERE/share/kivon.toml" "$HERE/share/keyring_key.py" "$PREFIX/share/"
 [ ! -d "$HERE/share/voice" ] || cp -a "$HERE/share/voice/." "$PREFIX/voice/"
 cp -a "$HERE/docs/." "$PREFIX/docs/"
 [ ! -d "$HERE/share/obscura" ] || cp -a "$HERE/share/obscura" "$PREFIX/share/"
@@ -101,7 +101,7 @@ if [ "$MENU" = 1 ]; then
   # A .desktop file needs an absolute path; it is generated here, in the user's own folder, and removed by docket-uninstall.
   # Exec is parsed by the desktop, not a shell: quote the path (spaces), escape what the Desktop Entry rules reserve.
   EXEC="$("$PY" -I -c 'import re, sys; a = re.sub(r"([\\\"`$])", r"\\\1", sys.argv[1]).replace("%", "%%"); print("\"" + a.replace("\\", "\\\\") + "\"")' "$PREFIX/bin/docket-desktop")"
-  printf '[Desktop Entry]\nType=Application\nName=Docket\nComment=Local document assistant\nExec=%s\nTerminal=false\nCategories=Office;Utility;\nX-Docket-Prefix=%s\n' "$EXEC" "$PREFIX" > "$APPS/docket.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=Docket\nComment=Local document assistant\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Office;Utility;\nX-Docket-Prefix=%s\n' "$EXEC" "$PREFIX/share/docket.svg" "$PREFIX" > "$APPS/docket.desktop"
   echo "menu $APPS/docket.desktop" >> "$PREFIX/INSTALL-RECORD.tmp"
   echo "Menu entry: $APPS/docket.desktop"
 fi

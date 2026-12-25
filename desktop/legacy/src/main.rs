@@ -72,6 +72,7 @@ fn main() -> eframe::Result {
             .with_inner_size(initial_size())
             .with_min_inner_size([640.0, 420.0])
             .with_app_id("docket")
+            .with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../../tauri/icons/icon.png")).unwrap_or_default())
             .with_title("Docket"),
         ..Default::default()
     };
