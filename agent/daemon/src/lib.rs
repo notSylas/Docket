@@ -83,7 +83,7 @@ pub async fn serve_with_execution(
             .wait_all_finished(std::time::Duration::from_secs(10))
             .await;
     };
-    let result = axum::serve(listener, app)
+    let result = axum::serve(socket::OwnerOnly::new(listener), app)
         .with_graceful_shutdown(shutdown)
         .await;
     let _ = stop_tx.send(true);
