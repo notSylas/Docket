@@ -33,7 +33,7 @@ from docket.core.db.models import EvidenceVersion, Source, VersionStatus
 from docket.core.writer_lock import lock_for_sessions
 from docket.knowledge.evidence.references import count_blob_references, delete_blob_references_for
 from docket.knowledge.evidence.structure_store import delete_structures
-from docket.documents.ingestion.ignore import dump_rules_json, parse_rules_json
+from docket.documents.ingestion.ignore import IgnoreRulesError, dump_rules_json, parse_rules_json
 from docket.knowledge.sources.documents import document_id_for
 
 logger = logging.getLogger(__name__)
@@ -147,8 +147,11 @@ def _carry_out(context, journal: Path) -> RemovalResult:
         if source is not None and not managed:
             relative = os.path.relpath(path, source.path)
             if relative != "." and not relative.startswith(".."):
-                rules = parse_rules_json(source.rules_json)
-                if Path(relative).as_posix() not in rules["ignored_files"]:
+                try:
+                    rules = parse_rules_json(source.rules_json, strict=True)
+                except IgnoreRulesError:  # leave them as they are: indexing is stopped until they are fixed
+                    rules = None
+                if rules is not None and Path(relative).as_posix() not in rules["ignored_files"]:
                     rules["ignored_files"].append(Path(relative).as_posix())
                     source.rules_json = dump_rules_json(rules)
         session.execute(text("DELETE FROM ingest_queue WHERE source_id = :s AND file_path = :p"), {"s": source_id, "p": path})

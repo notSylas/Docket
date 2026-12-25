@@ -36,12 +36,14 @@ back (`ChangeSet.held_back`) instead of wiping the index.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import threading
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from datetime import timezone
 from pathlib import Path
 
 import watchfiles
@@ -49,7 +51,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
 from docket.core.db.models import EvidenceVersion, Source, SourceStatus, VersionStatus
-from docket.documents.ingestion.ignore import DOCKETIGNORE_NAME, IgnoreRules, discover
+from docket.documents.ingestion.ignore import DOCKETIGNORE_NAME, IgnoreRules, IgnoreRulesError, discover
 from docket.documents.ingestion.pipeline import DISCOVERABLE_EXTENSIONS
 from docket.knowledge.sources.manager import SourceNotFoundError
 from docket.knowledge.sources.session import read_preferences, write_preferences
@@ -113,6 +115,49 @@ def _stat(path: Path) -> tuple[int, float] | None:
     return st.st_size, st.st_mtime
 
 
+# What this process has already checked: files whose bytes matched although their inode changed after indexing, and the
+# retries of failed files. Both only save work, so a restart simply checks once more.
+_verified: dict[str, tuple[int, float, int]] = {}
+_retries: dict[str, tuple[int, float]] = {}  # path -> (attempts, not before)
+_RETRY_FIRST_AFTER_S = 60.0
+_RETRY_BASE_S = 300.0
+_RETRY_MAX = 5
+
+
+def _retry_due(key: str, observed_at) -> bool:
+    """A failed file is tried again (a missing model or parser may be back), a few times, further apart each time."""
+    now = time.time()
+    attempts, not_before = _retries.get(key, (0, 0.0))
+    if attempts >= _RETRY_MAX or now < not_before or now - _epoch(observed_at) < _RETRY_FIRST_AFTER_S:
+        return False
+    _retries[key] = (attempts + 1, now + _RETRY_BASE_S * 4 ** attempts)
+    return True
+
+
+def _epoch(observed_at) -> float:
+    return observed_at.replace(tzinfo=timezone.utc).timestamp() if observed_at.tzinfo is None else observed_at.timestamp()
+
+
+def _rewritten_in_place(path: Path, content_hash: str, observed_at, deadline: float | None) -> bool:
+    """Same size and mtime, but the inode changed after indexing (a restored or synchronised copy keeps the old mtime;
+    nothing can set ctime back): read the bytes and compare."""
+    try:
+        st = path.stat()
+        mark = (st.st_size, st.st_mtime, st.st_ctime_ns)
+        if st.st_ctime <= _epoch(observed_at) or _verified.get(str(path)) == mark:
+            return False
+        if deadline is not None and time.monotonic() > deadline:
+            return False
+        with open(path, "rb") as handle:
+            digest = hashlib.file_digest(handle, "sha256").hexdigest()
+    except OSError:
+        return False
+    if digest != content_hash:
+        return True
+    _verified[str(path)] = mark
+    return False
+
+
 def _differs(known: tuple[int, float | None, VersionStatus], size: int, mtime: float) -> bool:
     stored_size, stored_mtime, status = known
     if status == VersionStatus.PENDING:  # never finished: needs processing
@@ -146,6 +191,8 @@ def catch_up(
                 EvidenceVersion.byte_size,
                 EvidenceVersion.source_mtime,
                 EvidenceVersion.status,
+                EvidenceVersion.content_hash,
+                EvidenceVersion.observed_at,
             ).where(
                 EvidenceVersion.source_id == source_id,
                 EvidenceVersion.status.in_(_TRACKED),
@@ -153,8 +200,10 @@ def catch_up(
             )
         ).all()
     known: dict[str, tuple[int, float | None, VersionStatus]] = {
-        path: (size, mtime, status) for path, size, mtime, status in rows
+        path: (size, mtime, status) for path, size, mtime, status, _digest, _seen in rows
     }
+    stored = {path: (digest, observed) for path, *_rest, digest, observed in rows}
+    verify_until = None if time_budget_s is None else time.monotonic() + time_budget_s
     out = ChangeSet(source_id)
     if not root.is_dir():
         out.unreachable = True
@@ -188,6 +237,11 @@ def catch_up(
             out.new.append(path)
         elif _differs(entry, *st):
             out.changed.append(path)
+        elif entry[2] == VersionStatus.FAILED:
+            if _retry_due(key, stored[key][1]):
+                out.changed.append(path)
+        elif _rewritten_in_place(path, *stored[key], verify_until):
+            out.changed.append(path)
 
     full_pass = start_after is None and not report.incomplete
     rules = IgnoreRules.for_root(root, rules_json) if enabled else IgnoreRules()
@@ -201,13 +255,15 @@ def catch_up(
                 out.deleted.append(path)
             continue
         if full_pass:
-            continue  # exists but discovery skipped it: ignored or not a real document
+            out.changed.append(path)  # discovery now excludes it: the path-level run retires it
+            continue
         # Partial walk: this file lay outside the scanned part. Check it by stat.
         try:
             rel = path.relative_to(root)
         except ValueError:
             continue
         if path.suffix.lower() not in DISCOVERABLE_EXTENSIONS or (enabled and rules.path_ignored(rel)):
+            out.changed.append(path)
             continue
         out.checked += 1
         if _differs(entry, *st):
@@ -407,7 +463,11 @@ class _SourceWatch(threading.Thread):
         source = self._source()
         if source is None or not self._root_ok(source):
             return
-        paths = self._scan(reason)
+        try:
+            paths = self._scan(reason)
+        except IgnoreRulesError as exc:  # nothing is indexed until the rules can be read; try again next time
+            logger.warning("freshness check of %s skipped: %s", self.source_id, exc)
+            return
         self._deliver(paths, reason, incomplete=self._cursor is not None)
 
     # -- thread body ---------------------------------------------------------
@@ -433,7 +493,11 @@ class _SourceWatch(threading.Thread):
             return "periodic"
         count = self._tree_hint
         if count is None:
-            rules = IgnoreRules.for_root(root, source.rules_json)
+            try:
+                rules = IgnoreRules.for_root(root, source.rules_json)
+            except IgnoreRulesError:
+                self.reason = "error"
+                return "periodic"
             count = _count_entries(root, rules, self.mon.large_tree_entries, 10.0)
         if count > self.mon.large_tree_entries:
             self.reason = "large"
@@ -448,7 +512,11 @@ class _SourceWatch(threading.Thread):
         if source is None:
             return "periodic"
         root = Path(source.path)
-        rules = IgnoreRules.for_root(root, source.rules_json)
+        try:
+            rules = IgnoreRules.for_root(root, source.rules_json)
+        except IgnoreRulesError:
+            self.reason = "error"
+            return "periodic"
         deb = Debouncer(self.mon.debounce_s, self.mon.max_batch_s)
         self.mode, self.reason = "watching", ""
         try:

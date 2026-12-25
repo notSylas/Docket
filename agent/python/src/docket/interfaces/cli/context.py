@@ -312,9 +312,9 @@ class AppContext:
 
     @cached_property
     def parse_pool(self):
-        """Process pool for parallel Docling parsing; `None` (sequential,
-        in-process) when `DOCKET_PARSE_WORKERS=1`."""
-        if self.settings.parse_workers <= 1:
+        """Isolated Docling parse processes with a per-file deadline, one or more (`DOCKET_PARSE_WORKERS`);
+        `None` (in-process, no deadline) only when that is 0."""
+        if self.settings.parse_workers < 1:
             return None
         from functools import partial
 

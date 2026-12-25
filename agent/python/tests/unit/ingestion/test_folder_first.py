@@ -5,6 +5,8 @@ versions."""
 from __future__ import annotations
 
 import json
+
+import pytest
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,6 +16,7 @@ from conftest import _write_xlsx
 from docket.core.db.models import EvidenceVersion, Source, VersionStatus
 from docket.interfaces.cli.quiet import ignore_notices
 from docket.documents.ingestion.ignore import (
+    IgnoreRulesError,
     IgnoreRules,
     discover,
     dump_rules_json,
@@ -70,15 +73,16 @@ def test_stored_include_keeps_only_matching_paths(tmp_path):
     assert not ignore.path_ignored(Path("a/deep/two.pdf"))
 
 
-def test_stored_rules_extend_docketignore_and_tolerate_garbage(tmp_path):
+def test_stored_rules_extend_docketignore_and_refuse_garbage(tmp_path):
     (tmp_path / ".docketignore").write_text("scratch.pdf\n")
     for rel in ["scratch.pdf", "old/x.pdf", "ok.pdf"]:
         _touch(tmp_path, rel)
     report = discover(tmp_path, extensions=EXT, extra_rules='{"exclude": ["old/"]}')
     assert _names(report, tmp_path) == ["ok.pdf"]
-    for bad in ("not json", "[1, 2]", '{"exclude": "old/"}', None):
-        again = discover(tmp_path, extensions=EXT, extra_rules=bad)
-        assert _names(again, tmp_path) == ["ok.pdf", "old/x.pdf"]
+    for bad in ("not json", "[1, 2]", '{"exclude": "old/"}'):
+        with pytest.raises(IgnoreRulesError):  # RI-002: guessing "no rules" would index what was excluded
+            discover(tmp_path, extensions=EXT, extra_rules=bad)
+    assert _names(discover(tmp_path, extensions=EXT, extra_rules=None), tmp_path) == ["ok.pdf", "old/x.pdf"]
 
 
 def test_dump_rules_json_round_trip():
