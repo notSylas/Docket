@@ -25,11 +25,11 @@ use serde_json::{json, Value};
 
 use super::pyjson::{dumps, Layout};
 use super::structure::{self, Identity};
-use super::text::{sha256_hex, Prepared};
+use super::text::{sha256_hex, Prepared, Structure};
 use super::Unsure;
+use crate::office::Recipe;
 use crate::writer_lock::utc_now;
 
-const PARSER: (&str, &str) = ("offline-text", "1");
 const COLUMNS: [&str; 5] = [
     "chunk_id",
     "source_id",
@@ -130,7 +130,11 @@ fn mime_type(name: &str) -> Option<String> {
         .or_else(|| built_in(&lower))
 }
 
-/// The text the two indexes see of each chunk: `file name > headings`, then the chunk (`index/context.py`).
+/// `CONTEXT_LINE_MAX_CHARS`.
+const CONTEXT_LINE_MAX_CHARS: usize = 400;
+
+/// The text the two indexes see of each chunk: `file name > headings`, a row's `Context:` line, then the chunk
+/// (`index/context.py`).
 pub(crate) fn index_texts(file_name: &str, prepared: &Prepared) -> Vec<String> {
     let trimmed = |s: &str| s.trim_matches(crate::pyfmt::is_space).to_string();
     prepared
@@ -141,10 +145,28 @@ pub(crate) fn index_texts(file_name: &str, prepared: &Prepared) -> Vec<String> {
                 .chain(unit.heading_path.iter().map(|h| trimmed(h)))
                 .filter(|s| !s.is_empty())
                 .collect();
-            if segments.is_empty() {
+            let context: Vec<String> = unit
+                .context
+                .iter()
+                .map(|c| trimmed(c))
+                .filter(|c| !c.is_empty())
+                .collect();
+            let mut prefix = segments.join(" > ");
+            if !context.is_empty() {
+                let joined: String = context
+                    .join("; ")
+                    .chars()
+                    .take(CONTEXT_LINE_MAX_CHARS)
+                    .collect();
+                if !prefix.is_empty() {
+                    prefix.push('\n');
+                }
+                prefix = format!("{prefix}Context: {joined}");
+            }
+            if prefix.is_empty() {
                 unit.text.clone()
             } else {
-                format!("{}\n{}", segments.join(" > "), unit.text)
+                format!("{prefix}\n{}", unit.text)
             }
         })
         .collect()
@@ -330,7 +352,7 @@ impl Store {
     }
 
     /// `EvidenceManager.ingest_file`: keep the bytes and make (or find) the file's current version.
-    pub fn version(&mut self, path: &Path) -> Result<Version> {
+    pub fn version(&mut self, path: &Path, prepared: &Prepared) -> Result<Version> {
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -381,7 +403,8 @@ impl Store {
         transaction.execute(
             "INSERT INTO evidence_versions (id, source_id, file_path, content_hash, byte_size, mime_type, observed_at, \
              parser_name, parser_version, status, source_mtime) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'PENDING', ?10)",
-            params![id, self.source_id, stored, hash, bytes.len() as i64, mime, now(), PARSER.0, PARSER.1, mtime],
+            params![id, self.source_id, stored, hash, bytes.len() as i64, mime, now(), prepared.recipe.parser_name,
+                    prepared.recipe.parser_version, mtime],
         )?;
         transaction.execute(
             "INSERT INTO evidence_blob_references (id, content_hash, referencing_table, referencing_id, role, created_at) \
@@ -467,19 +490,14 @@ impl Store {
         Ok(())
     }
 
-    /// The `chunk_recipes` row of this importer's chunking, and its id.
-    fn recipe(&self, cap: usize) -> Result<String> {
-        let splitter = format!("text_exact_v1:max_tokens={cap}:decoded_v=1");
-        let fields = json!({"chunk_size": 0, "overlap": 0, "splitter": splitter,
-                            "parser_name": PARSER.0, "parser_version": PARSER.1});
-        let id = format!(
-            "rcp_{}",
-            &sha256_hex(dumps(&fields, Layout::Spaced, true).as_bytes())[..24]
-        );
+    /// The `chunk_recipes` row of this file's chunking, and its id.
+    fn recipe(&self, recipe: &Recipe) -> Result<String> {
+        let id = recipe.id();
         self.database.execute(
             "INSERT OR IGNORE INTO chunk_recipes (id, chunk_size, overlap, splitter, parser_name, parser_version, created_at) \
-             VALUES (?1, 0, 0, ?2, ?3, ?4, ?5)",
-            params![id, splitter, PARSER.0, PARSER.1, now()],
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![id, recipe.chunk_size as i64, recipe.overlap as i64, recipe.splitter, recipe.parser_name,
+                    recipe.parser_version, now()],
         )?;
         Ok(id)
     }
@@ -491,7 +509,6 @@ impl Store {
         file_name: &str,
         prepared: &Prepared,
         vectors: &[Vec<f32>],
-        cap: usize,
         structured: bool,
     ) -> Result<Indexed> {
         if vectors.len() != prepared.units.len()
@@ -501,13 +518,15 @@ impl Store {
                 "the embedding model returned vectors of the wrong size".into(),
             ));
         }
-        let mut manifest: Value =
-            serde_json::from_slice(&std::fs::read(self.manifest_path(&version.content_hash))?)?;
-        manifest["decoded_text"] = json!({
-            "encoding": prepared.encoding, "lossy": prepared.lossy, "version": 1, "sha256": prepared.text_sha256,
-        });
-        self.write_manifest(&version.content_hash, &manifest)?;
-        let recipe = self.recipe(cap)?;
+        if let Some(decoded) = &prepared.decoded {
+            let mut manifest: Value =
+                serde_json::from_slice(&std::fs::read(self.manifest_path(&version.content_hash))?)?;
+            manifest["decoded_text"] = json!({
+                "encoding": decoded.encoding, "lossy": decoded.lossy, "version": 1, "sha256": decoded.text_sha256,
+            });
+            self.write_manifest(&version.content_hash, &manifest)?;
+        }
+        let recipe = self.recipe(&prepared.recipe)?;
         let chunk_ids: Vec<String> = prepared
             .units
             .iter()
@@ -532,10 +551,10 @@ impl Store {
             ];
             self.append(rows, vectors)?;
         }
-        if let Some(sheet) = prepared.sheet.as_ref().filter(|_| structured) {
+        if structured && !matches!(prepared.structure, Structure::None) {
             // Never a reason to fail the file: the chunks are the evidence, with or without it.
             if self
-                .structure(version, file_name, prepared, sheet, &chunk_ids)
+                .structure(version, file_name, prepared, &chunk_ids)
                 .is_err()
             {
                 tracing::warn!("import: structured evidence was not stored");
@@ -591,24 +610,34 @@ impl Store {
         version: &Version,
         file_name: &str,
         prepared: &Prepared,
-        sheet: &structure::CsvSheet,
         chunk_ids: &[String],
     ) -> Result<()> {
-        let cells: Vec<(String, u64, u64)> = prepared
-            .units
-            .iter()
-            .zip(chunk_ids)
-            .filter_map(|(unit, id)| unit.cell.map(|(r, c)| (id.clone(), r, c)))
-            .collect();
         let identity = Identity {
             source_id: &self.source_id,
             version_id: &version.id,
             content_hash: &version.content_hash,
             file_name,
-            encoding: prepared.encoding,
+            parser_name: prepared.recipe.parser_name,
+            parser_version: prepared.recipe.parser_version,
         };
-        let record = structure::record(&identity, sheet, &cells)
-            .map_err(|unsure| Failed(unsure.0.into()))?;
+        let units = || prepared.units.iter().zip(chunk_ids);
+        let record = match &prepared.structure {
+            Structure::None => return Ok(()),
+            Structure::Csv(sheet) => {
+                let cells: Vec<(String, u64, u64)> = units()
+                    .filter_map(|(unit, id)| unit.cell.map(|(r, c)| (id.clone(), r, c)))
+                    .collect();
+                let encoding = prepared.decoded.as_ref().map_or("", |d| d.encoding);
+                structure::record(&identity, encoding, sheet, &cells)
+            }
+            Structure::Workbook(body) => {
+                let rows: Vec<(&str, &str)> = units()
+                    .map(|(unit, id)| (id.as_str(), unit.locator_json.as_str()))
+                    .collect();
+                structure::workbook(&identity, body, &rows)
+            }
+        }
+        .map_err(|unsure| Failed(unsure.0.into()))?;
         let path = self
             .data_dir
             .join("evidence_store/structure/v1")

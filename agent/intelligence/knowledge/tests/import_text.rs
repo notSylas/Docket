@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use docket_knowledge::import::{is_binary, prepare, Counter, Kind};
+use docket_knowledge::import::{is_binary, prepare, Counter, Kind, OfficeSettings};
 
 /// A fixed, seeded sequence.
 struct Random(u64);
@@ -138,7 +138,7 @@ fn files_are_read_and_cut_as_python_reads_them() {
     let mut left = 0;
     let mut wrong = Vec::new();
     for (tokenizer, cap) in [("heuristic", 24), ("Qwen/Qwen3-Embedding-0.6B", 16)] {
-        let Ok(mut counter) = Counter::load(tokenizer) else {
+        let Ok(counter) = Counter::load(tokenizer) else {
             eprintln!("skipped: {tokenizer} is not cached");
             continue;
         };
@@ -171,7 +171,18 @@ fn files_are_read_and_cut_as_python_reads_them() {
             let bytes = std::fs::read(folder.join(name)).unwrap();
             let kind = Kind::of(name).unwrap();
             let prepared = match is_binary(&bytes) {
-                Ok(false) => prepare(&bytes, kind, &mut counter, cap).ok(),
+                Ok(false) => prepare(
+                    &bytes,
+                    name,
+                    kind,
+                    &counter,
+                    OfficeSettings {
+                        max_tokens: cap,
+                        period_context: true,
+                        experimental_headings: false,
+                    },
+                )
+                .ok(),
                 _ => None,
             };
             let Some(prepared) = prepared else {

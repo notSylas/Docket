@@ -1,16 +1,19 @@
-//! Native import of plain text, Markdown and CSV files into the library the Python package writes. The parsing is a
-//! port of `documents/parsing/text_family.py` (with `tokens.py`, Python's `csv` sniffing and the CSV structure record)
-//! and the writing one of `documents/ingestion/pipeline.py`.
+//! Native import of plain text, Markdown, CSV, Excel and PowerPoint files into the library the Python package writes.
+//! Text files are read here (a port of `documents/parsing/text_family.py` with Python's `csv` sniffing), Excel and
+//! PowerPoint by `office`; the records and the writing are ports of `documents/structure` and
+//! `documents/ingestion/pipeline.py`.
 //!
 //! Every doubt is an [`Unsure`]: the caller then leaves the whole import to the Python importer.
 
 mod csv;
+mod office;
 mod pyjson;
 mod store;
 mod structure;
 mod text;
 mod tokens;
 
+pub use office::OfficeSettings;
 pub use store::{Failed, Indexed, Store, Version};
 pub use text::{is_binary, prepare, Kind, Prepared};
 pub use tokens::Counter;
