@@ -1,4 +1,4 @@
-//! One live question, answered in the service (port of voice/kivon/lookup.py). Only the question leaves the machine (search
+//! One live question, answered in the service (once voice/kivon/lookup.py). Only the question leaves the machine (search
 //! engines, or coordinates to MET Norway), never documents or mail. Weather needs no model; other questions go search,
 //! fetch, then claims checked against quoted page text.
 
