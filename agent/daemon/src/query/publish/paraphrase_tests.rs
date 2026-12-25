@@ -341,3 +341,31 @@ fn withheld_text_tables_and_several_figures_are_shown_plainly() {
         "{out:?}"
     );
 }
+
+#[test]
+fn everyday_synonyms_and_connectives_are_the_same_statement() {
+    let text = "Staff are entitled to 25 days of leave.";
+    let apart = "Employees are entitled to 25 days of leave. Agency staff are entitled to 20 days of leave.";
+    let one = "Employees must submit claims prior to travel.";
+    for answer in [
+        "Staff need to hand in claims before travel.",
+        "Also, employees must submit claims before travel.",
+        "Members of staff must submit claims before travel, according to the policy.",
+    ] {
+        assert!(published(one, answer), "{answer}");
+    }
+    assert!(published(text, "Employees get 25 days of leave."));
+    for answer in [
+        "Staff do not need to submit claims before travel.",
+        "Staff need not submit claims before travel.",
+        "Staff can submit claims before travel.",
+        "Staff need to submit claims after travel.",
+        "Managers need to hand in claims before travel.",
+        "Staff must submit claims before travel, according to the 2019 handbook.",
+    ] {
+        assert!(!published(one, answer), "{answer}");
+    }
+    // a passage that uses both words may mean two groups by them
+    assert!(!published(apart, "Employees get 20 days of leave."));
+    assert!(!published(apart, "Staff get 25 days of leave."));
+}

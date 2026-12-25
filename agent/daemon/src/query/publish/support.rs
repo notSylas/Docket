@@ -1455,7 +1455,7 @@ pub fn prove_or_quote(
         "Only the sentences that bear on the question are quoted above."
     };
     out.push_str(&format!(
-        "\n\nNot established: a supported synthesis answering every part of the question. {quoted}"
+        "\n\nNot established: an answer in other words could not be checked against these files, so their own words are shown. {quoted}"
     ));
     Some(Proven {
         answer: out,

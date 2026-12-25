@@ -15,8 +15,10 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - Python still does: import, document removal, the settings screen, and reads of a library with an old schema or a
   half-finished removal. A table whose passages were re-chunked goes to the worker for observation requests.
 - Publication: a claim in other words is published only for the rewrites listed in `publish/paraphrase.rs` (voice, "cost of",
-  word order of one adjunct, unit and modal spellings, joined sentences). Synonyms, pronouns and two facts merged into a new
-  sentence are still quoted. Real-model share of quoted answers is not measured.
+  word order of one adjunct, unit and modal spellings, a short closed list of synonyms, leading connectives, joined
+  sentences). Other synonyms, pronouns, a conclusion drawn from two files ("so X is longer than Y") and two facts merged
+  into a new sentence are still quoted (A04 is narrowed, not closed: that needs model entailment). Real-model share of
+  quoted answers is not measured.
 - Stricter than Python: a figure restatement may not leave out any word of its source sentence, so "North was 1,100" from
   "North was 1,100 and South was 2,300" is quoted.
 - Completeness is checked for prose answers only; computed table answers carry the change note but no completeness.
@@ -88,9 +90,9 @@ said. Full regression, packaging and qualification wait for a release milestone.
 Native questions run one at a time but do not use `kernel/gate.rs`, so a question and a kernel task can generate at once.
 
 ## Wrong-subject guard (native answers, 25 December 2026)
-- `agent/daemon/src/query/publish/subject.rs` reads subjects from the wording: a numbered thing, code, year or
-  capitalised name. It does not read lower-case names, roles ("contractors"), months, or numbers written as words
-  ("branch seventeen"). A passage that calls a named subject only something else (a nickname) while naming another
+- `agent/daemon/src/query/publish/subject.rs` reads subjects from the wording: a numbered thing (also written as words up
+  to ninety-nine), code, year, month, one of a closed list of groups ("contractors") or a capitalised name. It does not
+  read lower-case names or other roles. A passage that calls a named subject only something else (a nickname) while naming another
   proper noun is refused.
 - The Python path has no such check: `citation_audit.audit` passes "Harbor branch 122 lends for 132 days" as the answer
   about branch 17 (no violations).
