@@ -60,7 +60,7 @@ export const STATUS_WORDS: Record<string, string> = {
 /** The closed answer status in words. Only `complete` is a plain success; every other status says what did not happen. */
 export const OUTCOME_WORDS: Record<string, string> = {
   complete: 'Complete.', partial: 'Partial answer: not every check passed, so do not rely on it as final.',
-  clarification_required: 'Not answered: I need more from you.', insufficient_evidence: 'Not answered: the evidence did not support an answer.',
+  clarification_required: 'Waiting for your reply.', insufficient_evidence: 'Not answered: the evidence did not support an answer.',
   unsupported_operation: 'Not done: that operation is not supported, so nothing was calculated.', authorization_failure: 'Refused: not permitted.',
   cancelled: 'Cancelled.', infrastructure_failure: 'Not completed: the engine failed.',
 };

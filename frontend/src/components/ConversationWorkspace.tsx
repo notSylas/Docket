@@ -20,6 +20,8 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
   for (const t of turns) if (!t.done) pending.current.add(t.requestId); else if (pending.current.has(t.requestId)) arrived.current.add(t.requestId);
   if (last?.done && ids.length > 0 && turns.length === ids.length + 1 && ids.every((id, i) => turns[i].requestId === id)) arrived.current.add(last.requestId);
   useEffect(() => { before.current = turns.map(t => t.requestId); }, [turns]);
+  // What waits only for a confirmation is said once, on its card.
+  const waiting = (t: Turn) => t.status === 'needs_clarification' && proposals.some(p => t.answer.trim().startsWith(p.asks.trim()));
   if (!turns.length) return <p className="empty item">Nothing has been asked in this conversation yet.</p>;
   return (
     <>
@@ -27,7 +29,7 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
         <article className="turn" key={t.requestId}>
           <p className="said">{t.question}</p>
           {t.stages.length > 0 && !t.done && <ul className="stages">{t.stages.map((s, i) => <li key={i} className={i === t.stages.length - 1 ? 'now' : ''}>{i === t.stages.length - 1 ? <Dots order={s.includes('internet') ? 'diagonal' : 'ring'} /> : '✓'} {s}</li>)}</ul>}
-          {t.answer && <Answer text={t.answer} arriving={arrived.current.has(t.requestId)} failed={t.outcome === 'infrastructure_failure'} />}
+          {t.answer && !(t === last && waiting(t)) && <Answer text={t.answer} arriving={arrived.current.has(t.requestId)} failed={t.outcome === 'infrastructure_failure'} />}
           {t.grounding === 'web' && t.done && (
             <div className="status">Looked up on the internet.{t.citations.map(c => <div key={c.label} className="passage">{c.label} {c.source_display_name}</div>)}</div>
           )}
@@ -43,7 +45,7 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
             <div className="fix"><button onClick={() => onLookup(t.question)} data-tip="The words of your question go to search engines">Turn on internet lookup and ask again</button></div>
           )}
           {t === last && t.done && (t.status === 'failed' || t.outcome === 'infrastructure_failure') && <div className="fix"><button onClick={() => onRetry(t.question)}>Try again</button></div>}
-          {statusLabel(t) !== '' && <div className={`status outcome-${t.outcome ?? 'none'}`} role="status" data-outcome={t.outcome ?? ''}>{statusLabel(t)}</div>}
+          {statusLabel(t) !== '' && !(t === last && waiting(t)) && <div className={`status outcome-${t.outcome ?? 'none'}`} role="status" data-outcome={t.outcome ?? ''}>{statusLabel(t)}</div>}
           {t.details.length > 0 && <ul className="small">{t.details.map(line => <li key={line}>{line}</li>)}</ul>}
         </article>
       ))}
