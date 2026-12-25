@@ -125,7 +125,7 @@ impl Settings {
             return Err(Unsure("provider"));
         }
         let embed_model = match get("EMBED_MODEL") {
-            None | Some("") => "qwen3-embedding:0.6b",
+            None | Some("") => crate::inference::models::DEFAULT_EMBED_MODEL,
             Some(v) if v.contains(char::is_whitespace) => return Err(Unsure("setting")),
             Some(v) => v,
         };

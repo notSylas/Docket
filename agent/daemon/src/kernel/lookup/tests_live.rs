@@ -52,6 +52,12 @@ async fn server(reply: impl Fn(&str) -> Vec<u8> + Send + Sync + 'static) -> (Soc
                     }
                 }
                 let text = String::from_utf8_lossy(&got).into_owned();
+                if text.starts_with("POST /api/show ") {
+                    let _ = s
+                        .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n")
+                        .await;
+                    return;
+                }
                 log.lock().unwrap().push(text.clone());
                 let _ = s.write_all(&reply(&text)).await;
                 let _ = s.shutdown().await;
@@ -101,6 +107,7 @@ fn net_for(dir: &Path, web: SocketAddr, private: &[&str], names: &[&str]) -> Net
 
 fn model(at: SocketAddr, cap: Option<usize>, log: Option<std::path::PathBuf>) -> Model {
     Model {
+        via: None,
         addr: at,
         name: "test".into(),
         gen_log: log,

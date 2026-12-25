@@ -616,6 +616,8 @@ pub fn report(env: &Env) -> Result<Value, String> {
         let default = match name {
             "data_dir" => default_data_dir(env).into(),
             "parse_workers" => default_parse_workers().into(),
+            "gen_model" => inference::models::DEFAULT_GEN_MODEL.into(),
+            "embed_model" => inference::models::DEFAULT_EMBED_MODEL.into(),
             _ => setting.default.clone(),
         };
         let var = env_name(name);
@@ -694,9 +696,15 @@ pub fn report(env: &Env) -> Result<Value, String> {
     }
     diagnostics.extend(kernel_findings(env, tables));
 
-    let kernel_addr = match get(env, "DOCKET_KERNEL_MODEL_ADDR") {
-        "" => "127.0.0.1:11434",
-        addr => addr,
+    // Where the planner goes, by the rule the kernel itself follows.
+    let planner_at = crate::kernel::planner_server(&|name: &str| {
+        Some(get(env, name).to_string()).filter(|v| !v.trim().is_empty())
+    });
+    let (kernel_addr, kernel_local) = match &planner_at {
+        Ok((_, Some(server))) => (server.label(), server.is_loopback()),
+        Ok((addr, None)) => (addr.to_string(), true),
+        // Refused at start; shown as it was written.
+        Err(_) => (get(env, "DOCKET_KERNEL_MODEL_ADDR").to_string(), true),
     };
     let ollama_host = [
         v.text("inference_host"),
@@ -780,7 +788,7 @@ pub fn report(env: &Env) -> Result<Value, String> {
         false => v.get("gen_model"),
     };
     let planner = match trimmed(env, "DOCKET_KERNEL_MODEL") {
-        "" => "qwen3:14b",
+        "" => v.text("gen_model"),
         model => model,
     };
     let embed = trimmed(env, "DOCKET_KERNEL_EMBED");
@@ -813,8 +821,8 @@ pub fn report(env: &Env) -> Result<Value, String> {
             "remote_allowed": allow_remote, "refused": refused,
             "auth": provider.as_ref().map(|p| p.auth.clone()),
         },
-        "kernel": when(kernel_on, json!({"kind": "ollama-compatible", "address": kernel_addr, "loopback": true})),
-        "leaves_machine": !local,
+        "kernel": when(kernel_on, json!({"kind": "ollama-compatible", "address": kernel_addr, "loopback": kernel_local})),
+        "leaves_machine": !local || (kernel_on && !kernel_local),
     });
 
     let overrides: Map<String, Value> =

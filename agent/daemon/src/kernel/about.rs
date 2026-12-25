@@ -15,7 +15,7 @@ impl Kernel {
     pub(super) fn self_facts(&self) -> String {
         let gmail =
             self.mail.configured() && self.mail.active().is_ok_and(|(p, ..)| p.kind() == "gmail");
-        facts(
+        let said = facts(
             &self.model.name,
             gmail,
             super::lookup::available() && super::lookup::enabled(),
@@ -28,7 +28,19 @@ impl Kernel {
             .filter(|(on, _)| *on)
             .map(|(_, said)| *said)
             .collect::<String>(),
-        )
+        );
+        match self.remote_model() {
+            false => said,
+            true => said.replace(
+                "You run on the user's own computer on the open model",
+                "You run on a model server on another computer, which the user configured, using the open model",
+            ),
+        }
+    }
+
+    /// The planner was opted into a server that is not this machine.
+    fn remote_model(&self) -> bool {
+        self.model.via.as_ref().is_some_and(|s| !s.is_loopback())
     }
 
     fn about(&self, session: &str) -> Value {
@@ -80,7 +92,12 @@ impl Kernel {
             "saved": self.memory.all(session).len(),
             "model": self.model.name,
             "capabilities": capabilities,
-            "never": never(lookup),
+            "never": never(lookup).map(|said| match said {
+                "send anything off this computer" if self.remote_model() => {
+                    "send anything anywhere but your configured model server"
+                }
+                said => said,
+            }),
         })
     }
 }
@@ -97,8 +114,7 @@ fn facts(model: &str, gmail: bool, lookup: bool, also: &str) -> String {
         "Internet lookup is off."
     };
     format!(
-        "ABOUT YOU, to use when asked about yourself: you are Kivon, the assistant in Docket. You run on the user's own \
-computer on the open model {model}. You can read the documents the user imported into Docket{mail}. You have no access to \
+        "ABOUT YOU, to use when asked about yourself: you are Kivon, the assistant in Docket. You run on the user's own computer on the open model {model}. You can read the documents the user imported into Docket{mail}. You have no access to \
 code repositories, to folders or files that were not imported, or to the user's desktop.{also} {internet} You do not know your \
 training cut-off date; never state one. What you can do: answer questions about imported documents with quotes; set \
 reminders and timers once the user confirms them; remember facts when asked; do arithmetic; tell the time; explain, write \

@@ -2,6 +2,8 @@
 //! when opted in. Generation is counted and repeated by `kernel::Model`, exactly as the daemon's other model calls are.
 
 use super::turn;
+use crate::inference::backend::backend;
+use crate::inference::models::{DEFAULT_EMBED_MODEL, DEFAULT_GEN_MODEL};
 use crate::inference::{Endpoint, Fault};
 use crate::kernel::embed::Embedder;
 use crate::kernel::{Model, Retry};
@@ -93,7 +95,11 @@ impl OllamaProvider {
                 .ok_or("DOCKET_INFERENCE_RETRY_BACKOFF_SECONDS must be a number of seconds")?,
             None => Duration::from_millis(500),
         };
-        let gen_model = model_id(var("DOCKET_GEN_MODEL"), "qwen3:14b", "DOCKET_GEN_MODEL")?;
+        let gen_model = model_id(
+            var("DOCKET_GEN_MODEL"),
+            DEFAULT_GEN_MODEL,
+            "DOCKET_GEN_MODEL",
+        )?;
         // Every native generation, the follow-up rewrite included, goes to the one generation model.
         if var("DOCKET_REWRITE_MODEL").is_some_and(|m| m.trim() != gen_model) {
             return Err(
@@ -105,8 +111,9 @@ impl OllamaProvider {
             return Err("DOCKET_REWRITE_ENABLED must be true or false".into());
         }
         Ok(Self {
-            endpoint,
             model: Model {
+                // What the model can do is asked of the same server.
+                via: Some(endpoint.clone()),
                 // Unused: requests go through `endpoint`.
                 addr: ([127, 0, 0, 1], 0).into(),
                 name: gen_model,
@@ -122,9 +129,10 @@ impl OllamaProvider {
             },
             embed_model: model_id(
                 var("DOCKET_EMBED_MODEL"),
-                "qwen3-embedding:0.6b",
+                DEFAULT_EMBED_MODEL,
                 "DOCKET_EMBED_MODEL",
             )?,
+            endpoint,
             instruct: var("DOCKET_EMBED_QUERY_INSTRUCT")
                 .is_some_and(|v| matches!(v.as_str(), "1" | "true" | "yes" | "on")),
             embedded_at: Mutex::new(None),
@@ -225,7 +233,7 @@ impl ModelProvider for OllamaProvider {
                         let (fault, cut) = (&fault, &cut);
                         async move {
                             self.endpoint
-                                .post("/api/chat", &body, 4 << 20)
+                                .post(backend().chat_path(), &body, 4 << 20)
                                 .await
                                 .inspect(|raw| cut.store(stopped_at_limit(raw), Ordering::Relaxed))
                                 .map_err(|f| {

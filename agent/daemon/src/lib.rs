@@ -12,6 +12,8 @@ pub mod kernel;
 pub mod library_reads;
 mod library_writes;
 mod lines;
+pub mod models_api;
+pub mod provider_env;
 pub mod query;
 pub mod socket;
 pub mod tasks;

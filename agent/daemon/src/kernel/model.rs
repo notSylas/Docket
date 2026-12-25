@@ -1,6 +1,9 @@
-//! The only way the kernel reaches a model: a local, loopback Ollama chat call, counted before it is sent. It returns
-//! text. It cannot dispatch a tool or touch kernel state.
+//! The only way the kernel reaches a model: a chat call, counted before it is sent, to a server on this machine unless
+//! the person opted the planner into a remote one. It returns text. It cannot dispatch a tool or touch kernel state.
 
+use crate::inference::backend::{backend, ChatRequest};
+use crate::inference::models::{self, Setting, Thinking};
+use crate::inference::Endpoint;
 use crate::worker::CancelToken;
 use serde_json::{json, Value};
 use std::io::{Read, Seek, Write};
@@ -75,6 +78,9 @@ impl Retry {
 #[derive(Debug, Clone)]
 pub struct Model {
     pub addr: SocketAddr,
+    /// A server that needs more than a plain connection to `addr` (TLS, a token, a path, another machine). Accepted
+    /// by the endpoint policy; `addr` is then unused.
+    pub via: Option<Endpoint>,
     pub name: String,
     /// The generation counter shared with the document worker (one JSON line per dispatch).
     pub gen_log: Option<PathBuf>,
@@ -197,9 +203,17 @@ impl Model {
         body: String,
         seen: &(dyn Fn(&str) + Send + Sync),
     ) -> Result<Vec<u8>, bool> {
+        if self.via.is_some() {
+            // The whole reply at once: the words are offered when it has come.
+            let raw = self.send(body).await?;
+            if let Attempt::Text(reply) = classify(&raw) {
+                seen(&reply.text);
+            }
+            return Ok(raw);
+        }
         let body = match serde_json::from_str::<Value>(&body) {
             Ok(mut v) => {
-                v["stream"] = json!(true);
+                backend().stream(&mut v);
                 v.to_string()
             }
             Err(_) => return Err(false),
@@ -236,13 +250,6 @@ impl Model {
         F: Fn(String) -> Fut,
         Fut: std::future::Future<Output = Result<Vec<u8>, bool>>,
     {
-        // gpt-oss cannot switch reasoning off; its lowest level needs room beside the answer. Others run without it.
-        let (think, reasoning) = if self.name.starts_with("gpt-oss") {
-            (json!("low"), 1200)
-        } else {
-            (json!(false), 0)
-        };
-        let max_tokens = max_tokens + reasoning;
         let prompt: usize = messages.as_array().map_or(0, |all| {
             all.iter()
                 .map(|m| estimate_tokens(m["content"].as_str().unwrap_or("")) + 4)
@@ -252,14 +259,25 @@ impl Model {
         if prompt + 256 > num_ctx as usize {
             return Err(ModelError::TooLong);
         }
+        let (think, reasoning) = tokio::select! {
+            _ = cancel.cancelled() => return Err(ModelError::Cancelled),
+            thinking = self.thinking() => thinking.request(Setting::from_env()),
+        };
         // Prompts are packed to the window less the answer, so what the reasoning takes is added to the window.
         let num_ctx = num_ctx + reasoning;
-        let mut body = json!({"model": self.name, "messages": messages, "stream": false, "think": think, "keep_alive": keep_alive(),
-                              "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": num_ctx, "num_predict": max_tokens}});
-        if let Some(s) = schema {
-            body["format"] = s;
-        }
-        let body = body.to_string();
+        let body = backend()
+            .chat_body(ChatRequest {
+                model: &self.name,
+                messages,
+                schema,
+                think,
+                keep_alive: keep_alive(),
+                temperature: self.temperature,
+                seed: self.seed,
+                num_ctx,
+                num_predict: max_tokens + reasoning,
+            })
+            .to_string();
         let mut pause = self.retry.first_pause;
         for attempt in 0..=self.retry.repeats {
             if cancel.is_cancelled() {
@@ -296,6 +314,16 @@ impl Model {
         Err(ModelError::Failed)
     }
 
+    /// How this model's reasoning is set, from the server that serves it.
+    async fn thinking(&self) -> Thinking {
+        let server = self
+            .via
+            .clone()
+            .unwrap_or_else(|| Endpoint::local(self.addr));
+        let described = models::describe(&server, &self.name).await;
+        Thinking::of(&self.name, described.as_ref())
+    }
+
     async fn post(&self, body: &str) -> Result<tokio::net::TcpStream, bool> {
         // A server that just refused several connections is not tried again for a few seconds.
         let server = (self.addr.ip().to_string(), self.addr.port());
@@ -307,7 +335,7 @@ impl Model {
         let Ok(mut s) = taken else {
             return Err(true);
         };
-        let head = format!("POST /api/chat HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", self.addr, body.len());
+        let head = format!("POST {} HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", backend().chat_path(), self.addr, body.len());
         if s.write_all(head.as_bytes()).await.is_err()
             || s.write_all(body.as_bytes()).await.is_err()
         {
@@ -317,6 +345,12 @@ impl Model {
     }
 
     async fn send(&self, body: String) -> Result<Vec<u8>, bool> {
+        if let Some(server) = &self.via {
+            return server
+                .post(backend().chat_path(), &body, 4 << 20)
+                .await
+                .map_err(|fault| fault.transient());
+        }
         let s = self.post(&body).await?;
         let mut raw = Vec::new();
         if s.take(4 << 20).read_to_end(&mut raw).await.is_err() {
@@ -381,10 +415,11 @@ impl Live {
         let Ok(v) = serde_json::from_slice::<Value>(line) else {
             return;
         };
-        if let Some(c) = v["message"]["content"].as_str() {
-            self.content.push_str(c);
+        let (piece, done) = backend().parse_piece(&v);
+        if let Some(piece) = piece {
+            self.content.push_str(piece);
         }
-        if v["done"] == true {
+        if done {
             self.done = true;
             self.last = v;
         }
@@ -401,17 +436,14 @@ impl Live {
         if !rest.is_empty() {
             let whole = self.content.is_empty()
                 && serde_json::from_slice::<Value>(&rest)
-                    .is_ok_and(|v| v["message"]["content"].is_string());
+                    .is_ok_and(|v| backend().parse_piece(&v).0.is_some());
             self.take(&rest);
             self.done |= whole;
         }
         if !self.done {
             return Err(true);
         }
-        let mut body = json!({"message": {"content": self.content}});
-        for k in ["done_reason", "prompt_eval_count", "eval_count"] {
-            body[k] = self.last[k].clone();
-        }
+        let body = backend().joined(self.content, &self.last);
         Ok(format!("HTTP/1.1 200 OK\r\n\r\n{body}").into_bytes())
     }
 }
@@ -442,15 +474,9 @@ fn classify(raw: &[u8]) -> Attempt {
         return Attempt::Terminal;
     };
     let v = serde_json::from_slice::<Value>(&text).unwrap_or_default();
-    match v["message"]["content"].as_str() {
-        Some(c) => Attempt::Text(Reply {
-            text: c.trim().to_string(),
-            truncated: v["done_reason"] == "length",
-            prompt_tokens: v["prompt_eval_count"].as_u64(),
-            output_tokens: v["eval_count"].as_u64(),
-        }),
-        None => Attempt::Terminal,
-    }
+    backend()
+        .parse_reply(&v)
+        .map_or(Attempt::Terminal, Attempt::Text)
 }
 
 /// How far a counter file has been read: its identity, the bytes up to the last whole line, and the lines in them.
@@ -487,7 +513,7 @@ fn counted(path: &std::path::Path, f: &mut std::fs::File) -> std::io::Result<usi
 }
 
 /// The body of a `200` response, undoing chunked encoding.
-pub(super) fn body_of(raw: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn body_of(raw: &[u8]) -> Option<Vec<u8>> {
     let split = raw.windows(4).position(|w| w == b"\r\n\r\n")?;
     let head = String::from_utf8_lossy(&raw[..split]).to_lowercase();
     if head.split_whitespace().nth(1) != Some("200") {
@@ -526,6 +552,7 @@ mod tests {
         drop(free);
         let model = Model {
             addr,
+            via: None,
             name: "none".into(),
             gen_log: None,
             gen_cap: None,
@@ -548,6 +575,7 @@ mod tests {
     async fn a_reasoning_model_gets_a_wider_window_as_well_as_a_longer_reply() {
         let asked = async |name: &str| {
             let model = Model {
+                via: None,
                 addr: "127.0.0.1:1".parse().unwrap(),
                 name: name.into(),
                 gen_log: None,
@@ -571,6 +599,25 @@ mod tests {
         };
         let (window, reply) = asked("qwen3:14b").await;
         assert_eq!(asked("gpt-oss:20b").await, (window + 1200, reply + 1200));
+    }
+
+    #[tokio::test]
+    async fn the_server_is_asked_once_how_a_model_reasons_and_the_question_is_not_counted() {
+        const SHOWN: &str =
+            r#"{"capabilities":["completion","thinking"],"details":{"family":"gptoss"}}"#;
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("g.jsonl");
+        // Described once, then two chat calls.
+        let (addr, hits, shows) =
+            stub_described(vec![Reply_::Json(OK), Reply_::Json(OK)], Some(SHOWN)).await;
+        let m = with(addr, &log, Some(2), Retry::NONE, Duration::from_secs(2));
+        for _ in 0..2 {
+            let said = m.chat(json!([]), None, 16, &CancelToken::default()).await;
+            assert_eq!(said.as_deref(), Ok("hello"));
+        }
+        assert_eq!(hits.load(std::sync::atomic::Ordering::SeqCst), 2);
+        assert_eq!(shows.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert_eq!(lines(&log), 2);
     }
 
     #[test]
@@ -687,6 +734,7 @@ mod tests {
         std::fs::write(&log, "{\"n\":1}\n").unwrap(); // a generation the worker already made
         let m = Model {
             addr: "127.0.0.1:9".parse().unwrap(),
+            via: None,
             name: "m".into(),
             gen_log: Some(log.clone()),
             gen_cap: Some(2),
@@ -714,20 +762,64 @@ mod tests {
     async fn stub(
         script: Vec<Reply_>,
     ) -> (SocketAddr, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        let (addr, hits, _) = stub_described(script, None).await;
+        (addr, hits)
+    }
+
+    async fn stub_described(
+        script: Vec<Reply_>,
+        description: Option<&'static str>,
+    ) -> (
+        SocketAddr,
+        std::sync::Arc<std::sync::atomic::AtomicUsize>,
+        std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    ) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
+        let shows = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let shown = shows.clone();
         let hits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let seen = hits.clone();
         tokio::spawn(async move {
-            for reply in script {
-                let (mut c, _) = listener.accept().await.unwrap();
-                seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                let mut buf = vec![0u8; 8192];
-                let _ = tokio::time::timeout(
-                    Duration::from_millis(300),
-                    tokio::io::AsyncReadExt::read(&mut c, &mut buf),
-                )
+            let mut script = script.into_iter();
+            while let Ok((mut c, _)) = listener.accept().await {
+                let mut raw = Vec::new();
+                let _ = tokio::time::timeout(Duration::from_millis(300), async {
+                    let mut buf = [0u8; 8192];
+                    loop {
+                        let n = tokio::io::AsyncReadExt::read(&mut c, &mut buf)
+                            .await
+                            .unwrap_or(0);
+                        raw.extend_from_slice(&buf[..n]);
+                        let whole = String::from_utf8_lossy(&raw)
+                            .split_once("\r\n\r\n")
+                            .is_some_and(|(head, body)| {
+                                let length = head
+                                    .to_ascii_lowercase()
+                                    .lines()
+                                    .find_map(|line| {
+                                        line.strip_prefix("content-length:").map(str::trim)
+                                    })
+                                    .and_then(|v| v.parse::<usize>().ok())
+                                    .unwrap_or(0);
+                                body.len() >= length
+                            });
+                        if n == 0 || whole {
+                            break;
+                        }
+                    }
+                })
                 .await;
+                if raw.starts_with(b"POST /api/show ") {
+                    shown.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let body = description.unwrap_or("");
+                    let status = if description.is_some() { 200 } else { 404 };
+                    let reply = format!("HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                    let _ = c.write_all(reply.as_bytes()).await;
+                    continue;
+                }
+                let Some(reply) = script.next() else { break };
+                seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 let out = match reply {
                     Reply_::Drop => String::new(),
                     Reply_::Status(code) => format!(
@@ -749,7 +841,7 @@ mod tests {
                 let _ = c.write_all(out.as_bytes()).await;
             }
         });
-        (addr, hits)
+        (addr, hits, shows)
     }
 
     const OK: &str = r#"{"message":{"content":" hello "}}"#;
@@ -763,6 +855,7 @@ mod tests {
     ) -> Model {
         Model {
             addr,
+            via: None,
             name: "m".into(),
             gen_log: Some(log.to_path_buf()),
             gen_cap: cap,

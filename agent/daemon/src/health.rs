@@ -25,6 +25,8 @@
 //! down.
 
 use crate::config::Config;
+use crate::inference::backend::backend;
+use crate::inference::models;
 use crate::inference::{http_status, Endpoint, Fault};
 use crate::worker::{CallError, CallOpts, WorkerHandle, WorkerMeta};
 use docket_proto::api::{WorkerInfo, WorkerState};
@@ -193,19 +195,17 @@ impl Probe {
         if set(crate::query::EXECUTION_ENV)?.trim() != "rust" {
             return None;
         }
-        let model = |name: &str, default: &str| {
-            set(name).map_or_else(|| default.to_string(), |v| v.trim().to_string())
-        };
         Some(Self {
             endpoint: Endpoint::from_vars(&set).ok()?,
-            answer: model("DOCKET_GEN_MODEL", "qwen3:14b"),
-            embed: model("DOCKET_EMBED_MODEL", "qwen3-embedding:0.6b"),
+            answer: models::answer_model(&set),
+            embed: models::embed_model(&set),
         })
     }
 
     /// Lists the installed models; nothing is loaded or generated.
     async fn check(&self, timeout: Duration) -> Section<ModelsData> {
-        let reply = tokio::time::timeout(timeout, self.endpoint.get("/api/tags", 4 << 20)).await;
+        let reply =
+            tokio::time::timeout(timeout, self.endpoint.get(backend().list_path(), 4 << 20)).await;
         let installed: Result<Vec<String>, &str> = match reply {
             Err(_) => Err("timeout"),
             Ok(Err(Fault::Dropped)) => Err("unreachable"),
