@@ -324,6 +324,7 @@ impl Kernel {
                 citations: vec![],
                 notes: vec![],
                 unpublished: false,
+                lookup_off: false,
                 revoked: false,
                 at_ms: now_ms(),
                 source_account: None,

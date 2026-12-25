@@ -138,6 +138,9 @@ pub struct Turn {
     /// Saved memories this turn quoted or proposed: forgetting one erases the turn.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub memories: Vec<String>,
+    /// This could be answered from the internet and looking things up is off: a client may offer to turn it on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lookup_off: bool,
     /// Its source was removed or changed; the answer is gone.
     #[serde(default)]
     pub revoked: bool,

@@ -936,6 +936,7 @@ impl Kernel {
             citations: vec![],
             notes: vec![],
             unpublished: false,
+            lookup_off: false,
             revoked: false,
             at_ms: store::now_ms(),
             source_account: None,
@@ -1863,12 +1864,15 @@ impl Run<'_> {
         if self.followup_turn(req, turn, &context).await {
             return;
         }
-        let earlier = context
+        let mut earlier: Vec<String> = context
             .turns
-            .last()
-            .filter(|t| t.grounding == "web")
-            .map(|t| t.original.clone());
-        if self.lookup_turn(turn, earlier.as_deref()).await {
+            .iter()
+            .rev()
+            .take_while(|t| t.grounding == "web")
+            .map(|t| t.original.clone())
+            .collect();
+        earlier.reverse();
+        if self.lookup_turn(turn, &earlier).await {
             return;
         }
         // One resolver reads every other request. The paths below it are the previous configuration, kept for rollback.
