@@ -44,6 +44,8 @@ export interface Endpoint { saved: string | null; effective: string; running: st
 export interface VoiceTelemetry {
   /** Audio is arriving from the microphone. Absent from an older voice program, and then never shown as listening. */
   capture?: boolean; level_db?: number; output_db?: number; phase?: 'speech' | 'transcribing'; error?: { code: string; message: string };
+  /** The last speech recognised: taken as a request, not addressed to Kivon, or nothing intelligible. */
+  heard?: { at: number; outcome: 'taken' | 'not_addressed' | 'no_speech'; text: string };
 }
 export type VoiceState =
   | { running: false; starting?: boolean; started_here?: boolean; problem?: string | null }

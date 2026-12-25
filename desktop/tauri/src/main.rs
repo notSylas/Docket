@@ -231,13 +231,13 @@ fn main() {
     #[cfg(not(feature = "shots"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
-        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save,
+        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
         local::import_choose, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness
     ]);
     #[cfg(feature = "shots")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
-        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save,
+        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
         local::import_choose, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
     ]);
     builder

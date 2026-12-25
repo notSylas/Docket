@@ -176,6 +176,28 @@ export function ApplicationShell() {
     try { dispatch({ type: 'loaded', conversation: id, turns: (await bridge.openConversation(id)).turns }); } catch (e) { setProblem(String(e)); }
   };
 
+  // A spoken request is put into the conversation by the voice program, not by this window: show it when it is taken, and
+  // again when its answer is complete.
+  const taken = voice.running && voice.heard?.outcome === 'taken' ? voice.heard.at : 0;
+  const answering = voice.running && (voice.state === 'processing' || voice.state === 'speaking');
+  useEffect(() => {
+    if (!taken || !ready || state.busy !== null) return;
+    let live = true;
+    const show = async () => {
+      try {
+        const c = await refreshHistory();
+        const id = c?.current;
+        if (!id) return;
+        const { turns } = await bridge.openConversation(id);
+        if (!live) return;
+        dispatch({ type: 'loaded', conversation: id, turns });
+        dispatch({ type: 'panel', panel: 'conversation' });
+      } catch (e) { setProblem(String(e)); }
+    };
+    const timer = window.setTimeout(show, answering ? 600 : 100);
+    return () => { live = false; clearTimeout(timer); };
+  }, [taken, answering]);
+
   const open = (panel: Panel) => {
     if (panel === 'history') refreshHistory().catch(e => setProblem(String(e)));
     if (panel === 'activity') refreshActivity();
@@ -248,7 +270,7 @@ export function ApplicationShell() {
         <section className="center">
           <div className="stage">
             <KivonPresence mode={mode} reduced={reduced} suspended={suspended} low={low} onSlow={() => setLowered(true)} />
-            <FloatingDock busy={state.busy !== null} talking={talking} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={onMic} onMute={() => tellVoice('mode off')} />
+            <FloatingDock busy={state.busy !== null} talking={talking} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={onMic} onMute={() => tellVoice('mode off')} onWake={on => tellVoice(on ? 'mode wake' : 'mode ptt')} />
           </div>
           {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
           {problem && <p className="small" role="alert">{problem}</p>}

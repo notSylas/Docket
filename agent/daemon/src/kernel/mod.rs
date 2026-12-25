@@ -28,6 +28,7 @@ mod gate;
 pub mod gmail;
 mod hub;
 mod interpret;
+mod lookup;
 mod mail;
 mod memory;
 mod memory_turn;
@@ -984,6 +985,7 @@ impl Kernel {
         );
         if saved.is_ok() {
             run.turn(&req, &mut turn).await;
+            run.lookup_instead(&mut turn).await;
             run.memory_against_live(&mut turn);
         } else {
             run.end(
@@ -1843,6 +1845,10 @@ impl Run<'_> {
         // A follow-up that is settled by what the conversation already resolved (the difference of two figures, a switch to
         // another version of the same report) is read by code, from the structured record of the earlier turns.
         if self.followup_turn(req, turn, &context).await {
+            return;
+        }
+        let earlier = context.turns.last().filter(|t| t.grounding == "web").map(|t| t.original.clone());
+        if self.lookup_turn(turn, earlier.as_deref()).await {
             return;
         }
         // One resolver reads every other request. The paths below it are the previous configuration, kept for rollback.

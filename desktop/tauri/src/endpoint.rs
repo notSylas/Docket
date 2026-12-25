@@ -103,6 +103,20 @@ pub fn endpoint_save(address: String) -> Result<Value, String> {
     Ok(view(&file, running()))
 }
 
+/// Whether the service may look things up on the internet. It reads this file at every request, so no restart is needed.
+#[tauri::command]
+pub fn lookup(set: Option<bool>) -> Result<bool, String> {
+    let file = file().ok_or("There is no configuration folder to keep the setting in.")?.with_file_name("lookup");
+    if let Some(on) = set {
+        let failed = |e: std::io::Error| format!("The setting could not be saved: {e}");
+        if let Some(dir) = file.parent() {
+            std::fs::create_dir_all(dir).map_err(failed)?;
+        }
+        std::fs::write(&file, if on { "on\n" } else { "off\n" }).map_err(failed)?;
+    }
+    Ok(std::fs::read_to_string(file).is_ok_and(|t| t.trim() == "on"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

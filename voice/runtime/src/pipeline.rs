@@ -381,6 +381,11 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             let strip = |t: &str| crate::wake::parse(t, &core.wake_names).filter(|w| !w.command.is_empty());
             let woke = strip(&raw);
             let heard = woke.as_ref().map(|w| w.command.clone()).unwrap_or_else(|| raw.clone());
+            if heard.trim().is_empty() {
+                ev.note_heard("no_speech", "");
+            } else {
+                ev.note_heard("taken", heard.trim());
+            }
             let second_text = second.as_ref().map(|s| strip(&s.text).map(|w| w.command).unwrap_or_else(|| s.text.clone()));
             // A recognizer that writes more than the audio could hold, or a phrase it is known to invent, is not evidence.
             let seconds = pcm.len() as f64 / 16000.0;

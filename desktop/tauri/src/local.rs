@@ -145,6 +145,11 @@ fn telemetry(v: &Value, out: &mut Value) {
     if let Some(phase) = v["phase"].as_str().filter(|p| ["speech", "transcribing"].contains(p)) {
         out["phase"] = json!(phase);
     }
+    if let (Some(at), Some(outcome), Some(text)) = (v["heard"]["at"].as_u64(), v["heard"]["outcome"].as_str(), v["heard"]["text"].as_str()) {
+        if ["taken", "not_addressed", "no_speech"].contains(&outcome) {
+            out["heard"] = json!({"at": at, "outcome": outcome, "text": text.chars().take(300).collect::<String>()});
+        }
+    }
     if let (Some(code), Some(message)) = (v["error"]["code"].as_str(), v["error"]["message"].as_str()) {
         let code = ["silent", "no_audio", "device_lost", "turn_failed"].iter().find(|c| **c == code).copied().unwrap_or("audio");
         out["error"] = json!({"code": code, "message": message.chars().take(300).collect::<String>()});
@@ -156,7 +161,7 @@ pub fn current_state() -> Value {
         .and_then(|p| std::fs::File::open(p).ok())
         .and_then(|f| {
             let mut text = String::new();
-            f.take(4096).read_to_string(&mut text).ok().map(|_| text)
+            f.take(8192).read_to_string(&mut text).ok().map(|_| text)
         })
         .unwrap_or_default();
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);

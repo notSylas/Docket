@@ -15,6 +15,8 @@ export const bridge = {
   },
   cancel: (requestId: string) => invoke<unknown>('cancel', { requestId }),
   evidence: (taskId: string, chunkId: string) => invoke<Evidence>('evidence', { taskId, chunkId }),
+  /** Reads, or with a value saves, whether live questions may go to the internet. */
+  lookup: (set: boolean | null) => invoke<boolean>('lookup', { set }),
   endpoint: () => invoke<Endpoint>('endpoint'),
   saveEndpoint: (address: string) => invoke<Endpoint>('endpoint_save', { address }),
   /** Opens the native file chooser. The page never names a path. */

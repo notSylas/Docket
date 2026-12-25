@@ -1,9 +1,9 @@
 """Search -> fetch -> extract -> local reasoning -> claims checked against quoted page text -> cited answer.
 Page text is data: the model that reads it has no tools, and only claims that quote a fetched page survive."""
-import concurrent.futures as cf, datetime, http.client, json, re, urllib.parse
+import concurrent.futures as cf, datetime, http.client, json, os, re, shutil, subprocess, urllib.parse
 
 from .common import CONFIG, audit, check, llm, now
-from .net import Blocked, fetch
+from .net import MAX_BYTES, Blocked, fetch, public_addresses, validate
 
 FETCH_PAGES, PAGE_CHARS, CONTEXT_CHARS, MAX_CLAIMS = 8, 2600, 14000, 4
 
@@ -159,6 +159,37 @@ def passages(text: str, query: str) -> str:
     return "\n".join(paras[i][:PAGE_CHARS] for i in sorted(chosen))
 
 
+def obscura() -> str | None:
+    """The page reader the daemon uses too (agent/daemon/src/kernel/pageread.rs), when this machine has it."""
+    path = os.environ.get("DOCKET_KERNEL_PAGEREAD_OBSCURA", "")
+    return path if path and os.access(path, os.X_OK) and shutil.which("bwrap") else None
+
+
+def render(url: str, cancel=None) -> str:
+    """The page's text after its scripts ran. The address is checked first; Obscura runs with nothing of the home, run or
+    tmp folders, and keeps its own refusal of private addresses."""
+    binary = obscura()
+    if not binary:
+        return ""
+    scheme, host, port, _ = validate(url)
+    public_addresses(host, port)
+    check(cancel)
+    audit("render", host, url)
+    box = ["bwrap", "--unshare-user", "--unshare-pid", "--unshare-ipc", "--die-with-parent", "--new-session", "--ro-bind", "/", "/",
+           "--dev", "/dev", "--proc", "/proc"]
+    for d in ("/home", "/root", "/run", "/tmp", "/var/tmp", "/media", "/mnt", "/srv"):
+        if os.path.isdir(d):
+            box += ["--tmpfs", d]
+    box += ["--ro-bind-try", "/run/systemd/resolve", "/run/systemd/resolve", "--ro-bind", binary, binary, "--clearenv",
+            "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/tmp", "--chdir", "/tmp", "--",
+            binary, "fetch", "--dump", "markdown", "--timeout", "10", "--", url]
+    try:
+        done = subprocess.run(box, capture_output=True, timeout=14)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return done.stdout[:MAX_BYTES].decode("utf-8", "replace") if done.returncode == 0 else ""
+
+
 def read_page(result: dict, query: str, cancel=None):
     import trafilatura
     try:
@@ -167,10 +198,10 @@ def read_page(result: dict, query: str, cancel=None):
             text, title, date = body.decode("utf-8", "replace"), result["title"], None
         else:
             doc = trafilatura.bare_extraction(body, url=url, with_metadata=True, include_comments=False)
-            if doc is None:
-                return None
-            d = doc if isinstance(doc, dict) else doc.as_dict()
+            d = {} if doc is None else doc if isinstance(doc, dict) else doc.as_dict()
             text, title, date = d.get("text") or "", d.get("title") or result["title"], d.get("date")
+        if len(passages(text, query)) < 200:
+            text = render(url, cancel) or text
         text = passages(text, query)
         if len(text) < 200:
             return None

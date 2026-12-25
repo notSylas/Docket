@@ -36,6 +36,7 @@ export type Action =
 
 const TOOLS: Record<string, string> = { ask_documents: 'Reading documents', read_mail: 'Reading mail', search_mail: 'Searching mail', open_page: 'Opening the page' };
 const PHASES: Record<string, string> = {
+  looking_up: 'Looking it up on the internet',
   retrieving: 'Retrieving passages', reading: 'Reading the documents', answering: 'Writing the answer', validating: 'Checking citations',
   loading_inbox: 'Loading the inbox page', opening_thread: 'Following the link', checking_page: 'Checking the page',
 };

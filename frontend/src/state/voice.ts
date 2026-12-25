@@ -49,6 +49,14 @@ export function micAction(v: VoiceState): { command: VoiceCommand; label: string
   return { command: 'mode off', label: 'Turn the microphone off' };
 }
 
+/** What became of the last thing said, in words. */
+export function heardLine(v: VoiceState): string {
+  if (!v.running || !v.heard) return '';
+  if (v.heard.outcome === 'taken') return `You said: “${v.heard.text}”`;
+  if (v.heard.outcome === 'not_addressed') return 'Heard speech without “Hey Kivon”, so nothing was sent.';
+  return 'No words were recognised. Speak after the orb shows Listening, or test the microphone in Settings.';
+}
+
 /** 0..1 for the meter and the orb, from a level in dBFS: -60 and below is nothing, -10 and above is full. */
 export function amplitude(db: number | undefined): number {
   return db === undefined ? 0 : Math.min(1, Math.max(0, (db + 60) / 50));

@@ -183,6 +183,13 @@ genlog="$(realpath -m "${genlog:-$st/generations.jsonl}")"; echo "$genlog" > "$s
 export PYTHONPATH="$repo/agent/python/src:$repo/scripts/alpha" ALPHA_GEN_LOG="$genlog"
 [ -n "$cap" ] && export ALPHA_GEN_CAP="$cap"
 export DOCKET_WORKER_CMD="$PY $repo/scripts/alpha/worker.py" DOCKET_IMPORT_CMD="$PY -m docket import-run"
+# Live questions, only when the person turns lookups on (Settings, or DOCKET_LOOKUP=on).
+[ -x "$repo/voice/.venv-kivon/bin/python" ] && export DOCKET_LOOKUP_CMD="$repo/voice/.venv-kivon/bin/python $repo/voice/kivon/lookup.py"
+[ -n "${KERNEL_LOOKUP:-}" ] && export DOCKET_LOOKUP="$KERNEL_LOOKUP"
+# Obscura, when it has been built here: the lookup helper uses it for pages that only have text after their scripts run.
+for o in "${KERNEL_OBSCURA:-}" "$repo"/../Artifacts/packages/obscura/*-docket*/obscura "$repo"/../Artifacts/packages/obscura/*/obscura; do
+  [ -n "$o" ] && [ -x "$o" ] && { export DOCKET_KERNEL_PAGEREAD_OBSCURA="$(realpath "$o")"; break; }
+done
 export DOCKET_KERNEL=on DOCKET_KERNEL_DIR="$st/records" DOCKET_KERNEL_INTERPRET=on
 # Saved memory is also matched by meaning, with the embedding model the document library uses; never through the gate.
 [ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="${embed_model:-qwen3-embedding:0.6b}"

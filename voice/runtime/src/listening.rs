@@ -129,6 +129,8 @@ pub struct Telemetry {
     pub phase: Option<&'static str>,
     /// (code, sentence for a person).
     pub fault: Option<(&'static str, String)>,
+    /// (when, outcome, the request) for the last speech that was recognised.
+    pub heard: Option<(u64, &'static str, String)>,
 }
 
 /// Levels are published at most this often; anything else that changes goes out at once.
@@ -156,7 +158,7 @@ impl Publisher {
         let now = Instant::now();
         let changed = self.last != Some((state, mode.name()));
         let t = &self.telemetry;
-        let told = t.capture != self.sent.capture || t.phase != self.sent.phase || t.fault != self.sent.fault
+        let told = t.capture != self.sent.capture || t.phase != self.sent.phase || t.fault != self.sent.fault || t.heard != self.sent.heard
             || t.level_db.is_some() != self.sent.level_db.is_some() || t.output_db.is_some() != self.sent.output_db.is_some();
         let every = if *t == self.sent { Duration::from_secs(1) } else { LEVEL_EVERY };
         if !changed && !told && self.written.is_some_and(|w| now.duration_since(w) < every) {
@@ -170,7 +172,8 @@ impl Publisher {
             let text = json!({"version": 1, "state": state.name(), "mode": mode.name(), "continuous_remaining_s": mode.remaining_s(now),
                               "pid": std::process::id(), "updated_ms": ms, "capture": t.capture, "level_db": t.level_db,
                               "output_db": t.output_db, "phase": t.phase,
-                              "error": t.fault.as_ref().map(|(code, message)| json!({"code": code, "message": message}))}).to_string();
+                              "error": t.fault.as_ref().map(|(code, message)| json!({"code": code, "message": message})),
+                              "heard": t.heard.as_ref().map(|(at, outcome, text)| json!({"at": at, "outcome": outcome, "text": text}))}).to_string();
             let tmp = path.with_extension("tmp");
             if let Some(dir) = path.parent() {
                 let _ = std::fs::create_dir_all(dir);

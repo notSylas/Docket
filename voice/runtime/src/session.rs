@@ -49,6 +49,8 @@ pub struct Events {
     pub transcribing: std::sync::atomic::AtomicBool,
     /// Why audio or the last turn failed, for the state file. Cleared when it works again.
     pub fault: Mutex<Option<(&'static str, String)>>,
+    /// The last thing that reached recognition: (when, "taken" | "not_addressed" | "no_speech", the request if taken).
+    pub heard: Mutex<Option<(u64, &'static str, String)>>,
     t0: Instant,
     current: AtomicU64,
     next: AtomicU64,
@@ -89,7 +91,14 @@ impl Events {
             timing: Mutex::new((None, None)),
             transcribing: Default::default(),
             fault: Mutex::new(None),
+            heard: Mutex::new(None),
         }))
+    }
+
+    /// Tell the window what became of speech. Words are kept only for a request that was actually taken.
+    pub fn note_heard(&self, outcome: &'static str, text: &str) {
+        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+        *self.heard.lock().unwrap() = Some((at, outcome, text.chars().take(300).collect()));
     }
 
     pub fn new_turn(&self) -> Arc<Turn> {

@@ -442,6 +442,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 output_db: (output > 0.001).then(|| (20.0 * output.log10()).round() as i32),
                 phase: if recognising { Some("transcribing") } else if listening && capture && speaking_now { Some("speech") } else { None },
                 fault,
+                heard: core.events.heard.lock().unwrap().clone(),
             };
             if publisher.set(state, mode) {
                 core.events.emit(0, "listening_state", json!({"state": state.name(), "mode": mode.name()}));
@@ -528,7 +529,10 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                     core.events.stamp(session::Stage::EndpointDecided);
                                     active = Some(start_turn(&core, Input::Audio(a, t)));
                                 }
-                                None => core.events.emit(0, "no_speech", levels.json()),
+                                None => {
+                                    core.events.note_heard("no_speech", "");
+                                    core.events.emit(0, "no_speech", levels.json());
+                                }
                             }
                             ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
                         }
@@ -690,6 +694,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                 let follows = (mode == Mode::Wake).then(|| wake::wake(said, &names)).flatten();
                                 if follows.is_none() {
                                     core.events.speech_dropped();
+                                    core.events.note_heard("not_addressed", "");
                                     core.events.emit(0, "ignored", json!({"why": "standby", "seconds": piece.len() as f64 / 16000.0}));
                                     if std::env::var_os("DOCKET_VOICE_DEBUG").is_some() {
                                         eprintln!("ignored in standby: {said:?}");

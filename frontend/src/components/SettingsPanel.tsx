@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { bridge } from '../ipc/bridge.ts';
 import type { Status } from '../ipc/contract.ts';
 import { ModelEndpoint } from './ModelEndpoint.tsx';
 
@@ -30,6 +31,7 @@ export function SettingsPanel({ status, motion, onMotion, lowered, children }: {
         </div>
       </div>
       <ModelEndpoint />
+      <Internet />
       {children}
       <div className="section">
         <div className="section-title">Capabilities</div>
@@ -41,5 +43,22 @@ export function SettingsPanel({ status, motion, onMotion, lowered, children }: {
       </div>
       {never.length > 0 && <p className="small">Docket never does this: {never.join('; ')}.</p>}
     </>
+  );
+}
+
+function Internet() {
+  const [on, setOn] = useState(false);
+  const [problem, setProblem] = useState('');
+  const save = (set: boolean | null) => bridge.lookup(set).then(v => { setOn(v); setProblem(''); }, e => setProblem(String(e)));
+  useEffect(() => { save(null); }, []);
+  return (
+    <div className="section">
+      <div className="section-title">Internet</div>
+      <div className="item">
+        <label className="choose"><input type="checkbox" checked={on} onChange={e => save(e.target.checked)} /><span>Look things up on the internet</span></label>
+        <p>For live questions such as weather, news and prices. The words of your question are sent to search engines; your documents and mail are not.</p>
+        {problem && <p role="alert">{problem}</p>}
+      </div>
+    </div>
   );
 }

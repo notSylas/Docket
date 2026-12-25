@@ -17,7 +17,10 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
           <p className="said">{t.question}</p>
           {t.stages.length > 0 && !t.done && <ul className="stages">{t.stages.map((s, i) => <li key={i} className={i === t.stages.length - 1 ? 'now' : ''}>{i === t.stages.length - 1 ? '…' : '✓'} {s}</li>)}</ul>}
           {t.answer && <div className="answer" aria-live="polite">{t.answer}</div>}
-          {t.citations.length > 0 && (
+          {t.grounding === 'web' && t.done && (
+            <div className="status">Looked up on the internet.{t.citations.map(c => <div key={c.label} className="passage">{c.label} {c.source_display_name}</div>)}</div>
+          )}
+          {t.grounding !== 'web' && t.citations.length > 0 && (
             <div>{citationNames(t.citations).map((name, i) => (
               <button key={i} className="citation" disabled={!t.taskId} title={t.taskId ? 'Open the cited passage' : 'The passage can no longer be opened'}
                 onClick={() => t.taskId && onEvidence(t.taskId, t.citations[i].chunk_id)}>{name}</button>
