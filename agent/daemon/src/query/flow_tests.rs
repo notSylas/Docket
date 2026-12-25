@@ -321,15 +321,12 @@ async fn facts_from_two_files_are_each_cited() {
     probation.citation_label = "[contract.txt #c2]".into();
     let draft = "The notice period is 30 days. [handbook.txt #c1]\nThe probation period is 90 days. [contract.txt #c2]";
     let question = "What is the notice period and how long is the probation period?";
-    let (reply, searched, model) = conversation(
-        vec![notice, probation],
-        &[],
-        question,
-        &[draft, draft],
-    )
-    .await;
+    let (reply, searched, model) =
+        conversation(vec![notice, probation], &[], question, &[draft, draft]).await;
     assert!(
-        searched.iter().any(|q| q == "how long is the probation period"),
+        searched
+            .iter()
+            .any(|q| q == "how long is the probation period"),
         "{searched:?}"
     );
     assert!(model.prompts.lock().unwrap()[0].contains("may be in different files"));

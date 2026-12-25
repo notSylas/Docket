@@ -76,8 +76,16 @@ static SPELLINGS: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
 
 /// Words for the same people, made one only for a passage that does not use both, since one that does may tell them apart.
 fn same_people(text: &str) -> String {
-    let text = replace_all(re!(r"(?i)\b(?:members of staff|staff members)\b"), text, "staff");
-    let text = replace_all(re!(r"(?i)\b(?:member of staff|staff member)\b"), &text, "staff");
+    let text = replace_all(
+        re!(r"(?i)\b(?:members of staff|staff members)\b"),
+        text,
+        "staff",
+    );
+    let text = replace_all(
+        re!(r"(?i)\b(?:member of staff|staff member)\b"),
+        &text,
+        "staff",
+    );
     replace_all(re!(r"(?i)\bemployees?\b"), &text, "staff")
 }
 
@@ -229,7 +237,9 @@ fn forms(text: &str) -> BTreeSet<Vec<String>> {
 /// The claim without a leading connective, and without an attribution that names only the cited document itself.
 fn unattributed(claim: &str, around: &[String]) -> String {
     let claim = replace_all(
-        re!(r"(?i)^(?:also|additionally|in addition|furthermore|moreover|specifically|in short|in summary),\s+"),
+        re!(
+            r"(?i)^(?:also|additionally|in addition|furthermore|moreover|specifically|in short|in summary),\s+"
+        ),
         claim.trim(),
         "",
     );
@@ -274,9 +284,7 @@ pub fn restated(claim: &str, passage: &Support, around: &[String]) -> bool {
     let found = sentences(passage);
     found.iter().enumerate().any(|(i, sentence)| {
         !excepted(found.get(i + 1).map_or("", String::as_str))
-            && forms(&people(sentence))
-                .iter()
-                .any(|f| want.contains(f))
+            && forms(&people(sentence)).iter().any(|f| want.contains(f))
     })
 }
 

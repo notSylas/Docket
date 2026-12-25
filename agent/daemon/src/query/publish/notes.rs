@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 
 /// Added to the context of a question that asks for several documents.
 /// For a question whose facts may stand in different files: each is then provable on its own.
-pub const SEVERAL_FACTS: &str = "The question relates facts that may be in different files. State each fact in its own \
+pub const SEVERAL_FACTS: &str =
+    "The question relates facts that may be in different files. State each fact in its own \
 sentence, in the words of its chunk and with its own citation, before drawing them together.\n\n";
 
 pub const MULTI_DOCUMENT: &str = "Several documents are asked about. Passages of each are above. If the passages of one \
