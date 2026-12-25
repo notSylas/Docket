@@ -14,8 +14,8 @@ use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
-use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+use tokio::io::{AsyncWriteExt, BufReader};
+use tokio::process::{Child, ChildStdin, Command};
 
 const OP_TIMEOUT: Duration = Duration::from_secs(25);
 const CANCEL_GRACE: Duration = Duration::from_secs(3);
@@ -112,11 +112,55 @@ impl WebError {
     }
 }
 
+/// The largest reply line kept: an observation of a page is far below it.
+const MAX_REPLY_LINE: usize = 4 << 20;
+
+/// The pictures taken for looking at a page (`view-*.png`) do not outlive their session, however it ended. Screenshots
+/// someone asked for are kept.
+fn scrub_views(session: &std::path::Path) {
+    for entry in std::fs::read_dir(session).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("view-") && name.ends_with(".png") {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Bounded lines from the browser, read by their own task so that a dropped wait loses none of a line. A line over
+/// `max` ends the stream: it is not a reply that can be read.
+fn lines_of(
+    from: impl tokio::io::AsyncRead + Unpin + Send + 'static,
+    max: usize,
+) -> tokio::sync::mpsc::Receiver<Vec<u8>> {
+    let (send, receive) = tokio::sync::mpsc::channel(8);
+    tokio::spawn(async move {
+        let mut reader = BufReader::new(from);
+        let mut line = Vec::new();
+        while let Ok(crate::lines::Line::Whole) =
+            crate::lines::read_line(&mut reader, &mut line, max).await
+        {
+            if send.send(line.clone()).await.is_err() {
+                break;
+            }
+        }
+    });
+    receive
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        let _ = self.child.start_kill();
+        scrub_views(&self.dir);
+    }
+}
+
 struct Session {
+    dir: PathBuf,
     /// Dropping the session kills the sandbox and everything in it.
     child: Child,
     stdin: ChildStdin,
-    lines: Lines<BufReader<ChildStdout>>,
+    lines: tokio::sync::mpsc::Receiver<Vec<u8>>,
     next: u64,
     name: String,
 }
@@ -131,13 +175,8 @@ impl Session {
 
     async fn reply_to(&mut self, id: u64) -> Result<Value, WebError> {
         loop {
-            let line = self
-                .lines
-                .next_line()
-                .await
-                .map_err(|_| WebError::Gone)?
-                .ok_or(WebError::Gone)?;
-            let v: Value = serde_json::from_str(&line).map_err(|_| WebError::Gone)?;
+            let line = self.lines.recv().await.ok_or(WebError::Gone)?;
+            let v: Value = serde_json::from_slice(&line).map_err(|_| WebError::Gone)?;
             if v.get("fatal").is_some() {
                 return Err(WebError::Gone);
             }
@@ -168,6 +207,12 @@ pub struct Web {
 
 impl Web {
     pub fn new(cfg: WebConfig, dir: PathBuf, state: Option<PathBuf>) -> Self {
+        // left by sessions whose service was killed outright
+        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                scrub_views(&entry.path());
+            }
+        }
         Web {
             cfg,
             dir,
@@ -320,7 +365,8 @@ impl Web {
         Ok(Session {
             child,
             stdin,
-            lines: BufReader::new(stdout).lines(),
+            lines: lines_of(stdout, MAX_REPLY_LINE),
+            dir,
             next: 0,
             name,
         })
@@ -2220,6 +2266,27 @@ pub(super) fn dates(text: &str) -> Vec<(u32, usize, u32)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn view_pictures_left_by_a_killed_service_are_removed_and_asked_screenshots_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let session = dir.path().join("b1-1");
+        std::fs::create_dir_all(&session).unwrap();
+        for name in ["view-3.png", "page-001.png", "proof.png"] {
+            std::fs::write(session.join(name), "x").unwrap();
+        }
+        scrub_views(&session);
+        assert!(!session.join("view-3.png").exists());
+        assert!(session.join("page-001.png").exists() && session.join("proof.png").exists());
+    }
+
+    #[tokio::test]
+    async fn an_overlong_browser_line_ends_the_stream() {
+        let text: &[u8] = b"{\"id\":1}\nxxxxxxxxxxxxxxxxxxxx\n{\"id\":2}\n";
+        let mut lines = lines_of(text, 16);
+        assert_eq!(lines.recv().await.unwrap(), b"{\"id\":1}");
+        assert_eq!(lines.recv().await, None);
+    }
+
     use super::*;
 
     #[tokio::test]
