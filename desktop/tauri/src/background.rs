@@ -4,6 +4,7 @@
 use crate::{daemon, local, prefs, voice, window, App};
 use serde_json::{json, Value};
 use std::collections::HashSet;
+use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::image::Image;
@@ -17,6 +18,8 @@ const RECENT_MS: u64 = 5 * 60 * 1000;
 const TICK: Duration = Duration::from_millis(500);
 /// Ticks between looks for something due.
 const NOTICES_EVERY: u32 = 20;
+/// Looks in a row without a service after which a hidden window quits: it has nothing left to announce.
+const GONE_LOOKS: u32 = 3;
 
 pub fn start(app: &tauri::App) {
     let socket = app.state::<App>().socket.clone();
@@ -29,7 +32,7 @@ pub fn start(app: &tauri::App) {
         }
     };
     let close_hides = tray.is_some();
-    watch(socket, tray);
+    watch(app.handle().clone(), socket, tray);
     let Some(window) = app.get_webview_window("main") else { return };
     if !close_hides {
         return;
@@ -172,10 +175,11 @@ fn chime() {
     }
 }
 
-fn watch(socket: PathBuf, tray: Option<Tray>) {
+fn watch(app: tauri::AppHandle, socket: PathBuf, tray: Option<Tray>) {
     let started = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
     std::thread::spawn(move || {
         let (mut seen, mut shown, mut tick) = (HashSet::new(), Mic::Off, 0u32);
+        let mut gone = 0;
         loop {
             if let Some(tray) = &tray {
                 let mic = Mic::of(&local::current_state());
@@ -186,6 +190,12 @@ fn watch(socket: PathBuf, tray: Option<Tray>) {
             }
             if tick % NOTICES_EVERY == 0 {
                 window::keep();
+                gone = if UnixStream::connect(&socket).is_ok() { 0 } else { gone + 1 };
+                let hidden = app.get_webview_window("main").and_then(|w| w.is_visible().ok()) == Some(false);
+                if gone >= GONE_LOOKS && hidden {
+                    quit(&app);
+                    return;
+                }
                 if let Ok(memory) = daemon::call(&socket, "GET", "/v1/kernel/memory?session_id=local", None) {
                     let mut due = false;
                     for n in memory["notices"].as_array().into_iter().flatten() {
