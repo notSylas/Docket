@@ -47,6 +47,24 @@ pub fn ensure_private_dir(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// A socket's parent chosen by the user: theirs, and nobody else may put or remove names in it. A group that only they
+/// are in (numbered as they are, the usual arrangement with umask 002) may write.
+fn check_private_parent(dir: &Path) -> io::Result<()> {
+    let meta = fs::metadata(dir)?;
+    let uid = current_uid()?;
+    let shared_group = meta.mode() & 0o020 != 0 && meta.gid() != uid;
+    if meta.uid() != uid || meta.mode() & 0o002 != 0 || shared_group {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!(
+                "{} is not a private directory of this user; put the socket in one (chmod 700)",
+                dir.display()
+            ),
+        ));
+    }
+    Ok(())
+}
+
 /// Remove a leftover socket file, but refuse if a daemon still answers on it
 /// or the path is not a socket.
 pub fn clean_stale(path: &Path) -> io::Result<()> {
@@ -71,18 +89,27 @@ pub fn clean_stale(path: &Path) -> io::Result<()> {
 }
 
 /// Bind the listener. `default_location` applies the strict private-directory
-/// rule to the socket's parent; otherwise the parent is only created if absent.
+/// rule to the socket's parent; a parent chosen by the user is created private
+/// if absent, and refused if others can write in it (its mode is not changed).
 pub fn bind(path: &Path, default_location: bool) -> io::Result<UnixListener> {
     let parent = path
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "socket path has no parent"))?;
     if default_location {
         ensure_private_dir(parent)?;
-    } else if !parent.exists() {
-        fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(parent)?;
+    } else {
+        let parent = if parent.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            parent
+        };
+        if !parent.exists() {
+            fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(parent)?;
+        }
+        check_private_parent(parent)?;
     }
     clean_stale(path)?;
     let listener = UnixListener::bind(path)?;
@@ -123,6 +150,35 @@ mod tests {
             })
             .expect("a socket whose listener is gone is replaced");
         drop(l2);
+    }
+
+    #[tokio::test]
+    async fn a_chosen_directory_others_can_write_in_is_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("shared");
+        fs::create_dir(&dir).unwrap();
+        for mode in [0o777, 0o707, 0o1777] {
+            fs::set_permissions(&dir, fs::Permissions::from_mode(mode)).unwrap();
+            assert!(bind(&dir.join("d.sock"), false).is_err(), "{mode:o}");
+        }
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        bind(&dir.join("d.sock"), false).unwrap();
+        assert_eq!(fs::metadata(&dir).unwrap().mode() & 0o777, 0o755);
+        // A shared group that may write is as open as everyone; only checkable where the user is in one.
+        let other = std::process::Command::new("id")
+            .arg("-G")
+            .output()
+            .ok()
+            .and_then(|o| String::from_utf8(o.stdout).ok())
+            .unwrap_or_default()
+            .split_whitespace()
+            .filter_map(|g| g.parse::<u32>().ok())
+            .find(|g| *g != current_uid().unwrap());
+        if let Some(gid) = other {
+            std::os::unix::fs::chown(&dir, None, Some(gid)).unwrap();
+            fs::set_permissions(&dir, fs::Permissions::from_mode(0o770)).unwrap();
+            assert!(bind(&dir.join("e.sock"), false).is_err());
+        }
     }
 
     #[test]

@@ -7,10 +7,11 @@
 use std::collections::{HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use docket_knowledge::import::{
     self, Counter, Kind, OfficeSettings, Prepared, Store, Unsure, Version,
@@ -190,6 +191,40 @@ fn message(reason: &str) -> &'static str {
     }
 }
 
+/// The words Python's importer uses for the same thing.
+const GUESSED_ENCODING: &str =
+    "The text encoding could not be established; some characters may be wrong.";
+const NO_LOCK: &str = "Another Docket window kept the library busy; retry this file";
+/// How long a file waits to get the library back after its embeddings were made.
+const RELOCK: Duration = Duration::from_secs(120);
+
+/// The whole of a regular file, read through one descriptor: what was checked is what is read, whatever the path names
+/// by now. `resolved` is canonical; a link put in it or above it since is refused, as is anything over `max` bytes
+/// (0: no limit).
+fn read_source(resolved: &Path, max: u64) -> io::Result<(std::fs::Metadata, Vec<u8>)> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(resolved)?;
+    let meta = file.metadata()?;
+    let refused = |why: &'static str| io::Error::new(io::ErrorKind::InvalidData, why);
+    if !meta.is_file() {
+        return Err(refused("not a regular file"));
+    }
+    if std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))? != resolved {
+        return Err(refused("the path changed"));
+    }
+    let limit = if max == 0 { u64::MAX } else { max };
+    let mut bytes = Vec::new();
+    (&file)
+        .take(limit.saturating_add(1))
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(refused("over the size limit"));
+    }
+    Ok((meta, bytes))
+}
+
 fn file_name(path: &Path) -> String {
     path.file_name()
         .map_or_else(|| "file".into(), |n| n.to_string_lossy().into_owned())
@@ -325,37 +360,32 @@ fn copy_into(
     folder: &Path,
     source: &Path,
     name: &str,
-    by_digest: &mut HashMap<String, PathBuf>,
+    by_digest: &mut HashMap<(String, Option<Kind>), PathBuf>,
     cancel: &AtomicBool,
     serial: usize,
+    max_bytes: u64,
 ) -> Result<PathBuf, CopyError> {
     let temporary = folder.join(format!(".import-{}-n{serial}.tmp", std::process::id()));
     let mut out = private_new(&temporary)?;
     let result = (|| {
-        let mut input = std::fs::File::open(source)?;
-        let before = input.metadata()?;
-        let mut bytes = Vec::new();
-        let mut block = vec![0; 1 << 20];
-        loop {
-            let read = input.read(&mut block)?;
-            if read == 0 {
-                break;
-            }
-            out.write_all(&block[..read])?;
-            bytes.extend_from_slice(&block[..read]);
-            if cancel.load(Ordering::SeqCst) {
-                return Err(CopyError::Cancelled);
-            }
+        if cancel.load(Ordering::SeqCst) {
+            return Err(CopyError::Cancelled);
         }
+        let (before, bytes) = read_source(source, max_bytes).map_err(|e| match e.kind() {
+            io::ErrorKind::InvalidData => CopyError::Changed,
+            _ => CopyError::Io(e),
+        })?;
+        out.write_all(&bytes)?;
         let stamp = |m: &std::fs::Metadata| (m.len(), m.mtime(), m.mtime_nsec());
-        if stamp(&before) != stamp(&input.metadata()?)
-            || stamp(&before) != stamp(&source.metadata()?)
+        if stamp(&before) != stamp(&source.symlink_metadata()?)
             || bytes.len() as u64 != before.len()
         {
             return Err(CopyError::Changed);
         }
         let digest = import::content_hash(&bytes);
-        if let Some(chosen) = by_digest.get(&digest) {
+        // The same bytes under another extension are read by another parser: a document of its own.
+        let identity = (digest.clone(), Kind::of(name));
+        if let Some(chosen) = by_digest.get(&identity) {
             return Ok(chosen.clone());
         }
         let clean = safe_name(name);
@@ -370,7 +400,7 @@ fn copy_into(
             let target = folder.join(label);
             if let Ok(meta) = target.symlink_metadata() {
                 if meta.is_file() && import::content_hash(&std::fs::read(&target)?) == digest {
-                    by_digest.insert(digest, target.clone());
+                    by_digest.insert(identity, target.clone());
                     return Ok(target);
                 }
                 n += 1;
@@ -378,7 +408,7 @@ fn copy_into(
             }
             match publish(&temporary, &target) {
                 Ok(()) => {
-                    by_digest.insert(digest, target.clone());
+                    by_digest.insert(identity, target.clone());
                     return Ok(target);
                 }
                 // Raced: look at this name again.
@@ -470,7 +500,8 @@ impl Report<'_> {
 
 /// What became of one managed file.
 enum FileResult {
-    Ingested(usize),
+    /// The passages written, and whether the encoding had to be guessed.
+    Ingested(usize, bool),
     Unchanged,
     Failed(String),
     Cancelled,
@@ -479,6 +510,7 @@ enum FileResult {
 struct Planned {
     /// The name the file was read under: a workbook's headings can depend on it.
     name: String,
+    kind: Kind,
     bytes_hash: String,
     prepared: Prepared,
 }
@@ -488,11 +520,39 @@ struct Run<'a> {
     store: Store,
     counter: Counter,
     cancel: &'a AtomicBool,
+    /// The library's writer lock: held for every write, let go while the model works.
+    writer: Option<locks::WriterLock>,
 }
 
 impl Run<'_> {
     fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::SeqCst)
+    }
+
+    /// Hold the writer lock, seeing what others wrote while it was not held. One attempt is made even when cancelled,
+    /// so that a half-done file can be closed.
+    fn lock(&mut self) -> bool {
+        if self.writer.is_some() {
+            return true;
+        }
+        let since = Instant::now();
+        loop {
+            match locks::writer_lock(
+                &self.settings.data_dir,
+                "refreshing library files",
+                Duration::from_secs(1),
+            ) {
+                Ok(lock) => {
+                    if self.store.refresh().is_err() {
+                        return false;
+                    }
+                    self.writer = Some(lock);
+                    return true;
+                }
+                Err(LockError::Busy) if !self.cancelled() && since.elapsed() < RELOCK => {}
+                Err(_) => return false,
+            }
+        }
     }
 
     fn file(&mut self, path: &Path, plan: &mut Vec<Planned>, embed: &mut Embed<'_>) -> FileResult {
@@ -501,11 +561,16 @@ impl Run<'_> {
         let Some(kind) = Kind::of(&name) else {
             return failed(NOT_INDEXED);
         };
-        let Ok(bytes) = std::fs::read(path) else {
+        if !self.lock() {
+            return failed(NO_LOCK);
+        }
+        let Ok((_, bytes)) = read_source(path, self.settings.max_file_bytes) else {
             return failed(NOT_INDEXED);
         };
         let hash = import::content_hash(&bytes);
-        let same = |p: &Planned| p.bytes_hash == hash && (kind.is_text() || p.name == name);
+        let same = |p: &Planned| {
+            p.bytes_hash == hash && p.kind == kind && (kind.is_text() || p.name == name)
+        };
         let prepared = match plan.iter().position(same) {
             Some(at) => plan.swap_remove(at).prepared,
             None => {
@@ -515,7 +580,7 @@ impl Run<'_> {
                 }
             }
         };
-        let version = match self.store.version(path, &prepared) {
+        let version = match self.store.version(path, &bytes, &prepared) {
             Ok(version) => version,
             Err(e) => {
                 tracing::warn!(target: "docketd::import", error = %e.0, "a version was not stored");
@@ -525,20 +590,32 @@ impl Run<'_> {
         if version.unchanged {
             return FileResult::Unchanged;
         }
-        if version.content_hash != hash {
-            return self.fail(&version, CHANGED);
-        }
         let texts = import::index_texts(&name, &prepared);
+        // Embedding is the slow part and needs no lock: others can update and remove documents meanwhile.
+        self.writer = None;
         let mut vectors = Vec::with_capacity(texts.len());
+        let mut refused = None;
         for batch in texts.chunks(self.settings.embed_batch_size) {
             if self.cancelled() {
-                let _ = self.store.fail(&version.id, INTERRUPTED);
-                return FileResult::Cancelled;
+                break;
             }
             match embed(batch) {
                 Ok(found) => vectors.extend(found),
-                Err(reason) => return self.fail(&version, &reason),
+                Err(reason) => {
+                    refused = Some(reason);
+                    break;
+                }
             }
+        }
+        if !self.lock() {
+            return failed(NO_LOCK);
+        }
+        if self.cancelled() && vectors.len() < texts.len() {
+            let _ = self.store.fail(&version.id, INTERRUPTED);
+            return FileResult::Cancelled;
+        }
+        if let Some(reason) = refused {
+            return self.fail(&version, &reason);
         }
         match self.store.index(
             &version,
@@ -547,7 +624,7 @@ impl Run<'_> {
             &vectors,
             self.settings.structured_evidence,
         ) {
-            Ok(indexed) => FileResult::Ingested(indexed.chunks),
+            Ok(indexed) => FileResult::Ingested(indexed.chunks, prepared.guessed_encoding()),
             Err(e) => {
                 tracing::warn!(target: "docketd::import", error = %e.0, "a file was not indexed");
                 self.fail(&version, NOT_INDEXED)
@@ -622,6 +699,8 @@ fn import_files(
         )
     };
     let dimension = open(&counter)?.dimension();
+    // Said before the files are parsed, so that a large selection is answered at once.
+    (report.emit)(validated(&candidates));
 
     // Everything is read and cut before anything is written.
     let mut plan = Vec::new();
@@ -631,7 +710,8 @@ fn import_files(
         if size > MAX_NATIVE_BYTES {
             return Err(Unsure("large"));
         }
-        let bytes = std::fs::read(source).map_err(|_| Unsure("read"))?;
+        let (_, bytes) =
+            read_source(source, settings.max_file_bytes).map_err(|_| Unsure("read"))?;
         let kind = Kind::of(name).ok_or(Unsure("format"))?;
         let stored = safe_name(name);
         // Python reports a binary file as skipped.
@@ -643,6 +723,7 @@ fn import_files(
         plan.push(Planned {
             bytes_hash: import::content_hash(&bytes),
             name: stored,
+            kind,
             prepared,
         });
     }
@@ -658,7 +739,6 @@ fn import_files(
         Recovery::NeedsPython(reason) => return Err(Unsure(reason)),
     }
 
-    (report.emit)(validated(&candidates));
     if cancel.load(Ordering::SeqCst) {
         cancel_rest(&mut report, &accepted);
         report.finish(Some("cancelled"), None);
@@ -678,7 +758,7 @@ fn import_files(
         }
         Err(_) => return Err(Unsure("lock")),
     };
-    let _writer =
+    let writer =
         match locks::writer_lock(data_dir, "refreshing library files", Duration::from_secs(5)) {
             Ok(lock) => lock,
             Err(LockError::Busy) => {
@@ -694,6 +774,7 @@ fn import_files(
         store,
         counter,
         cancel,
+        writer: Some(writer),
     };
 
     let mut targets: Vec<(usize, String, PathBuf)> = Vec::new();
@@ -701,7 +782,15 @@ fn import_files(
     let mut by_digest = HashMap::new();
     for (i, (name, source)) in accepted.iter().enumerate() {
         let index = i + 1;
-        match copy_into(&folder, source, name, &mut by_digest, cancel, index) {
+        match copy_into(
+            &folder,
+            source,
+            name,
+            &mut by_digest,
+            cancel,
+            index,
+            settings.max_file_bytes,
+        ) {
             Ok(target) if targets.iter().any(|t| t.2 == target) => {
                 duplicates.push((index, name.clone(), target));
             }
@@ -751,7 +840,7 @@ fn import_files(
             let _ = run.store.file_started(&job, key);
             let result = run.file(target, &mut plan, embed);
             let (status, chunks, failure) = match &result {
-                FileResult::Ingested(n) => ("ingested", *n, None),
+                FileResult::Ingested(n, _) => ("ingested", *n, None),
                 FileResult::Unchanged => ("unchanged", 0, None),
                 FileResult::Failed(why) => ("failed", 0, Some(why.as_str())),
                 FileResult::Cancelled => {
@@ -761,20 +850,30 @@ fn import_files(
                     break;
                 }
             };
-            let _ = run.store.file_done(&job, key, status, chunks, failure);
+            if run.lock() {
+                let _ = run.store.file_done(&job, key, status, chunks, failure);
+            }
             processed += 1;
             chunks_written += chunks;
             failures += usize::from(failure.is_some());
             changed |= status != "unchanged";
             outcomes.insert(target.clone(), failure.is_none());
             let reason = failure.map(|_| "read_failed");
-            report.done(*index, name, status, reason, failure, chunks);
+            let note = match result {
+                FileResult::Ingested(0, _) => Some(import::NO_TEXT),
+                FileResult::Ingested(_, true) => Some(GUESSED_ENCODING),
+                _ => None,
+            };
+            report.done(*index, name, status, reason, failure.or(note), chunks);
         }
         let stats = format!(
             "{{\"files_processed\": {processed}, \"files_failed\": {failures}, \"files_deleted\": 0, \
              \"files_skipped\": 0, \"chunks_written\": {chunks_written}, \"file_details_version\": 1}}"
         );
-        if run.cancelled() {
+        // Without the lock the job stays open, and startup recovery closes it.
+        if !run.lock() {
+            tracing::warn!(target: "docketd::import", "the import's record was not closed");
+        } else if run.cancelled() {
             let _ = run
                 .store
                 .finish_job(&job, "FAILED", Some("interrupted"), &stats);
@@ -875,6 +974,58 @@ mod tests {
         assert_eq!(safe_name(" .hidden.md"), "hidden.md");
         assert_eq!(safe_name("..csv"), "document.csv");
         assert_eq!(safe_name(&format!("{}.txt", "é".repeat(200))).len(), 200);
+    }
+
+    #[test]
+    fn a_source_swapped_or_grown_after_validation_is_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let (file, secret) = (root.join("sub/a.txt"), root.join("secret.txt"));
+        std::fs::create_dir(root.join("sub")).unwrap();
+        std::fs::write(&file, "words").unwrap();
+        std::fs::write(&secret, "private").unwrap();
+        assert_eq!(read_source(&file, 5).unwrap().1, b"words");
+        assert!(read_source(&file, 4).is_err(), "grown past the limit");
+        std::fs::remove_file(&file).unwrap();
+        std::os::unix::fs::symlink(&secret, &file).unwrap();
+        assert!(read_source(&file, 0).is_err(), "replaced by a link");
+        std::fs::rename(root.join("sub"), root.join("moved")).unwrap();
+        std::fs::create_dir(root.join("other")).unwrap();
+        std::fs::write(root.join("other/a.txt"), "private").unwrap();
+        std::os::unix::fs::symlink(root.join("other"), root.join("sub")).unwrap();
+        assert!(
+            read_source(&file, 0).is_err(),
+            "a folder above became a link"
+        );
+        let fifo = root.join("pipe");
+        let name = std::ffi::CString::new(fifo.to_str().unwrap()).unwrap();
+        // SAFETY: mkfifo(3) with a valid C string.
+        assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+        assert!(
+            read_source(&fifo, 0).is_err(),
+            "not a regular file, and no hang"
+        );
+    }
+
+    #[test]
+    fn equal_bytes_under_another_extension_are_their_own_document() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let folder = root.join("imports");
+        std::fs::create_dir(&folder).unwrap();
+        let mut seen = HashMap::new();
+        let cancel = AtomicBool::new(false);
+        let mut copy = |name: &str, serial| {
+            let source = root.join(name);
+            std::fs::write(&source, "a,b\n1,2\n").unwrap();
+            copy_into(&folder, &source, name, &mut seen, &cancel, serial, 0)
+                .ok()
+                .unwrap()
+        };
+        let (text, table, again) = (copy("a.txt", 1), copy("a.csv", 2), copy("b.txt", 3));
+        assert_eq!(table.file_name().unwrap(), "a.csv");
+        assert_ne!(text, table);
+        assert_eq!(again, text);
     }
 
     #[test]

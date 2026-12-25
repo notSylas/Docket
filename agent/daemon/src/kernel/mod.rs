@@ -25,7 +25,7 @@ pub mod envelope;
 pub mod execute;
 mod followup;
 mod fsafe;
-mod gate;
+pub(crate) mod gate;
 pub mod gmail;
 mod hub;
 mod interpret;
@@ -761,7 +761,7 @@ impl Kernel {
             work,
             running: Mutex::new(HashMap::new()),
             wake: Arc::new(tokio::sync::Notify::new()),
-            gate: Arc::new(gate::Gate::default()),
+            gate: tasks.gate.clone(),
             page_by_task: AtomicBool::new(false),
             myself: std::sync::OnceLock::new(),
             model: cfg.model,

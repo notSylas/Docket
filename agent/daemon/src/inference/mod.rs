@@ -15,13 +15,21 @@ mod transport;
 #[cfg(test)]
 mod tests;
 
-pub use transport::Fault;
+pub use transport::{http_status, Fault};
 
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio_rustls::rustls::pki_types::{pem::PemObject, CertificateDer};
 use tokio_rustls::rustls::{crypto::ring, ClientConfig, RootCertStore};
+
+/// How long an embedding model is asked to stay loaded: `DOCKET_MODEL_KEEP_ALIVE`, else 10 minutes.
+pub fn embed_keep_alive() -> String {
+    std::env::var("DOCKET_MODEL_KEEP_ALIVE")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| "10m".into())
+}
 
 pub const ALLOW_REMOTE: &str = "DOCKET_ALLOW_REMOTE_INFERENCE";
 pub const ALLOW_INSECURE_REMOTE: &str = "DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE";

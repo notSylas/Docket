@@ -12,7 +12,7 @@ use super::{csv, Unsure};
 use crate::office::Recipe;
 use crate::pyfmt::is_space;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Kind {
     Text,
     Markdown,
@@ -244,6 +244,15 @@ fn csv_blocks(text: &str) -> Result<(Vec<Block>, Option<CsvSheet>), Unsure> {
     let delimiter = dialect.delimiter.to_string();
     let mut blocks = Vec::new();
     for (row, record) in records.iter().enumerate() {
+        // The row's first value goes with every other cell of the row into the search index.
+        let (key_column, key) = record
+            .iter()
+            .enumerate()
+            .find(|(_, v)| !v.chars().all(is_space))
+            .map_or((0, String::new()), |(column, v)| {
+                let words: Vec<&str> = v.split(is_space).filter(|w| !w.is_empty()).collect();
+                (column, words.join(" ").chars().take(60).collect())
+            });
         for (column, value) in record.iter().enumerate() {
             if value.chars().all(is_space) {
                 continue;
@@ -254,7 +263,12 @@ fn csv_blocks(text: &str) -> Result<(Vec<Block>, Option<CsvSheet>), Unsure> {
                 .and_then(|h| h.get(column))
                 .filter(|h| !h.is_empty());
             let name = header.map_or_else(|| format!("Column {}", column + 1), String::clone);
-            let path = vec![format!("Record {}", row + 1), name.clone()];
+            let record_label = if column == key_column {
+                format!("Record {}", row + 1)
+            } else {
+                format!("Record {}: {key}", row + 1)
+            };
+            let path = vec![record_label, name.clone()];
             blocks.push(Block {
                 text: value.clone(),
                 locator: object(json!({
@@ -316,6 +330,11 @@ pub struct Prepared {
 impl Prepared {
     pub fn chunks(&self) -> usize {
         self.units.len()
+    }
+
+    /// The encoding was guessed: the bytes are not UTF-8 and were read as Windows-1252.
+    pub fn guessed_encoding(&self) -> bool {
+        self.decoded.as_ref().is_some_and(|d| d.lossy)
     }
 
     /// `(text, locator JSON, heading)` of each chunk, as stored.
@@ -491,6 +510,57 @@ mod tests {
         assert_eq!(headings, [None, Some("A".into()), Some("B".into())]);
         assert!(prepared.units[1].text.contains("# not a heading"));
         assert_eq!(prepared.units[2].heading_path, ["A", "B"]);
+    }
+
+    #[test]
+    fn a_csv_cell_is_indexed_with_the_first_value_of_its_row() {
+        let text = "Company,Units\nAcme,120\nBeta,80\n";
+        let prepared = prepare(
+            text.as_bytes(),
+            "a.csv",
+            Kind::Csv,
+            &Counter::Heuristic,
+            settings(512),
+        )
+        .unwrap();
+        let paths: Vec<_> = prepared
+            .units
+            .iter()
+            .map(|u| u.heading_path.join("/"))
+            .collect();
+        assert!(paths.contains(&"Record 2/Company".to_string()), "{paths:?}");
+        assert!(
+            paths.contains(&"Record 2: Acme/Units".to_string()),
+            "{paths:?}"
+        );
+    }
+
+    #[test]
+    fn digits_and_other_scripts_cost_more_than_english() {
+        let count = |t: &str| Counter::Heuristic.count(t).unwrap();
+        assert_eq!(count("abc def ghi"), 4);
+        assert_eq!(count("123456"), 3);
+        assert_eq!(count("東京"), 3);
+    }
+
+    #[test]
+    fn a_long_heading_trail_keeps_the_file_name_and_the_nearest_heading() {
+        let text = format!("# {}\n## Near\nbody\n", "x".repeat(600));
+        let prepared = prepare(
+            text.as_bytes(),
+            "a.md",
+            Kind::Markdown,
+            &Counter::Heuristic,
+            settings(512),
+        )
+        .unwrap();
+        let indexed = crate::import::index_texts("a.md", &prepared).pop().unwrap();
+        let prefix = indexed.split('\n').next().unwrap();
+        assert!(
+            prefix.starts_with("a.md > ") && prefix.ends_with("> Near"),
+            "{prefix}"
+        );
+        assert_eq!(prefix.chars().count(), 305);
     }
 
     #[test]

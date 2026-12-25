@@ -6,9 +6,10 @@
 //! import therefore leaves a `PENDING` version without rows, which either startup recovery settles.
 
 use std::collections::BTreeSet;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
-use std::os::unix::fs::MetadataExt;
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -90,12 +91,61 @@ fn now() -> String {
     iso.strip_suffix("+00:00").unwrap_or(&iso).to_string()
 }
 
+/// A new folder and everything written here is its owner's alone, whatever the umask.
+fn private_folder(folder: &Path) -> std::io::Result<()> {
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(folder)
+}
+
+fn private_new(path: &Path) -> std::io::Result<File> {
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path)
+}
+
+/// Make `target` a copy-on-write clone of `source`, when the filesystem can and the clone is exactly `hash`. It shares
+/// the disk blocks of the managed copy, and a later edit of that copy does not reach it.
+fn clone_into(source: &Path, target: &Path, hash: &str) -> bool {
+    /// `FICLONE` of `linux/fs.h`.
+    const FICLONE: u64 = 0x4004_9409;
+    let Some(folder) = target.parent() else {
+        return false;
+    };
+    let Ok(temporary) = new_id(".tmp").map(|name| folder.join(name)) else {
+        return false;
+    };
+    let cloned = (|| -> std::io::Result<bool> {
+        private_folder(folder)?;
+        let from = File::open(source)?;
+        let to = private_new(&temporary)?;
+        // SAFETY: both descriptors are open for the whole call, and FICLONE takes the source descriptor by value.
+        if unsafe { libc::ioctl(to.as_raw_fd(), FICLONE as _, from.as_raw_fd()) } != 0 {
+            return Ok(false);
+        }
+        to.sync_all()?;
+        if sha256_hex(&std::fs::read(&temporary)?) != hash {
+            return Ok(false);
+        }
+        std::fs::rename(&temporary, target)?;
+        Ok(true)
+    })()
+    .unwrap_or(false);
+    if !cloned {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    cloned
+}
+
 fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
     let folder = path.parent().ok_or_else(|| Failed("no folder".into()))?;
-    std::fs::create_dir_all(folder)?;
+    private_folder(folder)?;
     let temporary = folder.join(new_id(".tmp")?);
     let written = (|| {
-        let mut file = File::create(&temporary)?;
+        let mut file = private_new(&temporary)?;
         file.write_all(bytes)?;
         file.sync_all()?;
         std::fs::rename(&temporary, path)
@@ -130,8 +180,14 @@ fn mime_type(name: &str) -> Option<String> {
         .or_else(|| built_in(&lower))
 }
 
+/// Why a file with nothing to search is not `READY`.
+pub const NO_TEXT: &str = "No searchable text was found in this file";
+
 /// `CONTEXT_LINE_MAX_CHARS`.
 const CONTEXT_LINE_MAX_CHARS: usize = 400;
+/// `BREADCRUMB_MAX_CHARS`.
+const BREADCRUMB_MAX_CHARS: usize = 300;
+const NO_CONTENT: &str = "no_extractable_content";
 
 /// The text the two indexes see of each chunk: `file name > headings`, a row's `Context:` line, then the chunk
 /// (`index/context.py`).
@@ -151,7 +207,15 @@ pub(crate) fn index_texts(file_name: &str, prepared: &Prepared) -> Vec<String> {
                 .map(|c| trimmed(c))
                 .filter(|c| !c.is_empty())
                 .collect();
+            // File name and headings count against the embedding input too: the file name and the nearest heading stay.
             let mut prefix = segments.join(" > ");
+            let length = prefix.chars().count();
+            if length > BREADCRUMB_MAX_CHARS {
+                let half = BREADCRUMB_MAX_CHARS / 2;
+                let head: String = prefix.chars().take(half).collect();
+                let tail: String = prefix.chars().skip(length - half).collect();
+                prefix = format!("{head} ... {tail}");
+            }
             if !context.is_empty() {
                 let joined: String = context
                     .join("; ")
@@ -351,18 +415,49 @@ impl Store {
             .is_some_and(|c| c.1 == content_hash && c.2 == "READY"))
     }
 
-    /// `EvidenceManager.ingest_file`: keep the bytes and make (or find) the file's current version.
-    pub fn version(&mut self, path: &Path, prepared: &Prepared) -> Result<Version> {
+    /// See writes made by others since the table was opened; for a caller that let the writer lock go.
+    pub fn refresh(&mut self) -> Result<()> {
+        self.runtime.block_on(self.table.checkout_latest())?;
+        Ok(())
+    }
+
+    /// Whether a `READY` version was read and cut the way `recipe` would now.
+    fn same_recipe(&self, version: &str, recipe: &Recipe) -> Result<bool> {
+        Ok(self.database.query_row(
+            "SELECT v.parser_name = ?2 AND v.parser_version = ?3 \
+             AND EXISTS(SELECT 1 FROM chunks c WHERE c.evidence_version_id = v.id) \
+             AND NOT EXISTS(SELECT 1 FROM chunks c WHERE c.evidence_version_id = v.id AND c.chunk_recipe_id != ?4) \
+             FROM evidence_versions v WHERE v.id = ?1",
+            params![
+                version,
+                recipe.parser_name,
+                recipe.parser_version,
+                recipe.id()
+            ],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// Whether these bytes were already read and found to hold nothing to search.
+    fn has_no_content(&self, hash: &str) -> bool {
+        std::fs::read(self.manifest_path(hash))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .is_some_and(|manifest| manifest["coverage"] == NO_CONTENT)
+    }
+
+    /// `EvidenceManager.ingest_file`: keep the bytes and make (or find) the file's current version. `bytes` are the
+    /// ones `prepared` was read from, so what is stored and what is indexed cannot differ.
+    pub fn version(&mut self, path: &Path, bytes: &[u8], prepared: &Prepared) -> Result<Version> {
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let stored = path.to_str().ok_or_else(|| Failed("path".into()))?;
-        let bytes = std::fs::read(path)?;
         let meta = std::fs::metadata(path)?;
         // As Python computes `st_mtime`, so that its unchanged check matches.
         let mtime = meta.mtime() as f64 + 1e-9 * meta.mtime_nsec() as f64;
-        let hash = sha256_hex(&bytes);
+        let hash = sha256_hex(bytes);
         let current = self.current(stored)?;
         if let Some((id, content_hash, status, seen)) = &current {
             if *content_hash == hash {
@@ -372,17 +467,24 @@ impl Store {
                         params![mtime, id],
                     )?;
                 }
-                return Ok(Version {
-                    id: id.clone(),
-                    content_hash: hash,
-                    unchanged: status == "READY",
-                });
+                let ready = status == "READY";
+                // Same bytes read differently now (a parser or chunking change) is a new version.
+                if !ready
+                    || self.same_recipe(id, &prepared.recipe)?
+                    || (prepared.units.is_empty() && self.has_no_content(&hash))
+                {
+                    return Ok(Version {
+                        id: id.clone(),
+                        content_hash: hash,
+                        unchanged: ready,
+                    });
+                }
             }
         }
         let store = self.data_dir.join("evidence_store");
         let object = store.join("objects").join(&hash[..2]).join(&hash);
-        if !object.exists() {
-            atomic_write(&object, &bytes)?;
+        if !object.exists() && !clone_into(path, &object, &hash) {
+            atomic_write(&object, bytes)?;
         }
         let mime = mime_type(&name);
         self.write_manifest(
@@ -518,12 +620,32 @@ impl Store {
                 "the embedding model returned vectors of the wrong size".into(),
             ));
         }
+        // The version may have been removed or replaced while its vectors were being made.
+        let status: Option<String> = self
+            .database
+            .query_row(
+                "SELECT status FROM evidence_versions WHERE id = ?1",
+                [&version.id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if !matches!(status.as_deref(), Some("PENDING" | "FAILED")) {
+            return Err(Failed(
+                "the file changed in the library while it was being indexed".into(),
+            ));
+        }
         if let Some(decoded) = &prepared.decoded {
             let mut manifest: Value =
                 serde_json::from_slice(&std::fs::read(self.manifest_path(&version.content_hash))?)?;
             manifest["decoded_text"] = json!({
                 "encoding": decoded.encoding, "lossy": decoded.lossy, "version": 1, "sha256": decoded.text_sha256,
             });
+            self.write_manifest(&version.content_hash, &manifest)?;
+        }
+        if prepared.units.is_empty() {
+            let mut manifest: Value =
+                serde_json::from_slice(&std::fs::read(self.manifest_path(&version.content_hash))?)?;
+            manifest["coverage"] = NO_CONTENT.into();
             self.write_manifest(&version.content_hash, &manifest)?;
         }
         let recipe = self.recipe(&prepared.recipe)?;

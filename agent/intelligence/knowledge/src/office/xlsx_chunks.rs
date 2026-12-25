@@ -160,6 +160,28 @@ fn sheet_contexts(stem: &str, sheets: &[Sheet]) -> Result<Vec<Vec<String>>, Refu
         }
     }
     let notes: Vec<String> = dedupe(notes.iter().map(|n| trim(n)).collect());
+    // A note that names sheets applies to those sheets only; one that names none, to all (`xlsx_context._applies`).
+    let mut names = Vec::new();
+    for sheet in sheets {
+        if !matches(&NOTES_SHEET, &sheet.name)? {
+            let pattern = format!(
+                r"(?i)(?<![A-Za-z0-9]){}(?![A-Za-z0-9])",
+                fancy_regex::escape(&sheet.name)
+            );
+            let named = Regex::new(&pattern).map_err(|_| refuse("text too complex to match"))?;
+            names.push((sheet.name.as_str(), named));
+        }
+    }
+    let mut applies = Vec::with_capacity(notes.len());
+    for note in &notes {
+        let mut named = Vec::new();
+        for (name, pattern) in &names {
+            if matches(pattern, note)? {
+                named.push(*name);
+            }
+        }
+        applies.push(named);
+    }
     let mut out = Vec::new();
     for sheet in sheets {
         let is_notes = matches(&NOTES_SHEET, &sheet.name)?;
@@ -182,7 +204,13 @@ fn sheet_contexts(stem: &str, sheets: &[Sheet]) -> Result<Vec<Vec<String>>, Refu
             }
         }
         if !is_notes {
-            items.extend(notes.iter().cloned());
+            items.extend(
+                notes
+                    .iter()
+                    .zip(&applies)
+                    .filter(|(_, named)| named.is_empty() || named.contains(&sheet.name.as_str()))
+                    .map(|(note, _)| note.clone()),
+            );
         }
         items.extend(titles.iter().map(|t| trim(t)));
         out.push(cap(dedupe(items)));

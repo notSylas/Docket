@@ -14,7 +14,7 @@ mod text;
 mod tokens;
 
 pub use office::OfficeSettings;
-pub use store::{Failed, Indexed, Store, Version};
+pub use store::{Failed, Indexed, Store, Version, NO_TEXT};
 pub use text::{is_binary, prepare, Kind, Prepared};
 pub use tokens::Counter;
 
