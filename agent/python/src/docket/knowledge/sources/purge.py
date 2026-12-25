@@ -30,7 +30,9 @@ feature is needed (section 6's explicit decision).
 from __future__ import annotations
 
 import json
+import shutil
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import sessionmaker
@@ -170,6 +172,9 @@ class SourcePurgeService:
         # `IngestionPipeline`'s own end-of-run reconcile pass.
         if self._index_manager is not None:
             self._index_manager.delete_source(source_id)
+
+        # Database copies kept from before an upgrade still hold what was just purged.
+        shutil.rmtree(Path(self._store.root).parent / "schema-backups", ignore_errors=True)
 
         return PurgeResult(
             source_id=source_id,

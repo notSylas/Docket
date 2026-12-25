@@ -26,13 +26,16 @@ from __future__ import annotations
 import contextlib
 
 import importlib.resources as resources
+import sqlite3
 import sys
+import time
 from functools import cached_property
 from pathlib import Path
 from typing import Any
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import Engine
 from sqlalchemy.orm import sessionmaker
 
@@ -83,6 +86,11 @@ else:
     REPO_ROOT = None
 
 
+SNAPSHOT_DIR = "schema-backups"
+SNAPSHOT_KEEP = 2
+SNAPSHOT_DAYS = 14
+
+
 def _alembic_config(sqlite_path: Path) -> Config:
     if REPO_ROOT is not None:
         # Frozen (PyInstaller) case: alembic.ini/migrations are bundled at
@@ -123,7 +131,63 @@ def ensure_schema(sqlite_path: Path) -> None:
     unless someone ran `alembic upgrade head` by hand.
     """
     with _schema_lock(sqlite_path):
-        command.upgrade(_alembic_config(sqlite_path), "head")
+        config = _alembic_config(sqlite_path)
+        snapshot_before_upgrade(sqlite_path, config)
+        command.upgrade(config, "head")
+
+
+def snapshot_before_upgrade(sqlite_path: Path, config: Config) -> Path | None:
+    """A verified copy of an older database, taken before it is migrated. Returns it, or None when none was needed.
+
+    Only the database is copied: migrations change nothing else. If the copy cannot be made the library is not upgraded."""
+    folder = sqlite_path.parent / SNAPSHOT_DIR
+    _expire_snapshots(folder)
+    if not sqlite_path.is_file() or sqlite_path.stat().st_size == 0:
+        return None
+    uri = sqlite_path.resolve().as_uri() + "?mode=ro"
+    with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=30)) as source:
+        if not source.execute("SELECT 1 FROM sqlite_master WHERE name = 'alembic_version'").fetchone():
+            return None
+        row = source.execute("SELECT version_num FROM alembic_version").fetchone()
+        scripts = ScriptDirectory.from_config(config)
+        # A revision this version does not know is left for the upgrade itself to refuse.
+        if row is None or row[0] == scripts.get_current_head() or row[0] not in {r.revision for r in scripts.walk_revisions()}:
+            return None
+        folder.mkdir(mode=0o700, exist_ok=True)
+        folder.chmod(0o700)
+        target = folder / f"docket-{row[0]}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.sqlite3"
+        part = target.with_suffix(".part")
+        part.unlink(missing_ok=True)
+        try:
+            part.touch(mode=0o600)
+            with contextlib.closing(sqlite3.connect(part)) as copied:
+                source.backup(copied)
+                if copied.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                    raise RuntimeError("the copy failed its integrity check")
+            part.replace(target)
+        except (OSError, sqlite3.Error, RuntimeError) as exc:
+            part.unlink(missing_ok=True)
+            raise RuntimeError(
+                f"This library needs upgrading, but a copy of its database could not be saved first ({exc}). "
+                "Nothing was changed. Free some disk space, or check the folder's permissions, and start again."
+            ) from exc
+    for old in sorted(folder.glob("docket-*.sqlite3"), key=lambda p: p.stat().st_mtime)[:-SNAPSHOT_KEEP]:
+        old.unlink(missing_ok=True)
+    print(
+        f"docket: upgrading the library. The database as it was is kept at {target} for {SNAPSHOT_DAYS} days; to go back, "
+        "stop Docket, copy that file over docket.sqlite3 and run the older version.",
+        file=sys.stderr,
+    )
+    return target
+
+
+def _expire_snapshots(folder: Path) -> None:
+    """Old copies hold document text, so they do not stay for ever."""
+    if folder.is_dir():
+        for path in folder.glob("docket-*"):
+            with contextlib.suppress(OSError):
+                if time.time() - path.stat().st_mtime > SNAPSHOT_DAYS * 86400:
+                    path.unlink()
 
 
 @contextlib.contextmanager
