@@ -11,6 +11,9 @@ Safety properties:
   like parallel headless instances);
 - a private `-env:UserInstallation` profile directory, so the user's own
   LibreOffice profile is never read or modified;
+- the converter runs in a bubblewrap sandbox: no network, an empty environment, and of the user's files only the one
+  being converted (read-only). Where that sandbox cannot run, legacy files are skipped with the reason, unless
+  ``DOCKET_ALLOW_UNSANDBOXED_CONVERTER=1`` says otherwise;
 - a per-file timeout; on timeout (or any exit) the whole process group is
   killed so no stray `soffice`/`soffice.bin` outlives the conversion;
 - LibreOffice missing (or disabled) is reported with `ConverterUnavailable`,
@@ -21,6 +24,7 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import functools
 import os
 import shutil
 import signal
@@ -93,6 +97,47 @@ def _run_subprocess(cmd: list[str], timeout_s: float) -> int:
         ) from exc
     finally:
         _kill_group(proc)
+
+
+UNSANDBOXED_VARIABLE = "DOCKET_ALLOW_UNSANDBOXED_CONVERTER"
+# what LibreOffice itself needs; nothing under a home directory
+_SYSTEM_PATHS = ("/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc", "/opt", "/var/cache/fontconfig")
+
+
+@functools.lru_cache(maxsize=1)
+def _bwrap() -> str | None:
+    """bubblewrap, when it can actually make a sandbox here (some systems forbid unprivileged user namespaces)."""
+    found = shutil.which("bwrap")
+    if found is None:
+        return None
+    try:
+        probe = subprocess.run([found, "--unshare-all", "--ro-bind", "/", "/", "true"], capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return found if probe.returncode == 0 else None
+
+
+def sandboxed(cmd: list[str], *, source: Path, outdir: Path, profile: str) -> list[str]:
+    """`cmd` inside a sandbox that can read the system and `source`, and write only `outdir` and `profile`."""
+    bwrap = _bwrap()
+    if bwrap is None:
+        if os.environ.get(UNSANDBOXED_VARIABLE) == "1":
+            return cmd
+        raise ConverterUnavailable("the converter's sandbox (bubblewrap) cannot run on this system")
+    wrapped = [bwrap, "--unshare-all", "--die-with-parent", "--clearenv", "--proc", "/proc", "--dev", "/dev",
+               "--tmpfs", "/tmp"]
+    for path in _SYSTEM_PATHS:
+        if os.path.islink(path):
+            wrapped += ["--symlink", os.readlink(path), path]
+        else:
+            wrapped += ["--ro-bind-try", path, path]
+    exe_dir = os.path.dirname(os.path.realpath(cmd[0]))  # an explicitly configured converter outside the system paths
+    if not exe_dir.startswith(_SYSTEM_PATHS):
+        wrapped += ["--ro-bind", exe_dir, exe_dir]
+    real = os.path.realpath(source)
+    wrapped += ["--ro-bind", real, str(source.absolute()), "--bind", str(outdir), str(outdir), "--bind", profile, profile,
+                "--setenv", "HOME", profile, "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8", "--"]
+    return wrapped + cmd
 
 
 class LegacyConverter:
@@ -179,7 +224,10 @@ class LegacyConverter:
             outdir = Path(tmp)
             try:
                 with _CONVERT_LOCK:
-                    code = self._runner(self.command(exe, path, fmt, outdir), self._timeout_s)
+                    command = self.command(exe, path.absolute(), fmt, outdir)
+                    if self._runner is _run_subprocess:
+                        command = sandboxed(command, source=path, outdir=outdir, profile=self._profile())
+                    code = self._runner(command, self._timeout_s)
             except (ConversionError, ConverterUnavailable):
                 raise
             except OSError as exc:
