@@ -56,19 +56,19 @@ fn master(chosen: Option<String>, default: &str) -> String {
     chosen.filter(|c| !c.is_empty()).unwrap_or_else(|| default.to_string())
 }
 
+impl Drop for OsEchoCancel {
+    fn drop(&mut self) {
+        let _ = pactl(&["unload-module", &self.module]);
+        let _ = self.watcher.kill();
+        let _ = self.watcher.wait();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
     fn the_chosen_device_is_cancelled_else_the_default() {
         assert_eq!(super::master(Some("usb_mic".into()), "built_in"), "usb_mic");
         assert_eq!(super::master(None, "built_in"), "built_in");
-    }
-}
-
-impl Drop for OsEchoCancel {
-    fn drop(&mut self) {
-        let _ = pactl(&["unload-module", &self.module]);
-        let _ = self.watcher.kill();
-        let _ = self.watcher.wait();
     }
 }

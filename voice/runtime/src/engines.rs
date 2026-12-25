@@ -660,6 +660,47 @@ mod stt_choice_tests {
     }
 
     #[test]
+    fn the_client_and_the_helper_agree_on_the_credential_and_on_a_finished_reply() {
+        let python = "/usr/bin/python3";
+        if !Path::new(python).is_file() {
+            return;
+        }
+        let script = r#"
+import struct, sys
+sys.path.insert(0, sys.argv[1]); import local_server as ls
+head = b"RIFF\xff\xff\xff\xffWAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, 24000, 48000, 2, 16) + b"data\xff\xff\xff\xff"
+class H(ls.Handler):
+    def do_POST(self):
+        body = self.body()
+        if body is None: return
+        def pieces():
+            yield b"\x00\x01" * 100
+            if body == b"fail": raise RuntimeError("synthesis failed")
+        self.stream_audio(head, pieces())
+class Quiet(ls.Server):
+    def handle_error(self, *_): pass
+Quiet(int(sys.argv[2]), H).serve_forever()
+"#;
+        let port = free_port().unwrap();
+        let mut cmd = Command::new(python);
+        cmd.args(["-I", "-B", "-c", script]).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../tools")).arg(port.to_string());
+        let _server = Server::start(cmd, port, "stand-in voice").unwrap();
+        let ask = |text: &[u8]| {
+            let mut body = http::request(port, "POST", "/tts", "text/plain", text, None)?;
+            let mut samples = 0;
+            read_speech(&mut body, 1.0, &Cancel::default(), &mut |p| { samples += p.len(); true }).map(|()| samples)
+        };
+        assert_eq!(ask(b"hello").unwrap(), 100);
+        assert!(ask(b"fail").is_err(), "a reply that broke off must not look finished");
+        // Without the credential, as another program on this computer would ask.
+        let mut other = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        other.write_all(b"POST /tts HTTP/1.1\r\nContent-Length: 1\r\nConnection: close\r\n\r\nx").unwrap();
+        let mut status = String::new();
+        BufReader::new(other).read_line(&mut status).unwrap();
+        assert!(status.contains("403"), "{status}");
+    }
+
+    #[test]
     fn the_same_audio_is_recognised_once() {
         use std::sync::atomic::{AtomicUsize, Ordering};
         struct Counted(AtomicUsize);

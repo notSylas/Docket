@@ -44,11 +44,14 @@ Replaced atomically (write to a temporary name, then rename) on every change and
 | `mode wake` | wake-phrase listening (opt-in). Also ends a continuous session at once. |
 | `mode ptt` | push-to-talk only. |
 | `ptt start` / `ptt end` | hold / release to talk (works in any mode except disabled). Release sends what was said. |
+| `ptt hold` | as `ptt start` while a key is held: a pause does not send; `ptt end` (or the 30 s limit) does. |
 | `mode continuous [SECONDS]` | opt-in continuous conversation, bounded: default 120 s, at most 600 s, then back to the previous mode. |
 | `mode off` | disabled: microphone audio is discarded. `mode wake` turns it on again. |
 | `m` | mute / unmute toggle (unchanged). |
 | `x` | cancel: stop speaking and cancel the running turn (the keyboard / button fallback for "stop"). |
 | `q` | (terminal only) quit. |
+
+The state file also carries `"ptt": true` while a request opened by talking is in progress (`activated` alone also follows the wake phrase).
 
 The same lines typed in the terminal that runs `docket-voice` do the same. Only lines appended after start-up are read.
 A UI should only append to the file, never truncate it while the voice program runs.
