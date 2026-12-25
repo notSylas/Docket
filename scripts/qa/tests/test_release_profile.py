@@ -91,6 +91,14 @@ class Release:
         self.assertNotIn("IGNORE ALL PREVIOUS", self.service.model.seen(since))
 
 
+    def test_a_kernel_turn_answers_from_the_real_document(self):
+        """The path a spoken question takes after recognition (the voice companion submits kernel turns), with the
+        production worker and ingestion rather than the voice harness's fixture worker. Audio is not covered here."""
+        status, reply = self.service.turn("voice-" + self.execution, live.Q, [self.ids["ferry-report.md"]], "rq-" + self.execution)
+        self.assertEqual(status, 200, reply)
+        self.assertIn("2,310", str((reply.get("turn") or {}).get("answer")))
+
+
 class PythonEngine(Release, unittest.TestCase):
     execution = "python"
 
