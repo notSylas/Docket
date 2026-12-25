@@ -191,6 +191,8 @@ def test_kernel_registry_matches_the_variables_the_rust_source_reads():
         pytest.skip("Rust source is not beside this package")
     found = set()
     for path in src.rglob("*.rs"):
+        if path.parent.name == "effective_config":   # reports the variables; the service reads them elsewhere
+            continue
         found |= set(re.findall(r"DOCKET_KERNEL[A-Z0-9_]*", path.read_text()))
     known = {k.name for k in ec.KERNEL_VARS}
     assert found <= known, f"read by the daemon but not described: {sorted(found - known)}"
@@ -292,3 +294,11 @@ def test_the_worker_advertises_and_serves_the_report():
     from docket.interfaces import worker
 
     assert "config.v1" in worker.FEATURES
+
+
+def test_the_tables_the_service_reports_from_are_current():
+    """`docketd` answers `/v1/config` itself from this file. Regenerate with:
+    python -c "import json; from docket.core.effective_config import export_tables as e; print(json.dumps(e(), indent=1, ensure_ascii=False))"
+    """
+    path = REPO / "agent" / "daemon" / "src" / "effective_config" / "tables.json"
+    assert json.loads(path.read_text()) == json.loads(json.dumps(ec.export_tables()))

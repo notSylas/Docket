@@ -4,7 +4,7 @@ use crate::config::Config;
 use crate::health::{self, HealthCache};
 use crate::imports::{self, Imports};
 use crate::kernel::{Kernel, KernelConfig};
-use crate::library_reads::{NativeReads, ReadError};
+use crate::library_reads::{NativeReads, ReadError, ReadState};
 use crate::tasks::{CancelOutcome, Grant, GrantLookup, Pull, Registry, SubmitError, Tasks};
 use crate::worker::{CallError, CallOpts, WorkerHandle};
 use axum::body::Bytes;
@@ -109,11 +109,10 @@ impl AppState {
         self
     }
 
-    /// The native reader, when this daemon reads the library itself and can do so now.
-    async fn native(&self) -> Option<&NativeReads> {
+    /// The native reader for a listing, when this daemon reads the library itself and can do so now.
+    async fn listing(&self) -> Option<&NativeReads> {
         let library = self.library.as_ref()?;
-        library.finish_pending_removals().await;
-        library.usable().then_some(library)
+        (library.state().await != ReadState::Worker).then_some(library)
     }
 
     /// Serve `/v1/kernel/...` as well. Existing routes are unchanged.
@@ -350,7 +349,7 @@ fn sources_reply(value: Value, rid: &str) -> Response {
 }
 
 async fn sources(State(st): State<AppState>, Extension(rid): Extension<RequestId>) -> Response {
-    if let Some(library) = st.native().await {
+    if let Some(library) = st.listing().await {
         return match library.sources(st.call_timeout).await {
             Ok(v) => sources_reply(v, &rid.0),
             Err(e) => read_error(e, "source listing failed", &rid.0),
@@ -847,9 +846,14 @@ async fn evidence_get(
         GrantLookup::Unsupported => return evidence_reply(EvidenceResponse::Unsupported),
         GrantLookup::Granted(g) => g,
     };
-    if let Some(library) = st.native().await {
-        // The same answer as the worker path while a question holds the slot (a removal holds it too).
-        if st.ask_slot.available_permits() == 0 {
+    let state = match &st.library {
+        Some(library) => Some((library, library.state().await)),
+        None => None,
+    };
+    if let Some((library, state)) = state.filter(|(_, state)| *state != ReadState::Worker) {
+        // The same answer as the worker path while a question holds the slot (a removal holds it too). A removal that
+        // another writer keeps unfinished is no time to open its passages.
+        if state == ReadState::Held || st.ask_slot.available_permits() == 0 {
             return evidence_reply(EvidenceResponse::Busy);
         }
         let (sent, params) = evidence_params(&grant, &req);
@@ -1131,7 +1135,7 @@ async fn documents(
         Ok(p) => p,
         Err(m) => return api_error(StatusCode::BAD_REQUEST, "bad_request", m, &rid.0),
     };
-    if let Some(library) = st.native().await {
+    if let Some(library) = st.listing().await {
         return match library.documents(&params, st.call_timeout).await {
             Ok(v) => documents_reply(v, &rid.0),
             Err(e) => read_error(e, "document listing failed", &rid.0),
@@ -1166,8 +1170,8 @@ async fn documents(
 }
 
 // ---------------------------------------------------------------------------
-// GET /v1/config: the worker's effective configuration (values, sources, active path, findings). Read-only; the worker
-// replaces secrets before it answers.
+// GET /v1/config: the effective configuration (values, sources, active path, findings). Read-only; secrets are replaced
+// before it is answered. Built here when the service reads the library itself, else asked of the worker.
 // ---------------------------------------------------------------------------
 
 const CONFIG_FEATURE: &str = "config.v1";
@@ -1176,6 +1180,24 @@ async fn config_effective(
     State(st): State<AppState>,
     Extension(rid): Extension<RequestId>,
 ) -> Response {
+    if st.library.is_some() {
+        let env = crate::effective_config::worker_env(st.cfg.data_dir.as_deref());
+        let built =
+            tokio::task::spawn_blocking(move || crate::effective_config::report(&env)).await;
+        return match built {
+            Ok(Ok(report)) => Json(report).into_response(),
+            // The message names a variable, never its value.
+            Ok(Err(message)) => {
+                api_error(StatusCode::BAD_GATEWAY, "worker_error", &message, &rid.0)
+            }
+            Err(_) => api_error(
+                StatusCode::BAD_GATEWAY,
+                "worker_error",
+                "the configuration could not be read",
+                &rid.0,
+            ),
+        };
+    }
     if !st
         .worker
         .meta()

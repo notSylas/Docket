@@ -3,6 +3,7 @@
 
 pub mod api;
 pub mod config;
+pub mod effective_config;
 pub mod health;
 pub mod imports;
 pub mod inference;
