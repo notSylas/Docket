@@ -275,8 +275,8 @@ def test_family_same_mtime_not_guessed(migrated_sqlite_engine):
     sf = get_session_factory(e)
     _insert_metadata(e, [_rec("p0", "ev_p", "x")])
     _insert_metadata(e, [_rec("q0", "ev_q", "y")])
-    _name(e, "ev_p", "/c/Plan v1.docx", 5.0)
-    _name(e, "ev_q", "/c/Plan v2.docx", 5.0)
+    _name(e, "ev_p", "/c/Plan draft.docx", 5.0)
+    _name(e, "ev_q", "/c/Plan final.docx", 9.0)
     builder.build_all(sf)
 
     class Ev:
@@ -378,3 +378,24 @@ def test_dated_as_of_is_not_trusted_as_effective_date():
 
     f = extract_effective_date([ChunkText("c", "This Agreement is dated as of June 21, 2005 and made between", 0)])
     assert f and f[0].normalized == "2005-06-21" and f[0].confidence < 0.8
+
+
+def test_family_order_comes_from_stated_versions_not_mtime(migrated_sqlite_engine):
+    """RI-041: a touched old file became authoritative, and yearly reports collapsed into "the latest"."""
+    e = migrated_sqlite_engine
+    sf = get_session_factory(e)
+    names = {"a1": "Plan v1.docx", "a2": "Plan v2.docx", "b1": "Sales Report 2023.pdf", "b2": "Sales Report 2024.pdf"}
+    for n, (key, name) in enumerate(names.items()):
+        _insert_metadata(e, [_rec(f"c_{key}", f"ev_{key}", "text " + key)])
+        # the newer version was last written long before the older one
+        _name(e, f"ev_{key}", f"/c/{name}", {"a1": 90.0, "a2": 10.0, "b1": 80.0, "b2": 20.0}[key])
+    builder.build_all(sf)
+
+    class Ev:
+        def __init__(self, key):
+            self.chunk_id, self.evidence_version_id, self.text = f"c_{key}", f"ev_{key}", "text " + key
+
+    plan = [Ev("a1"), Ev("a2")]
+    assert family.apply_latest(sf, plan, lambda c: c.text, "What is the budget?").drop_version_ids == frozenset({"ev_a1"})
+    assert not family.apply_latest(sf, plan, lambda c: c.text, "What changed since the previous plan?").drop_version_ids
+    assert not family.apply_latest(sf, [Ev("b1"), Ev("b2")], lambda c: c.text, "Total sales?").drop_version_ids

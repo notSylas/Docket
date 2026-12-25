@@ -51,6 +51,8 @@ class ChartSeriesData:
     # python-pptx itself reports as missing -- never coerced to 0, mirroring
     # xlsx_wrapper's "a missing cell is not zero" treatment of blank cells.
     values: list[float | None]
+    # this series' own categories (or X values), set only when they differ from the chart's
+    categories: list[str] | None = None
 
 
 @dataclass
@@ -188,6 +190,18 @@ def _table_data(shape) -> TableData:
     )
 
 
+def _x_values(series) -> list[str]:
+    """A scatter/bubble series' X values, by point index; empty for a category chart."""
+    element = series._element
+    points = element.xpath("./c:xVal//c:pt")
+    if not points:
+        return []
+    by_index = {int(p.get("idx")): (p.xpath("string(./c:v)") or "") for p in points}
+    count = element.xpath("string(./c:xVal//c:ptCount/@val)")
+    size = int(count) if count else max(by_index) + 1
+    return [by_index.get(i, "") for i in range(min(size, 100_000))]
+
+
 def _chart_data(shape) -> ChartData:
     chart = shape.chart
 
@@ -204,18 +218,24 @@ def _chart_data(shape) -> ChartData:
     except Exception:  # noqa: BLE001
         title = None
 
-    categories: list[str] = []
-    try:
-        plots = chart.plots
-        if plots:
-            categories = [str(c) if c is not None else "" for c in plots[0].categories]
-    except Exception:  # noqa: BLE001
-        categories = []
-
+    # categories belong to a plot, and in a scatter or bubble chart to each series: pairing every series with the
+    # first plot's would state values the chart does not
+    domains: list[list[str]] = []
     series_list: list[ChartSeriesData] = []
-    for series in chart.series:
-        values = [v if v is None else float(v) for v in series.values]
-        series_list.append(ChartSeriesData(name=series.name, values=values))
+    for plot in chart.plots:
+        try:
+            shared = [str(c) if c is not None else "" for c in plot.categories]
+        except Exception:  # noqa: BLE001
+            shared = []
+        for series in plot.series:
+            values = [v if v is None else float(v) for v in series.values]
+            own = _x_values(series) or shared
+            domains.append(own)
+            series_list.append(ChartSeriesData(name=series.name, values=values, categories=own))
+    categories = domains[0] if domains else []
+    for item in series_list:
+        if item.categories == categories:
+            item.categories = None
 
     return ChartData(
         shape_id=shape.shape_id,

@@ -81,22 +81,36 @@ def _compile_pattern(line: str) -> _Pattern | None:
     return _Pattern(line, dir_only, "/" in line or anchored)
 
 
-def parse_rules_json(raw: object) -> dict:
+class IgnoreRulesError(ValueError):
+    """The rules exist but cannot be read. Indexing stops: guessing "no rules" would index what was excluded."""
+
+
+def parse_rules_json(raw: object, *, strict: bool = False) -> dict:
     """Parse a source's stored `rules_json` (str, dict or None) into
     ``{"exclude": [...], "include": [...], "ignored_files": [...]}``.
-    Malformed input degrades to "no rules"."""
+    Malformed input degrades to "no rules", or raises `IgnoreRulesError` with `strict` (every caller that decides what
+    gets indexed)."""
     empty: dict = {"exclude": [], "include": [], "ignored_files": []}
     data = raw
+    bad = IgnoreRulesError("The stored ignore rules of this source cannot be read; fix or reset them before indexing.")
+    if raw is None or raw == "":
+        return empty
     if isinstance(raw, (str, bytes)):
         try:
             data = json.loads(raw)
         except (ValueError, TypeError):
+            if strict:
+                raise bad from None
             return empty
     if not isinstance(data, dict):
+        if strict:
+            raise bad
         return empty
     out: dict = {}
     for key in ("exclude", "include", "ignored_files"):
         value = data.get(key, [])
+        if strict and not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
+            raise bad
         out[key] = [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
     return out
 
@@ -127,13 +141,16 @@ class IgnoreRules:
         patterns: list[_Pattern] = []
         try:
             raw = (Path(root) / DOCKETIGNORE_NAME).read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+        except (FileNotFoundError, NotADirectoryError):
             raw = ""
+        except (OSError, UnicodeDecodeError) as exc:
+            raise IgnoreRulesError(
+                f"{DOCKETIGNORE_NAME} in {root} cannot be read ({type(exc).__name__}); nothing is indexed until it can.") from None
         for line in raw.splitlines():
             pat = _compile_pattern(line)
             if pat is not None:
                 patterns.append(pat)
-        stored = parse_rules_json(extra_rules)
+        stored = parse_rules_json(extra_rules, strict=True)
         for line in stored["exclude"]:
             pat = _compile_pattern(line)
             if pat is not None:
@@ -254,6 +271,10 @@ def discover(
     root = Path(root)
     rules = IgnoreRules.for_root(root, extra_rules) if enabled else IgnoreRules()
     report = DiscoveryReport(files=[])
+    real_root = root.resolve()
+    # A pass always finishes the first directory it has not covered before, however large: otherwise a directory over
+    # the budget would be restarted forever and nothing after it would ever be seen.
+    progressed = False
     deadline = None if time_budget_s is None else time.monotonic() + time_budget_s
 
     def over_budget() -> bool:
@@ -269,7 +290,7 @@ def discover(
         resumed_over = start_after is not None and rel_parts < start_after
         if not resumed_over:
             report.entries_scanned += len(dirnames) + len(filenames)
-        if over_budget():
+        if progressed and over_budget():
             report.incomplete = True
             report.resume_from = rel_parts
             break
@@ -302,7 +323,7 @@ def discover(
                     else:
                         report.unsupported_other += 1
                 continue
-            if deadline is not None and time.monotonic() > deadline:
+            if progressed and deadline is not None and time.monotonic() > deadline:
                 report.incomplete = True
                 report.resume_from = rel_parts
                 stopped = True
@@ -312,6 +333,9 @@ def discover(
                 continue
             p = here / f
             if p.is_file():
+                if escapes_root(p, real_root):
+                    report.files_skipped += 1  # a link out of the chosen folder is never read
+                    continue
                 try:
                     check_file_signature(p)
                 except InvalidFileError:
@@ -324,9 +348,18 @@ def discover(
                 report.files.append(p)
         if stopped:
             break
+        progressed = True
 
     report.files.sort()
     return report
+
+
+def escapes_root(path: Path, real_root: Path) -> bool:
+    """True when `path` is, or goes through, a link leading outside the folder the person chose."""
+    try:
+        return not path.resolve().is_relative_to(real_root)
+    except (OSError, RuntimeError):  # a link loop
+        return True
 
 
 def _count_supported(directory: Path, extensions) -> int:

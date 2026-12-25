@@ -5,6 +5,8 @@ import json
 import os
 import re
 import shutil
+import tempfile
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -116,38 +118,69 @@ class ConnectorService:
         connector = self._factory(row.provider, row.account_label, config)
         result = SyncResult()
         base = self.mail_dir(row.id)
-        with self.lock.hold("syncing a mail connector"):
-            connector.validate_config()
-            connector.authenticate()
+        connector.validate_config()
+        connector.authenticate()
+        account_dir = base.parent
+        account_dir.mkdir(parents=True, exist_ok=True)
+        self._drop_stale_staging(account_dir)
+        # The network runs without the library writer lock: messages are staged first, and the lock is taken only to
+        # move them into place, so a slow or stalled server cannot block imports and cleanup.
+        staging = Path(tempfile.mkdtemp(prefix="staging-", dir=account_dir))
+        try:
+            steps: list[tuple[Path, Path | None]] = []
             try:
                 batch = connector.list_changes(json.loads(row.cursor_json) if row.cursor_json else None)
                 for change in batch:
                     target = base / _safe(change.folder) / f"{_safe(change.remote_id)}.eml"
                     if change.deleted:
-                        if target.exists():
-                            target.unlink()
-                            result.removed += 1
-                            try:
-                                target.parent.rmdir()
-                            except OSError:
-                                pass
+                        steps.append((target, None))
                     elif change.raw is not None:
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        tmp = target.with_suffix(".part")
-                        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                        staged = staging / f"{len(steps)}.part"
+                        fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                         with os.fdopen(fd, "wb") as handle:
                             handle.write(change.raw)
-                        os.replace(tmp, target)
-                        result.added += 1
+                        steps.append((target, staged))
             finally:
                 connector.disconnect()
+                # A failed fetch keeps what arrived: the cursor is not advanced, so the next sync repeats it safely.
+                self._commit(row, steps, result)
             result.skipped, result.truncated = batch.skipped, batch.truncated
-            with self.sessions() as db:
+            with self.lock.hold("syncing a mail connector"), self.sessions() as db:
                 stored = db.get(ConnectorAccount, row.id)
-                stored.cursor_json = json.dumps(batch.cursor)
-                stored.last_sync_at = _now()
-                db.commit()
+                if stored.status == "active" and stored.cursor_json == row.cursor_json:
+                    stored.cursor_json = json.dumps(batch.cursor)
+                    stored.last_sync_at = _now()
+                    db.commit()
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
         return result
+
+    def _commit(self, row: ConnectorAccount, steps: list[tuple[Path, Path | None]], result: SyncResult) -> None:
+        if not steps:
+            return
+        with self.lock.hold("syncing a mail connector"):
+            with self.sessions() as db:
+                if db.get(ConnectorAccount, row.id).status != "active":
+                    raise ConnectorError("This connector was disconnected during the sync.")
+            for target, staged in steps:
+                if staged is None:
+                    if target.exists():
+                        target.unlink()
+                        result.removed += 1
+                        try:
+                            target.parent.rmdir()
+                        except OSError:
+                            pass
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    os.replace(staged, target)
+                    result.added += 1
+
+    @staticmethod
+    def _drop_stale_staging(account_dir: Path) -> None:
+        for old in account_dir.glob("staging-*"):
+            if time.time() - old.stat().st_mtime > 86400:
+                shutil.rmtree(old, ignore_errors=True)
 
     def sync_all(self) -> dict[str, SyncResult | ConnectorError]:
         out = {}

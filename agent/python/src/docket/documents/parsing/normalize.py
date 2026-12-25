@@ -17,16 +17,7 @@ escape special characters inside fenced code blocks (```` ```...``` ````) or
 inline code spans (`` `...` ``) -- only prose/inline text is escaped. For
 example, prose ``under_score`` is exported as ``under\\_score``, but the same
 text inside a fenced block or inline code span is left as ``under_score``.
-This means there is nothing to reverse inside code regions, so applying
-``unescape_markdown`` globally (without special-casing fences) is safe for
-anything Docling itself produces. The one theoretical edge case this does
-not protect against is source text whose *code* legitimately contains a
-backslash immediately followed by one of the CommonMark special characters
-(e.g. a regex literal like ``\\.``) -- such a sequence would also be
-unescaped. This is considered an acceptable, out-of-scope limitation: Docling
-never introduces that pattern itself (confirmed above), so it would only
-bite on pre-existing literal backslash-escapes inside source code blocks,
-which is rare and not something this checkpoint's fix needs to guard against.
+So code regions are left exactly as they are: a backslash in them belongs to the source.
 """
 
 from __future__ import annotations
@@ -36,6 +27,8 @@ import re
 # CommonMark backslash-escapable punctuation:
 # \ ` * _ { } [ ] ( ) # + - . ! >
 _ESCAPED_CHAR_RE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!>])")
+# A fenced block, or an inline code span on one line whose backticks are not themselves escaped.
+_CODE_RE = re.compile(r"(^```.*?^```[^\n]*$|(?<![\\`])`[^`\n]+(?<!\\)`)", re.M | re.S)
 
 
 def unescape_markdown(text: str) -> str:
@@ -49,4 +42,7 @@ def unescape_markdown(text: str) -> str:
     once, since the output contains no remaining ``\\<special char>``
     sequences for it to act on.
     """
-    return _ESCAPED_CHAR_RE.sub(r"\1", text)
+    # Code is never escaped by the exporter, so a backslash there is the author's (a regex, a Windows path).
+    parts = _CODE_RE.split(text)
+    parts[::2] = [_ESCAPED_CHAR_RE.sub(r"\1", part) for part in parts[::2]]
+    return "".join(parts)

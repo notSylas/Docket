@@ -79,8 +79,8 @@ def test_ollama_embed_batch_passes_list(monkeypatch) -> None:
 
     def fake_embed(model, input):
         seen["input"] = input
-        return {"embeddings": [[1.0], [2.0]]}
+        return {"embeddings": [[3.0, 0.0], [0.0, 2.0]]}
 
     monkeypatch.setattr(gateway_module._ollama, "embed", fake_embed)
-    assert OllamaGateway(embed_model="m").embed_batch(["a", "b"]) == [[1.0], [2.0]]
+    assert OllamaGateway(embed_model="m").embed_batch(["a", "b"]) == [[1.0, 0.0], [0.0, 1.0]]  # in order, unit length
     assert seen["input"] == ["a", "b"]

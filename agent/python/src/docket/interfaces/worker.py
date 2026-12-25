@@ -518,13 +518,10 @@ def _startup_checks(settings: Any) -> None:
 
 def run() -> None:
     """Entry point for `docket worker`."""
-    # Reserve the real stdout for the protocol, then send fd 1 to stderr.
-    proto = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
-    os.dup2(2, 1)
-    sys.stdout = sys.stderr
-    from docket.core.privacy import RedactedLogStream
+    # Reserve the real stdout for the protocol; everything else is redacted or discarded.
+    from docket.core.privacy import protect_output_streams
 
-    sys.stderr = RedactedLogStream(sys.stderr)
+    proto = protect_output_streams()
     from docket.interfaces.cli.context import build_context, query_service
 
     context = build_context()

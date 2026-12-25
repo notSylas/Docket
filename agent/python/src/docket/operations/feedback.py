@@ -67,6 +67,36 @@ class FeedbackStore:
         except OSError:
             raise FeedbackError("Feedback could not be saved. Check data-folder permissions and free space.") from None
 
+    def purge(self, version_ids, chunk_ids=()) -> int:
+        """Destroy every saved question and answer that cited a removed document (the whole capture: its text may
+        quote the document). Returns how many went. An unreadable line cannot be attributed, so it goes too."""
+        versions, chunks = set(version_ids), set(chunk_ids)
+        if not self.path.is_file() or self.path.is_symlink() or self.path.parent.is_symlink():
+            return 0
+        with self.lock.hold("removing feedback about a removed document"):
+            events = []
+            for line in self.path.read_bytes().split(b"\n"):
+                try:
+                    event = json.loads(line)
+                    cited = event.get("citations") or []
+                    hit = any(c.get("evidence_version_id") in versions or c.get("chunk_id") in chunks for c in cited)
+                    events.append((line, event["id"], hit))
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    continue
+            gone = {item_id for _, item_id, hit in events if hit}
+            if not gone:
+                return 0
+            temp = self.path.with_name(f".items-{uuid.uuid4().hex}.tmp")
+            try:
+                with open(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
+                    out.write(b"".join(line + b"\n" for line, item_id, _ in events if item_id not in gone))
+                    out.flush()
+                    os.fsync(out.fileno())
+                os.replace(temp, self.path)
+            finally:
+                temp.unlink(missing_ok=True)
+            return len(gone)
+
     def capture(self, question, answer, citations, label, correction=""):
         if not self.enabled:
             raise FeedbackError("Feedback capture is off. Set DOCKET_FEEDBACK_ENABLED=true to opt in.")

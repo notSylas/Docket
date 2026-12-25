@@ -48,6 +48,10 @@ class ObjectNotFoundError(Exception):
         super().__init__(f"object not found in evidence store: {content_hash}")
 
 
+def _owner_only(path: str, flags: int) -> int:
+    return os.open(path, flags, 0o600)  # stored evidence is confidential whatever the umask says
+
+
 class ContentAddressedStore:
     """A sha256 content-addressed blob store rooted at a directory tree.
 
@@ -87,7 +91,7 @@ class ContentAddressedStore:
         final_path.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = final_path.parent / f".tmp-{uuid.uuid4().hex}"
         try:
-            with open(tmp_path, "wb") as f:
+            with open(tmp_path, "wb", opener=_owner_only) as f:
                 f.write(data)
                 f.flush()
                 os.fsync(f.fileno())
@@ -121,7 +125,7 @@ class ContentAddressedStore:
         tmp_path = tmp_dir / f".tmp-{uuid.uuid4().hex}"
         digest = hashlib.sha256()
         try:
-            with open(path, "rb") as src, open(tmp_path, "wb") as dst:
+            with open(path, "rb") as src, open(tmp_path, "wb", opener=_owner_only) as dst:
                 while block := src.read(chunk_size):
                     digest.update(block)
                     dst.write(block)

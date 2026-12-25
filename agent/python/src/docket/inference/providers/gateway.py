@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import re
 import time
 from typing import Callable, Iterable, Iterator, Protocol, Sequence, runtime_checkable
 
+import httpx
 import ollama as _ollama
 
 from docket.core.config import settings
@@ -235,6 +237,8 @@ def embed_texts(
             raise InferenceError(
                 f"embed_batch returned {len(result)} vectors for {len(batch)} texts"
             )
+        if vectors and result and len(result[0]) != len(vectors[0]):
+            raise InferenceError("the embedding model changed its vector size between batches")
         vectors.extend(result)
     return vectors
 
@@ -319,6 +323,29 @@ def _chain(*iterables: Iterable) -> Iterator:
         yield from it
 
 
+# A server that accepts a connection and then stops answering must not hang a question or an import for ever. The read
+# limit is per wait for data, generous enough for a cold model load and a long non-streamed answer.
+OLLAMA_TIMEOUT = httpx.Timeout(600.0, connect=10.0, write=60.0)
+
+
+def checked_vectors(vectors, count: int) -> list[list[float]]:
+    """`count` unit-length vectors of one dimension, or `InferenceError`: nothing empty, zero or non-finite reaches an
+    index, and every provider is normalised the way the Rust service normalises (`kernel/embed.rs`)."""
+    try:
+        rows = [[float(x) for x in vector] for vector in vectors]
+    except (TypeError, ValueError):
+        raise InferenceError("the embedding model returned something that is not a vector") from None
+    if len(rows) != count:
+        raise InferenceError(f"embeddings returned {len(rows)} vectors for {count} texts")
+    out = []
+    for row in rows:
+        norm = math.sqrt(sum(x * x for x in row))
+        if not row or len(row) != len(rows[0]) or not math.isfinite(norm) or norm == 0.0:
+            raise InferenceError("the embedding model returned an empty, zero, non-finite or inconsistent vector")
+        out.append(row if abs(norm - 1.0) < 1e-6 else [x / norm for x in row])
+    return out
+
+
 class OllamaGateway:
     """`InferenceGateway` backed by a local Ollama server."""
 
@@ -339,11 +366,14 @@ class OllamaGateway:
         if config.kind != "ollama":
             raise InferenceConfigError(f"OllamaGateway cannot serve inference_provider={config.kind!r}; use make_gateway().")
         if config.is_default:
+            default = getattr(getattr(_ollama, "_client", None), "_client", None)  # the package's own client has no limit
+            if default is not None:
+                default.timeout = OLLAMA_TIMEOUT
             return _ollama
         headers = config.headers()
         key = (config.host, headers.get("Authorization", ""))
         if key not in self._clients:
-            self._clients[key] = _ollama.Client(host=config.host, headers=headers or None)
+            self._clients[key] = _ollama.Client(host=config.host, headers=headers or None, timeout=OLLAMA_TIMEOUT)
         return self._clients[key]
 
     def _generate_response(self, *, system: str, prompt: str, **opts):
@@ -468,7 +498,7 @@ class OllamaGateway:
             response = backend.embed(model=self.embed_model, input=text)
         except Exception as exc:
             raise _translate_error(exc, self.embed_model) from exc
-        return response["embeddings"][0]
+        return checked_vectors(response["embeddings"][:1], 1)[0]
 
     def embed_batch(self, texts: list[str]) -> list[list[float]]:
         if not texts:
@@ -479,7 +509,7 @@ class OllamaGateway:
             response = backend.embed(model=self.embed_model, input=list(texts))
         except Exception as exc:
             raise _translate_error(exc, self.embed_model) from exc
-        return [list(vector) for vector in response["embeddings"]]
+        return checked_vectors(response["embeddings"], len(texts))
 
     def describe_image(self, image_bytes: bytes, *, prompt: str, model: str, **opts) -> str:
         require_model_id(model, "vision model")

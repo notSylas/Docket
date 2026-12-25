@@ -19,6 +19,7 @@ printed figures that this module has recomputed itself. Table-engine answers hav
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -54,7 +55,24 @@ def _cadence(text: str) -> set[str]:
 
 
 _ORDINALS = {"first": "1", "second": "2", "third": "3", "fourth": "4"}
-_TOKEN = re.compile(r"(?<![A-Za-z0-9])-?\d+(?:[.,:]\d+)*%?|[A-Za-z]+\d*|\d+|%")
+# Scripts written without spaces between words are read one character at a time.
+_UNSPACED = "\u0e00-\u0e7f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f\U00020000-\U0003ffff"
+_FULL_STOPS = "\u3002\uff01\uff1f\u0964\u0965\u061f"  # ideographic, fullwidth, danda and Arabic sentence ends
+
+
+def _token_pattern(text: str) -> re.Pattern:
+    """Every letter, mark and number of every script is a token: what is dropped here would go unproven. `re` has no
+    class for combining marks (the vowel signs of Hindi), so the ones this text holds are listed."""
+    marks = "".join(sorted({c for c in text if unicodedata.category(c).startswith("M")}))
+    letter = rf"(?:[^\W\d_]|[{marks}])" if marks else r"[^\W\d_]"
+    return re.compile(rf"(?<![^\W_])-?\d+(?:[.,:]\d+)*%?|[{_UNSPACED}]|(?:(?![{_UNSPACED}]){letter})+\d*|\d+|%")
+
+
+def _foreign(text: str) -> bool:
+    """Letters outside the Latin script: the English word rules (negation, qualifier, comparison) cannot read them, so
+    such a claim is established only by being a whole sentence of a cited passage."""
+    return any(c.isalpha() and not c.isascii() and c not in "\u00aa\u00b5\u00ba" and "LATIN" not in unicodedata.name(c, "")
+               for c in text)
 
 
 @dataclass(frozen=True)
@@ -69,7 +87,7 @@ def _tokens(text: str) -> list[str]:
     text = re.sub(r"\bfy\s?(\d{4})\b", r"full year \1", text)
     text = re.sub(r"\b(first|second|third|fourth) quarter\b", lambda m: "q" + _ORDINALS[m[1]], text)
     out = []
-    for t in _TOKEN.findall(text):
+    for t in _token_pattern(text).findall(text):
         if t == "%":
             out.append("percent")
         elif t[-1] == "%":
@@ -104,8 +122,12 @@ def _sentences(text: str) -> list[str]:
     out = []
     for block in re.split(r"\n\s*\n|^#.*$|^\|.*$", text, flags=re.M):
         joined = " ".join(block.split())
-        out += [s for s in re.split(r"(?<=[.!?])\s+", joined) if s]
+        out += [s for s in re.split(rf"(?<=[.!?])\s+|(?<=[{_FULL_STOPS}])\s*", joined) if s]
     return out
+
+
+def _marks(sentence: str) -> list[str]:
+    return re.findall(r"[;:?()\uff1b\uff1a\uff1f\uff08\uff09\u061f]", sentence.rstrip(".:\u3002\u0964"))
 
 
 def _extractive(claim: str, passages: list[str]) -> bool:
@@ -113,13 +135,13 @@ def _extractive(claim: str, passages: list[str]) -> bool:
     if not want:
         return False
     # punctuation inside a sentence can move a condition ("no, ..."), so it must agree as well
-    marks = re.findall(r"[;:?()]", claim.rstrip(".:"))
+    marks = _marks(claim)
     for text in passages:
         sentences = _sentences(text)
         for i, sentence in enumerate(sentences):
             if [t for t in _tokens(sentence) if t not in _ARTICLES] != want:
                 continue
-            if re.findall(r"[;:?()]", sentence.rstrip(".:")) != marks:
+            if _marks(sentence) != marks:
                 continue
             following = sentences[i + 1] if i + 1 < len(sentences) else ""
             if not _QUALIFIER.match(following):
@@ -258,7 +280,7 @@ def _figure_statement(claim: str, sources: list[Any], derived: dict[Decimal, set
     # order that must hold is that of the named things
     single = len(citation_audit.figures(claim)) == 1
     holding = [s for c in sources for s in _sentences(c.text) if figures & citation_audit.figures(s)]
-    if any(_QUALIFIES.search(s) for s in holding):
+    if any(_QUALIFIES.search(s) or _foreign(s) for s in holding):  # a sentence that cannot be read may deny the figure
         return False
     said, there_often = _cadence(claim), {w for s in holding for w in _cadence(s)}
     if said and there_often and not said <= there_often:
@@ -285,18 +307,24 @@ def _supported(answer: str, cited: list[Any], clean: list[Any], derived: dict[De
     used: list[str] = []
     claims = 0
     for part in segments(answer):
-        claim = _plain(part)
-        if not re.search(r"[A-Za-z0-9]", claim):
-            continue
-        if _source_line(claim, cited) or _DOCKET_NOTE.match(claim) or (_LEAD_IN.match(claim) and not _GUARDED.search(claim)):
-            continue
+        line = _plain(part)
         tags = [t for t in CITATION_TAG_RE.findall(part) if t in labels]
         pool = [c for c in clean if not tags or c.citation_label in tags]
-        found = next((c for c in pool if _extractive(claim, [c.text]) or _cell_statement(claim, c) or _active_form(claim, c)), None)
-        if found is None and not _figure_statement(claim, pool, derived):
-            return None
-        claims += 1
-        used += [*([found.chunk_id] if found else [c.chunk_id for c in pool]), *(c.chunk_id for c in cited if c.citation_label in tags)]
+        for claim in re.split(rf"(?<=[{_FULL_STOPS}])", line):
+            claim = claim.strip()
+            if not any(c.isalnum() for c in claim):
+                continue
+            english = not _foreign(claim)
+            if _source_line(claim, cited) or (english and (
+                    _DOCKET_NOTE.match(claim) or (_LEAD_IN.match(claim) and not _GUARDED.search(claim)))):
+                continue
+            found = next((c for c in pool if _extractive(claim, [c.text])
+                          or (english and (_cell_statement(claim, c) or _active_form(claim, c)))), None)
+            if found is None and not (english and _figure_statement(claim, pool, derived)):
+                return None
+            claims += 1
+            used += [*([found.chunk_id] if found else [c.chunk_id for c in pool]),
+                     *(c.chunk_id for c in cited if c.citation_label in tags)]
     return tuple(dict.fromkeys(used)) if claims else None
 
 

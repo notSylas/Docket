@@ -133,13 +133,14 @@ def _chart_text(slide_number: int, chart: ChartData) -> str:
     header_line = f"Slide: {slide_number} | Chart: {label}{type_suffix}"
 
     lines = [header_line]
-    if chart.categories:
+    if chart.categories and all(series.categories is None for series in chart.series):
         lines.append("Categories: " + ", ".join(chart.categories))
 
     for series in chart.series:
         series_name = series.name or "Series"
         pairs = []
-        for category, value in zip_longest(chart.categories, series.values):
+        categories = chart.categories if series.categories is None else series.categories
+        for category, value in zip_longest(categories, series.values):
             value_text = "[no value]" if value is None else str(value)
             if category is not None:
                 pairs.append(f"{category}={value_text}")

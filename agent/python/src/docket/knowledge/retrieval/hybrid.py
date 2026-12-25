@@ -30,6 +30,7 @@ from docket.knowledge.retrieval.authorization import restrict_versions
 import json
 import re
 from dataclasses import dataclass
+from itertools import zip_longest
 from typing import Any
 
 from sqlalchemy import Engine, bindparam, text
@@ -557,7 +558,7 @@ def _filter_active_and_current_versions(
 # single page's chunks (there's no independent per-chunk visual-relevance
 # score to rank by).
 _CHUNKS_FOR_PAGE_SQL = text(
-    "SELECT chunks.id FROM chunks "
+    "SELECT chunks.id, chunks.text FROM chunks "
     "WHERE chunks.evidence_version_id = :evidence_version_id "
     "AND chunks.page_start IS NOT NULL "
     "AND chunks.page_start <= :page_no "
@@ -606,7 +607,7 @@ def visual_search(
     if page_table is None:
         return []
 
-    query_vector = gateway.embed(with_number_forms(query))
+    query_vector = gateway.embed(format_query_for_embedding(with_number_forms(query)))
     if manifest_guard is not None:
         manifest_guard.check_query(len(query_vector))
     results = _search_eligible(page_table, engine, query_vector, top_k, scope_version_ids)
@@ -621,23 +622,26 @@ def visual_search(
     if not surviving_pairs:
         return []
 
-    resolved: list[str] = []
+    words = set(_page_words(query))
+    pages: list[list[str]] = []
     with engine.connect() as conn:
         for evidence_version_id, page_no in surviving_pairs:
             rows = conn.execute(
                 _CHUNKS_FOR_PAGE_SQL,
                 {"evidence_version_id": evidence_version_id, "page_no": page_no},
-            )
-            resolved.extend(row[0] for row in rows)
+            ).fetchall()
+            # the page matched as an image, so within it the chunk sharing more of the question comes first
+            # (document order breaks ties)
+            ranked = sorted(rows, key=lambda row: -len(words & set(_page_words(row[1]))))
+            pages.append([row[0] for row in ranked])
 
-    seen: set[str] = set()
-    deduped: list[str] = []
-    for chunk_id in resolved:
-        if chunk_id not in seen:
-            seen.add(chunk_id)
-            deduped.append(chunk_id)
+    # one chunk from each page in turn, so a long first page cannot push every later page down
+    resolved = [chunk_id for turn in zip_longest(*pages) for chunk_id in turn if chunk_id is not None]
+    return _filter_active_and_current(engine, list(dict.fromkeys(resolved)))
 
-    return _filter_active_and_current(engine, deduped)
+
+def _page_words(value: str | None) -> list[str]:
+    return [w for w in re.findall(r"\w+", (value or "").casefold()) if len(w) > 2 and w not in _FTS_STOPWORDS]
 
 
 def hybrid_search(

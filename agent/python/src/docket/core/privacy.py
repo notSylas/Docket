@@ -4,7 +4,9 @@ This masks common identifiers and credentials, not every kind of personal data.
 Stored originals and private feedback are deliberately never rewritten.
 """
 import io
+import os
 import re
+import sys
 import threading
 
 _EMAIL = re.compile(r"[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
@@ -109,3 +111,19 @@ class RedactedLogStream:
                     self._emit("[long log line redacted]\n" if self._discard else self._pending)
                 self.stream.close()
                 self._closed = True
+
+
+def protect_output_streams():
+    """For a child process whose stdout carries a protocol and whose stderr reaches the parent's log. Returns a text stream
+    on the real stdout. Python output (`sys.stdout` and `sys.stderr`) goes to the parent's log through redaction; whatever
+    writes to the raw descriptors 1 and 2 (native libraries, child processes) cannot be redacted here and is discarded."""
+    proto = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
+    log = os.fdopen(os.dup(2), "w", encoding="utf-8", errors="replace", buffering=1)
+    null = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(null, 1)
+        os.dup2(null, 2)
+    finally:
+        os.close(null)
+    sys.stdout = sys.stderr = RedactedLogStream(log)
+    return proto

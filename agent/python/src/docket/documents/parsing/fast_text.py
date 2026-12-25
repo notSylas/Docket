@@ -92,13 +92,14 @@ def parse_pdf_text(path: Path, max_pages: int = 0) -> ParsedDocument:
 def _table_markdown(table) -> str:
     rows = []
     for row in table.rows:
-        cells = []
-        seen = set()
+        cells = [""] * getattr(row, "grid_cols_before", 0)
+        previous = None
         for cell in row.cells:
-            if id(cell._tc) in seen:  # merged cells repeat
-                continue
-            seen.add(id(cell._tc))
-            cells.append(" ".join(cell.text.split()).replace("|", "/"))
+            # A merged cell appears once per grid column it spans: write it once and keep the columns it covers, so
+            # later values stay under their own headings.
+            merged = cell._tc is previous
+            previous = cell._tc
+            cells.append("" if merged else " ".join(cell.text.split()).replace("|", "\\|"))
         rows.append(cells)
     rows = [r for r in rows if any(r)]
     if not rows:

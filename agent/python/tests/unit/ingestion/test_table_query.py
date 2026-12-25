@@ -130,7 +130,7 @@ def test_the_planner_sees_headings_and_samples_and_is_deterministic(fx):
     ask(fx, "How many orders are open?")
     [call] = fx.gw.planner_calls()
     assert 'column "Amount (GBP)"' in call["prompt"] and '"North", "South"' in call["prompt"]
-    assert call["options"]["temperature"] == 0.0 and call["think"] is False and call["format"]["required"] == ["operation"]
+    assert call["options"]["temperature"] == 0.0 and call["think"] is False and all("operation" in branch["required"] for branch in call["format"]["oneOf"])
     assert "1,550.75" not in call["prompt"]
 
 
@@ -477,7 +477,8 @@ def test_a_numeric_planner_failure_is_a_limitation_when_the_contract_is_on(fx):
 def test_damaged_and_unmatched_data_have_their_own_classes(fx):
     _write(fx.env.folder / "gaps3.csv", [["Crate", "Mass"], ["c1", "4"], ["c2", ""]])
     fx.ingest()
-    fx.gw.plan = plan(column="Mass")
+    # plan against whichever label gaps3.csv is offered under: fake-embedding retrieval order is not what is tested here
+    fx.gw.plan = lambda prompt: plan(column="Mass", table=re.search(r'(T\d+): file "gaps3\.csv"', prompt).group(1))
     damaged = ask(fx, "What is the total Mass in gaps3.csv?", spreadsheet_recovery_enabled=True)
     assert damaged.table_query["contract"]["class"] == "damaged_source"
     question, proposed = _midlands(fx)

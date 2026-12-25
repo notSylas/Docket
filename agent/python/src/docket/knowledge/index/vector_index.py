@@ -42,6 +42,16 @@ def _sql_in_list(values: Sequence[str]) -> str:
     return ", ".join(_sql_quote(v) for v in values)
 
 
+_ID_BATCH = 500
+
+
+def column_values(table, column: str, predicate: str) -> set:
+    """Every value of `column` in the rows matching `predicate`: one column only (never vectors or text), an explicit
+    limit of the whole table so no client default can cut the set short, read in batches."""
+    query = table.search().where(predicate).select([column]).limit(table.count_rows() or 1)
+    return {value for batch in query.to_batches(2000) for value in batch.column(column).to_pylist()}
+
+
 class LanceIndexWriter:
     """`IndexWriter` for the LanceDB vector table."""
 
@@ -68,6 +78,9 @@ class LanceIndexWriter:
         if _VERSION_COLUMN not in table.schema.names:
             self._add_version_column(table)
         if not self._scalar_checked:
+            # An upgrade interrupted after the column was added left rows without a version: finish it.
+            if self._engine is not None and table.count_rows(f"{_VERSION_COLUMN} IS NULL"):
+                self._backfill_versions(table)
             self._ensure_chunk_id_index(table)
             self._scalar_checked = True
         return table
@@ -98,16 +111,20 @@ class LanceIndexWriter:
                 "this LanceIndexWriter has no SQLite engine to backfill it from"
             )
         table.add_columns({_VERSION_COLUMN: "cast(NULL as string)"})
+        self._backfill_versions(table)
+
+    def _backfill_versions(self, table) -> None:
         with self._engine.connect() as conn:
             rows = conn.execute(text("SELECT id, evidence_version_id FROM chunks")).all()
         chunk_ids_by_version: dict[str, list[str]] = defaultdict(list)
         for chunk_id, version_id in rows:
             chunk_ids_by_version[version_id].append(chunk_id)
         for version_id, chunk_ids in chunk_ids_by_version.items():
-            table.update(
-                where=f"chunk_id IN ({_sql_in_list(chunk_ids)})",
-                values={_VERSION_COLUMN: version_id},
-            )
+            for i in range(0, len(chunk_ids), _ID_BATCH):
+                table.update(
+                    where=f"chunk_id IN ({_sql_in_list(chunk_ids[i : i + _ID_BATCH])}) AND {_VERSION_COLUMN} IS NULL",
+                    values={_VERSION_COLUMN: version_id},
+                )
 
     @property
     def table(self):
@@ -202,8 +219,11 @@ class LanceIndexWriter:
         table = self._open_table()
         if table is None:
             return set()
-        rows = table.search().where(f"chunk_id IN ({_sql_in_list(chunk_ids)})").to_list()
-        return {row["chunk_id"] for row in rows}
+        found: set[str] = set()
+        for i in range(0, len(chunk_ids), _ID_BATCH):
+            batch = chunk_ids[i : i + _ID_BATCH]
+            found |= column_values(table, "chunk_id", f"chunk_id IN ({_sql_in_list(batch)})")
+        return found
 
     def vectors_for(self, chunk_ids: Sequence[str]) -> dict[str, list[float]]:
         """Stored embeddings for `chunk_ids` (those that exist)."""
@@ -218,6 +238,7 @@ class LanceIndexWriter:
                 table.search()
                 .where(f"chunk_id IN ({_sql_in_list(batch)})")
                 .select(["chunk_id", _VECTOR_COLUMN])
+                .limit(table.count_rows() or 1)
                 .to_list()
             )
             out.update({r["chunk_id"]: list(r[_VECTOR_COLUMN]) for r in rows})
@@ -227,8 +248,7 @@ class LanceIndexWriter:
         table = self._open_table()
         if table is None:
             return set()
-        rows = table.search().where(f"source_id = {_sql_quote(source_id)}").to_list()
-        return {row["chunk_id"] for row in rows}
+        return column_values(table, "chunk_id", f"source_id = {_sql_quote(source_id)}")
 
 
 # --- ANN index + compaction -------------------------------------------------

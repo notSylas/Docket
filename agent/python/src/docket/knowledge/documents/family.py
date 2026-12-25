@@ -1,7 +1,10 @@
 """Version families and amendment links (deterministic, conservative).
 
-* A *family* is the set of documents sharing `family_key`; ordering inside it
-  is by source mtime (then document id).
+* A *family* is the set of documents sharing `family_key`. It is ordered only by
+  what the file names state: a `v2`/`rev 3` number or a full year-month-day date,
+  on every member. A file's mtime says when it was last copied or touched, not
+  which version governs, and a bare year ("Report 2023", "Report 2024") names two
+  documents, not two versions; such families are left alone.
 * An *explicit* link (`supersedes_document_id` + `supersedes_kind`) is only
   written when the document's own preamble names the earlier agreement
   ("Amendment No. 2 to ...", "amends and restates ...", "supersedes and
@@ -17,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from pathlib import PurePath
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -142,15 +146,32 @@ class FamilyDecision:
     note: str | None
 
 
-def _mtime_key(d: Document) -> tuple[float, int]:
-    return (d.source_mtime or 0.0, d.id)
+_NUMBERED = re.compile(r"(?<![a-z0-9])(?:v|ver|version|rev|revision)[ _.-]*(\d+(?:\.\d+)*)(?![a-z0-9])", re.I)
+_DATED = re.compile(r"(?<!\d)((?:19|20)\d{2})([-_. ]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)")
+# a question about how the versions differ, or about an older one, needs the older ones
+_HISTORY = re.compile(r"\b(?:compar\w+|chang\w+|differ\w*|previous\w*|earlier|older|original\w*|histor\w+|versions?|"
+                      r"revisions?|v\d+|rev\s*\d+|vs|versus)\b", re.I)
 
 
-def apply_latest(session_factory: sessionmaker, chunks: list, text_of) -> FamilyDecision:
+def _stated_order(members: list[Document]) -> list[Document] | None:
+    """Oldest to newest, or None when the names do not say."""
+    stems = [PurePath(d.file_name or "").stem for d in members]
+    for pattern, key in ((_NUMBERED, lambda m: tuple(int(p) for p in m.group(1).split("."))),
+                         (_DATED, lambda m: (int(m.group(1)), int(m.group(3)), int(m.group(4))))):
+        found = [pattern.search(stem) for stem in stems]
+        if all(found):
+            keys = [key(m) for m in found]
+            if len(set(keys)) != len(keys):
+                return None
+            return [d for _, d in sorted(zip(keys, members), key=lambda pair: pair[0])]
+    return None
+
+
+def apply_latest(session_factory: sessionmaker, chunks: list, text_of, question: str = "") -> FamilyDecision:
     """`chunks`: resolved evidence (needs `.evidence_version_id`, `.chunk_id`).
     `text_of(chunk) -> str`. Returns which versions' chunks to drop and a note."""
     vids = list(dict.fromkeys(c.evidence_version_id for c in chunks))
-    if len(vids) < 2:
+    if len(vids) < 2 or _HISTORY.search(question):
         return FamilyDecision(frozenset(), None)
     with session_factory() as session:
         docs = {
@@ -166,8 +187,8 @@ def apply_latest(session_factory: sessionmaker, chunks: list, text_of) -> Family
                 groups.setdefault(d.family_key, []).append(d)
         for members in groups.values():
             if len(members) > 1:
-                ordered = sorted(members, key=_mtime_key)
-                if (ordered[-1].source_mtime or 0) == (ordered[-2].source_mtime or 0):
+                ordered = _stated_order(members)
+                if ordered is None:
                     continue  # cannot order them: leave alone
                 for old in ordered[:-1]:
                     older[old.evidence_version_id] = ordered[-1]

@@ -18,6 +18,7 @@ per-file failure recording is unchanged.
 from __future__ import annotations
 
 import atexit
+import hashlib
 import logging
 import multiprocessing
 import os
@@ -44,6 +45,14 @@ def recycle_after() -> int:
         return 50
 
 
+def _digest(path: str) -> str | None:
+    try:
+        with open(path, "rb") as handle:
+            return hashlib.file_digest(handle, "sha256").hexdigest()
+    except OSError:
+        return None
+
+
 def _worker_main(conn, factory) -> None:
     parser = None
     while True:
@@ -57,7 +66,13 @@ def _worker_main(conn, factory) -> None:
         try:
             if parser is None:
                 parser = factory()
-            conn.send(("ok", parser.parse(source_id, Path(path))))
+            before = _digest(path)
+            parsed = parser.parse(source_id, Path(path))
+            try:  # which bytes this result came from: the pipeline accepts it only for that stored version
+                parsed.source_digest = before if before == _digest(path) else None
+            except (AttributeError, TypeError):
+                pass
+            conn.send(("ok", parsed))
         except BaseException as exc:  # noqa: BLE001 -- report, keep serving
             try:
                 conn.send(("err", str(getattr(exc, "cause", None) or exc)))
@@ -230,6 +245,11 @@ class ParsePool:
         if fut is None:
             return None
         return fut.result()
+
+    def parse(self, source_id: str, path: Path):
+        """Parse one file in a worker now, under the same deadline as the look-ahead."""
+        self.submit(source_id, path)
+        return self.take(source_id, path)
 
     def discard(self, source_id: str, path: Path) -> None:
         """Forget a submitted file whose result is no longer needed."""

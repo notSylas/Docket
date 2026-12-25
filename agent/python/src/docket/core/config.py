@@ -63,6 +63,17 @@ def default_data_dir() -> Path:
     return Path.home() / ".local" / "share" / "docket"
 
 
+def _make_private(folder: Path) -> None:
+    """Refuse a library folder owned by someone else; take away group and other access from our own."""
+    if not hasattr(os, "getuid"):
+        return
+    info = folder.stat()
+    if info.st_uid != os.getuid():
+        raise PermissionError(f"The data directory {folder} belongs to another user; choose a folder of your own.")
+    if info.st_mode & 0o077:
+        folder.chmod(info.st_mode & 0o700)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="DOCKET_")
 
@@ -557,9 +568,10 @@ class Settings(BaseSettings):
 
     def ensure_data_dirs(self) -> None:
         self.data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)  # a new library is private to its owner
-        self.lancedb_path.mkdir(parents=True, exist_ok=True)
+        _make_private(self.data_dir)  # an existing one is made private too: everything below it is then out of reach
+        self.lancedb_path.mkdir(mode=0o700, parents=True, exist_ok=True)
         for sub in ("objects", "manifests", "quarantine", "trash"):
-            (self.evidence_store_path / sub).mkdir(parents=True, exist_ok=True)
+            (self.evidence_store_path / sub).mkdir(mode=0o700, parents=True, exist_ok=True)
 
 
 settings = Settings()

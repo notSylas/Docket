@@ -11,6 +11,8 @@ import email
 import imaplib
 import logging
 import re
+import ssl
+import time
 from datetime import date, timedelta
 from email import policy
 from typing import Callable
@@ -28,6 +30,7 @@ log = logging.getLogger(__name__)
 
 HOST = "imap.gmail.com"
 PORT = 993
+SOCKET_TIMEOUT = 60  # seconds for the connection and for each network operation
 ENV_PREFIX = "DOCKET_GMAIL_APP_PASSWORD_"
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _EXCLUDED_ATTRS = ("\\junk", "\\trash", "\\drafts")
@@ -40,6 +43,7 @@ DEFAULT_CONFIG = {
     "include_attachments": False,
     "max_message_bytes": 10 * 1024 * 1024,
     "max_messages_per_sync": 2000,
+    "max_sync_seconds": 900,
 }
 
 
@@ -106,6 +110,11 @@ def strip_attachments(raw: bytes) -> bytes:
         return b"Subject: (message could not be parsed; attachments not stored)\r\n\r\n"
 
 
+def _tls_imap(host: str, port: int) -> imaplib.IMAP4_SSL:
+    """IMAP over TLS with certificate and hostname verification, and a deadline on every socket operation."""
+    return imaplib.IMAP4_SSL(host, port, ssl_context=ssl.create_default_context(), timeout=SOCKET_TIMEOUT)
+
+
 class GmailImapConnector:
     provider = "gmail_imap"
     allowed_hosts = (HOST,)
@@ -116,7 +125,7 @@ class GmailImapConnector:
         self.config = {**DEFAULT_CONFIG, **(config or {})}
         self.env_name = secret_env_name(ENV_PREFIX, account)
         self._resolver = secret_resolver or (lambda: resolve_env_secret(self.env_name))
-        self._factory = imap_factory or (lambda host, port: imaplib.IMAP4_SSL(host, port))
+        self._factory = imap_factory or _tls_imap
         self._today = today
         self._conn: ReadOnlyImap | None = None
         self._secret_seen = ""
@@ -128,7 +137,7 @@ class GmailImapConnector:
             raise ConnectorError("Account must be an email address.")
         if not c["folders"] or not all(isinstance(f, str) and f.strip() for f in c["folders"]):
             raise ConnectorError("At least one folder is required.")
-        for key in ("months", "max_message_bytes", "max_messages_per_sync"):
+        for key in ("months", "max_message_bytes", "max_messages_per_sync", "max_sync_seconds"):
             if not isinstance(c[key], int) or c[key] <= 0:
                 raise ConnectorError(f"{key} must be a positive integer.")
         for folder in c["folders"]:
@@ -205,6 +214,7 @@ class GmailImapConnector:
             folders = self._resolve_folders(conn)
             state: dict[str, dict] = {}
             budget = int(self.config["max_messages_per_sync"])
+            deadline = time.monotonic() + int(self.config["max_sync_seconds"])
             since = imap_date(self._today() - timedelta(days=30 * int(self.config["months"])))
             for folder in folders:
                 old = (cursor.get("folders") or {}).get(folder) or {}
@@ -229,7 +239,7 @@ class GmailImapConnector:
                 todo = sorted(u for u in recent if u > current["last_uid"])
                 done_all = True
                 for uid in todo:
-                    if budget <= 0:
+                    if budget <= 0 or time.monotonic() > deadline:
                         done_all = False
                         batch.truncated = True
                         break

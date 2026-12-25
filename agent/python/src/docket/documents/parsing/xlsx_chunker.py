@@ -103,6 +103,8 @@ def _cell_fragment(
     fragment = f"{label}: {_format_raw_value(cell)}"
 
     annotations: list[str] = []
+    if get_column_letter(cell.column) in sheet.hidden_columns:
+        annotations.append("hidden column")
     if cell.is_formula:
         annotations.append(
             f"formula: {cell.formula_text}, cached result as of this workbook version"
@@ -130,8 +132,12 @@ def _row_text(
         if row.row in layout.parents:
             header_line += f" | Section: {layout.parents[row.row]}"
     notes: list[str] = []
+    if sheet.hidden:
+        notes.append("hidden sheet")
     if row.hidden:
         notes.append("hidden row")
+    if sheet.unsupported and row is sheet.rows[0]:
+        notes.append("sheet also has " + " and ".join(sheet.unsupported) + " that are not indexed")
     if sheet.filtered:
         notes.append("sheet has an active filter")
     if notes:
@@ -154,6 +160,13 @@ def _row_locator(sheet: SheetData, row: RowData) -> dict:
         locator["hidden"] = True
     if sheet.filtered:
         locator["filtered"] = True
+    if sheet.hidden:
+        locator["hidden_sheet"] = True
+    hidden_columns = [c.coordinate for c in row.cells if get_column_letter(c.column) in sheet.hidden_columns]
+    if hidden_columns:
+        locator["hidden_column_cells"] = hidden_columns
+    if sheet.unsupported:
+        locator["not_indexed"] = list(sheet.unsupported)
 
     error_cells = [c.coordinate for c in row.cells if c.is_error]
     if error_cells:
@@ -205,6 +218,14 @@ def chunk_workbook(
 
     for sheet in workbook.sheets:
         layout = sheet_layout(sheet) if sheet.header_row is not None else None
+        if sheet.unsupported and not sheet.rows:  # a sheet holding only graphics: say so rather than nothing
+            text = f"Sheet: {sheet.name} | Not indexed: " + " and ".join(sheet.unsupported)
+            units.append(EvidenceUnitDraft(
+                unit_index=len(units), heading=sheet.name, text=text, content_hash=_sha256_hex(text), unit_kind="range",
+                locator_json=json.dumps({"sheet": sheet.name, "not_indexed": list(sheet.unsupported)}, sort_keys=True)))
+            chunks.append(ChunkDraft(evidence_unit_index=len(units) - 1, ordinal=ordinal, heading=sheet.name, text=text,
+                                     content_hash=_sha256_hex(text), provenance="extracted"))
+            ordinal += 1
         for row in sheet.rows:
             text = _row_text(sheet, row, layout)
             if not text:

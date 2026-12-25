@@ -1297,3 +1297,43 @@ def test_extra_queries_still_exclude_revoked_sources(
         query="fox", top_k=3, extra_queries=["photosynthesis"],
     )
     assert fused == []
+
+
+def test_visual_pages_interleave_and_rank_chunks_within_a_page(
+    migrated_sqlite_engine: Engine, tmp_path: Path, monkeypatch
+) -> None:
+    """RI-054: every chunk of the first page, in document order, used to outrank all of the second page."""
+    texts = [("chk_a0", 1, "unrelated preamble"), ("chk_a1", 1, "more boilerplate"),
+             ("chk_a2", 1, "the turbine efficiency figure"), ("chk_b0", 2, "turbine efficiency by month")]
+    records = [
+        ChunkRecord(
+            chunk_id=chunk_id, source_id="src_1", evidence_version_id="ev_1", evidence_unit_id="eu_1",
+            chunk_recipe_id="rcp_1", ordinal=i, heading=None, text=body, content_hash="h_" + chunk_id,
+            page_start=page, page_end=page,
+        )
+        for i, (chunk_id, page, body) in enumerate(texts)
+    ]
+    _insert_metadata(migrated_sqlite_engine, records)
+    import docket.knowledge.retrieval.hybrid as hybrid_module
+
+    monkeypatch.setattr(hybrid_module, "_search_eligible", lambda *a, **k: [
+        {"evidence_version_id": "ev_1", "page_no": 1}, {"evidence_version_id": "ev_1", "page_no": 2}])
+    results = visual_search(object(), migrated_sqlite_engine, FakeInferenceGateway(), "turbine efficiency", top_k=5)
+    assert results == ["chk_a2", "chk_b0", "chk_a0", "chk_a1"]
+
+
+def test_visual_search_uses_the_query_instruction(migrated_sqlite_engine: Engine, monkeypatch) -> None:
+    """RI-053: the visual leg embedded the raw query while the chunk leg embedded the instructed one."""
+    import docket.knowledge.retrieval.hybrid as hybrid_module
+
+    seen: list[str] = []
+
+    class Gateway(FakeInferenceGateway):
+        def embed(self, text):
+            seen.append(text)
+            return super().embed(text)
+
+    monkeypatch.setattr(hybrid_module, "format_query_for_embedding", lambda q: "Instruct: " + q)
+    monkeypatch.setattr(hybrid_module, "_search_eligible", lambda *a, **k: [])
+    visual_search(object(), migrated_sqlite_engine, Gateway(), "turbine", top_k=1)
+    assert seen and seen[0].startswith("Instruct: ")

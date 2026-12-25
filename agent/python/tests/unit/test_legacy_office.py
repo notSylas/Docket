@@ -138,3 +138,39 @@ def test_real_libreoffice_smoke(tmp_path: Path) -> None:
         text = "\n".join(p.text for p in docx.Document(str(out)).paragraphs)
     assert "hello legacy walrus" in text
     assert not out.exists()
+
+
+def test_the_converter_sandbox_hides_other_files_and_the_network(tmp_path: Path, monkeypatch) -> None:
+    """SAF-01 (converter): only the input is readable, nothing else of the user's, and there is no network."""
+    import os
+    import subprocess
+
+    from docket.documents.parsing import legacy_office
+
+    if legacy_office._bwrap() is None:
+        pytest.skip("bubblewrap cannot run here")
+    secret, src, out, profile = tmp_path / "secret.txt", tmp_path / "in.doc", tmp_path / "out", tmp_path / "profile"
+    secret.write_text("private")
+    src.write_text("input")
+    out.mkdir()
+    profile.mkdir()
+    monkeypatch.setenv("SYNTHETIC_TOKEN", "do-not-inherit")
+    script = (f'cat "{src}" > "{out}/seen"; [ -e "{secret}" ] && echo leak >> "{out}/seen"; '
+              f'[ -n "$SYNTHETIC_TOKEN" ] && echo env >> "{out}/seen"; echo changed > "{src}"; '
+              f'grep -c : /proc/net/dev > "{out}/net"; true')
+    cmd = legacy_office.sandboxed(["/bin/sh", "-c", script], source=src, outdir=out, profile=str(profile))
+    subprocess.run(cmd, check=True, timeout=30, capture_output=True, env=dict(os.environ))
+    assert (out / "seen").read_text() == "input" and src.read_text() == "input"
+    assert (out / "net").read_text().strip() == "1"  # loopback only
+
+
+def test_without_a_sandbox_legacy_files_are_refused_unless_allowed(tmp_path: Path, monkeypatch) -> None:
+    from docket.documents.parsing import legacy_office
+
+    monkeypatch.setattr(legacy_office, "_bwrap", lambda: None)
+    monkeypatch.delenv(legacy_office.UNSANDBOXED_VARIABLE, raising=False)
+    args = {"source": tmp_path / "in.doc", "outdir": tmp_path, "profile": str(tmp_path)}
+    with pytest.raises(legacy_office.ConverterUnavailable):
+        legacy_office.sandboxed(["soffice"], **args)
+    monkeypatch.setenv(legacy_office.UNSANDBOXED_VARIABLE, "1")
+    assert legacy_office.sandboxed(["soffice"], **args) == ["soffice"]
