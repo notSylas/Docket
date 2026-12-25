@@ -1,0 +1,1145 @@
+{
+ "schema": 1,
+ "precedence": [
+  "1. Arguments passed in code (tests, embedding applications)",
+  "2. Process environment: DOCKET_<SETTING NAME IN CAPITALS> (nothing else is read: no .env file, no settings file)",
+  "3. Defaults in docket/core/config.py",
+  "Launchers: scripts/launch/kernel.sh removes every inherited DOCKET_* variable, then exports config/kernel-settings.json as DOCKET_<NAME>, then its own fixed values; a DOCKET_* value set in your shell does not reach the service.",
+  "Kernel (Rust) variables are read once at start-up from the same environment; only the exact words given below enable a feature."
+ ],
+ "safety_settings": [
+  "query_scope_enabled",
+  "query_ambiguity_enabled",
+  "deterministic_citations",
+  "bare_citation_repair",
+  "table_row_years_need_table",
+  "table_row_grounding",
+  "ingest_ignore_enabled",
+  "reference_mode",
+  "store_page_images",
+  "feedback_enabled",
+  "pdf_table_repair"
+ ],
+ "profile_ignored": [
+  "data_dir",
+  "embed_tokenizer"
+ ],
+ "table_route_flags": [
+  "spreadsheet_recovery_enabled",
+  "table_recovery",
+  "table_alternatives",
+  "table_combine",
+  "table_source_bound",
+  "table_period_binding",
+  "planner_typed_schema",
+  "planner_source_grounding",
+  "planner_repeated_labels",
+  "heading_single_word_grounding",
+  "temporal_normalization_enabled",
+  "physical_units_enabled",
+  "table_unit_provenance",
+  "table_unit_suffixes",
+  "table_validator_retry"
+ ],
+ "kernel_vars": [
+  {
+   "name": "DOCKET_KERNEL",
+   "needs": [],
+   "exact": "on",
+   "meaning": "Agent kernel in the daemon. Anything but exactly `on` leaves every DOCKET_KERNEL_* variable unread."
+  },
+  {
+   "name": "DOCKET_KERNEL_DIR",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Folder for conversations, memory, tasks and action records (default: $DOCKET_DATA_DIR/kernel)."
+  },
+  {
+   "name": "DOCKET_KERNEL_MODEL",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Model the kernel's planner asks (default qwen3:14b)."
+  },
+  {
+   "name": "DOCKET_KERNEL_MODEL_ADDR",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Where that model is served; must be a loopback ip:port (default 127.0.0.1:11434)."
+  },
+  {
+   "name": "DOCKET_KERNEL_MODEL_RETRIES",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Bounded retries of a transient model failure (connection reset, 5xx, timeout before any token); default 2, at most 4."
+  },
+  {
+   "name": "DOCKET_KERNEL_INTERPRET",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": "on",
+   "meaning": "The model reads each request into a typed proposal."
+  },
+  {
+   "name": "DOCKET_KERNEL_COGNITION",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": "on",
+   "meaning": "One semantic resolver reads each request (instead of the earlier planner)."
+  },
+  {
+   "name": "DOCKET_KERNEL_EMBED",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Embedding model for meaning-based memory search."
+  },
+  {
+   "name": "DOCKET_KERNEL_EMBED_ADDR",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_EMBED"
+   ],
+   "exact": null,
+   "meaning": "Where that embedding model is served; loopback only."
+  },
+  {
+   "name": "DOCKET_KERNEL_KEY_CMD",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Command that prints the key records are sealed with. Without it records are plain owner-only files."
+  },
+  {
+   "name": "DOCKET_KERNEL_CONSENT_WINDOW",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Window that may confirm saved memory and schedules when actions are off."
+  },
+  {
+   "name": "DOCKET_KERNEL_MAILBOX",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Simulated mailbox file."
+  },
+  {
+   "name": "DOCKET_KERNEL_BROWSER",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Browser executable for the local page view."
+  },
+  {
+   "name": "DOCKET_KERNEL_WORKSPACE",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Synthetic scratch workspace folder."
+  },
+  {
+   "name": "DOCKET_KERNEL_TESTAPPS",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WORKSPACE"
+   ],
+   "exact": null,
+   "meaning": "Test applications run against that workspace."
+  },
+  {
+   "name": "DOCKET_KERNEL_ACTIONS",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": "on",
+   "meaning": "Changes to the simulated mailbox, portal and workspace (each needs approval)."
+  },
+  {
+   "name": "DOCKET_KERNEL_APPROVER",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_ACTIONS"
+   ],
+   "exact": null,
+   "meaning": "The separate window process that is the only one able to approve an action."
+  },
+  {
+   "name": "DOCKET_KERNEL_APPROVAL",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_ACTIONS"
+   ],
+   "exact": "http-test",
+   "meaning": "`http-test`: any local process may approve. Fixtures only."
+  },
+  {
+   "name": "DOCKET_KERNEL_APPROVAL_TTL_S",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_ACTIONS"
+   ],
+   "exact": null,
+   "meaning": "How long an approval request stays open, clamped to 5-900 seconds."
+  },
+  {
+   "name": "DOCKET_KERNEL_ACTION_TIMEOUT_MS",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_ACTIONS"
+   ],
+   "exact": null,
+   "meaning": "Deadline for one action."
+  },
+  {
+   "name": "DOCKET_KERNEL_WEB",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "Launcher of the sandboxed controlled browser."
+  },
+  {
+   "name": "DOCKET_KERNEL_PAGEREAD",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB"
+   ],
+   "exact": null,
+   "meaning": "`on`: optional read-only page reader (Obscura in a sandbox). Off by default."
+  },
+  {
+   "name": "DOCKET_KERNEL_PAGEREAD_OBSCURA",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB",
+    "DOCKET_KERNEL_PAGEREAD"
+   ],
+   "exact": null,
+   "meaning": "Absolute path of the obscura binary."
+  },
+  {
+   "name": "DOCKET_KERNEL_PAGEREAD_BWRAP",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB",
+    "DOCKET_KERNEL_PAGEREAD"
+   ],
+   "exact": null,
+   "meaning": "Path of bubblewrap (default: found on PATH)."
+  },
+  {
+   "name": "DOCKET_KERNEL_PAGEREAD_TIMEOUT_S",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB",
+    "DOCKET_KERNEL_PAGEREAD"
+   ],
+   "exact": null,
+   "meaning": "Page read time limit in seconds (2-120, default 25)."
+  },
+  {
+   "name": "DOCKET_KERNEL_PAGEREAD_MAX_BYTES",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB",
+    "DOCKET_KERNEL_PAGEREAD"
+   ],
+   "exact": null,
+   "meaning": "Largest page output kept (1 KiB-4 MiB, default 256 KiB)."
+  },
+  {
+   "name": "DOCKET_KERNEL_COMPUTER",
+   "needs": [
+    "DOCKET_KERNEL"
+   ],
+   "exact": null,
+   "meaning": "`fixture`: permissioned computer control against the test application only. Off by default."
+  },
+  {
+   "name": "DOCKET_KERNEL_WEB_SITE",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB"
+   ],
+   "exact": null,
+   "meaning": "Synthetic portal to open (default studio)."
+  },
+  {
+   "name": "DOCKET_KERNEL_WEB_HEADED",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB"
+   ],
+   "exact": "1",
+   "meaning": "Show the browser window."
+  },
+  {
+   "name": "DOCKET_KERNEL_WEB_SHOTS",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB"
+   ],
+   "exact": "1",
+   "meaning": "Keep pictures of the test portal."
+  },
+  {
+   "name": "DOCKET_KERNEL_VISION",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB"
+   ],
+   "exact": null,
+   "meaning": "`ocr` or `image`: look at pictures of the test application only."
+  },
+  {
+   "name": "DOCKET_KERNEL_OCR",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB",
+    "DOCKET_KERNEL_VISION"
+   ],
+   "exact": null,
+   "meaning": "Sandboxed picture-text reader."
+  },
+  {
+   "name": "DOCKET_KERNEL_DESK",
+   "needs": [
+    "DOCKET_KERNEL",
+    "DOCKET_KERNEL_WEB",
+    "DOCKET_KERNEL_VISION"
+   ],
+   "exact": null,
+   "meaning": "Record viewer on a private virtual display."
+  },
+  {
+   "name": "DOCKET_KERNEL_CLIENT",
+   "needs": [],
+   "exact": null,
+   "meaning": "Set for the window the service starts (read by the window, not the service)."
+  },
+  {
+   "name": "DOCKET_KERNEL_RESERVE_MIB",
+   "needs": [],
+   "exact": null,
+   "meaning": "Memory reserved by the voice runtime's model gate."
+  }
+ ],
+ "related_env": [
+  [
+   "DOCKET_DATA_DIR",
+   "Library folder (Settings.data_dir)."
+  ],
+  [
+   "DOCKET_SOCKET",
+   "Unix socket of the daemon."
+  ],
+  [
+   "DOCKET_WORKER_CMD",
+   "Command the daemon runs as its document worker."
+  ],
+  [
+   "DOCKET_IMPORT_CMD",
+   "Command the daemon runs for imports."
+  ],
+  [
+   "DOCKET_GMAIL_CLIENT",
+   "Gmail OAuth client file (read only mail)."
+  ],
+  [
+   "DOCKET_GMAIL_ACCOUNT",
+   "Account the Gmail connection must match."
+  ],
+  [
+   "DOCKET_TASKS",
+   "`off` removes the task routes."
+  ],
+  [
+   "OLLAMA_HOST",
+   "Where the document worker finds its model server when inference_host is not set."
+  ],
+  [
+   "ALPHA_GEN_LOG",
+   "Generation ledger: one line is appended before every model call."
+  ],
+  [
+   "ALPHA_GEN_CAP",
+   "Refuses model calls once the ledger holds this many lines."
+  ],
+  [
+   "ALPHA_GEN_BY",
+   "Label written on each ledger line."
+  ]
+ ],
+ "rules": [
+  {
+   "code": "coverage_guard_needs_unified",
+   "level": "warning",
+   "setting": "coverage_guard_enabled",
+   "message": "coverage_guard_enabled acts only on a unified-engine plan; with unified_engine_enabled off it does nothing.",
+   "source": "intelligence/query/service.py:729-739"
+  },
+  {
+   "code": "table_query_ignored_under_unified",
+   "level": "info",
+   "setting": "table_query_enabled",
+   "message": "With unified_engine_enabled on, table routing follows the unified plan; table_query_enabled is consulted only for a question that gets no plan (a follow-up with history while semantic_recovery_enabled is off). Turning it off does not disable table answers.",
+   "source": "intelligence/query/service.py:746-748"
+  },
+  {
+   "code": "no_table_route",
+   "level": "warning",
+   "setting": "table_query_enabled",
+   "message": "Table-route settings are on, but neither unified_engine_enabled, table_query_enabled nor semantic_recovery_enabled is: no question can reach the table path, so those settings have no effect.",
+   "source": "intelligence/query/service.py:729-760"
+  },
+  {
+   "code": "answer_temperature_overridden",
+   "level": "info",
+   "setting": "answer_temperature",
+   "message": "With deterministic_generation on (the default) grounded answers are generated at temperature 0 with generation_seed; answer_temperature is used only when deterministic_generation is off.",
+   "source": "core/sampling.py:sampling"
+  },
+  {
+   "code": "rewrite_off",
+   "level": "warning",
+   "setting": "rewrite_model",
+   "message": "rewrite_model is used only when rewrite_enabled is on (and the question has history).",
+   "source": "intelligence/query/service.py:2429-2453"
+  },
+  {
+   "code": "compute_off",
+   "level": "warning",
+   "setting": "compute_model",
+   "message": "compute_model is used only when compute_stage_enabled is on.",
+   "source": "intelligence/query/service.py:1840,2409"
+  },
+  {
+   "code": "period_binding_blocks_streaming",
+   "level": "info",
+   "setting": "table_period_binding",
+   "message": "With table_period_binding on, an answer to a question that names a year is not streamed (it may be withdrawn first).",
+   "source": "intelligence/query/service.py:769-772"
+  },
+  {
+   "code": "semantic_recovery_reroutes",
+   "level": "info",
+   "setting": "semantic_recovery_enabled",
+   "message": "semantic_recovery_enabled sends analytical follow-ups to the table path even though unified_engine_enabled is off.",
+   "source": "intelligence/query/service.py:735-745"
+  },
+  {
+   "code": "vision_model_unused",
+   "level": "info",
+   "setting": "vision_model",
+   "message": "vision_model is read only by the visual index and formula transcription, both off.",
+   "source": "documents/ingestion/visual_indexer.py:100; formula_transcriber.py:104"
+  }
+ ],
+ "settings": [
+  {
+   "name": "data_dir",
+   "kind": "path",
+   "optional": false,
+   "default": null
+  },
+  {
+   "name": "feedback_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "gen_model",
+   "kind": "str",
+   "optional": false,
+   "default": "qwen3:14b"
+  },
+  {
+   "name": "embed_model",
+   "kind": "str",
+   "optional": false,
+   "default": "qwen3-embedding:0.6b"
+  },
+  {
+   "name": "inference_provider",
+   "kind": "str",
+   "optional": false,
+   "default": "ollama"
+  },
+  {
+   "name": "inference_host",
+   "kind": "str",
+   "optional": false,
+   "default": ""
+  },
+  {
+   "name": "inference_auth_env",
+   "kind": "str",
+   "optional": false,
+   "default": ""
+  },
+  {
+   "name": "inference_auth_file",
+   "kind": "str",
+   "optional": false,
+   "default": ""
+  },
+  {
+   "name": "allow_remote_inference",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "inference_retries",
+   "kind": "int",
+   "optional": false,
+   "default": 2
+  },
+  {
+   "name": "inference_retry_backoff_seconds",
+   "kind": "float",
+   "optional": false,
+   "default": 0.5
+  },
+  {
+   "name": "vision_model",
+   "kind": "str",
+   "optional": false,
+   "default": "qwen2.5vl:7b"
+  },
+  {
+   "name": "visual_index_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "store_page_images",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "reference_mode",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "parse_workers",
+   "kind": "int",
+   "optional": false,
+   "default": null
+  },
+  {
+   "name": "parse_timeout_s",
+   "kind": "float",
+   "optional": false,
+   "default": 600.0
+  },
+  {
+   "name": "max_file_bytes",
+   "kind": "int",
+   "optional": false,
+   "default": 536870912
+  },
+  {
+   "name": "parse_max_pages",
+   "kind": "int",
+   "optional": false,
+   "default": 0
+  },
+  {
+   "name": "pdf_skip_ocr_with_text_layer",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "pdf_table_repair",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "structured_evidence",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "native_document_chunking",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "table_row_grounding",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "table_row_years_need_table",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "pdf_table_caption_context",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "table_heading_body_expansion",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "reuse_duplicate_content",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "tier_recent_days",
+   "kind": "float",
+   "optional": false,
+   "default": 14.0
+  },
+  {
+   "name": "tier_max_attempts",
+   "kind": "int",
+   "optional": false,
+   "default": 3
+  },
+  {
+   "name": "tier_backoff_s",
+   "kind": "float",
+   "optional": false,
+   "default": 30.0
+  },
+  {
+   "name": "ingest_ignore_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "legacy_office_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "soffice_path",
+   "kind": "str",
+   "optional": true,
+   "default": null
+  },
+  {
+   "name": "legacy_convert_timeout_s",
+   "kind": "float",
+   "optional": false,
+   "default": 120.0
+  },
+  {
+   "name": "mail_max_bytes",
+   "kind": "int",
+   "optional": false,
+   "default": 67108864
+  },
+  {
+   "name": "mail_max_messages",
+   "kind": "int",
+   "optional": false,
+   "default": 1000
+  },
+  {
+   "name": "formula_transcription_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "num_ctx",
+   "kind": "int",
+   "optional": false,
+   "default": 8192
+  },
+  {
+   "name": "num_predict",
+   "kind": "int",
+   "optional": false,
+   "default": 4096
+  },
+  {
+   "name": "answer_temperature",
+   "kind": "float",
+   "optional": false,
+   "default": 0.6
+  },
+  {
+   "name": "deterministic_generation",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "generation_seed",
+   "kind": "int",
+   "optional": false,
+   "default": 7
+  },
+  {
+   "name": "answer_think",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "adaptive_thinking_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "rewrite_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "rewrite_model",
+   "kind": "str",
+   "optional": true,
+   "default": null
+  },
+  {
+   "name": "rewrite_temperature",
+   "kind": "float",
+   "optional": false,
+   "default": 0.0
+  },
+  {
+   "name": "rewrite_think",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "rewrite_num_predict",
+   "kind": "int",
+   "optional": false,
+   "default": 128
+  },
+  {
+   "name": "query_scope_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "query_ambiguity_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "answer_token_reserve",
+   "kind": "int",
+   "optional": false,
+   "default": 1024
+  },
+  {
+   "name": "embed_batch_size",
+   "kind": "int",
+   "optional": false,
+   "default": 32
+  },
+  {
+   "name": "chunk_size_words",
+   "kind": "int",
+   "optional": false,
+   "default": 200
+  },
+  {
+   "name": "chunk_overlap_words",
+   "kind": "int",
+   "optional": false,
+   "default": 40
+  },
+  {
+   "name": "chunk_max_tokens",
+   "kind": "int",
+   "optional": false,
+   "default": 512
+  },
+  {
+   "name": "xlsx_period_context_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "embed_tokenizer",
+   "kind": "str",
+   "optional": false,
+   "default": "Qwen/Qwen3-Embedding-0.6B"
+  },
+  {
+   "name": "default_top_k",
+   "kind": "int",
+   "optional": false,
+   "default": 12
+  },
+  {
+   "name": "retrieval_pool_k",
+   "kind": "int",
+   "optional": true,
+   "default": 30
+  },
+  {
+   "name": "embed_query_instruct",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "id_followup",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "id_followup_per_id",
+   "kind": "int",
+   "optional": false,
+   "default": 2
+  },
+  {
+   "name": "id_followup_max",
+   "kind": "int",
+   "optional": false,
+   "default": 6
+  },
+  {
+   "name": "documents_build",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "doc_routing",
+   "kind": "str",
+   "optional": false,
+   "default": "off"
+  },
+  {
+   "name": "doc_routing_top_n",
+   "kind": "int",
+   "optional": false,
+   "default": 8
+  },
+  {
+   "name": "field_lookup",
+   "kind": "str",
+   "optional": false,
+   "default": "off"
+  },
+  {
+   "name": "family_latest",
+   "kind": "str",
+   "optional": false,
+   "default": "off"
+  },
+  {
+   "name": "kag_scoping",
+   "kind": "str",
+   "optional": false,
+   "default": "off"
+  },
+  {
+   "name": "doc_identity_routing",
+   "kind": "str",
+   "optional": false,
+   "default": "off"
+  },
+  {
+   "name": "bare_citation_repair",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "deterministic_citations",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "compute_stage_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "compute_model",
+   "kind": "str",
+   "optional": true,
+   "default": null
+  },
+  {
+   "name": "compute_num_predict",
+   "kind": "int",
+   "optional": false,
+   "default": 384
+  },
+  {
+   "name": "compute_max_steps",
+   "kind": "int",
+   "optional": false,
+   "default": 4
+  },
+  {
+   "name": "table_query_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "table_query_model",
+   "kind": "str",
+   "optional": true,
+   "default": null
+  },
+  {
+   "name": "table_query_num_predict",
+   "kind": "int",
+   "optional": false,
+   "default": 384
+  },
+  {
+   "name": "table_query_max_tables",
+   "kind": "int",
+   "optional": false,
+   "default": 6
+  },
+  {
+   "name": "table_period_binding",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "semantic_recovery_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "table_validator_retry",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "temporal_normalization_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "physical_units_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "publication_gate",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "rust_execution",
+   "kind": "choice",
+   "optional": false,
+   "default": "python",
+   "choices": [
+    "python",
+    "shadow",
+    "rust"
+   ]
+  },
+  {
+   "name": "rust_execution_bin",
+   "kind": "str",
+   "optional": true,
+   "default": null
+  },
+  {
+   "name": "unified_engine_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "explicit_source_resolution",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "spreadsheet_recovery_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "spreadsheet_section_evidence",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "table_unit_provenance",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "planner_repeated_labels",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "heading_single_word_grounding",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "planner_typed_schema",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "planner_source_grounding",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "table_unit_suffixes",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "table_alternatives",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "heading_recovery",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "pdf_format_marks",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "answer_source_conflict_note",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "typed_context_channels",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "answer_binding_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": true
+  },
+  {
+   "name": "table_recovery",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "table_combine",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "table_source_bound",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "coverage_guard_enabled",
+   "kind": "bool",
+   "optional": false,
+   "default": false
+  },
+  {
+   "name": "max_agent_iterations",
+   "kind": "int",
+   "optional": false,
+   "default": 8
+  },
+  {
+   "name": "max_agent_tool_calls",
+   "kind": "int",
+   "optional": false,
+   "default": 14
+  },
+  {
+   "name": "tombstone_retention_days",
+   "kind": "int",
+   "optional": false,
+   "default": 30
+  },
+  {
+   "name": "blob_trash_grace_days",
+   "kind": "int",
+   "optional": false,
+   "default": 7
+  }
+ ]
+}

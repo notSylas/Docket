@@ -50,7 +50,7 @@ pub struct Endpoint {
     dial: Option<std::net::SocketAddr>,
 }
 
-fn is_loopback_host(host: &str) -> bool {
+pub(crate) fn is_loopback_host(host: &str) -> bool {
     let name = host.to_ascii_lowercase();
     name == "localhost"
         || name.ends_with(".localhost")
@@ -147,6 +147,20 @@ fn parse(raw: &str) -> Result<Url, String> {
         port,
         prefix: prefix.to_string(),
     })
+}
+
+/// The base URL the Python provider would report (no trailing slash or `/v1`) and its host name. The same addresses are
+/// refused as for a request.
+pub(crate) fn normalized(raw: &str) -> Result<(String, String), String> {
+    let url = parse(raw)?;
+    let raw = raw.trim();
+    let (scheme, rest) = raw.split_once("://").unwrap_or(("http", raw));
+    let rest = rest.trim_end_matches('/');
+    let rest = rest.strip_suffix("/v1").unwrap_or(rest);
+    Ok((
+        format!("{}://{rest}", scheme.to_ascii_lowercase()),
+        url.host,
+    ))
 }
 
 /// `SSL_CERT_FILE` replaces the built-in roots, as it does for the Python client. Nothing turns verification off.

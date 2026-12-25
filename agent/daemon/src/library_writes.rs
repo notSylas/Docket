@@ -39,10 +39,11 @@ impl NativeReads {
         }
     }
 
-    /// An interrupted removal is finished before the library is read. A failure leaves it for the worker.
-    pub async fn finish_pending_removals(&self) {
+    /// An interrupted removal is finished before the library is read. `true`: another writer holds the library, so it
+    /// is still pending and will be finished by a later read. A failure leaves it for the worker.
+    pub async fn finish_pending_removals(&self) -> bool {
         if docket_knowledge::native_read_blocker(self.data_dir()) != Some("pending_removal") {
-            return;
+            return false;
         }
         let data_dir = self.data_dir().to_path_buf();
         match tokio::task::spawn_blocking(move || docket_knowledge::finish_removals(&data_dir))
@@ -51,11 +52,15 @@ impl NativeReads {
             Ok(Ok(Some(count))) => {
                 info!(target: "docketd::library", count, "interrupted removal finished")
             }
-            Ok(Ok(None)) => info!(target: "docketd::library", "the library is being updated"),
+            Ok(Ok(None)) => {
+                info!(target: "docketd::library", "the library is being updated");
+                return true;
+            }
             Ok(Err(error)) => {
                 warn!(target: "docketd::library", ?error, "an interrupted removal is still pending")
             }
             Err(_) => warn!(target: "docketd::library", "an interrupted removal is still pending"),
         }
+        false
     }
 }

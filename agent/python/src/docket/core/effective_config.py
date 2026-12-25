@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import typing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -204,6 +205,36 @@ def profiles() -> dict[str, dict[str, Any]]:
     if path is not None:
         out["kernel-alpha"] = {k: v for k, v in json.loads(path.read_text()).items() if k not in PROFILE_IGNORED}
     return out
+
+
+# --- the tables the service shares ------------------------------------------------------------------------------------------
+_KINDS = {bool: ("bool", False), int: ("int", False), float: ("float", False), str: ("str", False), Path: ("path", False),
+          str | None: ("str", True), int | None: ("int", True)}
+_COMPUTED = {"data_dir", "parse_workers"}   # depend on the machine; the service works them out itself
+
+
+def export_tables() -> dict[str, Any]:
+    """What `docketd` needs to report the configuration itself (agent/daemon/src/effective_config/tables.json, held equal
+    by tests/unit/test_effective_config.py). The conditions of the rules are written twice: here and in the service."""
+    settings = []
+    for name, field in Settings.model_fields.items():
+        kind, optional = _KINDS.get(field.annotation, ("choice", False))
+        entry: dict[str, Any] = {"name": name, "kind": kind, "optional": optional,
+                                 "default": None if name in _COMPUTED else _coerce(field.get_default(call_default_factory=True))}
+        if kind == "choice":
+            entry["choices"] = list(typing.get_args(field.annotation))
+        settings.append(entry)
+    return {
+        "schema": SCHEMA,
+        "precedence": PRECEDENCE,
+        "safety_settings": list(SAFETY_SETTINGS),
+        "profile_ignored": sorted(PROFILE_IGNORED),
+        "table_route_flags": list(TABLE_ROUTE_FLAGS),
+        "kernel_vars": [{"name": k.name, "needs": list(k.needs), "exact": k.exact, "meaning": k.meaning} for k in KERNEL_VARS],
+        "related_env": [list(pair) for pair in RELATED_ENV],
+        "rules": [{"code": r.code, "level": r.level, "setting": r.setting, "message": r.message, "source": r.source} for r in RULES],
+        "settings": settings,
+    }
 
 
 # --- the report -------------------------------------------------------------------------------------------------------------

@@ -55,7 +55,7 @@ mod workflows;
 pub mod workspace;
 mod workspace_turn;
 
-use crate::library_reads::{NativeReads, ReadError};
+use crate::library_reads::{NativeReads, ReadError, ReadState};
 use crate::tasks::{Pull, Tasks};
 use crate::worker::{CallError, CallOpts, CancelToken, WorkerHandle};
 use axum::extract::{Path, RawQuery, State};
@@ -1323,7 +1323,15 @@ impl Kernel {
         if e.version_id.starts_with("mail:") {
             return self.mail.unchanged(e).await;
         }
-        let native = self.library.as_ref().filter(|l| l.usable());
+        let native = match &self.library {
+            Some(library) => match library.state().await {
+                ReadState::Ready => Some(library),
+                // It cannot be checked until the removal is finished.
+                ReadState::Held => return None,
+                ReadState::Worker => None,
+            },
+            None => None,
+        };
         if native.is_none()
             && !self
                 .worker
@@ -1538,7 +1546,11 @@ impl Kernel {
     /// `documents.list`, from the daemon's own reader in native mode, else from the worker.
     async fn list_call(&self, limit: u64, opts: CallOpts) -> Result<Value, CallError> {
         let params = json!({ "limit": limit });
-        match self.library.as_ref().filter(|l| l.usable()) {
+        let native = match &self.library {
+            Some(library) if library.state().await != ReadState::Worker => Some(library),
+            _ => None,
+        };
+        match native {
             Some(library) => library
                 .documents(&params, opts.timeout)
                 .await

@@ -30,6 +30,17 @@ impl ReadError {
     }
 }
 
+/// What can be read now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadState {
+    Ready,
+    /// An interrupted removal waits for another writer. Listings read as they are, as in the worker; document content is
+    /// not opened until the removal is finished.
+    Held,
+    /// Only the worker can, after a migration or a repair.
+    Worker,
+}
+
 #[derive(Debug, Clone)]
 pub struct NativeReads {
     data_dir: PathBuf,
@@ -54,13 +65,16 @@ impl NativeReads {
         &self.data_dir
     }
 
-    /// Whether the library can be read as it is now.
-    pub fn usable(&self) -> bool {
+    /// Finish an interrupted removal, then say what can be read.
+    pub async fn state(&self) -> ReadState {
+        if self.finish_pending_removals().await {
+            return ReadState::Held;
+        }
         match docket_knowledge::native_read_blocker(&self.data_dir) {
-            None => true,
+            None => ReadState::Ready,
             Some(reason) => {
                 info!(target: "docketd::library", reason, "library read left to the worker");
-                false
+                ReadState::Worker
             }
         }
     }
