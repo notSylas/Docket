@@ -1,5 +1,5 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
-import type { DropEvent, LibraryInfo, ShellChanges, ShellSettings, Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
+import type { DropEvent, LibraryInfo, ShellChanges, ShellSettings, Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Models, Reasoning, SavedModel, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
 
 // The whole surface of the native side, by name. There is deliberately no command that approves.
 export const bridge = {
@@ -21,6 +21,8 @@ export const bridge = {
   lookup: (set: boolean | null) => invoke<boolean>('lookup', { set }),
   endpoint: () => invoke<Endpoint>('endpoint'),
   saveEndpoint: (address: string) => invoke<Endpoint>('endpoint_save', { address }),
+  models: () => invoke<Models>('models'),
+  saveModel: (model: string, reasoning: Reasoning) => invoke<SavedModel>('model_save', { model, reasoning }),
   /** Opens the native file chooser. The page never names a path. */
   importChoose: () => invoke<{ cancelled?: boolean; import_id?: string }>('import_choose'),
   importStatus: (id: string) => invoke<ImportStatus>('import_status', { id }),
