@@ -11,6 +11,7 @@ use docketd::ingest::native::{self, Outcome, Settings};
 use serde_json::Value;
 
 struct Library {
+    python: PathBuf,
     _dir: tempfile::TempDir,
     data: PathBuf,
     files: PathBuf,
@@ -40,7 +41,7 @@ impl Library {
             repository.join("agent/python/src"),
         ])
         .unwrap();
-        let built = Command::new(python)
+        let built = Command::new(&python)
             .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/native_import.py"))
             .arg(&data)
             .arg(files.join("seed.txt"))
@@ -53,6 +54,7 @@ impl Library {
             String::from_utf8_lossy(&built.stderr)
         );
         Some(Self {
+            python,
             _dir: dir,
             data,
             files,
@@ -125,14 +127,64 @@ fn a_changed_chunking_rebuilds_and_an_unchanged_one_does_not() {
 }
 
 #[test]
-fn a_file_with_nothing_to_search_is_not_reported_as_imported() {
+fn a_file_with_nothing_to_search_says_so_every_time_it_is_first_read() {
     let Some(library) = Library::new() else {
         return;
     };
     library.write("blank.txt", "   \n\n\t\n");
     let done = library.import("blank.txt", "512", &mut |_| {});
-    assert_eq!(done["status"], "failed");
+    assert_eq!(done["status"], "ingested");
     assert_eq!(done["message"], "No searchable text was found in this file");
+    let recorded = std::fs::read_dir(library.data.join("evidence_store/manifests"))
+        .unwrap()
+        .flat_map(|d| std::fs::read_dir(d.unwrap().path()).unwrap())
+        .filter(|f| {
+            std::fs::read_to_string(f.as_ref().unwrap().path())
+                .unwrap()
+                .contains("no_extractable_content")
+        })
+        .count();
+    assert_eq!(recorded, 1);
+    // As in Python: the same bytes are not read into another version.
+    assert_eq!(
+        library.import("blank.txt", "512", &mut |_| {})["status"],
+        "unchanged"
+    );
+}
+
+#[test]
+fn a_deck_with_a_shape_that_cannot_be_read_is_left_to_python() {
+    let Some(library) = Library::new() else {
+        return;
+    };
+    let made = Command::new(&library.python)
+        .args([
+            "-c",
+            "import sys; from pptx import Presentation; d = Presentation(); \
+                s = d.slides.add_slide(d.slide_layouts[5]); s.shapes.title.text = 'Berths'; \
+                s.shapes.add_connector(1, 0, 0, 10, 10); d.save(sys.argv[1])",
+        ])
+        .arg(library.files.join("deck.pptx"))
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let settings = Settings::from_vars(
+        &library.data,
+        [("DOCKET_EMBED_TOKENIZER".into(), "heuristic".into())],
+    )
+    .unwrap();
+    let outcome = native::run(
+        &settings,
+        &[library
+            .files
+            .join("deck.pptx")
+            .to_string_lossy()
+            .into_owned()],
+        &mut |texts: &[String]| Ok(vec![vec![0.125; 64]; texts.len()]),
+        &mut |_| {},
+        &AtomicBool::new(false),
+    );
+    assert!(matches!(outcome, Outcome::Fallback(_)), "{outcome:?}");
 }
 
 #[test]

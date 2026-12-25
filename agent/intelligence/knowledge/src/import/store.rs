@@ -185,6 +185,9 @@ pub const NO_TEXT: &str = "No searchable text was found in this file";
 
 /// `CONTEXT_LINE_MAX_CHARS`.
 const CONTEXT_LINE_MAX_CHARS: usize = 400;
+/// `BREADCRUMB_MAX_CHARS`.
+const BREADCRUMB_MAX_CHARS: usize = 300;
+const NO_CONTENT: &str = "no_extractable_content";
 
 /// The text the two indexes see of each chunk: `file name > headings`, a row's `Context:` line, then the chunk
 /// (`index/context.py`).
@@ -204,12 +207,15 @@ pub(crate) fn index_texts(file_name: &str, prepared: &Prepared) -> Vec<String> {
                 .map(|c| trimmed(c))
                 .filter(|c| !c.is_empty())
                 .collect();
-            // File name and headings count against the embedding input too: a long heading trail is cut, not the chunk.
-            let mut prefix: String = segments
-                .join(" > ")
-                .chars()
-                .take(CONTEXT_LINE_MAX_CHARS)
-                .collect();
+            // File name and headings count against the embedding input too: the file name and the nearest heading stay.
+            let mut prefix = segments.join(" > ");
+            let length = prefix.chars().count();
+            if length > BREADCRUMB_MAX_CHARS {
+                let half = BREADCRUMB_MAX_CHARS / 2;
+                let head: String = prefix.chars().take(half).collect();
+                let tail: String = prefix.chars().skip(length - half).collect();
+                prefix = format!("{head} ... {tail}");
+            }
             if !context.is_empty() {
                 let joined: String = context
                     .join("; ")
@@ -432,6 +438,14 @@ impl Store {
         )?)
     }
 
+    /// Whether these bytes were already read and found to hold nothing to search.
+    fn has_no_content(&self, hash: &str) -> bool {
+        std::fs::read(self.manifest_path(hash))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .is_some_and(|manifest| manifest["coverage"] == NO_CONTENT)
+    }
+
     /// `EvidenceManager.ingest_file`: keep the bytes and make (or find) the file's current version. `bytes` are the
     /// ones `prepared` was read from, so what is stored and what is indexed cannot differ.
     pub fn version(&mut self, path: &Path, bytes: &[u8], prepared: &Prepared) -> Result<Version> {
@@ -455,7 +469,10 @@ impl Store {
                 }
                 let ready = status == "READY";
                 // Same bytes read differently now (a parser or chunking change) is a new version.
-                if !ready || self.same_recipe(id, &prepared.recipe)? {
+                if !ready
+                    || self.same_recipe(id, &prepared.recipe)?
+                    || (prepared.units.is_empty() && self.has_no_content(&hash))
+                {
                     return Ok(Version {
                         id: id.clone(),
                         content_hash: hash,
@@ -603,9 +620,6 @@ impl Store {
                 "the embedding model returned vectors of the wrong size".into(),
             ));
         }
-        if prepared.units.is_empty() {
-            return Err(Failed(NO_TEXT.into()));
-        }
         // The version may have been removed or replaced while its vectors were being made.
         let status: Option<String> = self
             .database
@@ -626,6 +640,12 @@ impl Store {
             manifest["decoded_text"] = json!({
                 "encoding": decoded.encoding, "lossy": decoded.lossy, "version": 1, "sha256": decoded.text_sha256,
             });
+            self.write_manifest(&version.content_hash, &manifest)?;
+        }
+        if prepared.units.is_empty() {
+            let mut manifest: Value =
+                serde_json::from_slice(&std::fs::read(self.manifest_path(&version.content_hash))?)?;
+            manifest["coverage"] = NO_CONTENT.into();
             self.write_manifest(&version.content_hash, &manifest)?;
         }
         let recipe = self.recipe(&prepared.recipe)?;

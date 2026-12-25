@@ -191,8 +191,9 @@ fn message(reason: &str) -> &'static str {
     }
 }
 
+/// The words Python's importer uses for the same thing.
 const GUESSED_ENCODING: &str =
-    "Imported, but the file is not UTF-8: it was read as Windows-1252, so some characters may be wrong";
+    "The text encoding could not be established; some characters may be wrong.";
 const NO_LOCK: &str = "Another Docket window kept the library busy; retry this file";
 /// How long a file waits to get the library back after its embeddings were made.
 const RELOCK: Duration = Duration::from_secs(120);
@@ -589,9 +590,6 @@ impl Run<'_> {
         if version.unchanged {
             return FileResult::Unchanged;
         }
-        if prepared.chunks() == 0 {
-            return self.fail(&version, import::NO_TEXT);
-        }
         let texts = import::index_texts(&name, &prepared);
         // Embedding is the slow part and needs no lock: others can update and remove documents meanwhile.
         self.writer = None;
@@ -861,7 +859,11 @@ fn import_files(
             changed |= status != "unchanged";
             outcomes.insert(target.clone(), failure.is_none());
             let reason = failure.map(|_| "read_failed");
-            let note = matches!(result, FileResult::Ingested(_, true)).then_some(GUESSED_ENCODING);
+            let note = match result {
+                FileResult::Ingested(0, _) => Some(import::NO_TEXT),
+                FileResult::Ingested(_, true) => Some(GUESSED_ENCODING),
+                _ => None,
+            };
             report.done(*index, name, status, reason, failure.or(note), chunks);
         }
         let stats = format!(

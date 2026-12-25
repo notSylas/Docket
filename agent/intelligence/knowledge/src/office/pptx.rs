@@ -134,8 +134,8 @@ fn shapes(tree: &Node, rels: &[super::package::Rel], slide: &mut Slide) -> Resul
                             .ok_or_else(|| refuse("a chart without its part"))?;
                         slide.charts.push((id, name, target));
                     }
-                    // SmartArt and embedded objects: the Python importer extracts no text from them either.
-                    _ => {}
+                    // SmartArt and embedded objects hold no readable text, and Python records each one as unread.
+                    _ => return Err(refuse("a shape whose content cannot be read")),
                 }
             }
             "sp" => {
@@ -160,9 +160,7 @@ fn shapes(tree: &Node, rels: &[super::package::Rel], slide: &mut Slide) -> Resul
                     slide.texts.push((id, name, text));
                 }
             }
-            "pic" | "cxnSp" => {
-                identity(shape)?;
-            }
+            "pic" | "cxnSp" => return Err(refuse("a shape whose content cannot be read")),
             _ => {}
         }
     }
@@ -339,6 +337,29 @@ fn chart(root: &Node) -> Result<Chart, Refusal> {
         Some(rich) => Some(strip(&frame_text(Some(rich))?).to_string()).filter(|t| !t.is_empty()),
         None => None,
     };
+    // Each plot, and each scatter or bubble series, has its own categories in Python: only a chart where they are all
+    // the same is read here.
+    if area.contains(Ns::Chart, "xVal") {
+        return Err(refuse("a chart with its own X values"));
+    }
+    let domain = |plot: &Node| -> Result<Vec<String>, Refusal> {
+        let cat = plot
+            .child(Ns::Chart, "ser")
+            .and_then(|s| s.child(Ns::Chart, "cat"));
+        match cat {
+            Some(cat) => Ok(points(cat, count(cat)?)?
+                .into_iter()
+                .map(|p| p.unwrap_or("").to_string())
+                .collect()),
+            None => Ok(Vec::new()),
+        }
+    };
+    let shared = domain(first)?;
+    for plot in &plots[1..] {
+        if domain(plot)? != shared {
+            return Err(refuse("a chart whose plots have different categories"));
+        }
+    }
     let mut categories = Vec::new();
     let mut series = Vec::new();
     let mut total_points = 0;
