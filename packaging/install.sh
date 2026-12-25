@@ -24,12 +24,45 @@ fi
 "$PY" -c 'import sys, venv; sys.exit(0 if sys.version_info[:2] == (3, 12) else 1)' 2>/dev/null \
   || { echo "error: $PY is not Python 3.12 with the venv module." >&2; exit 1; }
 PREFIX="$("$PY" -c 'import os, sys; print(os.path.abspath(sys.argv[1]))' "$PREFIX")"
-if [ -e "$PREFIX/venv" ]; then echo "error: $PREFIX already holds an installation; run its docket-uninstall or choose another prefix." >&2; exit 1; fi
+# INSTALL-RECORD.tmp exists only while an installation is unfinished: what it left is removed and the install starts again.
+# The names below are all this script creates inside PREFIX.
+OURS=(bin lib libexec share docs models voice venv licenses MANIFEST.json README-INSTALL.md KNOWN-LIMITATIONS.md INSTALL-RECORD.tmp)
+remove_partial() {
+  local kind path n
+  if [ -f "$PREFIX/INSTALL-RECORD.tmp" ]; then
+    while read -r kind path; do
+      case "$kind" in
+        link) if [ -L "$path" ]; then case "$(readlink "$path")" in "$PREFIX"/*) rm -f "$path" ;; esac; fi ;;
+        menu) if grep -qxF "X-Docket-Prefix=$PREFIX" "$path" 2>/dev/null; then rm -f "$path"; fi ;;
+      esac
+    done < "$PREFIX/INSTALL-RECORD.tmp"
+  fi
+  for n in "${OURS[@]}"; do rm -rf -- "${PREFIX:?}/$n"; done
+}
+if [ -f "$PREFIX/INSTALL-RECORD.tmp" ]; then
+  echo "note: an earlier install into $PREFIX did not finish; removing what it left and starting again."
+  remove_partial
+elif [ -e "$PREFIX/venv" ]; then
+  echo "error: $PREFIX already holds an installation; run its docket-uninstall or choose another prefix." >&2; exit 1
+elif [ -e "$PREFIX" ] && [ -n "$(ls -A "$PREFIX" 2>/dev/null)" ]; then
+  echo "error: $PREFIX is not empty; choose a new or empty folder." >&2; exit 1
+fi
 
 ( cd "$HERE" && sha256sum --quiet -c SHA256SUMS ) || { echo "error: package checksum verification failed." >&2; exit 1; }
 
-mkdir -p "$PREFIX"/{bin,lib,share,docs,models,voice}
+CREATED=0; [ -e "$PREFIX" ] || CREATED=1
+mkdir -p "$PREFIX"
 : > "$PREFIX/INSTALL-RECORD.tmp"
+finished=0
+on_exit() {
+  [ "$finished" = 1 ] && return
+  echo "error: the install did not finish; removing the partial copy in $PREFIX. It is safe to run install.sh again." >&2
+  remove_partial
+  if [ "$CREATED" = 1 ]; then rmdir "$PREFIX" 2>/dev/null || true; fi
+}
+trap on_exit EXIT
+trap 'exit 1' INT TERM HUP
+mkdir -p "$PREFIX"/{bin,lib,share,docs,models,voice}
 "$PY" -m venv "$PREFIX/venv"
 "$PREFIX/venv/bin/pip" install --quiet --disable-pip-version-check --no-index --only-binary=:all: --find-links "$HERE/wheelhouse" \
   -r "$HERE/requirements-lock.txt" docket
@@ -74,12 +107,17 @@ fi
 if [ "$LINK" = 1 ]; then
   BINDIR="${XDG_BIN_HOME:-$HOME/.local/bin}"; mkdir -p "$BINDIR"
   for c in docket docket-desktop docket-daemon docket-stop docket-provider docket-obscura docket-uninstall; do
-    if [ -e "$BINDIR/$c" ] || [ -L "$BINDIR/$c" ]; then echo "note: $BINDIR/$c already exists; not replaced."; continue; fi
+    # A link into another Docket installation is moved to this one (an upgrade); anything else is left alone.
+    old=""; if [ -L "$BINDIR/$c" ]; then old="$(dirname "$(dirname "$(readlink "$BINDIR/$c")")")"; fi
+    if [ -n "$old" ] && [ -f "$old/MANIFEST.json" ] && [ -f "$old/venv/pyvenv.cfg" ]; then
+      rm -f "$BINDIR/$c"; echo "note: $BINDIR/$c now points here instead of $old (that copy is left installed)."
+    elif [ -e "$BINDIR/$c" ] || [ -L "$BINDIR/$c" ]; then echo "note: $BINDIR/$c already exists; not replaced."; continue; fi
     ln -s "$PREFIX/bin/$c" "$BINDIR/$c" && echo "link $BINDIR/$c" >> "$PREFIX/INSTALL-RECORD.tmp"
   done
 fi
 if [ -n "$OBSCURA" ]; then "$PREFIX/bin/docket-obscura" install "$OBSCURA" || echo "warning: the optional page reader was not installed."; fi
 mv "$PREFIX/INSTALL-RECORD.tmp" "$PREFIX/INSTALL-RECORD"
+finished=1
 echo "Installed to $PREFIX"
 echo "Run:    $PREFIX/bin/docket-desktop     (needs a model server; see $PREFIX/docs/INFERENCE-CONFIG.md)"
 echo "Check:  $PREFIX/bin/docket doctor"

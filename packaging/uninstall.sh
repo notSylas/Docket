@@ -22,6 +22,12 @@ safe() { case "$(readlink -f "$1")" in ""|/|"$(readlink -f "$HOME")"|/home|/usr|
 safe "$PREFIX" || die "refusing to remove $PREFIX"
 
 DATA="${DOCKET_DATA_DIR:-$HOME/.local/share/docket}"
+# What Docket writes into a library. Removing data removes these and nothing else, so a library placed in a folder that
+# holds other things does not take them with it.
+LIBRARY=(docket.sqlite3 docket.sqlite3-wal docket.sqlite3-shm docket.sqlite3-journal docket.sqlite3.migrate.lock library-writer.lock
+         index_manifest.json preferences.json .docket-kernel-scratch lancedb evidence_store feedback imports connectors removals
+         kernel .kernel .alpha schema-backups formula_review)
+data_paths() { local n; safe "$DATA" || return 0; for n in "${LIBRARY[@]}"; do [ ! -e "$DATA/$n" ] || printf '%s\n' "$DATA/$n"; done; }
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/docket"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications/docket.desktop"
 SOCK="${DOCKET_SOCKET:-${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/docket/docketd.sock}}"
@@ -56,7 +62,8 @@ if [ -f "$PREFIX/INSTALL-RECORD" ]; then
 fi
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/docket"
 if [ "$RMDATA" = 1 ]; then
-  for p in "$DATA" "$STATE" "$CONF"; do [ -e "$p" ] && echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done
+  while IFS= read -r p; do echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done < <(data_paths)
+  for p in "$STATE" "$CONF"; do [ -e "$p" ] && echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done
   [ -n "$SOCK" ] && [ -S "$SOCK" ] && echo "(a socket is present at $SOCK; it is not removed while a service answers on it)"
   if [ "$CONFIRM" != 1 ]; then
     echo "Nothing was removed. To delete the data as well, repeat with:  --remove-data --confirm-delete-my-data" >&2; exit 2
@@ -71,7 +78,15 @@ for l in "${LINKS[@]}"; do rm -f "$l"; done
 # Move out of the folder before deleting it.
 cd /
 if [ "$RMDATA" = 1 ] && [ "$CONFIRM" = 1 ]; then
-  for p in "$DATA" "$STATE" "$CONF"; do safe "$p" && [ -e "$p" ] && rm -rf --one-file-system -- "$p" && echo "Deleted $p"; done
+  while IFS= read -r p; do rm -rf --one-file-system -- "$p" && echo "Deleted $p"; done < <(data_paths)
+  if [ -d "$DATA" ] && safe "$DATA"; then
+    rmdir "$DATA" 2>/dev/null && echo "Deleted $DATA" || echo "Kept $DATA: it still holds files Docket did not make."
+  fi
+  for p in "$STATE" "$CONF"; do safe "$p" && [ -e "$p" ] && rm -rf --one-file-system -- "$p" && echo "Deleted $p"; done
 fi
 rm -rf --one-file-system -- "$PREFIX"
 echo "Removed $PREFIX"
+# Kept on purpose, because other copies of Docket may use them.
+echo "Not removed, if you used them:"
+echo "  the record encryption key in your desktop keyring (application=docket, purpose=record-key; see your password manager)"
+echo "  the internet search container: docker rm -f kivon-searxng"
