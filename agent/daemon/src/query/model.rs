@@ -258,6 +258,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_embedding_that_has_to_load_the_model_is_given_longer() {
+        let provider = OllamaProvider::from_vars(|_| None).unwrap();
+        assert_eq!(provider.embed_timeout(), EMBED_LOAD_TIMEOUT);
+        *provider.embedded_at.lock().unwrap() = Some(Instant::now());
+        assert_eq!(provider.embed_timeout(), EMBED_TIMEOUT);
+    }
+
+    #[test]
     fn a_reply_cut_at_its_limit_is_told_from_a_finished_one() {
         assert!(stopped_at_limit(
             br#"{"message":{"content":"a"},"done":true,"done_reason":"length"}"#

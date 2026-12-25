@@ -48,6 +48,8 @@ mod flow_tests;
 #[cfg(test)]
 mod focus_tests;
 #[cfg(test)]
+mod shortfall_tests;
+#[cfg(test)]
 mod tests;
 
 use docket_core::query::{Knowledge, ModelProvider};

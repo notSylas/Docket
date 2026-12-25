@@ -226,6 +226,12 @@ async fn a_table_whose_passages_were_rechunked_is_unsupported() {
     };
     std::fs::write(folder.join("ev_ready.json"), record("chk_ev_ready")).unwrap();
     let boundary = library.boundary(&ScopeRequest::All).await.unwrap();
+    // headings are read from the one record that holds the table, and only inside the boundary
+    assert!(library.headings("st_1", &boundary).await.is_ok());
+    assert_eq!(
+        library.headings("st_other", &boundary).await,
+        Err(QueryError::Unauthorized)
+    );
     let table = library.table("st_1", &boundary).await.unwrap();
     assert_eq!(table.rows[0].cells, ["Rent", "900"]);
     assert_eq!(table.info.row_count, 1);

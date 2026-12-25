@@ -348,6 +348,35 @@ mod tests {
     }
 
     #[test]
+    fn a_table_of_an_older_builder_is_not_computed_over() {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(
+                "CREATE TABLE evidence_units (id TEXT, locator_json TEXT);
+                 CREATE TABLE chunks (id TEXT, evidence_unit_id TEXT, evidence_version_id TEXT);",
+            )
+            .unwrap();
+        let record = |builder: &str| {
+            json!({"kind": "csv", "builder_version": builder, "identity": {"file_name": "a.csv", "source_id": "s"},
+                "tables": [{"id": "t", "columns": [{"id": "c0", "name": "Qty", "index": 0}], "rows": []}]})
+        };
+        let refused = |builder: &str| {
+            let found = table(
+                &connection,
+                Path::new("/nonexistent"),
+                &record(builder),
+                "v",
+                "t",
+            )
+            .unwrap()
+            .unwrap();
+            found.file.and_then(|f| f.refused)
+        };
+        assert!(refused("3").unwrap().contains("older version"));
+        assert!(refused(BUILDER_VERSION).is_none_or(|why| !why.contains("older version")));
+    }
+
+    #[test]
     fn only_a_workbook_that_states_nothing_more_is_plain() {
         let is_plain = |cell: Value, sheet: Value| {
             let (record, table) = record(cell, sheet);

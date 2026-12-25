@@ -420,6 +420,58 @@ mod tests {
         }
     }
 
+    /// Records how many wordings reach one fusion.
+    struct Fusing(Library, AtomicUsize);
+
+    impl Knowledge for Fusing {
+        fn boundary<'a>(&'a self, scope: &'a ScopeRequest) -> Pending<'a, Boundary> {
+            self.0.boundary(scope)
+        }
+        fn search<'a>(
+            &'a self,
+            question: &'a str,
+            vector: Option<&'a [f32]>,
+            boundary: &'a Boundary,
+            limit: usize,
+        ) -> Pending<'a, Vec<Passage>> {
+            self.0.search(question, vector, boundary, limit)
+        }
+        fn search_queries<'a>(
+            &'a self,
+            wordings: &'a [Wording<'a>],
+            boundary: &'a Boundary,
+            limit: usize,
+        ) -> Pending<'a, Vec<Passage>> {
+            self.1.store(wordings.len(), Ordering::SeqCst);
+            self.0.search("", None, boundary, limit)
+        }
+        fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>> {
+            self.0.tables(boundary)
+        }
+        fn table<'a>(&'a self, id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table> {
+            self.0.table(id, boundary)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_follow_ups_wordings_are_fused_by_the_library_in_one_step() {
+        let knowledge = Fusing(
+            Library::with(vec![passage("c1", "v1", "Loans last 14 days.")]),
+            AtomicUsize::new(0),
+        );
+        let focus = Focus {
+            boundary: Boundary {
+                version_ids: vec!["v1".into()],
+            },
+            ..Focus::default()
+        };
+        let model = Script::default();
+        search(&knowledge, &model, "and fines?", Some("loan fines"), &focus)
+            .await
+            .unwrap();
+        assert_eq!(knowledge.1.load(Ordering::SeqCst), 2);
+    }
+
     #[tokio::test]
     async fn one_turn_searches_the_same_thing_once() {
         let knowledge = Counting(

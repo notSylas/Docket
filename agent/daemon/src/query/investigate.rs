@@ -243,6 +243,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_sweep_reaches_past_one_document_that_fills_the_pool() {
+        let mut passages: Vec<Passage> = (0..SWEEP + 5)
+            .map(|i| passage(&format!("a{i}"), "va", "penalty"))
+            .collect();
+        passages.push(passage("b1", "vb", "penalty"));
+        let library = Library::with(passages);
+        let focus = Focus {
+            boundary: Boundary {
+                version_ids: vec!["va".into(), "vb".into()],
+            },
+            ..Focus::default()
+        };
+        let found = extend(
+            &library,
+            &Script::default(),
+            &ScopeRequest::All,
+            "Which sources mention penalties?",
+            &focus,
+            vec![],
+        )
+        .await
+        .unwrap();
+        assert!(found.iter().any(|p| p.version_id == "vb"));
+    }
+
+    #[tokio::test]
     async fn a_step_stops_when_what_was_read_is_revoked() {
         let library = Library::with(vec![
             passage("c1", "v1", "X100: two years."),

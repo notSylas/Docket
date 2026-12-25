@@ -83,7 +83,14 @@ fn never_held(
     unknown: &str,
     files: &BTreeMap<String, Vec<&DocumentName>>,
     allowed: &BTreeSet<&str>,
+    selected: bool,
 ) -> String {
+    // under a hand selection only the selected files' names are known
+    let held = if selected {
+        "among the selected documents"
+    } else {
+        "in your library"
+    };
     let stem = |name: &str| name.rsplit_once('.').map_or(name, |p| p.0).to_string();
     let words = |name: &str| -> BTreeSet<String> {
         stem(name)
@@ -105,17 +112,16 @@ fn never_held(
     close.sort_unstable();
     close.truncate(MAX_SUGGESTIONS);
     let suggested = if close.is_empty() {
-        "Check the name in your library.".to_string()
+        "Check the name.".to_string()
     } else {
         let names: Vec<&str> = close.iter().map(|c| c.1).collect();
         format!("Did you mean {}?", names.join(", "))
     };
-    let text =
-        format!("No file named {unknown} is in your library, so nothing was searched. {suggested}");
+    let text = format!("No file named {unknown} is {held}, so nothing was searched. {suggested}");
     if showable(&text) {
         text
     } else {
-        "No file by that name is in your library, so nothing was searched.".to_string()
+        format!("No file by that name is {held}, so nothing was searched.")
     }
 }
 
@@ -183,7 +189,10 @@ fn narrow(
         return refuse(UNAVAILABLE, "SOURCE_UNAVAILABLE");
     }
     if let Some(unknown) = written.and_then(|n| n.unknown.first()) {
-        return refuse(never_held(unknown, files, &allowed), "SOURCE_UNAVAILABLE");
+        return refuse(
+            never_held(unknown, files, &allowed, selected),
+            "SOURCE_UNAVAILABLE",
+        );
     }
     let mentioned: BTreeSet<&String> = named.iter().flat_map(|n| &n.available).collect();
     let unclear = mentioned

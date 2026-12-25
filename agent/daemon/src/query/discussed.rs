@@ -310,7 +310,7 @@ place. Name the file to read it as it is now.",
 #[cfg(test)]
 mod tests {
     use super::*;
-    use docket_core::query::{Passage, Pending, ScopeRequest, Table, TableInfo};
+    use docket_core::query::{Cited, Passage, Pending, ScopeRequest, Table, TableInfo};
 
     #[test]
     fn the_phrase_and_the_recorded_order_decide_what_is_meant() {
@@ -412,6 +412,74 @@ mod tests {
                     .collect())
             })
         }
+    }
+
+    /// `Files`, where the tag `#chk_00000009` was printed from a version that has since been replaced.
+    struct Replaced(Files);
+
+    impl Knowledge for Replaced {
+        fn boundary<'a>(&'a self, scope: &'a ScopeRequest) -> Pending<'a, Boundary> {
+            self.0.boundary(scope)
+        }
+        fn search<'a>(
+            &'a self,
+            question: &'a str,
+            vector: Option<&'a [f32]>,
+            boundary: &'a Boundary,
+            limit: usize,
+        ) -> Pending<'a, Vec<Passage>> {
+            self.0.search(question, vector, boundary, limit)
+        }
+        fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>> {
+            self.0.tables(boundary)
+        }
+        fn table<'a>(&'a self, id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table> {
+            self.0.table(id, boundary)
+        }
+        fn names<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<DocumentName>> {
+            self.0.names(boundary)
+        }
+        fn cited_versions<'a>(&'a self, prefixes: &'a [String]) -> Pending<'a, Vec<Cited>> {
+            Box::pin(async {
+                Ok(prefixes
+                    .iter()
+                    .map(|p| Cited {
+                        prefix: p.clone(),
+                        version_id: "v0".into(),
+                    })
+                    .collect())
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn a_replaced_document_is_not_silently_swapped_for_its_successor() {
+        let library = Replaced(Files(vec!["v1"]));
+        let focus = Focus {
+            boundary: Boundary {
+                version_ids: vec!["v1".into()],
+            },
+            ..Focus::default()
+        };
+        // the file of the same name is readable, but it is not the version the answer was read from
+        let history = [Turn {
+            question: "How many days of leave?".into(),
+            answer: "20 days. [leave policy v1.txt #chk_00000009]".into(),
+        }];
+        let found = resolve(
+            &library,
+            "Does that policy cover sickness?",
+            &history,
+            focus,
+        )
+        .await;
+        let reply = found.unwrap().unwrap_err();
+        assert!(
+            reply.answer.contains("replaced or removed"),
+            "{}",
+            reply.answer
+        );
+        assert!(reply.citations.is_empty());
     }
 
     #[tokio::test]
