@@ -25,7 +25,105 @@ pub(crate) struct Identity<'a> {
     pub version_id: &'a str,
     pub content_hash: &'a str,
     pub file_name: &'a str,
-    pub encoding: &'a str,
+    pub parser_name: &'a str,
+    pub parser_version: &'a str,
+}
+
+/// `assemble`'s envelope around one kind of body.
+fn envelope(identity: &Identity<'_>, kind: &str, tables: Vec<Value>) -> Value {
+    json!({
+        "schema": "docket.structure", "schema_version": 1, "builder_version": "5",
+        "identity": {
+            "source_id": identity.source_id, "evidence_version_id": identity.version_id,
+            "content_hash": identity.content_hash, "file_name": identity.file_name,
+            "parser_name": identity.parser_name, "parser_version": identity.parser_version,
+        },
+        "kind": kind, "blocks": [], "sections": [], "tables": tables,
+    })
+}
+
+/// A workbook's record (`assemble` and `link_workbook`): `body` is what `extract_workbook` returns, `chunks` each
+/// chunk's id and its unit's locator, in order.
+pub(crate) fn workbook(
+    identity: &Identity<'_>,
+    body: &Value,
+    chunks: &[(&str, &str)],
+) -> Result<Value, Unsure> {
+    let bad = || Unsure("workbook_record");
+    let empty = |key: &str| body[key].as_array().is_some_and(Vec::is_empty);
+    if !empty("blocks") || !empty("sections") {
+        return Err(bad());
+    }
+    // A row's passages are the chunks whose range starts on it.
+    let mut by_row: HashMap<(String, u64), Vec<&str>> = HashMap::new();
+    for (chunk, locator) in chunks {
+        let locator: Value = serde_json::from_str(locator).map_err(|_| bad())?;
+        let cells = locator["range"].as_str().unwrap_or("");
+        let number: String = cells
+            .chars()
+            .skip_while(|c| !c.is_ascii_digit())
+            .take_while(char::is_ascii_digit)
+            .collect();
+        if let (Some(sheet), Ok(row)) = (locator["sheet"].as_str(), number.parse()) {
+            by_row
+                .entry((sheet.to_string(), row))
+                .or_default()
+                .push(chunk);
+        }
+    }
+    let mut tables = Vec::new();
+    for (position, table) in body["tables"]
+        .as_array()
+        .ok_or_else(bad)?
+        .iter()
+        .enumerate()
+    {
+        let mut table = table.clone();
+        let sheet = table["sheet"].clone();
+        let columns = table["columns"].as_array_mut().ok_or_else(bad)?;
+        let names: Vec<Value> = columns.iter().map(|c| c["name"].clone()).collect();
+        let table_id = id(
+            "st",
+            &json!([identity.version_id, 1, position, sheet, names]),
+        );
+        let mut column_ids = Vec::new();
+        for column in columns {
+            let column_id = id("sc", &json!([table_id, column["index"], column["name"]]));
+            column["id"] = column_id.clone().into();
+            column_ids.push(column_id);
+        }
+        for (index, row) in table["rows"]
+            .as_array_mut()
+            .ok_or_else(bad)?
+            .iter_mut()
+            .enumerate()
+        {
+            let cells = row["cells"].as_array_mut().ok_or_else(bad)?;
+            let values: Vec<Value> = cells
+                .iter()
+                .map(|c| json!([c["column"], c.get("joined_value").unwrap_or(&c["value"])]))
+                .collect();
+            let row_id = id("sr", &json!([table_id, index, values]));
+            for cell in cells {
+                let column = cell["column"].as_u64().ok_or_else(bad)? as usize;
+                cell["column_id"] = column_ids.get(column).ok_or_else(bad)?.clone().into();
+            }
+            row["id"] = row_id.into();
+            row["index"] = index.into();
+            let number = row["locator"]["row"].as_u64().ok_or_else(bad)?;
+            let passages = sheet
+                .as_str()
+                .and_then(|s| by_row.get(&(s.to_string(), number)))
+                .cloned()
+                .unwrap_or_default();
+            row["coverage"] = if passages.is_empty() { 0.0 } else { 1.0 }.into();
+            row["passages"] = passages.into();
+        }
+        table["id"] = table_id.into();
+        table["header_passages"] = json!([]);
+        tables.push(table);
+    }
+    Ok(envelope(identity, "workbook", tables))
 }
 
 fn id(prefix: &str, parts: &Value) -> String {
@@ -130,6 +228,7 @@ fn filled(value: &str) -> bool {
 /// The record with every row linked to `chunks`, given as `(chunk id, record, column)` in order.
 pub(crate) fn record(
     identity: &Identity<'_>,
+    encoding: &str,
     sheet: &CsvSheet,
     chunks: &[(String, u64, u64)],
 ) -> Result<Value, Unsure> {
@@ -212,19 +311,11 @@ pub(crate) fn record(
         tables.push(json!({
             "columns": columns, "rows": rows, "id": table_id,
             "header_basis": if sheet.has_header { "first_record" } else { "none" },
-            "delimiter": sheet.delimiter, "encoding": identity.encoding,
+            "delimiter": sheet.delimiter, "encoding": encoding,
             "header_passages": header_passages,
         }));
     }
-    Ok(json!({
-        "schema": "docket.structure", "schema_version": 1, "builder_version": "5",
-        "identity": {
-            "source_id": identity.source_id, "evidence_version_id": identity.version_id,
-            "content_hash": identity.content_hash, "file_name": identity.file_name,
-            "parser_name": "offline-text", "parser_version": "1",
-        },
-        "kind": "csv", "blocks": [], "sections": [], "tables": tables,
-    }))
+    Ok(envelope(identity, "csv", tables))
 }
 
 #[cfg(test)]

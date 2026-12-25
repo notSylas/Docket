@@ -612,6 +612,7 @@ fn check(
         .collect();
     Ok(Some(FileReading {
         refused: None,
+        headerless: false,
         cells,
         total_rows,
     }))

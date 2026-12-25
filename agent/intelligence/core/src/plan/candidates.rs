@@ -100,9 +100,91 @@ pub(super) enum Outcome {
     Nothing,
 }
 
+fn headerless(table: &Table) -> bool {
+    table.file.as_ref().is_some_and(|f| f.headerless)
+}
+
+/// Figures are asked for, or a sum, a count or a comparison.
+fn numeric(asked: &[String]) -> bool {
+    let cues = intent::cues(asked, &mut vec![false; asked.len()]);
+    cues.any() || cues.how_much
+}
+
+/// Whether the question is about a table whose column names are unknown: it names the file and asks for figures or says
+/// it is a table, or (when no other table reads it) names a value of the rows or asks for a figure of "the column".
+fn about_headerless(asked: &[String], table: &Table, unread_elsewhere: bool) -> bool {
+    let file = table.info.source_name.to_lowercase();
+    let stem = words(
+        file.rsplit_once('.')
+            .map_or(file.as_str(), |(stem, _)| stem),
+    );
+    let names_file = !stem.is_empty() && stem.iter().all(|w| asked.iter().any(|a| same(a, w)));
+    let says_table = asked.iter().any(|w| {
+        matches!(
+            w.as_str(),
+            "table" | "spreadsheet" | "csv" | "sheet" | "column"
+        )
+    });
+    let numeric = numeric(asked);
+    if names_file && (numeric || says_table) {
+        return true;
+    }
+    // a question for an explanation is answered from text, as for any other table
+    let explains = asked
+        .iter()
+        .any(|w| matches!(w.as_str(), "why" | "explain" | "describe") || intent::prose(w));
+    if !unread_elsewhere || explains && !numeric {
+        return false;
+    }
+    let values = named_values(&View::new(table), asked, &mut vec![false; asked.len()]);
+    values.map_or(true, |v| !v.is_empty()) || numeric && says_table
+}
+
+/// A question for figures whose whole scope is files with unnamed columns: there is nothing else it could be about, and
+/// it is not to be answered from their passages.
+pub fn headerless_scope<'a>(
+    question: &str,
+    tables: &[Table],
+    versions: impl IntoIterator<Item = &'a String>,
+) -> Option<String> {
+    let mut versions = versions.into_iter().peekable();
+    let only = versions.peek().is_some()
+        && versions.all(|v| {
+            tables
+                .iter()
+                .any(|t| t.info.version_id == *v && headerless(t))
+        });
+    (only && numeric(&words(question)))
+        .then(|| tables.iter().find_map(|t| t.file.as_ref()?.refused.clone()))
+        .flatten()
+}
+
 pub fn decide(question: &str, tables: &[Table]) -> Decision {
     let asked = words(question);
-    let readings: Vec<(&Table, Reading)> = tables.iter().map(|t| (t, read(&asked, t))).collect();
+    let headed = decide_headed(question, &asked, tables);
+    // another table that only offers its figures for the model to pick from, without the question naming anything of
+    // it, has not read the question
+    let unread = match headed {
+        Decision::NotApplicable => true,
+        Decision::Choose(_) => !tables
+            .iter()
+            .any(|t| !headerless(t) && account(&asked, t).about_table),
+        _ => false,
+    };
+    let refusal = tables
+        .iter()
+        .filter(|t| headerless(t) && about_headerless(&asked, t, unread))
+        .find_map(|t| t.file.as_ref()?.refused.clone());
+    refusal.map_or(headed, Decision::Unsupported)
+}
+
+/// The decision over the tables whose columns are known; the others never compete with them.
+fn decide_headed(question: &str, asked: &[String], tables: &[Table]) -> Decision {
+    let readings: Vec<(&Table, Reading)> = tables
+        .iter()
+        .filter(|t| !headerless(t))
+        .map(|t| (t, read(asked, t)))
+        .collect();
     let rank = |r: &Reading| match r.outcome {
         Outcome::Nothing => 0,
         Outcome::Choose(_) => 1,

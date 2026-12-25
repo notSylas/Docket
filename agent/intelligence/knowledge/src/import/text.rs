@@ -4,10 +4,12 @@ use fancy_regex::Regex;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
+use super::office::{self, OfficeSettings};
 use super::pyjson::{dumps, Layout};
 use super::structure::CsvSheet;
 use super::tokens::Counter;
 use super::{csv, Unsure};
+use crate::office::Recipe;
 use crate::pyfmt::is_space;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,9 +17,16 @@ pub enum Kind {
     Text,
     Markdown,
     Csv,
+    Xlsx,
+    Pptx,
 }
 
 impl Kind {
+    /// Read as decoded text rather than as a zipped document.
+    pub fn is_text(self) -> bool {
+        matches!(self, Self::Text | Self::Markdown | Self::Csv)
+    }
+
     /// From the extension, case ignored.
     pub fn of(name: &str) -> Option<Self> {
         let (stem, suffix) = name.rsplit_once('.')?;
@@ -28,10 +37,15 @@ impl Kind {
             "txt" => Some(Self::Text),
             "md" => Some(Self::Markdown),
             "csv" => Some(Self::Csv),
+            "xlsx" => Some(Self::Xlsx),
+            "pptx" => Some(Self::Pptx),
             _ => None,
         }
     }
 }
+
+/// `TextFamilyParser`.
+const PARSER: (&str, &str) = ("offline-text", "1");
 
 pub(crate) struct Decoded {
     pub text: String,
@@ -264,7 +278,10 @@ fn csv_blocks(text: &str) -> Result<(Vec<Block>, Option<CsvSheet>), Unsure> {
 
 pub(crate) struct Unit {
     pub heading: Option<String>,
+    /// The headings the indexes see before the chunk.
     pub heading_path: Vec<String>,
+    /// The `Context:` line they see with them (spreadsheet rows).
+    pub context: Vec<String>,
     pub text: String,
     pub content_hash: String,
     pub kind: &'static str,
@@ -273,13 +290,27 @@ pub(crate) struct Unit {
     pub cell: Option<(u64, u64)>,
 }
 
+/// How a text file's bytes were decoded, for the object's manifest.
+pub(crate) struct DecodedAs {
+    pub encoding: &'static str,
+    pub lossy: bool,
+    pub text_sha256: String,
+}
+
+/// The structured record the file also gets.
+pub(crate) enum Structure {
+    None,
+    Csv(CsvSheet),
+    /// The body `extract_workbook` returns.
+    Workbook(Value),
+}
+
 /// One file read and cut; nothing about it has touched the library.
 pub struct Prepared {
     pub(crate) units: Vec<Unit>,
-    pub(crate) encoding: &'static str,
-    pub(crate) lossy: bool,
-    pub(crate) text_sha256: String,
-    pub(crate) sheet: Option<CsvSheet>,
+    pub(crate) recipe: Recipe,
+    pub(crate) decoded: Option<DecodedAs>,
+    pub(crate) structure: Structure,
 }
 
 impl Prepared {
@@ -339,12 +370,17 @@ fn longest_fit(
 
 pub fn prepare(
     data: &[u8],
+    file_name: &str,
     kind: Kind,
-    counter: &mut Counter,
-    cap: usize,
+    counter: &Counter,
+    settings: OfficeSettings,
 ) -> Result<Prepared, Unsure> {
+    let cap = settings.max_tokens;
     if cap == 0 {
         return Err(Unsure("chunk_max_tokens"));
+    }
+    if !kind.is_text() {
+        return office::prepare(data, file_name, counter, settings);
     }
     let decoded = decode(data)?;
     let (blocks, sheet) = match kind {
@@ -397,6 +433,7 @@ pub fn prepare(
                 units.push(Unit {
                     heading: block.heading_path.last().cloned(),
                     heading_path: block.heading_path.clone(),
+                    context: Vec::new(),
                     text: text.to_string(),
                     content_hash: sha256_hex(text.as_bytes()),
                     kind: block.kind,
@@ -410,10 +447,19 @@ pub fn prepare(
     }
     Ok(Prepared {
         units,
-        encoding: decoded.encoding,
-        lossy: decoded.lossy,
-        text_sha256: sha256_hex(decoded.text.as_bytes()),
-        sheet,
+        recipe: Recipe {
+            chunk_size: 0,
+            overlap: 0,
+            splitter: format!("text_exact_v1:max_tokens={cap}:decoded_v=1"),
+            parser_name: PARSER.0,
+            parser_version: PARSER.1,
+        },
+        decoded: Some(DecodedAs {
+            encoding: decoded.encoding,
+            lossy: decoded.lossy,
+            text_sha256: sha256_hex(decoded.text.as_bytes()),
+        }),
+        structure: sheet.map_or(Structure::None, Structure::Csv),
     })
 }
 
@@ -421,11 +467,26 @@ pub fn prepare(
 mod tests {
     use super::*;
 
+    fn settings(max_tokens: usize) -> OfficeSettings {
+        OfficeSettings {
+            max_tokens,
+            period_context: true,
+            experimental_headings: false,
+        }
+    }
+
     #[test]
     fn markdown_sections_keep_their_heading_trail_and_fences() {
         let text = "intro\n# A\none\n```\n# not a heading\n```\n## B ##\ntwo\n";
-        let mut counter = Counter::Heuristic;
-        let prepared = prepare(text.as_bytes(), Kind::Markdown, &mut counter, 512).unwrap();
+        let counter = Counter::Heuristic;
+        let prepared = prepare(
+            text.as_bytes(),
+            "a.md",
+            Kind::Markdown,
+            &counter,
+            settings(512),
+        )
+        .unwrap();
         let headings: Vec<_> = prepared.units.iter().map(|u| u.heading.clone()).collect();
         assert_eq!(headings, [None, Some("A".into()), Some("B".into())]);
         assert!(prepared.units[1].text.contains("# not a heading"));
@@ -435,8 +496,9 @@ mod tests {
     #[test]
     fn long_text_is_cut_at_words() {
         let text = "word ".repeat(100);
-        let mut counter = Counter::Heuristic;
-        let prepared = prepare(text.as_bytes(), Kind::Text, &mut counter, 20).unwrap();
+        let counter = Counter::Heuristic;
+        let prepared =
+            prepare(text.as_bytes(), "a.txt", Kind::Text, &counter, settings(20)).unwrap();
         assert!(prepared.units.iter().all(|u| u.text.ends_with(' ')));
         let joined: String = prepared.units.iter().map(|u| u.text.as_str()).collect();
         assert_eq!(joined, text);

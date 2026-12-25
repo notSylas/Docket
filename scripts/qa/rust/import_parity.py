@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The same synthetic text, Markdown and CSV files imported by the Python process and by the daemon itself into copies of
+"""The same synthetic text, Markdown, CSV, Excel and PowerPoint files imported by the Python process and by the daemon itself into copies of
 one scratch library, compared row by row; then questions asked of the daemon-imported library on both query paths.
 
 Embeddings come from the local Ollama. Generation is the QA stand-in (`performance/scripted_model.py`): no request
@@ -22,6 +22,63 @@ PROBLEMS: list[str] = []
 def check(ok, what):
     if not ok:
         PROBLEMS.append(what)
+
+
+def workbook(path: pathlib.Path, sheets: dict, *, formats: dict | None = None, merged: tuple = (), hidden: tuple = ()):
+    import openpyxl
+
+    book = openpyxl.Workbook()
+    book.remove(book.active)
+    for title, rows in sheets.items():
+        sheet = book.create_sheet(title)
+        for row in rows:
+            sheet.append(row)
+        for cell, code in (formats or {}).get(title, {}).items():
+            sheet[cell].number_format = code
+    for title, span in merged:
+        book[title].merge_cells(span)
+    for title, row in hidden:
+        book[title].row_dimensions[row].hidden = True
+    book.save(path)
+
+
+def presentation(path: pathlib.Path):
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[1])
+    slide.shapes.title.text = "Quarterly review"
+    slide.placeholders[1].text = "The dredger is named Kestrel.\nIt returned to service in May.\n東京 and café."
+    slide.notes_slide.notes_text_frame.text = "Mention the fuel contract."
+    slide = deck.slides.add_slide(deck.slide_layouts[5])
+    slide.shapes.title.text = "Berths"
+    table = slide.shapes.add_table(3, 2, Inches(1), Inches(2), Inches(6), Inches(1.5)).table
+    for r, values in enumerate((("Berth", "Depth"), ("North", "9 m"), ("South", "7 m"))):
+        for c, value in enumerate(values):
+            table.cell(r, c).text = value
+    slide = deck.slides.add_slide(deck.slide_layouts[1])
+    slide.shapes.title.text = "Long notes"
+    slide.placeholders[1].text = "\n".join(f"Item {n}: the crew inspected mooring line {n} and logged it." for n in range(80))
+    deck.slides.add_slide(deck.slide_layouts[6])
+    deck.save(path)
+
+
+SHIPMENTS = [["Depot", "Units", "Cost"], ["Larkfield", 120, 1500], ["Oxmoor", 80, 900], ["Pinewell", 45, 610]]
+
+
+def office(folder: pathlib.Path) -> list[str]:
+    workbook(folder / "shipments.xlsx", {"Shipments": SHIPMENTS})
+    workbook(folder / "accounts FY2024-25.xlsx", {
+        "Q1": [["Harbour accounts (all amounts in USD thousands)"], [], ["Month", "Revenue", "Margin", "Booked"],
+               ["April", 1234.5, 0.125, __import__("datetime").date(2024, 4, 30)], ["May", -87.25, 0.5, None],
+               ["June", 0, 0.0, None], ["Total", 1147.25, None, None]],
+        "Notes": [["Item", "Remark"], ["Fuel", "café contract renewed"], ["Ropes", "x" * 2500], ["Paint", True]],
+        "Empty": [],
+    }, formats={"Q1": {"B4": "$#,##0.00", "B5": "$#,##0.00", "C4": "0.0%", "C5": "0%", "D4": "yyyy-mm-dd"}},
+        merged=(("Q1", "A1:D1"),), hidden=(("Notes", 3),))
+    presentation(folder / "review.pptx")
+    return [str(folder / n) for n in ("shipments.xlsx", "accounts FY2024-25.xlsx", "review.pptx")]
 
 
 def corpus(folder: pathlib.Path) -> list[list[str]]:
@@ -59,7 +116,11 @@ def corpus(folder: pathlib.Path) -> list[list[str]]:
     (other / "notes.txt").write_text("A different notes file: the keeper's deputy is Sol Arden.\n")
     shutil.copy(folder / "orders.csv", other / "orders.csv")
     first = [str(folder / n) for n in [*files, "latin.txt", "notes copy.txt", "empty.md", "gone.txt"]]
-    return [first, [str(other / "notes.txt"), str(other / "orders.csv"), str(folder / "guide.md")]]
+    documents = office(folder)
+    # the same name with other contents, and a workbook already indexed
+    workbook(other / "shipments.xlsx", {"Shipments": [["Depot", "Units"], ["Quarry", 7]]})
+    return [first + documents, [str(other / "notes.txt"), str(other / "orders.csv"), str(folder / "guide.md"),
+                                str(other / "shipments.xlsx"), documents[1]]]
 
 
 class Service:
@@ -229,9 +290,13 @@ def structure_is_pythons(base, data):
 QUESTIONS = [("Who is the lighthouse keeper?", "Mara Quill"), ("Who is the night supervisor?", "Ivo Brandt")]
 
 
-def ask(service, label, expect=True):
+TABLE_QUESTIONS = [("What is the total Units in shipments.xlsx?", "245"),
+                   ("What was the Cost for Oxmoor?", "900")]
+
+
+def ask(service, label, expect=True, questions=QUESTIONS):
     answers = []
-    for question, expected in QUESTIONS:
+    for question, expected in questions:
         task = service.daemon.ask(question)
         result = task.result or {}
         answers.append({"path": label, "question": question, "state": task.state, "answer": result.get("answer"),
@@ -273,8 +338,8 @@ def main() -> int:
                           file=sys.stderr)
                     status.pop("import_id")
                     events[path].append(status)
-                # the daemon's own answers over each import of the same files must not differ
-                answers += ask(service, f"rust query, {path} import", expect=False)
+                # the daemon's own answers over each import; the corpus holds headerless tables, which must not matter here
+                answers += ask(service, f"rust query, {path} import")
             state = snapshot(base / "data")
             if path == "python":
                 expected = state
@@ -294,9 +359,18 @@ def main() -> int:
         state_dir.rename(base / "compared")
         shutil.copytree(base / "seed", state_dir)
         with Service(base, binary, model, args.tokenizer, imports="rust") as service:
-            chosen = [str(base / "files" / n) for n in ("notes.txt", "guide.md", "orders.csv")]
+            chosen = [str(base / "files" / n) for n in ("notes.txt", "guide.md", "orders.csv", "shipments.xlsx",
+                                                       "review.pptx")]
             check(service.load(chosen)["state"] == "succeeded", "the small native import failed")
-            answers += ask(service, "rust query, rust import of three files")
+            answers += ask(service, "rust query, rust import of five files")
+            answers += ask(service, "rust query, table questions", questions=TABLE_QUESTIONS)
+            # A workbook the reader does not take leaves the whole batch to the import process, nothing stored before it.
+            (base / "fine.txt").write_text("Read by the daemon only on its own.\n")
+            (base / "broken.xlsx").write_bytes(b"PK\x03\x04 not really a workbook")
+            before = snapshot(state_dir)
+            refused = service.load([str(base / "fine.txt"), str(base / "broken.xlsx")])
+            check(refused["state"] == "failed", f"a refused workbook did not send the batch to Python: {refused}")
+            check(snapshot(state_dir) == before, "the daemon stored part of a batch Python should take")
             # One other file type in the batch leaves all of it to the import process, which is /bin/false here.
             (base / "page.html").write_text("<p>Not a file the daemon reads.</p>")
             (base / "mixed.txt").write_text("Read by the daemon only on its own.\n")
@@ -320,7 +394,8 @@ def main() -> int:
         model.close()
     fallbacks = [l for l in (base / "docketd.log").read_text(errors="replace").splitlines()
                  if "left to the backend" in l]
-    check(not fallbacks, f"native runs fell back: {fallbacks[:3]}")
+    # only the refused workbook
+    check(len(fallbacks) == 1 and "office" in fallbacks[0], f"native runs fell back: {fallbacks[:3]}")
     print(json.dumps({"tokenizer": args.tokenizer, "compared": counts, "answers": answers,
                       "standin_generations": model.generations,
                       "files": [(f["name"], f["state"], f["chunks"]) for s in events["rust"] for f in s["files"]]},

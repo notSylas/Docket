@@ -130,6 +130,9 @@ pub struct Table {
 pub struct FileReading {
     /// Why nothing may be computed from the table.
     pub refused: Option<String>,
+    /// The column names are unknown, so the planner reads the table only to tell whether a question is about it.
+    #[serde(default)]
+    pub headerless: bool,
     /// By row and column: the number and its unit, or why the cell is not a figure that can be trusted.
     pub cells: Vec<Vec<Result<(String, crate::contract::Unit), String>>>,
     /// Rows the file marks as totals in a way the printed words do not show (a sum formula).

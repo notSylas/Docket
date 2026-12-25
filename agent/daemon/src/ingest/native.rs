@@ -12,7 +12,9 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use docket_knowledge::import::{self, Counter, Kind, Prepared, Store, Unsure, Version};
+use docket_knowledge::import::{
+    self, Counter, Kind, OfficeSettings, Prepared, Store, Unsure, Version,
+};
 use serde_json::{json, Value};
 
 use super::locks::{self, LockError};
@@ -67,6 +69,9 @@ pub struct Settings {
     pub max_file_bytes: u64,
     pub embed_batch_size: usize,
     pub structured_evidence: bool,
+    pub period_context: bool,
+    /// Heading experiments the workbook reader does not reproduce.
+    pub section_evidence: bool,
     pub ann_min_rows: usize,
     /// `None` leaves old table versions alone.
     pub compact_keep: Option<Duration>,
@@ -145,9 +150,21 @@ impl Settings {
             embed_batch_size: usize::try_from(number("EMBED_BATCH_SIZE", 32)?.max(1))
                 .map_err(|_| Unsure("setting"))?,
             structured_evidence: flag("STRUCTURED_EVIDENCE", true)?,
+            period_context: flag("XLSX_PERIOD_CONTEXT_ENABLED", true)?,
+            section_evidence: flag("SPREADSHEET_SECTION_EVIDENCE", false)?,
             ann_min_rows,
             compact_keep: keep.filter(|_| compact),
         })
+    }
+}
+
+impl Settings {
+    fn office(&self) -> OfficeSettings {
+        OfficeSettings {
+            max_tokens: self.chunk_max_tokens,
+            period_context: self.period_context,
+            experimental_headings: self.section_evidence,
+        }
     }
 }
 
@@ -460,6 +477,8 @@ enum FileResult {
 }
 
 struct Planned {
+    /// The name the file was read under: a workbook's headings can depend on it.
+    name: String,
     bytes_hash: String,
     prepared: Prepared,
 }
@@ -486,19 +505,17 @@ impl Run<'_> {
             return failed(NOT_INDEXED);
         };
         let hash = import::content_hash(&bytes);
-        let prepared = match plan.iter().position(|p| p.bytes_hash == hash) {
+        let same = |p: &Planned| p.bytes_hash == hash && (kind.is_text() || p.name == name);
+        let prepared = match plan.iter().position(same) {
             Some(at) => plan.swap_remove(at).prepared,
-            None => match import::prepare(
-                &bytes,
-                kind,
-                &mut self.counter,
-                self.settings.chunk_max_tokens,
-            ) {
-                Ok(prepared) => prepared,
-                Err(_) => return failed(CHANGED),
-            },
+            None => {
+                match import::prepare(&bytes, &name, kind, &self.counter, self.settings.office()) {
+                    Ok(prepared) => prepared,
+                    Err(_) => return failed(CHANGED),
+                }
+            }
         };
-        let version = match self.store.version(path) {
+        let version = match self.store.version(path, &prepared) {
             Ok(version) => version,
             Err(e) => {
                 tracing::warn!(target: "docketd::import", error = %e.0, "a version was not stored");
@@ -528,7 +545,6 @@ impl Run<'_> {
             &name,
             &prepared,
             &vectors,
-            self.settings.chunk_max_tokens,
             self.settings.structured_evidence,
         ) {
             Ok(indexed) => FileResult::Ingested(indexed.chunks),
@@ -596,7 +612,7 @@ fn import_files(
     if !data_dir.is_absolute() {
         return Err(Unsure("data_dir"));
     }
-    let mut counter = Counter::load(&settings.tokenizer)?;
+    let counter = Counter::load(&settings.tokenizer)?;
     let open = |counter: &Counter| {
         Store::open(
             data_dir,
@@ -616,14 +632,18 @@ fn import_files(
             return Err(Unsure("large"));
         }
         let bytes = std::fs::read(source).map_err(|_| Unsure("read"))?;
+        let kind = Kind::of(name).ok_or(Unsure("format"))?;
+        let stored = safe_name(name);
         // Python reports a binary file as skipped.
-        if import::is_binary(&bytes)? || safe_name(name).starts_with("~$") {
+        if (kind.is_text() && import::is_binary(&bytes)?) || stored.starts_with("~$") {
             return Err(Unsure("skipped_file"));
         }
-        let kind = Kind::of(name).ok_or(Unsure("format"))?;
+        // A workbook or presentation the reader is not sure of stops here, before anything of the batch is stored.
+        let prepared = import::prepare(&bytes, &stored, kind, &counter, settings.office())?;
         plan.push(Planned {
             bytes_hash: import::content_hash(&bytes),
-            prepared: import::prepare(&bytes, kind, &mut counter, settings.chunk_max_tokens)?,
+            name: stored,
+            prepared,
         });
     }
     // An unreachable or different model is Python's to report.
