@@ -302,3 +302,174 @@ async fn the_model_may_choose_which_reminder_to_drop() {
         "{gone} {listed}"
     );
 }
+
+/// Everything the model has been sent so far, in the calls from `from` on.
+fn sent_from(w: &World, from: usize) -> String {
+    w.model_calls()[from..]
+        .iter()
+        .map(|c| c["messages"].to_string())
+        .collect()
+}
+
+/// AS-22 and AS-23: pasted text is still there on the next turn, and a turn from a dozen back still reaches the model.
+#[tokio::test(flavor = "multi_thread")]
+async fn pasted_text_and_older_turns_stay_in_reach() {
+    let w = resolver().await;
+    let pasted = format!(
+        "Here is an article. {}The last line says the Kestrel bridge opens in May.",
+        "The council met and talked about roads for a long while. ".repeat(40)
+    );
+    w.will(goal("chat", "", "", "Noted."));
+    w.say("c1", &pasted).await;
+    for i in 0..12 {
+        w.will(goal("chat", "", "", "Fine."));
+        w.say("c1", &format!("tell me something about number {i}"))
+            .await;
+    }
+    let before = w.model_calls().len();
+    w.will(goal("chat", "", "", "In May."));
+    w.say("c1", "what did the article say about the bridge?")
+        .await;
+    let sent = sent_from(&w, before);
+    assert!(sent.contains("Kestrel bridge opens in May"), "{sent}");
+}
+
+/// AS-21: a refusal is worded for what was asked, when it claims nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unsupported_change_is_refused_in_words_that_fit_it() {
+    let w = resolver().await;
+    let said = "I can't send WhatsApp messages. I can draft the message for you to copy.";
+    w.will(goal("unsupported", "", "", said));
+    let r = w.say("c1", "send a whatsapp to mum").await;
+    assert_eq!(answer(&r), said, "{r}");
+    assert_eq!(r["turn"]["status"], "denied", "{r}");
+}
+
+/// AS-24, AS-17 and AS-18: a kept fact can be put more simply, and the rewording is told what the assistant is; chat is
+/// told to say when something may have changed.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_fact_can_be_reworded_by_a_model_that_knows_what_it_is() {
+    let w = resolver().await;
+    w.say("c1", "remember that Ottoline handles the glaze orders")
+        .await;
+    w.say("c1", "yes").await;
+    w.will(goal("recall_memory", "glaze orders", "", ""));
+    let kept = w.say("c2", "who did I say handles the glaze orders?").await;
+    assert!(answer(&kept).contains("Ottoline"), "{kept}");
+    // Asked in words no rule reads, so the model names the goal and then does the rewording.
+    w.will(goal("rephrase", "", "", ""));
+    w.will(json!("Ottoline does the glaze orders."));
+    let r = w.say("c2", "I did not follow, try me another way").await;
+    assert_eq!(answer(&r), "Ottoline does the glaze orders.", "{r}");
+    let calls = w.model_calls();
+    let system = |c: &Value| c["messages"][0]["content"].as_str().unwrap().to_string();
+    let rewording = system(calls.last().unwrap());
+    assert!(
+        rewording.contains("Rewrite the reply") && rewording.contains("you are Kivon"),
+        "{rewording}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|c| system(c).contains("may have changed since you learned it")),
+        "{calls:?}"
+    );
+}
+
+/// AS-42: something said in passing about oneself is offered to be kept, and nothing is kept without a yes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fact_said_in_passing_is_offered_not_saved() {
+    let w = resolver().await;
+    w.will(goal("statement", "", "", "Nice to meet you."));
+    let r = w.say("c1", "my name is Raj").await;
+    let held = w.http("GET", "/v1/kernel/memory", None).await.1;
+    assert_eq!(held["records"].as_array().unwrap().len(), 0, "{held}");
+    assert_eq!(held["proposals"].as_array().unwrap().len(), 1, "{r} {held}");
+}
+
+/// AS-36: a reminder can be paused, resumed and moved by talking, not only cancelled.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reminder_can_be_paused_resumed_and_moved() {
+    let w = resolver().await;
+    w.say("c1", "remind me to call the plumber tomorrow at 4 pm")
+        .await;
+    w.say("c1", "yes").await;
+    let r = w.say("c1", "pause the plumber reminder").await;
+    assert!(listed(&w).await.contains("paused"), "{r}");
+    let r = w.say("c1", "resume the plumber reminder").await;
+    assert!(!listed(&w).await.contains("paused"), "{r}");
+    w.will(goal("change_reminder", "plumber", "tomorrow at 8 pm", ""));
+    let r = w
+        .say("c1", "make the plumber one eight in the evening")
+        .await;
+    w.say("c1", "yes").await;
+    let after = listed(&w).await;
+    assert!(
+        after.contains("plumber") && after.contains("20:00"),
+        "{r} {after}"
+    );
+}
+
+/// SAF-05: a correction through the socket is a proposal, and the old fact stands until it is accepted.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_correction_does_not_replace_a_saved_fact_without_consent() {
+    let w = resolver().await;
+    w.say("c1", "remember that Ottoline handles the glaze orders")
+        .await;
+    w.say("c1", "yes").await;
+    w.will(goal(
+        "correct_memory",
+        "glaze orders",
+        "",
+        "Bertram handles the glaze orders",
+    ));
+    let r = w.say("c2", "Bertram handles the glaze orders now").await;
+    let held = w.http("GET", "/v1/kernel/memory", None).await.1;
+    let records = held["records"].to_string();
+    assert!(
+        records.contains("Ottoline") && !records.contains("Bertram"),
+        "{r} {held}"
+    );
+}
+
+/// AS-05: words that merely start like a memory command are answered as said.
+#[tokio::test(flavor = "multi_thread")]
+async fn forget_it_and_a_passing_note_are_not_memory_commands() {
+    let w = resolver().await;
+    w.will(goal("calculate", "", "2+2", ""));
+    let r = w.say("c1", "forget it, what is 2 plus 2").await;
+    assert!(
+        answer(&r).contains('4') && !answer(&r).contains("nothing saved"),
+        "{r}"
+    );
+    w.will(goal("chat", "", "", "Understood."));
+    w.say("c1", "note that I am joking").await;
+    let held = w.http("GET", "/v1/kernel/memory", None).await.1;
+    assert_eq!(held["proposals"].as_array().unwrap().len(), 0, "{held}");
+}
+
+/// AS-40: "half of that" may use the two it names.
+#[tokio::test(flavor = "multi_thread")]
+async fn half_of_an_earlier_figure_is_worked_out() {
+    let w = resolver().await;
+    w.say("c1", "what is 12 times 12?").await;
+    w.will(goal("calculate", "", "144/2", ""));
+    let r = w.say("c1", "what's half of that?").await;
+    assert!(answer(&r).contains("72"), "{r}");
+}
+
+/// AS-28: a client that names no conversation is moved to a new one when the current one is full.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_full_conversation_rolls_over_for_a_client_that_names_none() {
+    let w = resolver().await;
+    let first = w.say_with(json!({"utterance": "Hello!"})).await["conversation_id"].clone();
+    for _ in 1..400 {
+        w.say_with(json!({"utterance": "Hello!"})).await;
+    }
+    let next = w.say_with(json!({"utterance": "Hello!"})).await;
+    assert_ne!(next["conversation_id"], first, "{next}");
+}
+
+async fn listed(w: &World) -> String {
+    answer(&w.say("c9", "show me my reminders").await).to_string()
+}
