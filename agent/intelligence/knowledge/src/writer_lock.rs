@@ -32,7 +32,7 @@ fn identity(data_dir: &Path) -> Result<(u64, u64)> {
 }
 
 /// ISO 8601 in UTC, as `datetime.isoformat` prints it.
-fn utc_now() -> String {
+pub(crate) fn utc_now() -> String {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();

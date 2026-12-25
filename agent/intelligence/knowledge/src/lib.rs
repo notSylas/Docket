@@ -11,6 +11,7 @@ mod expand;
 mod failure_text;
 mod fts;
 mod fusion;
+pub mod import;
 mod library;
 mod listing;
 mod location;

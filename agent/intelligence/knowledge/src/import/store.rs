@@ -1,0 +1,757 @@
+//! The writes of one managed import, in the tables, files and vector rows the Python pipeline writes. The caller holds
+//! the library's import and writer locks.
+//!
+//! Crash safety differs from Python only in being narrower: a version's vectors are appended while it is `PENDING`
+//! (invisible to search), then its units, chunks, keyword rows and `READY` are committed in one transaction. A killed
+//! import therefore leaves a `PENDING` version without rows, which either startup recovery settles.
+
+use std::collections::BTreeSet;
+use std::fs::File;
+use std::io::{Read, Write};
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use arrow_array::{
+    Array, FixedSizeListArray, Float32Array, RecordBatch, RecordBatchIterator, StringArray,
+};
+use arrow_schema::{DataType, Schema};
+use futures_util::TryStreamExt;
+use lance::index::DatasetIndexExt;
+use lance::Dataset;
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
+use serde_json::{json, Value};
+
+use super::pyjson::{dumps, Layout};
+use super::structure::{self, Identity};
+use super::text::{sha256_hex, Prepared};
+use super::Unsure;
+use crate::writer_lock::utc_now;
+
+const PARSER: (&str, &str) = ("offline-text", "1");
+const COLUMNS: [&str; 5] = [
+    "chunk_id",
+    "source_id",
+    "text",
+    "evidence_version_id",
+    "vector",
+];
+
+/// A write that did not happen; the message is stored as the file's failure and never holds document text.
+#[derive(Debug)]
+pub struct Failed(pub String);
+
+impl<E: std::error::Error> From<E> for Failed {
+    fn from(error: E) -> Self {
+        Self(error.to_string())
+    }
+}
+
+type Result<T> = std::result::Result<T, Failed>;
+
+/// The stored version of one file's bytes.
+pub struct Version {
+    pub id: String,
+    pub content_hash: String,
+    /// The same bytes are already indexed: nothing to do.
+    pub unchanged: bool,
+}
+
+/// What `index` wrote.
+pub struct Indexed {
+    pub chunks: usize,
+}
+
+/// `(id, content hash, status, source mtime)` of a file's current version.
+type Current = (String, String, String, Option<f64>);
+
+pub struct Store {
+    data_dir: PathBuf,
+    database: Connection,
+    table: Dataset,
+    runtime: tokio::runtime::Runtime,
+    source_id: String,
+    dimension: usize,
+}
+
+fn new_id(prefix: &str) -> Result<String> {
+    let mut bytes = [0u8; 16];
+    File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    bytes[6] = bytes[6] & 0x0f | 0x40;
+    bytes[8] = bytes[8] & 0x3f | 0x80;
+    let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    Ok(format!("{prefix}_{hex}"))
+}
+
+/// A UTC time as SQLAlchemy stores a datetime.
+fn now() -> String {
+    let iso = utc_now().replace('T', " ");
+    iso.strip_suffix("+00:00").unwrap_or(&iso).to_string()
+}
+
+fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
+    let folder = path.parent().ok_or_else(|| Failed("no folder".into()))?;
+    std::fs::create_dir_all(folder)?;
+    let temporary = folder.join(new_id(".tmp")?);
+    let written = (|| {
+        let mut file = File::create(&temporary)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        std::fs::rename(&temporary, path)
+    })();
+    if written.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    Ok(written?)
+}
+
+/// `mimetypes.guess_type` for the three extensions: the system's table wins, as in Python.
+fn mime_type(name: &str) -> Option<String> {
+    let suffix = name.rsplit_once('.')?.1;
+    let system = std::fs::read_to_string("/etc/mime.types").unwrap_or_default();
+    let listed = |wanted: &str| {
+        system.lines().rev().find_map(|line| {
+            let mut words = line.split('#').next()?.split_whitespace();
+            let kind = words.next()?;
+            words.any(|w| w == wanted).then(|| kind.to_string())
+        })
+    };
+    let built_in = |wanted: &str| match wanted {
+        "txt" => Some("text/plain".to_string()),
+        "md" => Some("text/markdown".to_string()),
+        "csv" => Some("text/csv".to_string()),
+        _ => None,
+    };
+    let lower = suffix.to_lowercase();
+    listed(suffix)
+        .or_else(|| built_in(suffix))
+        .or_else(|| listed(&lower))
+        .or_else(|| built_in(&lower))
+}
+
+/// The text the two indexes see of each chunk: `file name > headings`, then the chunk (`index/context.py`).
+pub(crate) fn index_texts(file_name: &str, prepared: &Prepared) -> Vec<String> {
+    let trimmed = |s: &str| s.trim_matches(crate::pyfmt::is_space).to_string();
+    prepared
+        .units
+        .iter()
+        .map(|unit| {
+            let segments: Vec<String> = std::iter::once(trimmed(file_name))
+                .chain(unit.heading_path.iter().map(|h| trimmed(h)))
+                .filter(|s| !s.is_empty())
+                .collect();
+            if segments.is_empty() {
+                unit.text.clone()
+            } else {
+                format!("{}\n{}", segments.join(" > "), unit.text)
+            }
+        })
+        .collect()
+}
+
+fn quoted(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "''"))
+}
+
+impl Store {
+    /// The library as it is, or why the Python importer has to take this import. Changes nothing.
+    pub fn open(
+        data_dir: &Path,
+        embed_model: &str,
+        tokenizer: &str,
+        ann_min_rows: usize,
+    ) -> std::result::Result<Self, Unsure> {
+        if crate::native_read_blocker(data_dir).is_some() {
+            return Err(Unsure("schema_or_removal"));
+        }
+        let database = data_dir.join("docket.sqlite3");
+        let folder = data_dir.join("imports");
+        let chunks = data_dir.join("lancedb").join("chunks.lance");
+        if !database.is_file() || !folder.is_dir() || !chunks.is_dir() {
+            return Err(Unsure("new_library"));
+        }
+        // Page images and their index belong to settings this importer does not run under.
+        if data_dir.join("lancedb").join("pages.lance").exists() {
+            return Err(Unsure("visual_index"));
+        }
+        if folder.join(".docketignore").exists() {
+            return Err(Unsure("ignore_rules"));
+        }
+        let failed = |_| Unsure("database");
+        let connection = Connection::open_with_flags(
+            &database,
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )
+        .map_err(failed)?;
+        connection
+            .busy_timeout(Duration::from_secs(15))
+            .map_err(failed)?;
+        connection
+            .execute_batch(
+                "PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA synchronous=NORMAL;",
+            )
+            .map_err(failed)?;
+        let tables: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE name IN ('fts_chunks', 'fts_chunk_map')",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(failed)?;
+        if tables != 2 {
+            return Err(Unsure("keyword_index"));
+        }
+        let source: Option<(String, String, Option<String>)> = {
+            let mut statement = connection
+                .prepare("SELECT id, path, rules_json FROM sources WHERE source_type = 'local_folder' AND status = 'ACTIVE'")
+                .map_err(failed)?;
+            let rows = statement
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .map_err(failed)?
+                .collect::<rusqlite::Result<Vec<(String, String, Option<String>)>>>()
+                .map_err(failed)?;
+            rows.into_iter()
+                .find(|(_, path, _)| Path::new(path) == folder)
+        };
+        let Some((source_id, _, rules)) = source else {
+            return Err(Unsure("no_managed_source"));
+        };
+        if rules.is_some_and(|r| !r.is_empty()) {
+            return Err(Unsure("ignore_rules"));
+        }
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|_| Unsure("runtime"))?;
+        let uri = chunks.to_str().ok_or(Unsure("path"))?;
+        let table = runtime
+            .block_on(Dataset::open(uri))
+            .map_err(|_| Unsure("vector_table"))?;
+        let schema = Schema::from(table.schema());
+        let text_columns = COLUMNS[..4].iter().all(|name| {
+            schema
+                .field_with_name(name)
+                .is_ok_and(|f| f.data_type() == &DataType::Utf8)
+        });
+        let dimension = match schema.field_with_name("vector").map(|f| f.data_type()) {
+            Ok(DataType::FixedSizeList(item, size)) if item.data_type() == &DataType::Float32 => {
+                usize::try_from(*size).map_err(|_| Unsure("vector_table"))?
+            }
+            _ => return Err(Unsure("vector_table")),
+        };
+        if !text_columns || schema.fields().len() != COLUMNS.len() {
+            return Err(Unsure("vector_table"));
+        }
+        let vector_field = table
+            .schema()
+            .field("vector")
+            .map(|f| f.id)
+            .ok_or(Unsure("vector_table"))?;
+        let indices = runtime
+            .block_on(table.load_indices())
+            .map_err(|_| Unsure("vector_table"))?;
+        let rows = runtime
+            .block_on(table.count_rows(None))
+            .map_err(|_| Unsure("vector_table"))?;
+        // Building and maintaining the approximate index stays with Python.
+        if indices.iter().any(|i| i.fields.contains(&vector_field)) || rows + 10_000 >= ann_min_rows
+        {
+            return Err(Unsure("ann_index"));
+        }
+        let manifest: Value = std::fs::read(data_dir.join("index_manifest.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .ok_or(Unsure("index_manifest"))?;
+        if manifest["embed_model"] != embed_model
+            || manifest["embed_dimension"] != dimension
+            || manifest["tokenizer"] != tokenizer
+        {
+            return Err(Unsure("index_manifest"));
+        }
+        Ok(Self {
+            data_dir: data_dir.to_path_buf(),
+            database: connection,
+            table,
+            runtime,
+            source_id,
+            dimension,
+        })
+    }
+
+    pub fn source_id(&self) -> &str {
+        &self.source_id
+    }
+
+    pub fn dimension(&self) -> usize {
+        self.dimension
+    }
+
+    /// The current version of a managed file: `(id, content hash, status, source mtime)`.
+    fn current(&self, path: &str) -> Result<Option<Current>> {
+        Ok(self
+            .database
+            .query_row(
+                "SELECT id, content_hash, status, source_mtime FROM evidence_versions \
+                 WHERE source_id = ?1 AND file_path = ?2 AND status != 'SUPERSEDED'",
+                [&self.source_id, path],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .optional()?)
+    }
+
+    /// Refuse, before anything is written for it, a state whose repair is Python's.
+    pub fn check_target(&self, path: &str) -> std::result::Result<(), Unsure> {
+        let failed = |_| Unsure("database");
+        let (current, documents, partly, ready): (i64, bool, bool, i64) = self
+            .database
+            .query_row(
+                "SELECT COUNT(*), \
+                 COALESCE(MAX(EXISTS(SELECT 1 FROM documents d WHERE d.evidence_version_id = v.id)), 0), \
+                 COALESCE(MAX(v.status != 'READY' AND (EXISTS(SELECT 1 FROM chunks c WHERE c.evidence_version_id = v.id) \
+                   OR EXISTS(SELECT 1 FROM evidence_units u WHERE u.evidence_version_id = v.id))), 0), \
+                 COALESCE(SUM(v.status = 'TEXT_READY'), 0) \
+                 FROM evidence_versions v WHERE v.source_id = ?1 AND v.file_path = ?2 AND v.status != 'SUPERSEDED'",
+                [&self.source_id, path],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .map_err(failed)?;
+        if current > 1 || documents || partly || ready > 0 {
+            return Err(Unsure("version_state"));
+        }
+        Ok(())
+    }
+
+    /// Whether `bytes_hash` is what is indexed for `path`, so that nothing needs embedding.
+    pub fn is_indexed(&self, path: &str, content_hash: &str) -> Result<bool> {
+        Ok(self
+            .current(path)?
+            .is_some_and(|c| c.1 == content_hash && c.2 == "READY"))
+    }
+
+    /// `EvidenceManager.ingest_file`: keep the bytes and make (or find) the file's current version.
+    pub fn version(&mut self, path: &Path) -> Result<Version> {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let stored = path.to_str().ok_or_else(|| Failed("path".into()))?;
+        let bytes = std::fs::read(path)?;
+        let meta = std::fs::metadata(path)?;
+        // As Python computes `st_mtime`, so that its unchanged check matches.
+        let mtime = meta.mtime() as f64 + 1e-9 * meta.mtime_nsec() as f64;
+        let hash = sha256_hex(&bytes);
+        let current = self.current(stored)?;
+        if let Some((id, content_hash, status, seen)) = &current {
+            if *content_hash == hash {
+                if *seen != Some(mtime) {
+                    self.database.execute(
+                        "UPDATE evidence_versions SET source_mtime = ?1 WHERE id = ?2",
+                        params![mtime, id],
+                    )?;
+                }
+                return Ok(Version {
+                    id: id.clone(),
+                    content_hash: hash,
+                    unchanged: status == "READY",
+                });
+            }
+        }
+        let store = self.data_dir.join("evidence_store");
+        let object = store.join("objects").join(&hash[..2]).join(&hash);
+        if !object.exists() {
+            atomic_write(&object, &bytes)?;
+        }
+        let mime = mime_type(&name);
+        self.write_manifest(
+            &hash,
+            &json!({"byte_size": bytes.len(), "mime_type": mime, "original_filename": name}),
+        )?;
+        let id = new_id("ev")?;
+        let reference = new_id("ebr")?;
+        let transaction = self
+            .database
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if let Some((old, ..)) = &current {
+            transaction.execute(
+                "UPDATE evidence_versions SET status = 'SUPERSEDED' WHERE id = ?1",
+                [old],
+            )?;
+        }
+        transaction.execute(
+            "INSERT INTO evidence_versions (id, source_id, file_path, content_hash, byte_size, mime_type, observed_at, \
+             parser_name, parser_version, status, source_mtime) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'PENDING', ?10)",
+            params![id, self.source_id, stored, hash, bytes.len() as i64, mime, now(), PARSER.0, PARSER.1, mtime],
+        )?;
+        transaction.execute(
+            "INSERT INTO evidence_blob_references (id, content_hash, referencing_table, referencing_id, role, created_at) \
+             VALUES (?1, ?2, 'evidence_versions', ?3, 'content', ?4)",
+            params![reference, hash, id, now()],
+        )?;
+        transaction.commit()?;
+        if let Some((old, ..)) = current {
+            self.drop_version_entries(&old)?;
+        }
+        Ok(Version {
+            id,
+            content_hash: hash,
+            unchanged: false,
+        })
+    }
+
+    fn manifest_path(&self, hash: &str) -> PathBuf {
+        self.data_dir
+            .join("evidence_store/manifests")
+            .join(&hash[..2])
+            .join(format!("{hash}.json"))
+    }
+
+    fn write_manifest(&self, hash: &str, manifest: &Value) -> Result<()> {
+        atomic_write(
+            &self.manifest_path(hash),
+            dumps(manifest, Layout::Indented, true).as_bytes(),
+        )
+    }
+
+    /// Keyword and vector entries of a version that has just been superseded.
+    fn drop_version_entries(&mut self, version: &str) -> Result<()> {
+        let transaction = self
+            .database
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        transaction.execute(
+            "DELETE FROM fts_chunks WHERE rowid IN (SELECT fts_rowid FROM fts_chunk_map WHERE evidence_version_id = ?1)",
+            [version],
+        )?;
+        transaction.execute(
+            "DELETE FROM fts_chunk_map WHERE evidence_version_id = ?1",
+            [version],
+        )?;
+        transaction.commit()?;
+        self.runtime.block_on(
+            self.table
+                .delete(&format!("evidence_version_id = {}", quoted(version))),
+        )?;
+        Ok(())
+    }
+
+    fn append(&mut self, rows: [Vec<&str>; 4], vectors: &[Vec<f32>]) -> Result<()> {
+        let schema = Arc::new(Schema::from(self.table.schema()));
+        let DataType::FixedSizeList(item, size) = schema.field_with_name("vector")?.data_type()
+        else {
+            return Err(Failed("vector column".into()));
+        };
+        let values = Float32Array::from_iter_values(vectors.iter().flatten().copied());
+        let vector: Arc<dyn Array> = Arc::new(FixedSizeListArray::try_new(
+            item.clone(),
+            *size,
+            Arc::new(values),
+            None,
+        )?);
+        let [ids, sources, texts, versions] = rows;
+        let columns = schema
+            .fields()
+            .iter()
+            .map(|field| -> Arc<dyn Array> {
+                match field.name().as_str() {
+                    "chunk_id" => Arc::new(StringArray::from(ids.clone())),
+                    "source_id" => Arc::new(StringArray::from(sources.clone())),
+                    "text" => Arc::new(StringArray::from(texts.clone())),
+                    "evidence_version_id" => Arc::new(StringArray::from(versions.clone())),
+                    _ => vector.clone(),
+                }
+            })
+            .collect();
+        let batch = RecordBatch::try_new(schema.clone(), columns)?;
+        let reader = RecordBatchIterator::new([Ok(batch)], schema);
+        self.runtime.block_on(self.table.append(reader, None))?;
+        Ok(())
+    }
+
+    /// The `chunk_recipes` row of this importer's chunking, and its id.
+    fn recipe(&self, cap: usize) -> Result<String> {
+        let splitter = format!("text_exact_v1:max_tokens={cap}:decoded_v=1");
+        let fields = json!({"chunk_size": 0, "overlap": 0, "splitter": splitter,
+                            "parser_name": PARSER.0, "parser_version": PARSER.1});
+        let id = format!(
+            "rcp_{}",
+            &sha256_hex(dumps(&fields, Layout::Spaced, true).as_bytes())[..24]
+        );
+        self.database.execute(
+            "INSERT OR IGNORE INTO chunk_recipes (id, chunk_size, overlap, splitter, parser_name, parser_version, created_at) \
+             VALUES (?1, 0, 0, ?2, ?3, ?4, ?5)",
+            params![id, splitter, PARSER.0, PARSER.1, now()],
+        )?;
+        Ok(id)
+    }
+
+    /// Chunk, index and make `READY` one `PENDING` version. `vectors` holds one embedding of `index_texts` per chunk.
+    pub fn index(
+        &mut self,
+        version: &Version,
+        file_name: &str,
+        prepared: &Prepared,
+        vectors: &[Vec<f32>],
+        cap: usize,
+        structured: bool,
+    ) -> Result<Indexed> {
+        if vectors.len() != prepared.units.len()
+            || vectors.iter().any(|v| v.len() != self.dimension)
+        {
+            return Err(Failed(
+                "the embedding model returned vectors of the wrong size".into(),
+            ));
+        }
+        let mut manifest: Value =
+            serde_json::from_slice(&std::fs::read(self.manifest_path(&version.content_hash))?)?;
+        manifest["decoded_text"] = json!({
+            "encoding": prepared.encoding, "lossy": prepared.lossy, "version": 1, "sha256": prepared.text_sha256,
+        });
+        self.write_manifest(&version.content_hash, &manifest)?;
+        let recipe = self.recipe(cap)?;
+        let chunk_ids: Vec<String> = prepared
+            .units
+            .iter()
+            .enumerate()
+            .map(|(ordinal, unit)| {
+                let raw = format!("{}|{recipe}|{ordinal}|{}", version.id, unit.content_hash);
+                format!("chk_{}", sha256_hex(raw.as_bytes()))
+            })
+            .collect();
+        if !chunk_ids.is_empty() {
+            // Vectors an interrupted attempt on this same version left.
+            self.runtime.block_on(
+                self.table
+                    .delete(&format!("evidence_version_id = {}", quoted(&version.id))),
+            )?;
+            let source = self.source_id.clone();
+            let rows = [
+                chunk_ids.iter().map(String::as_str).collect(),
+                vec![source.as_str(); chunk_ids.len()],
+                prepared.units.iter().map(|u| u.text.as_str()).collect(),
+                vec![version.id.as_str(); chunk_ids.len()],
+            ];
+            self.append(rows, vectors)?;
+        }
+        if let Some(sheet) = prepared.sheet.as_ref().filter(|_| structured) {
+            // Never a reason to fail the file: the chunks are the evidence, with or without it.
+            if self
+                .structure(version, file_name, prepared, sheet, &chunk_ids)
+                .is_err()
+            {
+                tracing::warn!("import: structured evidence was not stored");
+            }
+        }
+        let texts = index_texts(file_name, prepared);
+        let transaction = self
+            .database
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        for (ordinal, ((unit, chunk_id), indexed)) in prepared
+            .units
+            .iter()
+            .zip(&chunk_ids)
+            .zip(&texts)
+            .enumerate()
+        {
+            let unit_id = new_id("eu")?;
+            transaction.execute(
+                "INSERT INTO evidence_units (id, evidence_version_id, unit_index, heading, content_hash, unit_kind, \
+                 locator_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![unit_id, version.id, ordinal as i64, unit.heading, unit.content_hash, unit.kind, unit.locator_json],
+            )?;
+            transaction.execute(
+                "INSERT INTO chunks (id, source_id, evidence_version_id, evidence_unit_id, chunk_recipe_id, ordinal, \
+                 heading, text, content_hash, provenance, provisional) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'extracted', 0)",
+                params![chunk_id, self.source_id, version.id, unit_id, recipe, ordinal as i64, unit.heading, unit.text,
+                        unit.content_hash],
+            )?;
+            transaction.execute(
+                "INSERT INTO fts_chunks (chunk_id, text, evidence_version_id, source_id) VALUES (?1, ?2, ?3, ?4)",
+                params![chunk_id, indexed, version.id, self.source_id],
+            )?;
+            let row = transaction.last_insert_rowid();
+            transaction.execute(
+                "INSERT OR REPLACE INTO fts_chunk_map (chunk_id, fts_rowid, source_id, evidence_version_id) \
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![chunk_id, row, self.source_id, version.id],
+            )?;
+        }
+        transaction.execute(
+            "UPDATE evidence_versions SET status = 'READY', failure_reason = NULL WHERE id = ?1 AND status != 'SUPERSEDED'",
+            [&version.id],
+        )?;
+        transaction.commit()?;
+        Ok(Indexed {
+            chunks: chunk_ids.len(),
+        })
+    }
+
+    fn structure(
+        &self,
+        version: &Version,
+        file_name: &str,
+        prepared: &Prepared,
+        sheet: &structure::CsvSheet,
+        chunk_ids: &[String],
+    ) -> Result<()> {
+        let cells: Vec<(String, u64, u64)> = prepared
+            .units
+            .iter()
+            .zip(chunk_ids)
+            .filter_map(|(unit, id)| unit.cell.map(|(r, c)| (id.clone(), r, c)))
+            .collect();
+        let identity = Identity {
+            source_id: &self.source_id,
+            version_id: &version.id,
+            content_hash: &version.content_hash,
+            file_name,
+            encoding: prepared.encoding,
+        };
+        let record = structure::record(&identity, sheet, &cells)
+            .map_err(|unsure| Failed(unsure.0.into()))?;
+        let path = self
+            .data_dir
+            .join("evidence_store/structure/v1")
+            .join(format!("{}.json", version.id));
+        atomic_write(&path, dumps(&record, Layout::Compact, false).as_bytes())
+    }
+
+    pub fn fail(&mut self, version: &str, reason: &str) -> Result<()> {
+        self.database.execute(
+            "UPDATE evidence_versions SET status = 'FAILED', failure_reason = ?2 WHERE id = ?1 AND status != 'SUPERSEDED'",
+            [version, reason],
+        )?;
+        Ok(())
+    }
+
+    /// The `ingestion_jobs` row of this run and one result row per file.
+    pub fn begin_job(&mut self, paths: &[String]) -> Result<String> {
+        let job = new_id("job")?;
+        let transaction = self
+            .database
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        transaction.execute(
+            "INSERT INTO ingestion_jobs (id, source_id, status, started_at, stats_json) \
+             VALUES (?1, ?2, 'RUNNING', ?3, '{\"file_details_version\": 1}')",
+            params![job, self.source_id, now()],
+        )?;
+        for path in paths {
+            transaction.execute(
+                "INSERT INTO ingestion_file_results (id, job_id, path, outcome, chunks_written) \
+                 VALUES (?1, ?2, ?3, 'pending', 0)",
+                params![new_id("file")?, job, path],
+            )?;
+        }
+        transaction.commit()?;
+        Ok(job)
+    }
+
+    pub fn file_started(&mut self, job: &str, path: &str) -> Result<()> {
+        self.database.execute(
+            "UPDATE ingestion_file_results SET outcome = 'running', started_at = ?3 WHERE job_id = ?1 AND path = ?2",
+            params![job, path, now()],
+        )?;
+        Ok(())
+    }
+
+    pub fn file_done(
+        &mut self,
+        job: &str,
+        path: &str,
+        outcome: &str,
+        chunks: usize,
+        reason: Option<&str>,
+    ) -> Result<()> {
+        self.database.execute(
+            "UPDATE ingestion_file_results SET outcome = ?3, chunks_written = ?4, failure_reason = ?5, \
+             finished_at = ?6 WHERE job_id = ?1 AND path = ?2",
+            params![job, path, outcome, chunks as i64, reason, now()],
+        )?;
+        Ok(())
+    }
+
+    /// `status` is the stored enum name; files never finished are closed as Python closes them.
+    pub fn finish_job(
+        &mut self,
+        job: &str,
+        status: &str,
+        error: Option<&str>,
+        stats: &str,
+    ) -> Result<()> {
+        self.database.execute(
+            "UPDATE ingestion_file_results SET failure_reason = \
+             'Stopped before this file finished. Retry the library update.', \
+             outcome = CASE WHEN started_at IS NULL THEN 'cancelled' ELSE 'interrupted' END, finished_at = ?2 \
+             WHERE job_id = ?1 AND outcome IN ('pending', 'running')",
+            params![job, now()],
+        )?;
+        self.database.execute(
+            "UPDATE ingestion_jobs SET status = ?2, finished_at = ?3, error = ?4, stats_json = ?5 WHERE id = ?1",
+            params![job, status, now(), error, stats],
+        )?;
+        Ok(())
+    }
+
+    /// The end-of-run pass: index entries of the source that no servable chunk owns are removed.
+    pub fn reconcile(&mut self) -> Result<()> {
+        let ids = |sql: &str| -> Result<BTreeSet<String>> {
+            let mut statement = self.database.prepare(sql)?;
+            let found = statement
+                .query_map([&self.source_id], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            Ok(found)
+        };
+        let current = ids(
+            "SELECT c.id FROM chunks c JOIN evidence_versions v ON v.id = c.evidence_version_id \
+             WHERE v.source_id = ?1 AND v.status IN ('READY', 'TEXT_READY')",
+        )?;
+        let mut indexed = ids("SELECT chunk_id FROM fts_chunk_map WHERE source_id = ?1")?;
+        let filter = format!("source_id = {}", quoted(&self.source_id));
+        let batches: Vec<RecordBatch> = self.runtime.block_on(async {
+            let mut scan = self.table.scan();
+            scan.filter(&filter)?;
+            scan.project(&["chunk_id"])?;
+            scan.try_into_stream().await?.try_collect().await
+        })?;
+        for batch in &batches {
+            if let Some(column) = batch
+                .column_by_name("chunk_id")
+                .and_then(|c| c.as_any().downcast_ref::<StringArray>())
+            {
+                indexed.extend((0..batch.num_rows()).map(|r| column.value(r).to_string()));
+            }
+        }
+        let stale: Vec<&String> = indexed.difference(&current).collect();
+        if stale.is_empty() {
+            return Ok(());
+        }
+        for id in &stale {
+            self.database.execute(
+                "DELETE FROM fts_chunks WHERE rowid IN (SELECT fts_rowid FROM fts_chunk_map WHERE chunk_id = ?1)",
+                [id],
+            )?;
+            self.database
+                .execute("DELETE FROM fts_chunk_map WHERE chunk_id = ?1", [id])?;
+        }
+        let list: Vec<String> = stale.iter().map(|id| quoted(id)).collect();
+        self.runtime.block_on(
+            self.table
+                .delete(&format!("chunk_id IN ({})", list.join(", "))),
+        )?;
+        Ok(())
+    }
+
+    /// Compact the vector table and drop versions older than `keep`. Best effort, as in Python.
+    pub fn maintain(&mut self, keep: Duration) {
+        let done: std::result::Result<(), Failed> = self.runtime.block_on(async {
+            lance::dataset::optimize::compact_files(&mut self.table, Default::default(), None)
+                .await?;
+            let keep = chrono::Duration::from_std(keep)?;
+            self.table.cleanup_old_versions(keep, None, None).await?;
+            Ok(())
+        });
+        if done.is_err() {
+            tracing::warn!("import: vector compaction failed");
+        }
+    }
+}
