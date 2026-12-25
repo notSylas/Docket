@@ -65,6 +65,25 @@ fn saved() -> (Option<String>, Option<String>) {
     (take("mic"), take("speaker"))
 }
 
+/// Where the documents ticked in the window are left for the voice program.
+fn scope_file() -> Option<std::path::PathBuf> {
+    local::voice_file("DOCKET_VOICE_CONTROL", "voice-control").map(|p| p.with_extension("scope"))
+}
+
+/// Spoken questions are limited to the same documents as typed ones. Identifiers only; the service still checks each.
+#[tauri::command]
+pub fn voice_scope(documents: Vec<String>) -> Result<(), String> {
+    if documents.len() > 50 || documents.iter().any(|d| d.is_empty() || d.len() > 200 || !d.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:".contains(c))) {
+        return Err("That is not a list of documents.".into());
+    }
+    let file = scope_file().ok_or("There is no place for the voice settings.")?;
+    let failed = |e: std::io::Error| format!("The voice program could not be told which documents to use: {e}");
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir).map_err(failed)?;
+    }
+    std::fs::write(file, serde_json::json!(documents).to_string()).map_err(failed)
+}
+
 #[tauri::command]
 pub fn voice_devices_save(mic: Option<String>, speaker: Option<String>) -> Result<(), String> {
     if [&mic, &speaker].into_iter().flatten().any(|d| !device_id(d)) {
@@ -161,6 +180,9 @@ fn start(socket: &Path) -> Result<(), String> {
     let mut c = command(&r);
     c.args(["talk", "--answerer", "kernel", "--hands-free", "--listen", "ptt", "--wake", "on", "--partials", "on", "--tts", "supertonic", "--voice", "F1", "--assistant", "Kivon"])
         .arg("--socket").arg(socket).arg("--state-file").arg(state).arg("--control").arg(control);
+    if let Some(scope) = scope_file() {
+        c.env("DOCKET_VOICE_SCOPE", scope);
+    }
     let (mic, speaker) = saved();
     if let Some(m) = mic {
         c.args(["--mic", &m]);

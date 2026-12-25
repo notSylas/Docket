@@ -8,7 +8,7 @@ import { LevelMeter } from './LevelMeter.tsx';
 import { Row } from './SettingsPanel.tsx';
 
 const CHOICES: [VoiceCommand, string, string, string][] = [
-  ['mode ptt', 'ptt', 'Push-to-talk', 'Nothing is listened to until you press the microphone. The default from this window.'],
+  ['mode ptt', 'ptt', 'Push-to-talk', 'Listens when you press the microphone. After Kivon asks you something, or while it answers, it also listens briefly for “yes”, “no” or “stop”.'],
   ['mode wake', 'wake', 'Wake phrase', 'The microphone stays on; only “Hey Kivon …” starts a request.'],
   ['mode continuous', 'continuous', 'Continuous (2 minutes)', 'Everything said is taken as a request, then it goes back by itself.'],
   ['mode off', 'off', 'Muted', 'Nothing is listened to. The program keeps the device open and discards what arrives.'],

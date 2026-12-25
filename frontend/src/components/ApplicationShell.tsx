@@ -57,11 +57,11 @@ export function ApplicationShell() {
   // The microphone button was pressed before voice was running: start talking as soon as it is ready.
   const [wanted, setWanted] = useState(false);
   const [typing, setTyping] = useState(() => localStorage.getItem('docket.typing') === 'yes');
-  const [draft, setDraft] = useState<Draft>({ text: '', n: 0 });
+  const [draft, setDraft] = useState<Draft>({ text: '', add: false, n: 0 });
   useEffect(() => { localStorage.setItem('docket.typing', typing ? 'yes' : 'no'); if (typing) input.current?.focus(); }, [typing]);
-  const write = useCallback((text: string) => {
+  const write = useCallback((text: string, add = false) => {
     setTyping(true);
-    if (text) setDraft(d => ({ text, n: d.n + 1 }));
+    if (text) setDraft(d => ({ text, add, n: d.n + 1 }));
     input.current?.focus();
   }, []);
   const input = useRef<HTMLInputElement>(null);
@@ -261,8 +261,8 @@ export function ApplicationShell() {
     const key = (e: KeyboardEvent) => {
       // A letter typed anywhere in the conversation starts a request with it.
       const at = e.target as HTMLElement;
-      if ((state.panel === '' || state.panel === 'conversation') && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !at.closest('input,textarea,select')) { e.preventDefault(); write(e.key); }
-      if (e.key === 'Escape') { setWanted(false); if (state.busy || talking) stop(); else if (state.panel) dispatch({ type: 'panel', panel: '' }); }
+      if ((state.panel === '' || state.panel === 'conversation') && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !at.closest('input,textarea,select')) { e.preventDefault(); write(e.key, true); }
+      if (e.key === 'Escape') { setWanted(false); if (state.panel && state.panel !== 'conversation') dispatch({ type: 'panel', panel: '' }); else if (state.busy || talking) stop(); else if (state.panel) dispatch({ type: 'panel', panel: '' }); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -273,7 +273,7 @@ export function ApplicationShell() {
   const partial = voice.running ? voice.partial ?? '' : '';
   // The state line appears under the last message: keep both in view when it does.
   const flow = useRef<HTMLDivElement>(null);
-  useEffect(() => { flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode, partial]);
+  
   // With no voice program the button starts one, in push-to-talk. If that cannot be done, the voice screen says why.
   const onMic = () => {
     if (mic) return tellVoice(mic.command);
@@ -285,20 +285,32 @@ export function ApplicationShell() {
   const missingModel = answeringProblem(readiness);
   // One press is enough: the request is opened once the program that was started for it answers.
   const voiceReady = voice.running && voice.mode === 'ptt' && voice.state === 'standby';
+  const sawStarting = useRef(false);
   useEffect(() => {
-    if (!wanted) return;
+    if (!wanted) { sawStarting.current = false; return; }
+    if (!voice.running && voice.starting) sawStarting.current = true;
     if (voiceReady) { setWanted(false); tellVoice('ptt start'); return; }
     if (voice.running) return;
-    if (voice.problem) { setWanted(false); return; }
-    const timer = window.setTimeout(() => setWanted(false), 60000);
+    // Only a failure of this attempt ends it: the last one's message is still there when the button is pressed.
+    if (sawStarting.current && !voice.starting && voice.problem) { setWanted(false); return; }
+    const timer = window.setTimeout(() => setWanted(false), 180000);
     return () => clearTimeout(timer);
-  }, [wanted, voiceReady, voice.running, voice.running ? undefined : voice.problem, tellVoice]);
+  }, [wanted, voiceReady, voice.running, voice.running ? undefined : voice.problem, voice.running ? undefined : voice.starting, tellVoice]);
   const open_mic = mode === 'listening' || mode === 'hearing';
   const wasOpen = useRef(false);
   useEffect(() => {
     if (open_mic !== wasOpen.current && sounds) earcon(open_mic);
     wasOpen.current = open_mic;
   }, [open_mic, sounds]);
+  const [said, setSaid] = useState('');
+  const heardText = voice.running && voice.heard?.outcome === 'taken' ? voice.heard.text : '';
+  useEffect(() => { if (partial) setSaid(partial); }, [partial]);
+  useEffect(() => { if (heardText) setSaid(heardText); }, [heardText]);
+  useEffect(() => { if (mode === 'listening' && !partial) setSaid(''); }, [mode]);
+  const words = ['listening', 'hearing', 'transcribing', 'thinking', 'speaking'].includes(mode) && state.turns.at(-1)?.question !== said ? said : '';
+  useEffect(() => { flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode, words]);
+  const scope = state.selected.map(d => d.id).join('\n');
+  useEffect(() => { bridge.voiceScope(scope ? scope.split('\n') : []).catch(e => setProblem(String(e))); }, [scope, voice.running]);
   // Turning the lookup on is the person's choice, made on the button that says where the question goes.
   const [lookup, setLookup] = useState<boolean | null>(null);
   useEffect(() => { if (ready) bridge.lookup(null).then(setLookup, () => setLookup(null)); }, [ready, state.panel]);
@@ -326,7 +338,7 @@ export function ApplicationShell() {
           <button onClick={() => toggle('activity')} aria-label={waiting ? `Activity (${waiting})` : 'Activity'} aria-expanded={state.panel === 'activity'}>Activity{waiting > 0 && <b className="badge">{waiting}</b>}</button>
         </nav>
         <div className="tools">
-          <span className="local">{ready ? 'On-device' : 'Connecting'}</span>
+          <span className={`local${lookup ? ' online' : ''}`} tabIndex={0} data-tip={lookup ? 'Live questions are sent to search engines. Documents and mail are not.' : 'Nothing you ask leaves this computer.'}>{!ready ? 'Connecting' : lookup ? 'Internet on' : 'On-device'}</span>
           <button aria-label="New conversation" data-tip="New conversation" onClick={startNew} disabled={!ready}><Plus /></button>
           <button onClick={() => open('history')} aria-label="Earlier conversations" data-tip="Earlier conversations" aria-expanded={state.panel === 'history'} disabled={!ready}><HistoryIcon /></button>
           <button onClick={() => { setSection('general'); toggle('settings'); }} aria-label="Settings" data-tip="Settings" aria-expanded={settings}><SettingsIcon /></button>
@@ -337,7 +349,7 @@ export function ApplicationShell() {
           <Aurora mode={mode} reduced={reduced} suspended={suspended || !chat} low={low} onSlow={() => setLowered(true)} />
           <div className="flow" ref={flow}>
             <div className="hero">
-              <KivonPresence mode={mode} partial={partial} onSuggest={write} />
+              <KivonPresence mode={mode} partial={words} onSuggest={write} />
             </div>
             {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
             {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} onRetry={send} onLookup={lookup === false ? lookUp : undefined} onEvidence={(taskId, chunkId) => dispatch({ type: 'evidence', taskId, chunkId })} /></div>}

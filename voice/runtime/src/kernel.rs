@@ -47,6 +47,11 @@ impl KernelAnswerer {
     }
 }
 
+fn chosen(file: &Path) -> Option<Vec<String>> {
+    let ids: Vec<String> = serde_json::from_str(&std::fs::read_to_string(file).ok()?).ok()?;
+    (!ids.is_empty()).then_some(ids)
+}
+
 /// The speakable result of a finished turn; `None` when nothing is to be said (replaced or cancelled).
 pub fn result_of(turn: &Value) -> Option<AskResult> {
     let status = turn["status"].as_str().unwrap_or("");
@@ -105,6 +110,10 @@ impl Answerer for KernelAnswerer {
         }
         if let Some(s) = &self.source {
             body["source_id"] = json!(s);
+        }
+        // The documents ticked in the window, when it started this program. The daemon checks every one.
+        if let Some(chosen) = std::env::var_os("DOCKET_VOICE_SCOPE").and_then(|p| chosen(Path::new(&p))) {
+            body["documents"] = json!(chosen);
         }
         if cancel.is_cancelled() {
             return Ok(Outcome::default());

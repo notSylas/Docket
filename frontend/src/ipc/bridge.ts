@@ -28,6 +28,7 @@ export const bridge = {
   voiceState: () => invoke<VoiceState>('voice_state'),
   voiceCommand: (command: VoiceCommand) => invoke<void>('voice_command', { command }),
   voiceDiagnose: () => invoke<VoiceDiagnosis>('voice_diagnose'),
+  voiceScope: (documents: string[]) => invoke<void>('voice_scope', { documents }),
   saveVoiceDevices: (mic: string | null, speaker: string | null) => invoke<void>('voice_devices_save', { mic, speaker }),
   startVoice: () => invoke<void>('voice_start'),
   stopVoice: () => invoke<void>('voice_stop'),

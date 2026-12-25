@@ -36,7 +36,7 @@ export function voiceCaption(v: VoiceState): string {
   if (v.capture === false) return 'Voice on · No audio from the microphone';
   if (v.phase === 'transcribing') return 'Voice on · Transcribing';
   const words = v.phase === 'speech' ? 'Hearing speech' : v.state === 'activated' && v.capture === undefined ? 'Activated' : STATE_WORDS[v.state];
-  if (v.mode === 'ptt' && v.state === 'standby') return 'Push-to-talk · Not listening until you press the microphone';
+  if (v.mode === 'ptt' && v.state === 'standby') return 'Push-to-talk · Listens when you press, and briefly after a question to you';
   if (v.mode === 'continuous') return `Continuous conversation · ${words}${v.continuous_remaining_s === null ? '' : ` · ${v.continuous_remaining_s}s left`}`;
   return `Voice on · ${words}`;
 }

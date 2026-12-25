@@ -158,3 +158,4 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .undo{position:sticky;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:6px 8px 6px 16px;border-radius:12px;background:#f7f8fc;color:#04050a;font-size:14px}
 .undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .undo button{color:#04050a;font-weight:600}
+.local.online{color:#fbbf7a}.local.online:before{background:#fbbf7a}

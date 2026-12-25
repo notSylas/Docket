@@ -182,8 +182,10 @@ fn is_acknowledgment(heard: &str, offering: bool) -> bool {
         | "yeah" | "yes" | "yep" | "right" | "sure" | "i see" | "got it" | "alright" | "all right" | "cool" | "great" | "nice")
 }
 
-/// Quiet after speech that sends a push-to-talk request (about 1.3 s), and how long an unused one stays open.
-const PTT_END_FRAMES: u32 = 40;
+/// Quiet after speech that sends a push-to-talk request (about 1.8 s; 3 s after an unfinished phrase), and how long an
+/// unused one stays open.
+const PTT_END_FRAMES: u32 = 56;
+const PTT_OPEN_FRAMES: u32 = 94;
 const PTT_GIVE_UP: Duration = Duration::from_secs(10);
 
 /// No sentence ends on an article or a conjunction.
@@ -810,6 +812,8 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 if let Some(l) = ptt.as_mut() {
                     let heard_now = l.push(f);
                     if partials && l.end.speaking {
+                        // "What was the revenue in…" is not finished: wait longer before sending it.
+                        l.end.cfg.end_frames = if preview.ends_open() { PTT_OPEN_FRAMES } else { PTT_END_FRAMES };
                         preview.maybe(&core, l.snapshot(Preview::WINDOW));
                     }
                     // A pause after speech sends it; a request never begun is given up after a while.
