@@ -16,6 +16,7 @@ mod listing;
 mod location;
 mod names;
 pub mod naming;
+pub mod office;
 mod originals;
 mod paths;
 mod pdf_check;
