@@ -74,6 +74,8 @@ impl World {
                 gen_cap: Some(0),
                 timeout: T,
                 retry: Retry::NONE,
+                temperature: 0.0,
+                seed: 7,
             },
             mailbox: None,
             browser: None,

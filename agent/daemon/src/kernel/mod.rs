@@ -19,6 +19,7 @@ mod cognition;
 mod compare;
 mod compose;
 pub mod computer;
+mod draft;
 pub mod embed;
 pub mod envelope;
 pub mod execute;
@@ -211,6 +212,8 @@ impl KernelConfig {
                         .min(4),
                     ..Retry::default()
                 },
+                temperature: 0.0,
+                seed: 7,
             },
             mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from),
             browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
@@ -321,6 +324,10 @@ pub struct TurnRequest {
     /// Ask for the lifecycle as server-sent events, ending with the result.
     #[serde(default)]
     pub stream: bool,
+    /// With `stream`: also send `draft` events, the reply as it is written, for a client that will replace it with the
+    /// result. Off unless asked for.
+    #[serde(default)]
+    pub drafts: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, serde::Serialize)]
@@ -364,6 +371,62 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 
 fn clip(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
+}
+
+const PLANNER_TITLES: usize = 30;
+
+/// The user asks for something made up, or for a different one of what they just had.
+fn wants_variety(said: &str) -> bool {
+    let low = said.to_lowercase();
+    let words: Vec<&str> = low.split(|c: char| !c.is_alphanumeric()).collect();
+    ["joke", "jokes", "poem", "story", "riddle"]
+        .iter()
+        .any(|w| words.contains(w))
+        || low.contains("another one")
+        || low.contains("tell me another")
+        || low.contains("a different one")
+}
+const UNSURE: &str = "the recogniser was unsure of a very short utterance";
+
+fn confirmed_hearing(said: &str, context: &Context) -> Option<String> {
+    let yes = |t: &str| {
+        matches!(
+            t.to_lowercase()
+                .trim_matches(|c: char| !c.is_alphanumeric()),
+            "yes"
+                | "yeah"
+                | "yep"
+                | "yes please"
+                | "yes i did"
+                | "i did"
+                | "that's right"
+                | "correct"
+        )
+    };
+    let asked = context.pending()?;
+    (yes(said)
+        && asked.notes.iter().any(|n| n == UNSURE)
+        && !yes(&asked.original)
+        && execute::intent(&asked.normalized) != Some(execute::Intent::ApprovalWords))
+    .then(|| asked.original.clone())
+}
+
+/// At most `n` names, those sharing the most words with the request first, the rest in the order they came.
+fn likeliest(mut names: Vec<String>, said: &str, n: usize) -> Vec<String> {
+    if names.len() > n {
+        let words = |t: &str| -> std::collections::HashSet<String> {
+            t.to_lowercase()
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| w.len() > 2)
+                .map(String::from)
+                .collect()
+        };
+        let asked = words(said);
+        names
+            .sort_by_cached_key(|name| std::cmp::Reverse(words(name).intersection(&asked).count()));
+        names.truncate(n);
+    }
+    names
 }
 
 /// What the current turn may draw on: only published answers whose sources are still there.
@@ -973,6 +1036,8 @@ impl Kernel {
             events: vec!["turn_accepted".into()],
             calls: 0,
             progress,
+            drafts: req.stream && req.drafts,
+            draft: None,
             background: false,
             chosen: None,
             reading: Default::default(),
@@ -1426,9 +1491,9 @@ impl Kernel {
 
     /// Document names for the planner. It never holds a turn up: a busy engine means the last list is used.
     /// The cache holds identities with their source so that the client's selection is applied on every read.
-    async fn titles(&self, authz: &Authz) -> Vec<String> {
+    async fn titles(&self, authz: &Authz, said: &str) -> Vec<String> {
         // The wait is bounded here: a call queued behind a long question has not started its own timeout yet.
-        let limit = if authz.selected() { 500 } else { 30 };
+        let limit = 500;
         let call = self.list_call(limit, CallOpts::soft(self.call_timeout));
         let got = tokio::time::timeout(Duration::from_millis(300), call).await;
         if let Some(d) = got
@@ -1443,14 +1508,18 @@ impl Kernel {
                 .map(|d| (d.document_id, d.source_id, d.name))
                 .collect();
         }
-        lock(&self.titles)
+        let names: Vec<String> = lock(&self.titles)
             .iter()
             .filter(|(id, src, _)| {
                 (authz.documents.is_empty() || authz.documents.contains(id))
                     && authz.source.as_ref().is_none_or(|s| s == src)
             })
             .map(|t| t.2.clone())
-            .collect()
+            .collect();
+        if authz.selected() {
+            return names;
+        }
+        likeliest(names, said, PLANNER_TITLES)
     }
 
     /// `documents.list`, from the daemon's own reader in native mode, else from the worker.
@@ -1515,6 +1584,9 @@ struct Run<'a> {
     events: Vec<String>,
     calls: u32,
     progress: Option<Progress>,
+    /// The waiting client asked for drafts; `draft` is set while a reply that may be shown early is being written.
+    drafts: bool,
+    draft: Option<Arc<draft::Draft>>,
     /// A task's step, which gives way to requests a person is waiting on.
     background: bool,
     /// The one argument a clarification supplied: what was missing, and the candidate chosen.
@@ -1593,8 +1665,8 @@ impl Run<'_> {
     }
 
     /// Document names for the planner, authorized only.
-    pub(super) async fn titles(&self) -> Vec<String> {
-        self.k.titles(&self.authz).await
+    pub(super) async fn titles(&self, said: &str) -> Vec<String> {
+        self.k.titles(&self.authz, said).await
     }
 }
 
@@ -1689,10 +1761,33 @@ impl Run<'_> {
         let got = match self.generation().await {
             Some(_one) => {
                 sent = true;
-                self.k
-                    .model
-                    .chat(messages, schema, max_tokens, &self.active.model)
-                    .await
+                let cancel = &self.active.model;
+                let mut model = self.k.model.clone();
+                if wants_variety(&turn.original) {
+                    // The same request for a joke or a story should not come back word for word.
+                    (model.temperature, model.seed) = (0.7, store::now_ms() % 1_000_000);
+                }
+                match self.draft.clone() {
+                    Some(draft) => {
+                        // A constrained answer is JSON and only its chat text is a reply; otherwise all of it is.
+                        let json = schema.is_some();
+                        let seen = move |raw: &str| {
+                            if !json {
+                                draft.offer(raw);
+                            } else if draft::partial_field(raw, "goal")
+                                .is_some_and(|g| g.0 == "chat")
+                            {
+                                if let Some((text, _)) = draft::partial_field(raw, "text") {
+                                    draft.offer(&text);
+                                }
+                            }
+                        };
+                        model
+                            .chat_live(messages, schema, max_tokens, cancel, &seen)
+                            .await
+                    }
+                    None => model.chat(messages, schema, max_tokens, cancel).await,
+                }
             }
             None => Err(ModelError::Cancelled),
         };
@@ -1819,6 +1914,21 @@ impl Run<'_> {
             .context_scoped(&self.conv, &self.session, Some(&turn.id), allowed.as_ref())
             .await;
         lock(&self.k.followups).insert(turn.id.clone(), (context.followup.clone(), held));
+        // "Yes" to "did you mean that?" runs what was heard. Words that could agree to a change are never replayed.
+        if let Some(meant) = confirmed_hearing(&said, &context) {
+            let mut again = req.clone();
+            (again.utterance, again.heard) = (meant.clone(), None);
+            let spoken = std::mem::replace(&mut turn.original, meant.clone());
+            let normalized = std::mem::replace(
+                &mut turn.normalized,
+                meant.split_whitespace().collect::<Vec<_>>().join(" "),
+            );
+            turn.relation = "clarification_answer".into();
+            Box::pin(self.turn(&again, turn)).await;
+            turn.original = spoken;
+            turn.normalized = normalized;
+            return;
+        }
         if let Some(h) = &req.heard {
             if semantics::doubtful(
                 &said,
@@ -1826,8 +1936,7 @@ impl Run<'_> {
                 h.second.as_deref(),
                 !context.turns.is_empty(),
             ) {
-                turn.notes
-                    .push("the recogniser was unsure of a very short utterance".into());
+                turn.notes.push(UNSURE.into());
                 let heard = said.trim_end_matches(['.', '!', '?', ',']);
                 return self.end(turn, Status::NeedsClarification, &format!("I think I heard \u{201c}{heard}\u{201d}. Did you mean that, or something else?"));
             }
@@ -1844,6 +1953,25 @@ impl Run<'_> {
         // The clock is the machine's: no model is asked what time it is.
         if let Some(answer) = clock::answer(&said, self.k.clock.now()) {
             return self.end(turn, Status::Answered, &answer);
+        }
+
+        // A bare greeting or thanks is answered at once. After a question of ours it may be the reply to it.
+        if let Some(answer) = semantics::small_talk(&said) {
+            if context.open_choice().is_none()
+                && context.pending().is_none()
+                && !self
+                    .actions_here()
+                    .iter()
+                    .any(|r| r.state == actions::State::AwaitingApproval)
+                && self
+                    .k
+                    .memory
+                    .preferences(&self.session, self.k.clock.now())
+                    .is_empty()
+            {
+                turn.grounding = "model".into();
+                return self.end(turn, Status::Answered, answer);
+            }
         }
 
         if self.task_command(turn).await {
@@ -1916,7 +2044,7 @@ impl Run<'_> {
         let writes = self.k.actions.is_some();
         let listed: Vec<Value> = tools::REGISTRY.iter().filter(|t| tools::enabled(t.id, mail, web, writes)).map(|t| json!({"name": t.id, "arguments": t.input.iter().map(|(n, r)| format!("{n}{}", if *r { "" } else { " (optional)" })).collect::<Vec<_>>()})).collect();
         let mut state = context.state();
-        state["library_documents"] = json!(self.titles().await);
+        state["library_documents"] = json!(self.titles(&turn.original).await);
         if writes {
             state["changes"] = json!("mail.send, mail.save_draft, portal.update and portal.submit_form only prepare a change that the user approves on screen. Use one only when the user asks for that change. Never say a change was made.");
         }
@@ -2180,6 +2308,40 @@ impl Run<'_> {
         self.end(turn, Status::Failed, "I couldn't work out a valid step for that, so I did nothing. Could you say it another way?");
     }
 
+    /// What a reply the model words for this turn is checked against.
+    fn gate(&self, turn: &Turn, context: &Context) -> draft::Gate {
+        // What the user asked to have remembered is theirs too, so its figures are not new ones.
+        let kept: Vec<String> = turn
+            .memories
+            .iter()
+            .filter_map(|id| self.k.memory.get(&self.session, id))
+            .map(|m| m.statement())
+            .collect();
+        draft::Gate {
+            mine: context
+                .turns
+                .iter()
+                .map(|t| t.original.as_str())
+                .chain([turn.original.as_str()])
+                .chain(kept.iter().map(String::as_str))
+                .collect::<Vec<_>>()
+                .join(" "),
+            verified: context
+                .actions()
+                .flat_map(|(_, a)| a.values.clone())
+                .collect(),
+            checked: context
+                .checked()
+                .iter()
+                .map(|(t, a)| {
+                    let answer = (!a.evidence.is_empty()).then(|| t.answer.clone());
+                    (a.id.clone(), a.values.clone(), answer)
+                })
+                .collect(),
+            nothing_waiting: self.nothing_waiting(),
+        }
+    }
+
     /// Publish the model's reply only if it carries no document fact. A reply about a checked result is replaced by that
     /// result, quoted as recorded and re-validated, because model wording of a verified fact is not itself verified.
     async fn reply(&mut self, turn: &mut Turn, context: &Context, text: &str, uses: &str) {
@@ -2203,62 +2365,34 @@ impl Run<'_> {
             .iter()
             .rev()
             .find_map(|t| t.source_account.clone());
-        let verified: Vec<Figure> = context
-            .actions()
-            .flat_map(|(_, a)| a.values.clone())
-            .collect();
-        // What the user asked to have remembered is theirs too, so its figures are not new ones.
-        let kept: Vec<String> = turn
-            .memories
-            .iter()
-            .filter_map(|id| self.k.memory.get(&self.session, id))
-            .map(|m| m.statement())
-            .collect();
-        let mine = context
-            .turns
-            .iter()
-            .map(|t| t.original.as_str())
-            .chain([turn.original.as_str()])
-            .chain(kept.iter().map(String::as_str))
-            .collect::<Vec<_>>()
-            .join(" ");
-        let in_play = checked.iter().any(|(_, a)| !a.evidence.is_empty());
-        let bad = semantics::unchecked_figures(text, &mine, &verified, in_play);
-        let copied = checked
-            .iter()
-            .rev()
-            .find(|(t, a)| !a.evidence.is_empty() && semantics::shares_phrase(text, &t.answer));
-        let holder = checked
-            .iter()
-            .rev()
-            .find(|(_, a)| a.values.iter().any(|v| bad.contains(&v.number)))
-            .or(copied);
-        if let Some((_, a)) = holder {
-            let id = a.id.clone();
-            turn.notes.push(
-                "the reply restated a checked result, so the checked result itself is given".into(),
-            );
-            return self.recall(turn, context, &id).await;
-        }
-        if !bad.is_empty() {
-            turn.notes
-                .push("the reply stated an amount that was never checked".into());
-            return self.end(
-                turn,
-                Status::NeedsClarification,
-                "That involves amounts I haven't checked. Should I look them up in your documents?",
-            );
-        }
-        if execute::claims_change(text) || (execute::claims_pending(text) && self.nothing_waiting())
-        {
-            turn.notes
-                .push("a reply claiming a change was replaced by the record".into());
-            let said = self.honest();
-            return self.end(turn, Status::Answered, &said);
-        }
-        if semantics::claims_a_source(text) {
-            turn.notes.push("a reply presenting itself as read from a record was withheld, as nothing was read for it".into());
-            return self.end(turn, Status::NeedsClarification, "I haven't read that for this question, so I won't say what it contains. Ask me to open or look at it.");
+        match self.gate(turn, context).objection(text) {
+            Some(draft::Objection::Restates(id)) => {
+                turn.notes.push(
+                    "the reply restated a checked result, so the checked result itself is given"
+                        .into(),
+                );
+                return self.recall(turn, context, &id).await;
+            }
+            Some(draft::Objection::Amount) => {
+                turn.notes
+                    .push("the reply stated an amount that was never checked".into());
+                return self.end(
+                    turn,
+                    Status::NeedsClarification,
+                    "That involves amounts I haven't checked. Should I look them up in your documents?",
+                );
+            }
+            Some(draft::Objection::Change) => {
+                turn.notes
+                    .push("a reply claiming a change was replaced by the record".into());
+                let said = self.honest();
+                return self.end(turn, Status::Answered, &said);
+            }
+            Some(draft::Objection::Source) => {
+                turn.notes.push("a reply presenting itself as read from a record was withheld, as nothing was read for it".into());
+                return self.end(turn, Status::NeedsClarification, "I haven't read that for this question, so I won't say what it contains. Ask me to open or look at it.");
+            }
+            None => {}
         }
         turn.grounding = "model".into();
         let text = semantics::without_closer(text);

@@ -371,6 +371,8 @@ impl Kernel {
                 events: vec![],
                 calls: 0,
                 progress: None,
+                drafts: false,
+                draft: None,
                 background: true,
                 chosen: None,
                 reading: Reading::default(),
