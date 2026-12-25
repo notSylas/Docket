@@ -95,6 +95,7 @@ pub struct Player {
     ducked: std::sync::atomic::AtomicBool,
     /// RMS of the last callback's audio, as f32 bits: what the loudspeaker is actually receiving.
     level: std::sync::atomic::AtomicU32,
+    stops: std::sync::atomic::AtomicU64,
 }
 
 impl Player {
@@ -107,7 +108,13 @@ impl Player {
             prebuffer: rate as usize / 10,
             ducked: Default::default(),
             level: Default::default(),
+            stops: Default::default(),
         }
+    }
+
+    /// How many times everything has been stopped. Audio prepared before a stop must not be queued after it.
+    pub fn stops(&self) -> u64 {
+        self.stops.load(Ordering::SeqCst)
     }
 
     /// RMS of what was last handed to the loudspeaker (0 when silent).
@@ -142,8 +149,13 @@ impl Player {
 
     /// Queue audio that survives `flush` and `begin`: an approval prompt. Accepted whichever turn is playing, because
     /// it was produced for a turn that may since have been interrupted; the caller decides whether it is still wanted.
-    pub fn push_protected(&self, samples: &[f32]) {
+    /// `stops` is what `stops()` said when the audio was asked for.
+    pub fn push_protected(&self, samples: &[f32], stops: u64) {
         let mut s = self.state.lock().unwrap();
+        // Read under the lock that `flush_all` holds while it counts, so a stop cannot fall between the two.
+        if self.stops() != stops {
+            return;
+        }
         s.queue.extend(samples);
         s.add_run(samples.len(), true);
         s.open = true;
@@ -197,6 +209,7 @@ impl Player {
         self.duck(false);
         let mut s = self.state.lock().unwrap();
         if everything {
+            self.stops.fetch_add(1, Ordering::SeqCst);
             s.queue.clear();
             s.runs.clear();
         } else {
@@ -502,7 +515,7 @@ mod tests {
         let stats = DeviceStats::default();
         p.begin(1);
         assert!(p.push(1, &[0.3; 400]));
-        p.push_protected(&[0.7; 300]);
+        p.push_protected(&[0.7; 300], p.stops());
         assert!(p.push(1, &[0.3; 200]));
         assert_eq!(p.queued(), 900);
         p.flush(); // the person talks over the reply
@@ -515,7 +528,7 @@ mod tests {
         p.pull(&mut out, Duration::ZERO, &stats);
         assert!(out.iter().all(|&v| (v - 0.7).abs() < 1e-6), "the prompt plays first and whole");
         assert_eq!((p.queued(), p.protected_queued()), (100, 0));
-        p.push_protected(&[0.7; 50]);
+        p.push_protected(&[0.7; 50], p.stops());
         p.flush_all(); // "stop" silences everything
         assert_eq!((p.queued(), p.protected_queued()), (0, 0));
     }
@@ -525,7 +538,7 @@ mod tests {
         let p = Player::new(1000);
         let stats = DeviceStats::default();
         p.begin(1);
-        p.push_protected(&[0.7; 300]);
+        p.push_protected(&[0.7; 300], p.stops());
         let mut out = [0.0; 100];
         p.pull(&mut out, Duration::ZERO, &stats);
         p.flush();

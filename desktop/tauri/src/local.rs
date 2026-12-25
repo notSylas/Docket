@@ -268,6 +268,9 @@ fn telemetry(v: &Value, out: &mut Value) {
     if let Some(capture) = v["capture"].as_bool() {
         out["capture"] = json!(capture);
     }
+    if let Some(muted) = v["muted"].as_bool() {
+        out["muted"] = json!(muted);
+    }
     for key in ["level_db", "output_db"] {
         if let Some(db) = v[key].as_f64() {
             out[key] = json!(db.clamp(-120.0, 0.0));

@@ -18,6 +18,10 @@ pub struct KernelAnswerer {
     socket: PathBuf,
     /// Chosen at start-up, never from speech.
     source: Option<String>,
+    /// `--documents`: chosen at start-up as well. The window's selection can only narrow it further.
+    documents: Option<Vec<String>>,
+    /// Where the window leaves the documents ticked in it (`DOCKET_VOICE_SCOPE`).
+    scope_file: Option<PathBuf>,
     /// What the recogniser delivered for the request about to be sent; absent for typed text.
     heard: Mutex<Option<Value>>,
     next: AtomicU64,
@@ -27,12 +31,14 @@ pub struct KernelAnswerer {
 }
 
 impl KernelAnswerer {
-    pub fn connect(socket: &Path, source: Option<&str>, conversation: Option<&str>) -> anyhow::Result<Self> {
+    pub fn connect(socket: &Path, source: Option<&str>, documents: Option<&str>, conversation: Option<&str>) -> anyhow::Result<Self> {
+        let documents = documents.map(document_list).transpose()?;
         let mut r = http::unix_request(socket, "GET", "/v1/kernel/tools", "application/json", b"", None)?;
         let mut text = String::new();
         r.read_to_string(&mut text)?;
         anyhow::ensure!(r.status == 200, "the daemon has no agent kernel (start it with DOCKET_KERNEL=on): {}", r.status);
-        Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), heard: Mutex::new(None), next: AtomicU64::new(1), conversation: conversation.map(str::to_string) })
+        Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), documents,
+                  scope_file: std::env::var_os("DOCKET_VOICE_SCOPE").map(PathBuf::from), heard: Mutex::new(None), next: AtomicU64::new(1), conversation: conversation.map(str::to_string) })
     }
 
     fn request_id(&self) -> String {
@@ -47,9 +53,39 @@ impl KernelAnswerer {
     }
 }
 
-fn chosen(file: &Path) -> Option<Vec<String>> {
-    let ids: Vec<String> = serde_json::from_str(&std::fs::read_to_string(file).ok()?).ok()?;
-    (!ids.is_empty()).then_some(ids)
+/// `--documents ID,ID`. Refused at start-up rather than ignored when it is not a usable selection.
+pub fn document_list(text: &str) -> anyhow::Result<Vec<String>> {
+    let ids: Vec<String> = text.split(',').map(str::trim).map(str::to_string).collect();
+    anyhow::ensure!(docket_proto::documents::valid_scope_documents(&ids), "--documents takes a list of document ids, ID,ID");
+    Ok(ids)
+}
+
+/// What the window says is ticked. An empty list is "no restriction"; a file that is absent or cannot be understood is
+/// not, and is an error.
+fn chosen(file: &Path) -> Result<Vec<String>, ()> {
+    let ids: Vec<String> = serde_json::from_str(&std::fs::read_to_string(file).map_err(|_| ())?).map_err(|_| ())?;
+    if ids.is_empty() || docket_proto::documents::valid_scope_documents(&ids) {
+        Ok(ids)
+    } else {
+        Err(())
+    }
+}
+
+const SCOPE_UNREADABLE: &str = "I couldn't read which documents are selected, so I didn't ask. Select them again in the window.";
+const SCOPE_EMPTY: &str = "The documents ticked in the window are outside the ones I was started with, so I didn't ask.";
+
+/// The documents a request is held to: the start-up list and the window's selection both restrict, neither widens.
+/// `Err` is what to say instead of sending the request.
+fn restriction(start: Option<&[String]>, window: Option<&Path>) -> Result<Vec<String>, &'static str> {
+    let ticked = window.map(chosen).transpose().map_err(|_| SCOPE_UNREADABLE)?.unwrap_or_default();
+    match start {
+        None => Ok(ticked),
+        Some(s) if ticked.is_empty() => Ok(s.to_vec()),
+        Some(s) => {
+            let both: Vec<String> = ticked.into_iter().filter(|d| s.contains(d)).collect();
+            if both.is_empty() { Err(SCOPE_EMPTY) } else { Ok(both) }
+        }
+    }
 }
 
 /// The speakable result of a finished turn; `None` when nothing is to be said (replaced or cancelled).
@@ -121,9 +157,15 @@ impl Answerer for KernelAnswerer {
         if let Some(s) = &self.source {
             body["source_id"] = json!(s);
         }
-        // The documents ticked in the window, when it started this program. The daemon checks every one.
-        if let Some(chosen) = std::env::var_os("DOCKET_VOICE_SCOPE").and_then(|p| chosen(Path::new(&p))) {
-            body["documents"] = json!(chosen);
+        // The documents this program was started with, and those ticked in the window. The daemon checks every one.
+        match restriction(self.documents.as_deref(), self.scope_file.as_deref()) {
+            Ok(ids) if ids.is_empty() => {}
+            Ok(ids) => body["documents"] = json!(ids),
+            // Nothing is sent: asking the whole library instead would answer from documents the person left out.
+            Err(why) => {
+                let refused = result_of(&json!({"status": "abstained", "answer": why}));
+                return Ok(Outcome { meta: json!({"request_id": request, "scope": "refused"}), verified: refused.map(Box::new), ..Default::default() });
+            }
         }
         if cancel.is_cancelled() {
             return Ok(Outcome::default());
@@ -183,6 +225,32 @@ impl Answerer for KernelAnswerer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unreadable_selection_is_refused_and_both_restrictions_narrow() {
+        let dir = std::env::temp_dir().join(format!("voice-scope-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("scope");
+        assert_eq!(restriction(None, None), Ok(vec![]));
+        assert_eq!(restriction(None, Some(&file)), Err(SCOPE_UNREADABLE), "a missing file is not 'everything'");
+        for bad in ["", "[", "{}", "[\"a\", 3]", "[\"\"]"] {
+            std::fs::write(&file, bad).unwrap();
+            assert_eq!(restriction(None, Some(&file)), Err(SCOPE_UNREADABLE), "{bad:?}");
+        }
+        std::fs::write(&file, "[]").unwrap();
+        assert_eq!(restriction(None, Some(&file)), Ok(vec![]));
+        let start = document_list("doc_a, doc_b").unwrap();
+        assert_eq!(restriction(Some(&start), Some(&file)), Ok(start.clone()));
+        std::fs::write(&file, "[\"doc_b\",\"doc_c\"]").unwrap();
+        assert_eq!(restriction(Some(&start), Some(&file)), Ok(vec!["doc_b".to_string()]));
+        assert_eq!(restriction(None, Some(&file)), Ok(vec!["doc_b".to_string(), "doc_c".to_string()]));
+        std::fs::write(&file, "[\"doc_c\"]").unwrap();
+        assert_eq!(restriction(Some(&start), Some(&file)), Err(SCOPE_EMPTY));
+        for bad in ["", ",", "doc_a,"] {
+            assert!(document_list(bad).is_err(), "{bad:?}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     #[test]
     fn approval_notices_are_kept_apart_from_the_answer() {

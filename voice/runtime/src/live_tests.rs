@@ -417,3 +417,39 @@ mod control_loop {
         assert!(jobs.accept(done).is_none(), "late reading accepted");
     }
 }
+
+/// Calls "stop" (not talking over it) while the approval question is still being synthesized.
+struct StopWhileSpeaking(Arc<Mutex<Option<Arc<Player>>>>);
+impl TtsEngine for StopWhileSpeaking {
+    fn name(&self) -> String {
+        "scripted".into()
+    }
+    fn rate(&self) -> u32 {
+        16000
+    }
+    fn synthesize(&self, text: &str, _c: &Cancel, sink: &mut dyn FnMut(&[f32]) -> bool) -> anyhow::Result<()> {
+        if text.contains("approval") {
+            self.0.lock().unwrap().as_ref().unwrap().flush_all();
+        }
+        sink(&vec![0.8; 1600]);
+        Ok(())
+    }
+}
+
+#[test]
+fn a_stop_during_synthesis_keeps_the_approval_prompt_from_being_queued() {
+    let slot: Arc<Mutex<Option<Arc<Player>>>> = Default::default();
+    let Some(mut core) = core(Brain { approvals: vec!["Task 3 is waiting for your approval.".into()], asked: Mutex::default() }) else { return };
+    Arc::get_mut(&mut core).unwrap().tts = Box::new(StopWhileSpeaking(slot.clone()));
+    *slot.lock().unwrap() = Some(core.player.clone());
+    let turn = core.events.new_turn();
+    core.events.begin_turn(turn.id);
+    let stop = Arc::new(AtomicBool::new(false));
+    let spk = speaker(core.player.clone(), stop.clone());
+    run_turn(&core, &turn, Input::Text("run the report".into()), false).unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    stop.store(true, Ordering::SeqCst);
+    let played = spk.join().unwrap();
+    assert!(played.iter().all(|v| (*v - 0.8).abs() > 0.01), "the stopped prompt was spoken");
+    assert_eq!(core.player.protected_queued(), 0);
+}

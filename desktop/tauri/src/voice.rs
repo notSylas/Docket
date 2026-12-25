@@ -16,6 +16,8 @@ use std::time::{Duration, Instant};
 struct Talk {
     child: Child,
     stdin: Option<ChildStdin>,
+    /// What it was started in, for a restart before it has said anything about itself.
+    began: (&'static str, bool),
     said: Arc<Mutex<VecDeque<String>>>,
 }
 
@@ -85,7 +87,14 @@ pub fn voice_scope(documents: Vec<String>) -> Result<(), String> {
     if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir).map_err(failed)?;
     }
-    std::fs::write(file, serde_json::json!(documents).to_string()).map_err(failed)
+    write_scope(&file, &documents).map_err(failed)
+}
+
+/// Replaced whole: the program reading it must never see half a list.
+fn write_scope(file: &Path, documents: &[String]) -> std::io::Result<()> {
+    let part = file.with_extension("scope.part");
+    std::fs::write(&part, serde_json::json!(documents).to_string())?;
+    std::fs::rename(part, file)
 }
 
 /// A running program takes a new choice only when started again, so it is, in the mode it was in.
@@ -252,10 +261,10 @@ fn first_mode(settings: &Value, last: &Value) -> &'static str {
 
 fn start(socket: &Path) -> Result<(), String> {
     let mode = first_mode(&prefs::settings(), &prefs::noted("mode"));
-    start_in(socket, mode)
+    start_in(socket, mode, false)
 }
 
-fn start_in(socket: &Path, mode: &str) -> Result<(), String> {
+fn start_in(socket: &Path, mode: &'static str, muted: bool) -> Result<(), String> {
     if local::current_state()["running"] == json!(true) {
         return Err("Voice is already running.".into());
     }
@@ -278,8 +287,13 @@ fn start_in(socket: &Path, mode: &str) -> Result<(), String> {
     let settings = prefs::settings();
     c.args(["talk", "--answerer", "kernel", "--hands-free", "--wake", "on", "--partials", "on", "--tts", "supertonic", "--assistant", "Kivon"])
         .args(options(&settings, mode))
+        .args(["--muted", if muted { "on" } else { "off" }])
         .arg("--socket").arg(socket).arg("--state-file").arg(state).arg("--control").arg(control);
     if let Some(scope) = scope_file() {
+        // The program refuses to ask anything when this cannot be read, so "nothing ticked" is written out.
+        if !scope.exists() {
+            write_scope(&scope, &[]).map_err(failed)?;
+        }
         c.env("DOCKET_VOICE_SCOPE", scope);
     }
     // What was said is written to disk only if the person turned the diagnostic log on.
@@ -314,7 +328,7 @@ fn start_in(socket: &Path, mode: &str) -> Result<(), String> {
         });
     }
     *STOPPED.lock().unwrap() = None;
-    *talk = Some(Talk { stdin: child.stdin.take(), child, said });
+    *talk = Some(Talk { stdin: child.stdin.take(), child, began: (mode, muted), said });
     Ok(())
 }
 
@@ -355,9 +369,24 @@ pub fn restart(socket: &Path) -> Result<(), String> {
     if !started_here() {
         return Ok(());
     }
-    let mode = if local::current_state()["mode"] == json!("wake") { "wake" } else { "ptt" };
+    let began = TALK.lock().unwrap().as_ref().map_or(("ptt", false), |t| t.began);
+    let (mode, muted) = resume(&local::current_state(), began);
     stop()?;
-    start_in(socket, mode)
+    start_in(socket, mode, muted)
+}
+
+/// The mode and the mute to start again in, carried separately: a restart never turns listening on. A continuous
+/// session is not brought back.
+fn resume(state: &Value, began: (&'static str, bool)) -> (&'static str, bool) {
+    if state["running"] != json!(true) {
+        return began;
+    }
+    let mode = match state["mode"].as_str() {
+        Some("wake") => "wake",
+        Some("off") => "off",
+        _ => "ptt",
+    };
+    (mode, state["muted"] == json!(true) || (state["state"] == json!("disabled") && mode != "off"))
 }
 
 /// Start voice with the window, if the person chose that.
@@ -512,6 +541,18 @@ mod tests {
         assert_eq!(options(&on, "wake")[..4], ["--listen", "wake", "--speak", "on"]);
         // Interrupting by voice has not met its acceptance figures and is not offered.
         assert!(!options(&on, "wake").iter().any(|a| a == "--voice-stop" || a == "--barge-in"));
+    }
+
+    #[test]
+    fn a_restart_keeps_the_mode_and_the_mute() {
+        use super::*;
+        let is = |state: &str, mode: &str| json!({"running": true, "state": state, "mode": mode});
+        assert_eq!(resume(&is("disabled", "wake"), ("ptt", false)), ("wake", true));
+        assert_eq!(resume(&is("standby", "wake"), ("ptt", false)), ("wake", false));
+        assert_eq!(resume(&is("disabled", "off"), ("ptt", false)), ("off", false));
+        assert_eq!(resume(&is("disabled", "continuous"), ("wake", false)), ("ptt", true));
+        assert_eq!(resume(&json!({"running": true, "state": "disabled", "mode": "off", "muted": true}), ("ptt", false)), ("off", true));
+        assert_eq!(resume(&json!({"running": false}), ("wake", true)), ("wake", true));
     }
 
     #[test]

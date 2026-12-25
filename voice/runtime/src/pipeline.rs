@@ -588,6 +588,8 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
         return Ok(Value::Object(t));
     }
 
+    // An approval prompt asked for now is not to be said once everything has been stopped.
+    let stops = core.player.stops();
     core.player.begin(turn.id);
     // A cancel that landed just before `begin` must not leave the queue open for this turn.
     if turn.cancel.is_cancelled() {
@@ -677,7 +679,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                         }
                     };
                     if kind == "approval" {
-                        synth_protected(core, turn, &speech, &mut on_first)?;
+                        synth_protected(core, turn, &speech, stops, &mut on_first)?;
                     } else {
                         synth(core, turn, &speech, kind != "progress", &mut on_first)?;
                     }
@@ -955,9 +957,10 @@ fn synth(core: &Core, turn: &Turn, speech: &str, keep: bool, on_first: &mut dyn 
 }
 
 /// An approval prompt: synthesized whole, on its own cancellation, then queued as uninterruptible audio. A person talking
-/// over the reply cancels the turn but not this question; "stop" flushes everything, this included.
-fn synth_protected(core: &Core, turn: &Turn, speech: &str, on_first: &mut dyn FnMut()) -> anyhow::Result<()> {
-    if !core.speak_replies.load(Ordering::SeqCst) {
+/// over the reply cancels the turn but not this question; "stop" flushes everything, this included, also while the
+/// question is still being synthesized.
+fn synth_protected(core: &Core, turn: &Turn, speech: &str, stops: u64, on_first: &mut dyn FnMut()) -> anyhow::Result<()> {
+    if !core.speak_replies.load(Ordering::SeqCst) || core.player.stops() != stops {
         return Ok(()); // the question is on screen, where it is answered anyway
     }
     core.voiced.lock().unwrap().push_back(speech.to_string());
@@ -968,14 +971,17 @@ fn synth_protected(core: &Core, turn: &Turn, speech: &str, on_first: &mut dyn Fn
         out.clear();
         rs.push(pcm, &mut out);
         all.extend_from_slice(&out);
-        true
+        core.player.stops() == stops
     })?;
+    if core.player.stops() != stops {
+        return Ok(());
+    }
     out.clear();
     rs.flush(&mut out);
     all.extend_from_slice(&out);
     on_first();
     if core.wait_playback {
-        core.player.push_protected(&all);
+        core.player.push_protected(&all, stops);
         // Held until heard, but not past an explicit stop (which empties the queue).
         while core.player.protected_queued() > 0 && !turn.cancel.is_cancelled() {
             std::thread::sleep(std::time::Duration::from_millis(10));

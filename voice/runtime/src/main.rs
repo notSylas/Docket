@@ -51,7 +51,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
              --wake-names A,B,C      how the assistant's name may be transcribed (default kivon,kivan,keyvon,keevan,keeven,kiven)
              --sleep-after SECONDS   how long the request may take to begin after a bare wake phrase (default 8)
              --listen wake|ptt|continuous|off   starting mode (LISTENING.md); --continuous-s SECONDS (default 120, max 600)
-             --speak on|off          read replies aloud (default on); the control lines speak on / speak off change it
+             --muted on              start with the microphone muted\n             --speak on|off          read replies aloud (default on); the control lines speak on / speak off change it
              --state-file PATH       listening state for the desktop, replaced atomically (LISTENING.md)
              --end-silence-ms MS     quiet that proposes an end of turn (default 576); the words and turn model then decide
              --turn-model on|off     hands-free: wait for a sentence that sounds unfinished (default on)
@@ -68,7 +68,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
   probe    for the desktop, JSON lines:  status | mic [--mic ID --speaker ID --seconds N] | speaker [--speaker ID]
   mic      live input level and speech detector:  --seconds N (default 10)  --keep DIR
  answering (default: kernel, the daemon's one conversation store; docket = legacy gateway):  --answerer kernel|docket|ollama  --conversation ID (join a named conversation; default: the session's current one, as the desktop)  --socket PATH (or DOCKET_SOCKET; never guessed)
-         scope, chosen here and never by voice:  --source NAME|ID  --folder PATH  --documents ID,ID
+         scope, chosen here and never by voice:  --source NAME|ID  --documents ID,ID  --folder PATH (docket answerer only)
          --proactivity off|low|balanced|high   how much KIVON may volunteer; offers only, never actions (default low)
          --control FILE             commands from another program, one per line: m = mute/unmute, x = cancel, mode ..., ptt start|end
          --stt-prompt on            give the recognizer the assistant's name as a prompt (off by default: it invents text on weak speech)
@@ -423,7 +423,8 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     if let Some(d) = &keep {
         std::fs::create_dir_all(d)?;
     }
-    let (mut muted, mut heard_count) = (false, 0u32);
+    // `--muted on`: started again by the window while muted. Applied before any frame is looked at.
+    let (mut muted, mut heard_count) = (args.get("muted", "off") == "on", 0u32);
     // What was on screen when speech was handed over, kept until the final words replace it (and `heard` as it then was).
     let mut sent_words: Option<(String, Option<u64>)> = None;
     let mut failed_since: Option<Instant> = None;
@@ -460,6 +461,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
         // Development only (`--wake off`, the default of the measurement tools): every utterance is a request.
         None => Mode::Continuous { until: None, back: listening::Base::Wake },
     };
+    if muted {
+        ear = None;
+    }
     let activation = Duration::from_secs_f64(args.num("sleep-after", listening::ACTIVATION.as_secs_f64())?);
     // The next thing said is a request without the wake phrase: after a bare wake phrase or a name interruption (bounded).
     let mut activated_until: Option<Instant> = None;
@@ -588,6 +592,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             let output = core.player.level();
             publisher.telemetry = listening::Telemetry {
                 capture,
+                muted,
                 level_db: (capture && listening).then(|| frame_db.round() as i32),
                 output_db: (output > 0.001).then(|| (20.0 * output.log10()).round() as i32),
                 phase: if recognising { Some("transcribing") } else if listening && capture && speaking_now { Some("speech") } else { None },
@@ -1482,7 +1487,10 @@ fn run() -> anyhow::Result<()> {
         }
         "kernel" => {
             let socket = socket.clone().ok_or_else(|| anyhow::anyhow!("pass --socket or set DOCKET_SOCKET (the real daemon is never assumed)"))?;
-            let k = kernel::KernelAnswerer::connect(&socket, args.opts.get("source").map(String::as_str), args.opts.get("conversation").map(String::as_str))?;
+            // The kernel has no folder scope. Refused rather than ignored: the person would believe it applied.
+            anyhow::ensure!(!args.has("folder"), "--folder is not supported by the agent kernel; use --source or --documents");
+            let k = kernel::KernelAnswerer::connect(&socket, args.opts.get("source").map(String::as_str), args.opts.get("documents").map(String::as_str),
+                                                    args.opts.get("conversation").map(String::as_str))?;
             eprintln!("Answering through the docketd agent kernel (the one conversation store shared with the desktop).");
             Box::new(k)
         }

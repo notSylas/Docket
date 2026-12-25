@@ -81,12 +81,8 @@ export function VoiceSettings({ voice, readiness, send, problem, shell, onMute, 
   const pick = (mic: string | null, speaker: string | null) => {
     const again = voice.running && mine;
     setApplying(again);
-    act(bridge.saveVoiceDevices(mic, speaker).then(async () => {
-      if (!again) return;
-      await bridge.stopVoice();
-      onStart();
-      setApplying(false);
-    }));
+    // Saving restarts a voice program this window started, in the mode and mute it had. One restart, done there.
+    act(bridge.saveVoiceDevices(mic, speaker).finally(() => setApplying(false)));
   };
   const run = (kind: 'mic' | 'speaker') => {
     setFailure('');
