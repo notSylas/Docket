@@ -47,6 +47,7 @@ fn tray(app: &tauri::App) -> tauri::Result<()> {
                 }
             }
             "quit" => {
+                crate::window::keep();
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {
                     let _ = voice::voice_stop().await;
@@ -75,6 +76,7 @@ fn watch(socket: PathBuf) {
                     }
                 }
             }
+            crate::window::keep();
             std::thread::sleep(Duration::from_secs(10));
         }
     });

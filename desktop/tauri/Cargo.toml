@@ -12,12 +12,12 @@ tauri = { version = "=2.11.6", features = ["tray-icon"] }
 serde_json = "1"
 gtk = "0.18"
 libc = "0.2"
-webkit2gtk = { version = "=2.0.2", features = ["v2_40"], optional = true }
+webkit2gtk = { version = "=2.0.2", features = ["v2_40"] }
 cairo-rs = { version = "0.18", features = ["png"], optional = true }
 
 [features]
 # Scripted screenshots and dialog answers for tests. Never enabled by the launcher.
-shots = ["dep:webkit2gtk", "dep:cairo-rs"]
+shots = ["dep:cairo-rs"]
 
 [build-dependencies]
 tauri-build = "=2.6.3"
