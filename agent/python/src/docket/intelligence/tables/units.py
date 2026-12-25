@@ -26,6 +26,26 @@ _CODE_RE = re.compile(rf"(?<![A-Za-z])(?:{_CODES})(?![A-Za-z])")
 _CELL_CODE_RE = re.compile(rf"^(?:({_CODES})\s*(.+)|(.+?)\s*({_CODES}))$")
 _SCALE_RE = re.compile(r"(?<![A-Za-z])(thousands?|millions?|billions?|lakhs?|crores?)(?![A-Za-z])", re.I)
 _PAREN_RE = re.compile(r"\(([^)]*)\)")
+# A scale abbreviated next to a currency ("$bn", "USD mn", "₹ in Cr", "£k"). Only next to a currency: alone, "m" is
+# metres and "Cr" may mean credit. "M" is kept as printed, because finance files use it for both thousand and million.
+_ABBREVIATED_SCALE_RE = re.compile(
+    rf"(?:(?<![A-Za-z])(?:{_CODES}|Rs\.?)(?![A-Za-z])|[$£€₹¥])\s*(?:in\s+)?"
+    r"(bn|mn|mm|m|k|crs?|lacs?|000s?|'000s?)(?![A-Za-z0-9])(?!\s*[&/-])", re.I)
+_ABBREVIATIONS = {"bn": "billions", "mn": "millions", "mm": "millions", "k": "thousands", "cr": "crores", "crs": "crores",
+                  "lac": "lakhs", "lacs": "lakhs"}
+
+
+def _abbreviated_scales(text: str) -> tuple[set[str], set[str]]:
+    """(scales, abbreviations read) that ``text`` prints next to a currency."""
+    found = {m.group(1) for m in _ABBREVIATED_SCALE_RE.finditer(text)}
+    return ({"thousands" if "000" in a else _ABBREVIATIONS.get(a.lower(), a) for a in found},
+            {a.lower() for a in found})
+
+
+def _unit_text(text: str) -> tuple[set[str], set[str]]:
+    """`parse_unit_text`, with the abbreviated scales it does not take."""
+    currencies, scales = parse_unit_text(text)
+    return currencies, scales | _abbreviated_scales(text)[0]
 _THOUSANDS_MARK_RE = re.compile(r"(?<!\d)(?:'000s?|000s|\(000\))(?!\d)")
 _MEASURES = MEASURE_WORDS
 #: Short measures that are also ordinary words or letters: only in parentheses.
@@ -144,6 +164,9 @@ def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
         measures -= _PERIOD_WORDS  # a heading group that says which periods the columns are ("Month (...) / Apr") is not a unit
     if counted:
         measures.add(counted)
+    abbreviated, read = _abbreviated_scales(header)
+    scales |= abbreviated
+    measures -= read  # the "m" of "($m)" is not metres
     return currencies, scales, measures, "%" in header or "percent" in header.lower()
 
 
@@ -152,6 +175,10 @@ def _format_currency(number_format: str) -> set[str]:
     found = set(_CODE_RE.findall(text))
     found |= {code for symbol, code in _SYMBOLS.items() if symbol in text.replace("[$", "[")}
     return found
+
+
+# Indian digit grouping ("12,34,567"). Ingestion keeps such a cell as its original text; it is read here, for arithmetic.
+_INDIAN_GROUPED_RE = re.compile(r"(?<![\d,.])\d{1,2}(?:,\d{2})+,\d{3}(?![\d,])")
 
 
 def parse_amount(text: str, *, delimiter: str | None = None) -> tuple[Decimal, str | None, bool] | None:
@@ -167,7 +194,7 @@ def parse_amount(text: str, *, delimiter: str | None = None) -> tuple[Decimal, s
     # "1,250" or "1.250" could be read two ways.
     if delimiter == ";" and re.search(r",|\.\d{3}(?!\d)", text):
         return None
-    derived = derive_value(text)
+    derived = derive_value(_INDIAN_GROUPED_RE.sub(lambda m: m.group().replace(",", ""), text))
     if not derived or derived["type"] != "number":
         return None
     symbol = _SYMBOLS.get(derived.get("currency", ""))
@@ -296,7 +323,7 @@ def read_number(
     if sheet_units:
         # A unit in the column heading or the cell wins; the sheet's own note
         # ("amounts in INR thousands") fills in what they leave out.
-        stated_currency, stated_scale = parse_unit_text(" ".join(sheet_units))
+        stated_currency, stated_scale = _unit_text(" ".join(sheet_units))
         if not percent and not measures:
             currencies = currencies or stated_currency
             scales = scales or (set() if heading_states_whole_units(header, table, column) else stated_scale)
@@ -453,7 +480,7 @@ def _statements(text: str, scope: str, origin: str, *, table_level: bool) -> lis
         parts += _BRACKET_RE.findall(text) + [m.group(0) for m in _SCALE_OF_DOLLARS_RE.finditer(text)]
     for part in parts:
         if table_level:
-            currencies, scales = parse_unit_text(part)
+            currencies, scales = _unit_text(part)
             measures = {m for m in measure_tokens(part) if len(m) > 1}
             percent = False
         else:
