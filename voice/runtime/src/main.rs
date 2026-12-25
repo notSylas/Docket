@@ -1537,7 +1537,10 @@ fn run() -> anyhow::Result<()> {
         "mic" => {
             let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
             if let Some(m) = args.opts.get("mic") {
-                println!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?.ok_or_else(|| anyhow::anyhow!("{m:?} is not connected"))?);
+                println!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?.ok_or_else(|| {
+                    let there: Vec<String> = mic::pulse_devices("sources").unwrap_or_default().into_iter().map(|d| d.1).collect();
+                    anyhow::anyhow!("{m:?} is not connected. Plug it in or name one of these with --mic: {}", there.join(" | "))
+                })?);
             }
             let aec = args.get("aec", "none").to_string();
             let mut vad = Some(load_vad(&root)?);
