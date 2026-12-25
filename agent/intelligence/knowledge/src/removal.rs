@@ -601,7 +601,7 @@ fn purge_feedback(
     let kept: Vec<u8> = events
         .iter()
         .filter(|e| !gone.contains(&e.1))
-        .flat_map(|e| e.0.iter().copied().chain([b'\n']))
+        .flat_map(|e| e.0.iter().copied().chain(*b"\n"))
         .collect();
     let temporary = folder.join(format!(".items-{}.tmp", std::process::id()));
     let mut file = std::fs::OpenOptions::new()
