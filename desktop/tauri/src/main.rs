@@ -4,9 +4,13 @@ mod background;
 mod daemon;
 mod dialog;
 mod endpoint;
+mod hotkey;
 mod local;
+mod prefs;
 mod remove;
+mod single;
 mod voice;
+mod window;
 #[cfg(feature = "shots")]
 mod shots;
 
@@ -95,8 +99,8 @@ async fn evidence(app: State<'_, App>, task_id: String, chunk_id: String) -> Res
 }
 
 #[tauri::command]
-async fn documents(app: State<'_, App>) -> Result<Value, String> {
-    request(app, "GET", "/v1/documents?limit=200&offset=0".into(), None).await
+async fn documents(app: State<'_, App>, offset: Option<u32>) -> Result<Value, String> {
+    request(app, "GET", format!("/v1/documents?limit=200&offset={}", offset.unwrap_or(0)), None).await
 }
 
 #[tauri::command]
@@ -139,6 +143,27 @@ async fn consent_review(handle: tauri::AppHandle, app: State<'_, App>, id: Strin
     confirm(handle, app, id, approval::proposal).await
 }
 
+/// This window's own settings. The page names a setting and a value; each is checked before it is kept.
+#[tauri::command]
+fn shell_settings() -> Value {
+    let mut out = prefs::settings();
+    out["voices"] = json!(prefs::VOICES);
+    out
+}
+
+#[tauri::command]
+async fn shell_settings_save(handle: tauri::AppHandle, app: State<'_, App>, changes: serde_json::Map<String, Value>) -> Result<Value, String> {
+    prefs::save(&changes)?;
+    window::apply_zoom(&handle);
+    let socket = app.socket.clone();
+    if ["voice", "speed", "volume", "diagnostic_log"].iter().any(|k| changes.contains_key(*k)) {
+        work(move || voice::restart(&socket)).await?;
+    } else if let Some(speak) = changes.get("speak_replies").and_then(Value::as_bool) {
+        let _ = local::voice_command(if speak { "speak on" } else { "speak off" }.into()); // only if it is running
+    }
+    Ok(shell_settings())
+}
+
 /// Open the native confirmation for one pending action and return what came of it.
 #[tauri::command]
 async fn action_review(handle: tauri::AppHandle, app: State<'_, App>, id: String) -> Result<Value, String> {
@@ -151,9 +176,13 @@ async fn confirm(handle: tauri::AppHandle, app: State<'_, App>, id: String, read
     if !approval::available() {
         return Err("This window cannot approve: the service did not open it. Start it with ./docket.".into());
     }
-    app.gate.enter(Instant::now())?;
+    let pause = app.gate.enter(Instant::now())?;
     let socket = app.socket.clone();
-    let out = work(move || review(&handle, &socket, &id, read)).await;
+    let out = work(move || {
+        std::thread::sleep(pause);
+        review(&handle, &socket, &id, read)
+    })
+    .await;
     app.gate.leave(Instant::now());
     out
 }
@@ -228,31 +257,48 @@ fn prefer_system_graphics() {
 fn main() {
     prefer_system_graphics(); // before anything else: the approval channel is adopted by the process that stays
     approval::adopt();
+    let listener = single::hand_over(&socket_path()); // exits here if a window is already open
     let builder = tauri::Builder::default().manage(App { socket: socket_path(), gate: Gate::default() });
     #[cfg(not(feature = "shots"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
-        local::import_choose, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness
+        local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness
     ]);
     #[cfg(feature = "shots")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
-        local::import_choose, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
+        local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
     ]);
     builder
-        .setup(|app| {
+        .setup(move |app| {
             let window = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
-                .title("Docket")
+                .title("Kivon")
                 .inner_size(1440.0, 900.0)
-                .min_inner_size(640.0, 520.0)
+                .min_inner_size(window::MIN.0, window::MIN.1)
                 .on_navigation(local)
                 .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
             #[cfg(feature = "shots")]
             let window = shots::prepare(window);
-            window.build()?;
+            let built = window.build()?;
+            window::prepare(&built);
+            let socket = app.state::<App>().socket.clone();
+            let watched = built.clone();
+            built.on_window_event(move |event| match event {
+                tauri::WindowEvent::DragDrop(drop) => local::dragged(&socket, drop),
+                tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Moved(_) => window::moved(&watched),
+                tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed => window::keep(),
+                _ => {}
+            });
             background::start(app);
+            voice::start_with_window(app.state::<App>().socket.clone());
+            if let Some(listener) = listener {
+                single::listen(app.handle().clone(), listener);
+            }
+            if single::wanted() == single::Ask::Talk {
+                voice::talk(app.state::<App>().socket.clone());
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

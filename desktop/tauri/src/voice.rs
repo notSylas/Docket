@@ -1,12 +1,14 @@
 //! The voice program as this window runs and tests it. The page chooses only from closed lists: which of two tests, and
-//! device identifiers the runtime itself listed. The program and its arguments are fixed here. Starting it is always a
-//! person's click, always in push-to-talk, so nothing is listened to until the microphone button is pressed.
-use crate::local;
+//! device identifiers the runtime itself listed, and settings from closed lists and bounded numbers. The program and its
+//! arguments are fixed here. It is started by a person's click or shortcut, in push-to-talk, so nothing is listened to
+//! until they ask; only if they chose so in the settings does it start with the window or come back in wake-phrase mode.
+use crate::{local, prefs};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -21,6 +23,8 @@ static TALK: Mutex<Option<Talk>> = Mutex::new(None);
 /// Why a program this window started stopped, until it is started again.
 static STOPPED: Mutex<Option<String>> = Mutex::new(None);
 static TEST: Mutex<Option<Child>> = Mutex::new(None);
+/// A press of the shortcut that is waiting for the program to be ready.
+static PRESSED: AtomicBool = AtomicBool::new(false);
 
 struct Runtime {
     bin: PathBuf,
@@ -84,8 +88,18 @@ pub fn voice_scope(documents: Vec<String>) -> Result<(), String> {
     std::fs::write(file, serde_json::json!(documents).to_string()).map_err(failed)
 }
 
+/// A running program takes a new choice only when started again, so it is, in the mode it was in.
 #[tauri::command]
-pub fn voice_devices_save(mic: Option<String>, speaker: Option<String>) -> Result<(), String> {
+pub async fn voice_devices_save(app: tauri::State<'_, crate::App>, mic: Option<String>, speaker: Option<String>) -> Result<(), String> {
+    let socket = app.socket.clone();
+    crate::work(move || {
+        save_devices(mic, speaker)?;
+        restart(&socket)
+    })
+    .await
+}
+
+fn save_devices(mic: Option<String>, speaker: Option<String>) -> Result<(), String> {
     if [&mic, &speaker].into_iter().flatten().any(|d| !device_id(d)) {
         return Err("That is not an audio device.".into());
     }
@@ -118,6 +132,40 @@ fn probe_status(r: &Runtime) -> Result<Value, String> {
     reader.join().ok().and_then(|t| serde_json::from_str(t.lines().next()?).ok()).ok_or_else(|| failed("the runtime answered nothing"))
 }
 
+/// The saved identifier, if it still names exactly one device, which is what the runtime insists on.
+fn present(wanted: &str, devices: &Value) -> bool {
+    let wanted = wanted.to_lowercase();
+    let names = |d: &&Value| ["id", "name"].iter().any(|k| d[*k].as_str().is_some_and(|v| v.to_lowercase().contains(&wanted)));
+    devices.as_array().is_some_and(|all| all.iter().filter(names).count() == 1)
+}
+
+/// Which saved devices are not there. Nothing is called missing when the sound server could not be asked.
+fn missing(status: &Value, mic: Option<&str>, speaker: Option<&str>) -> (bool, bool) {
+    if status["audio_server"] != json!(true) {
+        return (false, false);
+    }
+    (mic.is_some_and(|m| !present(m, &status["microphones"])), speaker.is_some_and(|s| !present(s, &status["speakers"])))
+}
+
+/// For a test: the saved devices, leaving out any that are unplugged, and whether one was left out. The talking program
+/// does this for itself and says so; the test program insists on the devices it is given.
+fn usable(r: &Runtime) -> (Option<String>, Option<String>, bool) {
+    let (mut mic, mut speaker) = saved();
+    let mut gone = (false, false);
+    if mic.is_some() || speaker.is_some() {
+        if let Ok(status) = probe_status(r) {
+            gone = missing(&status, mic.as_deref(), speaker.as_deref());
+        }
+    }
+    if gone.0 {
+        mic = None;
+    }
+    if gone.1 {
+        speaker = None;
+    }
+    (mic, speaker, gone.0 || gone.1)
+}
+
 #[tauri::command]
 pub async fn voice_diagnose() -> Result<Value, String> {
     crate::work(|| {
@@ -129,6 +177,8 @@ pub async fn voice_diagnose() -> Result<Value, String> {
             }
             Err(e) => json!({"installed": false, "problem": e, "audio_server": false, "microphones": [], "speakers": [], "components": []}),
         };
+        let gone = missing(&out, mic.as_deref(), speaker.as_deref());
+        out["missing"] = json!({"mic": gone.0, "speaker": gone.1});
         out["saved"] = json!({"mic": mic, "speaker": speaker});
         Ok(out)
     })
@@ -136,6 +186,32 @@ pub async fn voice_diagnose() -> Result<Value, String> {
 }
 
 // ----------------------------------------------------------------------------------------------------------- the program
+
+/// A sentence a person can act on, from the last thing the program said.
+fn friendly(said: &str) -> String {
+    let low = said.to_lowercase();
+    // The runtime's own sentences already say what to do.
+    if ["already running", "restart kivon", "settings, voice"].iter().any(|w| low.contains(w)) {
+        return said.trim().trim_start_matches("Error: ").chars().take(300).collect();
+    }
+    let has = |words: &[&str]| words.iter().any(|w| low.contains(w));
+    let why = if has(&["matches 0 of the", "no input device", "microphone", "pactl", "pulse", "pipewire", "alsa"]) {
+        "The microphone or loudspeaker could not be opened. Check that it is plugged in, or choose another in Settings."
+    } else if has(&["no such file", "not found", "missing"]) {
+        "A part of the voice program is not installed."
+    } else if has(&["out of memory", "cuda", "cannot allocate"]) {
+        "There was not enough memory to load the speech models."
+    } else if has(&["timed out", "timeout", "did not become ready"]) {
+        "The speech models took too long to load. Try again."
+    } else if has(&["docketd", "socket", "connection refused"]) {
+        "The voice program could not reach the assistant."
+    } else {
+        "Something went wrong inside the voice program."
+    };
+    // The program's own words stay at the end, for whoever has to look into it.
+    let detail: String = said.trim().chars().take(200).collect();
+    if detail.is_empty() { why.to_string() } else { format!("{why} (Details: {detail})") }
+}
 
 /// What is known about a program that has not (or no longer) published a state.
 pub fn lifecycle() -> Value {
@@ -149,7 +225,7 @@ pub fn lifecycle() -> Value {
                 let why = said.iter().rev().find(|l| l.starts_with("Error") || l.contains("failed") || l.contains("stopped"))
                     .or_else(|| said.back()).cloned().unwrap_or_default();
                 let ok = matches!(status, Ok(Some(s)) if s.success());
-                *STOPPED.lock().unwrap() = (!ok).then(|| format!("The voice program stopped. {why}"));
+                *STOPPED.lock().unwrap() = (!ok).then(|| format!("The voice program stopped. {}", friendly(&why)));
                 drop(said);
                 *talk = None;
             }
@@ -158,7 +234,28 @@ pub fn lifecycle() -> Value {
     json!({"started_here": false, "problem": STOPPED.lock().unwrap().clone()})
 }
 
+/// The settings as the runtime's arguments. `mode` is what to listen in from the start.
+fn options(settings: &Value, mode: &str) -> Vec<String> {
+    let text = |v: &Value, usual: &str| v.as_str().unwrap_or(usual).to_string();
+    let number = |k: &str, usual: f64| settings[k].as_f64().unwrap_or(usual).to_string();
+    let speak = if settings["speak_replies"] == json!(false) { "off" } else { "on" };
+    ["--listen", mode, "--speak", speak, "--voice", &text(&settings["voice"], "F1"), "--rate", &number("speed", 1.0), "--gain", &number("volume", 0.8)]
+        .map(String::from)
+        .to_vec()
+}
+
+/// Push-to-talk, unless the person asked for the wake phrase to be remembered and was last using it. Continuous mode
+/// ends by itself and is never brought back.
+fn first_mode(settings: &Value, last: &Value) -> &'static str {
+    if settings["remember_mode"] == json!(true) && last.as_str() == Some("wake") { "wake" } else { "ptt" }
+}
+
 fn start(socket: &Path) -> Result<(), String> {
+    let mode = first_mode(&prefs::settings(), &prefs::noted("mode"));
+    start_in(socket, mode)
+}
+
+fn start_in(socket: &Path, mode: &str) -> Result<(), String> {
     if local::current_state()["running"] == json!(true) {
         return Err("Voice is already running.".into());
     }
@@ -178,11 +275,22 @@ fn start(socket: &Path) -> Result<(), String> {
     let _ = std::fs::remove_file(&control);
     std::fs::File::create_new(&control).map_err(failed)?;
     let mut c = command(&r);
-    c.args(["talk", "--answerer", "kernel", "--hands-free", "--listen", "ptt", "--wake", "on", "--partials", "on", "--tts", "supertonic", "--voice", "F1", "--assistant", "Kivon"])
+    let settings = prefs::settings();
+    c.args(["talk", "--answerer", "kernel", "--hands-free", "--wake", "on", "--partials", "on", "--tts", "supertonic", "--assistant", "Kivon"])
+        .args(options(&settings, mode))
         .arg("--socket").arg(socket).arg("--state-file").arg(state).arg("--control").arg(control);
     if let Some(scope) = scope_file() {
         c.env("DOCKET_VOICE_SCOPE", scope);
     }
+    // What was said is written to disk only if the person turned the diagnostic log on.
+    if settings["diagnostic_log"] == json!(true) {
+        if let Some(log) = local::voice_file("DOCKET_VOICE_LOG", "voice.jsonl") {
+            use std::os::unix::fs::OpenOptionsExt;
+            std::fs::OpenOptions::new().create(true).append(true).mode(0o600).open(&log).map_err(failed)?;
+            c.arg("--log").arg(log);
+        }
+    }
+    // A saved device that is unplugged is the runtime's to handle: it uses the default and says so.
     let (mic, speaker) = saved();
     if let Some(m) = mic {
         c.args(["--mic", &m]);
@@ -217,23 +325,98 @@ pub async fn voice_start(app: tauri::State<'_, crate::App>) -> Result<(), String
 }
 
 /// Stops only a program this window started: closing its input asks it to quit; after a moment it is ended.
+fn stop() -> Result<(), String> {
+    PRESSED.store(false, Ordering::SeqCst);
+    let Some(mut t) = TALK.lock().unwrap().take() else { return Err("This window did not start the voice program.".into()) };
+    if let Some(mut input) = t.stdin.take() {
+        let _ = input.write_all(b"q\n");
+    }
+    let end = Instant::now() + Duration::from_secs(4);
+    while matches!(t.child.try_wait(), Ok(None)) && Instant::now() < end {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let _ = t.child.kill();
+    let _ = t.child.wait();
+    *STOPPED.lock().unwrap() = None;
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn voice_stop() -> Result<(), String> {
-    crate::work(|| {
-        let Some(mut t) = TALK.lock().unwrap().take() else { return Err("This window did not start the voice program.".into()) };
-        if let Some(mut input) = t.stdin.take() {
-            let _ = input.write_all(b"q\n");
+    crate::work(stop).await
+}
+
+pub fn started_here() -> bool {
+    lifecycle()["started_here"] == json!(true)
+}
+
+/// Start a program this window is running again, so that changed settings take hold. Otherwise nothing happens.
+pub fn restart(socket: &Path) -> Result<(), String> {
+    if !started_here() {
+        return Ok(());
+    }
+    let mode = if local::current_state()["mode"] == json!("wake") { "wake" } else { "ptt" };
+    stop()?;
+    start_in(socket, mode)
+}
+
+/// Start voice with the window, if the person chose that.
+pub fn start_with_window(socket: std::path::PathBuf) {
+    if prefs::settings()["start_voice"] == json!(true) {
+        std::thread::spawn(move || {
+            if let Err(e) = start(&socket) {
+                *STOPPED.lock().unwrap() = Some(e);
+            }
+        });
+    }
+}
+
+/// What a press means, given what the running program says it is doing.
+fn press(state: &Value) -> &'static [&'static str] {
+    match (state["state"].as_str(), state["mode"].as_str()) {
+        (Some("activated"), _) => &["ptt end"],
+        (_, Some("off")) => &["mode ptt", "ptt start"],
+        _ => &["ptt start"],
+    }
+}
+
+/// The shortcut or the tray's "Talk": talk, or send what was said. Starts the program first if it is not running.
+pub fn talk(socket: std::path::PathBuf) {
+    std::thread::spawn(move || {
+        let state = local::current_state();
+        if state["running"] == json!(true) {
+            for command in press(&state) {
+                let _ = local::voice_command((*command).to_string());
+            }
+            return;
         }
-        let end = Instant::now() + Duration::from_secs(4);
-        while matches!(t.child.try_wait(), Ok(None)) && Instant::now() < end {
-            std::thread::sleep(Duration::from_millis(50));
+        if PRESSED.swap(true, Ordering::SeqCst) {
+            return; // already waiting for it to be ready
         }
-        let _ = t.child.kill();
-        let _ = t.child.wait();
-        *STOPPED.lock().unwrap() = None;
-        Ok(())
-    })
-    .await
+        if !started_here() {
+            if let Err(e) = start(&socket) {
+                PRESSED.store(false, Ordering::SeqCst);
+                *STOPPED.lock().unwrap() = Some(e.clone());
+                let _ = local::notify(e);
+                return;
+            }
+        }
+        let end = Instant::now() + Duration::from_secs(120);
+        while PRESSED.load(Ordering::SeqCst) && Instant::now() < end {
+            let state = local::current_state();
+            if state["running"] == json!(true) {
+                for command in press(&state) {
+                    let _ = local::voice_command((*command).to_string());
+                }
+                break;
+            }
+            if !started_here() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        PRESSED.store(false, Ordering::SeqCst);
+    });
 }
 
 // --------------------------------------------------------------------------------------------------------------- tests
@@ -247,9 +430,12 @@ pub async fn voice_test(kind: String, on_event: tauri::ipc::Channel<Value>) -> R
     };
     crate::work(move || {
         let r = runtime()?;
-        let (mic, speaker) = saved();
+        let (mic, speaker, unplugged) = usable(&r);
+        if unplugged {
+            let _ = on_event.send(json!({"event": "notice", "message": "A device you chose is not connected, so this test uses the computer's default."}));
+        }
         let mut c = command(&r);
-        c.args(["probe", kind]);
+        c.args(["probe", kind]).args(["--gain", &prefs::settings()["volume"].as_f64().unwrap_or(0.8).max(0.1).to_string()]);
         if let Some(m) = mic.filter(|_| kind == "mic") {
             c.args(["--mic", &m]);
         }
@@ -302,5 +488,45 @@ mod tests {
         for bad in ["", "--verbose", "a b", "a;b", "$(x)", "a\n"] {
             assert!(!super::device_id(bad), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn an_unplugged_device_is_noticed() {
+        use super::*;
+        let status = json!({"audio_server": true, "microphones": [{"id": "alsa_input.usb-one", "name": "USB One"}], "speakers": []});
+        assert_eq!(missing(&status, Some("alsa_input.usb-one"), None), (false, false));
+        assert_eq!(missing(&status, Some("alsa_input.usb-two"), Some("alsa_output.x")), (true, true));
+        assert_eq!(missing(&json!({"audio_server": false, "microphones": []}), Some("a"), None), (false, false));
+    }
+
+    #[test]
+    fn settings_become_arguments_and_only_a_chosen_wake_phrase_comes_back() {
+        use super::*;
+        let off = json!({"remember_mode": false, "voice": "M2", "speed": 1.2, "volume": 0.0, "speak_replies": false});
+        assert_eq!(first_mode(&off, &json!("wake")), "ptt");
+        let on = json!({"remember_mode": true});
+        assert_eq!(first_mode(&on, &json!("wake")), "wake");
+        assert_eq!(first_mode(&on, &json!("continuous")), "ptt");
+        assert_eq!(options(&off, "ptt"), ["--listen", "ptt", "--speak", "off", "--voice", "M2", "--rate", "1.2", "--gain", "0"]);
+        assert_eq!(options(&on, "wake")[..4], ["--listen", "wake", "--speak", "on"]);
+        // Interrupting by voice has not met its acceptance figures and is not offered.
+        assert!(!options(&on, "wake").iter().any(|a| a == "--voice-stop" || a == "--barge-in"));
+    }
+
+    #[test]
+    fn a_press_starts_or_sends() {
+        use super::*;
+        assert_eq!(press(&json!({"state": "activated", "mode": "ptt"})), ["ptt end"]);
+        assert_eq!(press(&json!({"state": "disabled", "mode": "off"})), ["mode ptt", "ptt start"]);
+        assert_eq!(press(&json!({"state": "standby", "mode": "ptt"})), ["ptt start"]);
+    }
+
+    #[test]
+    fn a_failure_is_put_plainly() {
+        use super::*;
+        assert!(friendly("Error: \"alsa_input.x\" matches 0 of the sources: A | B").starts_with("The microphone or loudspeaker"));
+        assert!(friendly("Error: boom").contains("Details: Error: boom"));
+        assert_eq!(friendly("Error: Voice is already running: another program is listening. Stop it first."), "Voice is already running: another program is listening. Stop it first.");
+        assert!(!friendly("").contains("Details"));
     }
 }
