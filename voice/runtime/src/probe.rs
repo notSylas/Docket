@@ -65,7 +65,8 @@ fn components(root: &Path) -> Vec<Value> {
     let gpu = has("build/whisper.cpp/build-hip/bin/whisper-server") && has(&format!("models/whisper/{}", engines::GPU_STT));
     let parakeet = has("models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt") && has(".venv/bin/python") && has("tools/parakeet_server.py");
     let small = has("build/whisper.cpp/build/bin/whisper-server") && has(&format!("models/whisper/{}", engines::CPU_STT));
-    let item = |id: &str, title: &str, ok: bool, missing: &str| json!({"id": id, "title": title, "ok": ok, "detail": if ok { "" } else { missing }});
+    // What is missing is named with the folder it was looked for in, so that it can be put there.
+    let item = |id: &str, title: &str, ok: bool, missing: &str| json!({"id": id, "title": title, "ok": ok, "detail": if ok { String::new() } else { format!("{missing} (looked in {})", root.display()) }});
     vec![
         item("vad", "Speech detector", has("models/silero_vad.onnx") && Path::new(&ort_lib(root)).exists(), "models/silero_vad.onnx or ONNX Runtime is missing"),
         item("stt", "Speech recognition", gpu || parakeet || small, "no recognition model is installed (whisper.cpp or Parakeet)"),
@@ -80,11 +81,23 @@ fn choose(opts: &HashMap<String, String>, key: &str, kind: &str, var: &str) -> a
     match opts.get(key) {
         None => Ok(None),
         Some(id) => {
-            let list = pactl(&["list", "short", kind]).ok_or_else(|| anyhow::anyhow!("The sound server is not answering."))?;
-            anyhow::ensure!(list.lines().any(|l| l.split('\t').nth(1) == Some(id.as_str())), "The selected device is not connected.");
+            let list = pactl(&["list", "short", kind]).ok_or_else(|| anyhow::anyhow!("The sound server is not answering. Restart the computer's sound service (or sign out and in), then try again."))?;
+            anyhow::ensure!(list.lines().any(|l| l.split('\t').nth(1) == Some(id.as_str())), "The selected device is not connected. Plug it in, or choose another above.");
             std::env::set_var(var, id);
             Ok(Some("pulse"))
         }
+    }
+}
+
+/// Why the microphone about to be tested cannot hear, when the sound server already knows.
+fn unusable(microphones: &[Value], wanted: Option<&str>) -> Option<(&'static str, &'static str)> {
+    let chosen = microphones.iter().find(|d| wanted.map_or(d["default"] == true, |w| d["id"] == w));
+    if microphones.is_empty() {
+        Some(("no_microphone", "No microphone is connected. Plug one in, then test again."))
+    } else if chosen.is_some_and(|d| d["muted"] == true) {
+        Some(("muted", "The microphone is muted. Unmute it in the system's sound settings, then test again."))
+    } else {
+        None
     }
 }
 
@@ -111,10 +124,15 @@ fn mic(root: &Path, opts: &HashMap<String, String>, gain: f32) -> anyhow::Result
     let seconds: f64 = opts.get("seconds").and_then(|s| s.parse().ok()).unwrap_or(4.0f64).clamp(1.0, 10.0);
     let input = choose(opts, "mic", "sources", "PULSE_SOURCE")?;
     let output = choose(opts, "speaker", "sinks", "PULSE_SINK")?;
+    // Said before recording: four seconds of silence would not tell these apart.
+    let wanted = opts.get("mic").cloned();
+    if let Some((code, message)) = devices("sources", "get-default-source").and_then(|all| unusable(&all, wanted.as_deref())) {
+        return Ok(fail(code, message));
+    }
     let stats = Arc::new(DeviceStats::default());
     let (stream, rx, rate) = match audio::capture(input, stats.clone()) {
         Ok(c) => c,
-        Err(e) => return Ok(fail("microphone_unavailable", format!("The microphone could not be opened: {e}"))),
+        Err(e) => return Ok(fail("microphone_unavailable", format!("The microphone could not be opened. Check the computer's sound service, and that no other program holds it. ({e})"))),
     };
     let (mut raw, mut window, mut started) = (Vec::new(), Vec::new(), None::<Instant>);
     while started.map_or(true, |t| t.elapsed().as_secs_f64() < seconds) {
@@ -170,7 +188,7 @@ fn speaker(root: &Path, opts: &HashMap<String, String>, gain: f32) -> anyhow::Re
     let output = choose(opts, "speaker", "sinks", "PULSE_SINK")?;
     let (_stream, player, _reference) = match audio::playback(output, gain, Arc::new(DeviceStats::default())) {
         Ok(p) => p,
-        Err(e) => return Ok(fail("speaker_unavailable", format!("The loudspeaker could not be opened: {e}"))),
+        Err(e) => return Ok(fail("speaker_unavailable", format!("The loudspeaker could not be opened. Check the computer's sound service, or choose another speaker. ({e})"))),
     };
     say(json!({"event": "playing", "what": "tone"}));
     let tone: Vec<f32> = (0..12000).map(|i| {
@@ -232,7 +250,11 @@ mod tests {
     #[test]
     fn monitors_are_not_microphones_and_mute_and_default_are_read() {
         let text = "Source #1\n\tName: a.monitor\n\tDescription: Loopback\nSource #2\n\tName: usb\n\tDescription: USB Mic\n\tMute: yes\n";
-        assert_eq!(parse_devices(text, "usb"), vec![json!({"id": "usb", "name": "USB Mic", "muted": true, "default": true})]);
+        let found = parse_devices(text, "usb");
+        assert_eq!(found, vec![json!({"id": "usb", "name": "USB Mic", "muted": true, "default": true})]);
+        assert_eq!(unusable(&found, None).unwrap().0, "muted");
+        assert_eq!(unusable(&found, Some("usb")).unwrap().0, "muted");
+        assert_eq!(unusable(&[], None).unwrap().0, "no_microphone");
     }
 }
 

@@ -118,7 +118,7 @@ export function VoiceSettings({ voice, readiness, send, problem, shell, onMute, 
   return (
     <>
       <h3>Voice</h3>
-      <Row title={service} help={voice.running ? capture : notInstalled ? <>Voice is not installed yet.<details><summary>How to install</summary>For whoever set up this computer, in a terminal: <code>{install.action}</code></details></> : 'Speech is recognised and spoken on this computer. English only for now.'}>
+      <Row title={service} help={voice.running ? capture : notInstalled ? <>Voice is not installed yet.<details><summary>How to install</summary>For whoever set up this computer: <code>{install.action}</code></details></> : !voice.running && missing.length > 0 ? `Voice cannot start: ${missing.map(c => c.title.toLowerCase()).join(', ')} missing. Details at the bottom of this page.` : 'Speech is recognised and spoken on this computer. English only for now.'}>
         <div className="pair">
           {!voice.running && !voice.starting && <button className="secondary" onClick={onStart} disabled={found?.installed === false}>Start voice</button>}
           {voice.running && (voice.state === 'processing' || voice.state === 'speaking') && <button className="secondary" onClick={() => send('x')}>Interrupt</button>}

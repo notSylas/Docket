@@ -248,8 +248,10 @@ class Model:
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                outer.seen.append((time.monotonic(), body))
-                value, delay = outer.next.popleft() if outer.next else (reply("Understood."), 0)
+                asked = "messages" in body  # the service also loads the model ahead of time; that answers nothing
+                if asked:
+                    outer.seen.append((time.monotonic(), body))
+                value, delay = outer.next.popleft() if asked and outer.next else (reply("Understood."), 0)
                 time.sleep(delay)
                 out = json.dumps({"message": {"role": "assistant", "content": json.dumps(value)}, "done": True}).encode()
                 try:
@@ -409,6 +411,9 @@ class Voice:
     def ready(self, timeout=90):
         if not self.wait(0, "session_start", timeout):
             raise RuntimeError(f"voice program did not start; see {self.out.name}")
+        # The session starts before the microphone is open; speech played in between is cut and ignored.
+        if not self.wait(0, "listening_state", 30):
+            raise RuntimeError(f"voice program did not start listening; see {self.out.name}")
         time.sleep(1.5)
         return time.monotonic() - self.started
 

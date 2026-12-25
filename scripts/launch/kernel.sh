@@ -201,6 +201,10 @@ else
   read -ra build_args <<< "$(docket_build_args "${KERNEL_UI:-egui}" "$protoc")"
   (cd "$repo" && cargo build --release --offline -q "${build_args[@]}") || die "cargo build failed (a fresh clone needs \`cargo fetch\` once; see the README)"
   [ "${KERNEL_UI:-egui}" != web ] || build_web
+  # Voice is optional: with its speech models here, its program is built too, and a failure does not stop the start.
+  if [ "$profile" != core ] && [ "${KERNEL_UI:-egui}" = web ] && [ -d "$repo/voice/models" ]; then
+    "$repo/voice/build.sh" || echo "kernel: WARNING: the voice program did not build; voice is unavailable (voice/build.sh shows why)." >&2
+  fi
 fi
 for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
 exports="$("$cli" env "$SETTINGS")" || die "could not read $SETTINGS"

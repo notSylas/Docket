@@ -44,8 +44,8 @@ fn runtime() -> Result<Runtime, String> {
         .or_else(|| set("DOCKET_PREFIX").map(|p| p.join("bin/docket-voice-rd")).filter(|p| p.is_file()))
         .or_else(|| tree.as_ref().map(|v| v.join("runtime/target/release/docket-voice-rd")))
         .filter(|p| p.is_file())
-        .ok_or("The voice runtime is not installed or not built (voice/runtime: cargo build --release).")?;
-    let root = set("VOICE_RD_ROOT").or_else(|| set("DOCKET_PREFIX").map(|p| p.join("voice")).filter(|p| p.is_dir())).or(tree).ok_or("The voice models folder was not found.")?;
+        .ok_or("The voice program is not built. In the Docket folder run voice/build.sh (or start again with ./docket start --ui web), then check again.")?;
+    let root = set("VOICE_RD_ROOT").or_else(|| set("DOCKET_PREFIX").map(|p| p.join("voice")).filter(|p| p.is_dir())).or(tree).ok_or("The voice folder with the speech models was not found. Set VOICE_RD_ROOT to it and start Kivon again.")?;
     Ok(Runtime { bin, root })
 }
 
@@ -175,6 +175,39 @@ fn usable(r: &Runtime) -> (Option<String>, Option<String>, bool) {
         speaker = None;
     }
     (mic, speaker, gone.0 || gone.1)
+}
+
+/// The "Voice conversation" line of the installed-features list, from what this window would actually start. The other
+/// lines are left as they are.
+pub fn in_readiness(mut list: Value) -> Value {
+    let found = runtime().and_then(|r| probe_status(&r));
+    if let Some(row) = list["features"].as_array_mut().and_then(|rows| rows.iter_mut().find(|r| r["id"] == "voice")) {
+        let (status, action) = voice_row(&found);
+        row["status"] = json!(status);
+        row["action"] = action.map_or(Value::Null, Value::String);
+    }
+    list
+}
+
+fn voice_row(found: &Result<Value, String>) -> (&'static str, Option<String>) {
+    let status = match found {
+        Ok(v) => v,
+        Err(e) => return ("needs_install", Some(e.clone())),
+    };
+    let missing: Vec<String> = status["components"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["ok"] != json!(true))
+        .map(|c| format!("{}: {}", c["title"].as_str().unwrap_or("A part"), c["detail"].as_str().unwrap_or("missing")))
+        .collect();
+    if status["components"].as_array().is_none_or(Vec::is_empty) {
+        ("unknown", None)
+    } else if missing.is_empty() {
+        ("ready", None)
+    } else {
+        ("needs_install", Some(missing.join("; ")))
+    }
 }
 
 #[tauri::command]
@@ -692,6 +725,16 @@ mod tests {
         assert_eq!(mine(&mut held, 1), None);
         assert_eq!((mine(&mut held, 2), held), (Some("newer"), None));
         assert_eq!(speaker_voice(&json!({"voice": "M2", "speed": 1.2})), ["--voice", "M2", "--rate", "1.2"]);
+    }
+
+    #[test]
+    fn the_installed_list_says_what_the_voice_program_says() {
+        use super::*;
+        let part = |ok: bool| json!({"title": "Speech detector", "ok": ok, "detail": "the model is missing"});
+        assert_eq!(voice_row(&Ok(json!({"components": [part(true)]}))), ("ready", None));
+        assert_eq!(voice_row(&Ok(json!({"components": [part(true), part(false)]}))), ("needs_install", Some("Speech detector: the model is missing".into())));
+        assert_eq!(voice_row(&Err("not built".into())), ("needs_install", Some("not built".into())));
+        assert_eq!(voice_row(&Ok(json!({}))).0, "unknown");
     }
 
     #[test]
