@@ -12,7 +12,7 @@ use super::{csv, Unsure};
 use crate::office::Recipe;
 use crate::pyfmt::is_space;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Kind {
     Text,
     Markdown,
@@ -316,6 +316,11 @@ pub struct Prepared {
 impl Prepared {
     pub fn chunks(&self) -> usize {
         self.units.len()
+    }
+
+    /// The encoding was guessed: the bytes are not UTF-8 and were read as Windows-1252.
+    pub fn guessed_encoding(&self) -> bool {
+        self.decoded.as_ref().is_some_and(|d| d.lossy)
     }
 
     /// `(text, locator JSON, heading)` of each chunk, as stored.
