@@ -10,7 +10,7 @@ export function ModelReadiness({ readiness, problem, onCheck }: { readiness: Rea
       {!readiness && !problem && <p className="note">Checking…</p>}
       {problem && <><p className="note" role="alert">Kivon could not check what is installed.</p><details className="note"><summary>Details</summary>{problem}</details></>}
       {readiness?.features.map(f => (
-        <Row key={f.id} title={f.title} help={f.status !== 'ready' && f.action ? <details><summary>How to install</summary>For whoever set up this computer, in a terminal: <code>{f.action}</code></details> : undefined}><span className="value">{WORDS[f.status] ?? f.status}</span></Row>
+        <Row key={f.id} title={f.title} help={f.status !== 'ready' && f.action ? <details><summary>How to install</summary>For whoever set up this computer: <code>{f.action}</code></details> : undefined}><span className="value">{WORDS[f.status] ?? f.status}</span></Row>
       ))}
       <div className="buttons"><button className="secondary" onClick={onCheck}>Check again</button></div>
     </>
