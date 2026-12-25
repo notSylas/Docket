@@ -36,7 +36,8 @@ from docket.documents.parsing.xlsx_wrapper import ParsedWorkbook, RowData, Sheet
 
 # Bump when the context rules above change: it is part of the xlsx chunk recipe,
 # so already-ingested workbooks are reported stale (`docket ingest --rechunk`).
-XLSX_CONTEXT_VERSION = 2  # 2: row text carries the heading-band path and the section label
+# 3: notes that name a sheet stay with it; hidden sheets/columns, headerless sheets and number formats are read correctly
+XLSX_CONTEXT_VERSION = 3
 
 ITEM_MAX_CHARS = 80
 SHEET_CONTEXT_MAX_CHARS = 270
@@ -138,6 +139,12 @@ def _cap(items: list[str], limit: int) -> list[str]:
     return out
 
 
+def _applies(line: str, sheet_name: str, all_names: list[str]) -> bool:
+    """A note that names sheets applies to those sheets only; a note that names none applies to every sheet."""
+    named = [n for n in all_names if re.search(rf"(?<![A-Za-z0-9]){re.escape(n)}(?![A-Za-z0-9])", line, re.IGNORECASE)]
+    return not named or sheet_name in named
+
+
 def build_sheet_contexts(workbook: ParsedWorkbook) -> dict[str, list[str]]:
     """Sheet name -> sheet-level context items (see module docstring)."""
     stem = _stem(workbook.source_path)
@@ -146,6 +153,7 @@ def build_sheet_contexts(workbook: ParsedWorkbook) -> dict[str, list[str]]:
         if _NOTES_SHEET.search(sheet.name):
             notes += _notes_lines(sheet)
 
+    names = [s.name for s in workbook.sheets if not _NOTES_SHEET.search(s.name)]
     result: dict[str, list[str]] = {}
     for sheet in workbook.sheets:
         is_notes = bool(_NOTES_SHEET.search(sheet.name))
@@ -155,7 +163,7 @@ def build_sheet_contexts(workbook: ParsedWorkbook) -> dict[str, list[str]]:
         for src in fy_sources:
             fy += fiscal_year_items(src)
         periods = [m.group(1) for src in (stem, sheet.name) for m in _PERIOD.finditer(src)]
-        lines = [] if is_notes else notes
+        lines = [] if is_notes else [n for n in notes if _applies(n, sheet.name, names)]
         items = _dedupe(fy + periods + [_trim(t) for t in (*lines, *titles)])
         result[sheet.name] = _cap(items, SHEET_CONTEXT_MAX_CHARS)
     return result
@@ -215,7 +223,8 @@ def sheet_scope_lines(workbook: ParsedWorkbook, sheet_name: str) -> dict[str, li
     for src in (stem, sheet.name, *titles):
         fiscal += fiscal_year_items(src)[::2]  # as written; skip the spaced twin
     periods = [m.group(1) for src in (stem, sheet.name) for m in _PERIOD.finditer(src)]
-    scope = [] if is_notes else notes
+    names = [s.name for s in workbook.sheets if not _NOTES_SHEET.search(s.name)]
+    scope = [] if is_notes else [n for n in notes if _applies(n, sheet.name, names)]
     return {
         "fiscal_year": _dedupe(fiscal),
         "period": _dedupe(periods),

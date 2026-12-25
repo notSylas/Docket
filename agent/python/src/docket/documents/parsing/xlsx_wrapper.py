@@ -30,7 +30,10 @@ from datetime import date, datetime
 from importlib.metadata import version
 from pathlib import Path
 
+from openpyxl.utils import column_index_from_string, get_column_letter
+
 from docket.documents.parsing.filecheck import check_file_signature
+from docket.documents.parsing.xlsx_budget import check_workbook_budget
 
 # Literal cell values Excel itself writes into a cell when a formula's cached
 # result is an error. openpyxl has no distinct "error" value type for this --
@@ -106,6 +109,8 @@ class SheetData:
     merged_ranges: list[str]
     hidden_columns: list[str]  # column letters
     filtered: bool
+    hidden: bool = False  # the worksheet itself is hidden: indexed, and labelled as hidden wherever it is shown
+    unsupported: tuple[str, ...] = ()  # content on the sheet that is not indexed ("2 chart(s)")
 
 
 @dataclass
@@ -157,24 +162,34 @@ class UnsupportedSpreadsheetFormatError(Exception):
         )
 
 
-def _scaling_hint(number_format: str | None) -> str | None:
-    """Detect Excel's "scale by 1000 per trailing comma" convention, e.g.
-    ``#,##0,`` displays a value divided by 1,000 ("amounts in thousands"),
-    ``#,##0,,`` by 1,000,000. Doc 02 section 4: "scaling such as 'amounts in
-    thousands'" must be preserved when detectable from the number format.
+_LITERALS = re.compile(r'"[^"]*"|\\.|[_*].|\[[^\]]*\]')
 
-    Heuristic, not a full number-format parser: strips quoted literal
-    sections (e.g. a custom `"K"` suffix) so they can't be mistaken for -- or
-    hide -- a trailing scaling comma, then looks for one or more commas
-    immediately after the last digit/`#` placeholder in the first
-    format-code section (before any `;`-separated positive/negative/zero/
-    text sections, which can differ).
-    """
+
+def _active_section(number_format: str, value: object) -> str:
+    """The section of the format that displays `value`, without quoted text, escapes, padding and bracketed codes."""
+    sections = _LITERALS.sub("", number_format).split(";")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if value < 0 and len(sections) > 1:
+            return sections[1]
+        if value == 0 and len(sections) > 2:
+            return sections[2]
+    return sections[0]
+
+
+def _is_percentage(number_format: str | None, value: object = None) -> bool:
+    """True only for the percent operator: a quoted or escaped "%" is text and scales nothing."""
+    return bool(number_format) and "%" in _active_section(number_format, value)
+
+
+def _scaling_hint(number_format: str | None, value: object = None) -> str | None:
+    """Excel's "divide by 1000 per comma after the last digit placeholder" convention (``#,##0,`` thousands,
+    ``#,##0,,`` millions, also with a suffix or a decimal part after the commas). Doc 02 section 4: scaling such as
+    "amounts in thousands" must be preserved. A conditional format cannot be read this way and is flagged."""
     if not number_format:
         return None
-    first_section = number_format.split(";")[0]
-    stripped = re.sub(r'"[^"]*"', "", first_section)
-    match = re.search(r"[0#](,+)\s*$", stripped)
+    if re.search(r"\[[<>=]", number_format):
+        return "conditional display format (not interpreted)"
+    match = re.search(r"[0#?](,+)(?![0#?,])", _active_section(number_format, value))
     if not match:
         return None
     n_commas = len(match.group(1))
@@ -200,11 +215,15 @@ def _merge_lookup(worksheet) -> dict[tuple[int, int], tuple[str, bool]]:
 
 
 def _hidden_columns(worksheet) -> list[str]:
-    return sorted(
-        letter
-        for letter, dim in worksheet.column_dimensions.items()
-        if dim.hidden
-    )
+    """Every hidden column letter. One `<col>` entry can hide a whole range (`B:D`) under its first letter."""
+    hidden: set[int] = set()
+    for letter, dim in worksheet.column_dimensions.items():
+        if not dim.hidden:
+            continue
+        first = dim.min or column_index_from_string(letter)
+        last = max(first, dim.max or first)
+        hidden.update(range(first, min(last, max(worksheet.max_column or 0, first)) + 1))
+    return [get_column_letter(c) for c in sorted(hidden)]
 
 
 def _is_filtered(worksheet) -> bool:
@@ -242,6 +261,30 @@ def _cell_value_and_format(value_cell, formula_cell) -> tuple[
     return literal, False, None, False, None
 
 
+def _is_data_row(value_ws, formula_ws, row_idx: int, max_col: int) -> bool:
+    """True when the row has a label-and-figure shape a heading row does not: a formula, or a number that is not a
+    calendar year. Dates and years are common column headings, and so is a 1, 2, 3 column numbering."""
+    numbers: list[float] = []
+    for column in range(1, max_col + 1):
+        if formula_ws.cell(row=row_idx, column=column).data_type == "f":
+            return True
+        value = value_ws.cell(row=row_idx, column=column).value
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            if not (float(value).is_integer() and 1900 <= value <= 2100):
+                numbers.append(value)
+    counting = len(numbers) > 1 and all(b - a == 1 for a, b in zip(numbers, numbers[1:]))
+    return bool(numbers) and not counting
+
+
+def _not_indexed(worksheet) -> tuple[str, ...]:
+    found = []
+    for name, attribute in (("chart", "_charts"), ("image", "_images")):
+        count = len(getattr(worksheet, attribute, ()) or ())
+        if count:
+            found.append(f"{count} {name}(s)")
+    return tuple(found)
+
+
 def _build_sheet(sheet_name: str, value_ws, formula_ws) -> SheetData:
     merge_lookup = _merge_lookup(value_ws)
     merged_ranges = sorted({str(r) for r in value_ws.merged_cells.ranges})
@@ -254,13 +297,16 @@ def _build_sheet(sheet_name: str, value_ws, formula_ws) -> SheetData:
     def row_has_content(row_idx: int) -> bool:
         return any(
             value_ws.cell(row=row_idx, column=c).value is not None
+            or formula_ws.cell(row=row_idx, column=c).value is not None
             for c in range(1, max_col + 1)
         )
 
     header_row_idx: int | None = None
     for row_idx in range(1, max_row + 1):
         if row_has_content(row_idx):
-            header_row_idx = row_idx
+            # A first row holding figures is data, not column names: keep it as a row and name no columns.
+            if not _is_data_row(value_ws, formula_ws, row_idx, max_col):
+                header_row_idx = row_idx
             break
 
     headers: dict[int, str] = {}
@@ -353,7 +399,7 @@ def _build_sheet(sheet_name: str, value_ws, formula_ws) -> SheetData:
                 continue  # genuinely empty, non-merged cell: not evidence
 
             number_format = value_cell.number_format
-            is_percentage = bool(number_format and "%" in number_format)
+            is_percentage = _is_percentage(number_format, value)
             is_date_value = isinstance(value, (datetime, date)) and not isinstance(value, bool)
 
             cells.append(
@@ -370,7 +416,7 @@ def _build_sheet(sheet_name: str, value_ws, formula_ws) -> SheetData:
                     number_format=number_format,
                     is_percentage=is_percentage,
                     is_date=is_date_value,
-                    scaling_hint=_scaling_hint(number_format),
+                    scaling_hint=_scaling_hint(number_format, value),
                     merged_range=merged_range_str,
                     merged_non_anchor=False,
                     bold=bool(getattr(value_cell.font, "b", False)),
@@ -389,6 +435,8 @@ def _build_sheet(sheet_name: str, value_ws, formula_ws) -> SheetData:
         merged_ranges=merged_ranges,
         hidden_columns=hidden_columns,
         filtered=filtered,
+        hidden=getattr(value_ws, "sheet_state", "visible") != "visible",
+        unsupported=_not_indexed(value_ws),
     )
 
 
@@ -435,6 +483,7 @@ class XlsxParser:
 
         try:
             check_file_signature(path)  # cheap "not really an xlsx" rejection
+            check_workbook_budget(path)  # before openpyxl builds it in memory
             value_wb = openpyxl.load_workbook(str(path), data_only=True, read_only=False)
             formula_wb = openpyxl.load_workbook(str(path), data_only=False, read_only=False)
         except Exception as exc:  # noqa: BLE001 -- intentionally broad, see ParseError docstring
@@ -443,7 +492,7 @@ class XlsxParser:
         try:
             sheets = [
                 _build_sheet(name, value_wb[name], formula_wb[name])
-                for name in value_wb.sheetnames
+                for name in [ws.title for ws in value_wb.worksheets]  # a chart sheet has no cells
             ]
         except Exception as exc:  # noqa: BLE001
             raise ParseError(source_id, path, exc) from exc

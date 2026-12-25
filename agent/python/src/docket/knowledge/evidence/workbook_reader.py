@@ -54,6 +54,7 @@ from docket.core.db.models import (
 from docket.knowledge.retrieval.authorization import restrict_versions
 from docket.knowledge.evidence.originals import read_original_bytes
 from docket.knowledge.evidence.store import ContentAddressedStore, ObjectNotFoundError
+from docket.documents.parsing.xlsx_budget import check_workbook_budget
 from docket.documents.parsing.xlsx_context import sheet_scope_lines
 from docket.documents.parsing.xlsx_wrapper import (
     MISSING_FORMULA_CACHE_ERROR,
@@ -357,6 +358,7 @@ def _load_bundle(data: bytes, file_name: str) -> _Bundle:
     import openpyxl
 
     try:
+        check_workbook_budget(data)
         # Two loads (cached values / formula text); formulas are never
         # evaluated, macros never executed (keep_vba defaults to False).
         value_wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True, read_only=False)
@@ -365,7 +367,7 @@ def _load_bundle(data: bytes, file_name: str) -> _Bundle:
         raise WorkbookReadError(
             f"the stored file '{file_name}' could not be opened as an .xlsx workbook ({exc})"
         ) from exc
-    names = list(value_wb.sheetnames)
+    names = [ws.title for ws in value_wb.worksheets]
     sheet_data = {n: _build_sheet(n, value_wb[n], formula_wb[n]) for n in names}
     hidden_cols: dict[str, set[int]] = {}
     for n in names:
