@@ -21,6 +21,7 @@ use tokio::io::AsyncWriteExt;
 
 const LIMIT: Duration = Duration::from_secs(150);
 const OFF: &str = "That needs the internet, and looking things up is turned off. Turn it on in Settings, under Internet.";
+const KEPT_DOCUMENT: &str = "That names one of your documents, so I haven't sent it to the internet. Ask me about the document, or ask the public question without its name.";
 const MISSING: &str =
     "That needs the internet, and the part of Kivon that looks things up is not installed.";
 
@@ -324,37 +325,188 @@ fn wants(text: &str) -> bool {
         ]))
 }
 
-/// The model said it cannot know this without live access. Then it is looked up instead.
-fn admits(answer: &str) -> bool {
-    let a = answer.to_lowercase().replace('\u{2019}', "'");
+/// Said when a weather question names no place. The next message may be just the place.
+pub(super) const WHERE: &str = "Which place? Name a city and I'll look up its weather.";
+
+/// Says something about the person that they may not have meant to send out.
+fn personal(t: &str) -> bool {
     [
-        "real-time",
-        "realtime",
-        "live data",
-        "can't browse",
-        "cannot browse",
-        "don't have access to the internet",
-        "don't have internet access",
-        "no internet access",
-        "knowledge cutoff",
-        "as of my last",
-        "my training data",
-        "don't have access to current",
-        "don't have current",
+        " i have ",
+        " i've ",
+        " i am ",
+        " i'm ",
+        " i was ",
+        " i got ",
+        " diagnosed ",
+        " my ",
+        " me and ",
     ]
     .iter()
-    .any(|p| a.contains(p))
+    .any(|w| t.contains(w))
+}
+
+/// The person said in words to go to the internet.
+fn asked_to_search(text: &str) -> bool {
+    let t = words(text);
+    [
+        " search the web ",
+        " search the internet ",
+        " search online ",
+        " look it up online ",
+        " look up online ",
+        " on the internet ",
+        " on the web ",
+        " on google ",
+        " google it ",
+        " google that ",
+    ]
+    .iter()
+    .any(|w| t.contains(w))
+        || [" google ", " please google ", " can you google "]
+            .iter()
+            .any(|w| t.starts_with(w))
+}
+
+/// A question that is plainly about the weather somewhere, not one that only uses the word.
+pub(super) fn direct_weather(text: &str) -> bool {
+    let t = words(text);
+    let has = |list: &[&str]| list.iter().any(|w| t.contains(w));
+    if has(&[
+        " poem ",
+        " song ",
+        " story ",
+        " write ",
+        " app ",
+        " code ",
+        " python ",
+        " sensor ",
+        " explain ",
+        " under the weather ",
+        " history ",
+        " climate ",
+        " how do i ",
+        " how to ",
+        " what is a ",
+        " what is an ",
+    ]) {
+        return false;
+    }
+    if has(&[
+        " weather in ",
+        " weather for ",
+        " weather at ",
+        " weather like ",
+        " forecast for ",
+        " forecast in ",
+        " temperature in ",
+        " temperature at ",
+        " tempertature in ",
+        " temprature in ",
+        " humidity in ",
+        " will it rain ",
+        " is it raining ",
+        " going to rain ",
+        " rain today ",
+        " rain tomorrow ",
+        " how hot is it ",
+        " how cold is it ",
+        " how warm is it ",
+        " how humid is it ",
+        " need an umbrella ",
+    ]) {
+        return true;
+    }
+    let w: Vec<&str> = t.split_whitespace().collect();
+    let lead = [
+        "hey", "ok", "okay", "so", "kivon", "please", "what", "what's", "whats", "is", "how",
+        "how's", "hows", "tell", "me", "show", "the", "current", "today's", "todays", "check",
+        "about", "and",
+    ];
+    let rest: Vec<&str> = w.iter().skip_while(|x| lead.contains(x)).copied().collect();
+    let subject = |x: &&str| {
+        matches!(
+            *x,
+            "weather" | "forecast" | "temperature" | "tempertature" | "temprature"
+        )
+    };
+    // "weather", "weather today", "Pune weather this weekend".
+    rest.first().is_some_and(subject) && rest.len() <= 4
+        || w.len() <= 6
+            && rest.iter().position(|x| subject(&x)).is_some_and(|i| {
+                rest[i + 1..].iter().all(|x| {
+                    DAYS.contains(x) || ["this", "next", "now", "please", "right"].contains(x)
+                })
+            })
+}
+
+/// Words a rewritten query may use that the person need not have said.
+const FILLER: [&str; 34] = [
+    "the", "a", "an", "of", "in", "on", "at", "to", "for", "and", "or", "is", "are", "was", "who",
+    "what", "when", "where", "how", "which", "current", "latest", "today", "now", "news", "price",
+    "with", "about", "does", "do", "did", "from", "by", "s",
+];
+
+/// Whether every word of a query the model wrote is one the person typed (in `said`), so that nothing from a document,
+/// mail, memory or title can leave by way of the model.
+fn own_words(query: &str, said: &str) -> bool {
+    let split = |s: &str| -> Vec<String> {
+        s.to_lowercase()
+            .replace('\u{2019}', "'")
+            .split(|c: char| !c.is_alphanumeric() && c != '\'')
+            .map(|w| w.trim_end_matches("'s").trim_matches('\'').to_string())
+            .filter(|w| !w.is_empty())
+            .collect()
+    };
+    let have = split(said);
+    let q = split(query);
+    !q.is_empty()
+        && q.iter()
+            .all(|w| FILLER.contains(&w.as_str()) || have.contains(w))
 }
 
 impl Run<'_> {
     /// Before the model is asked: a request that plainly needs the internet. `earlier` holds the looked-up questions just
     /// before this one, oldest first, so "and tomorrow?" keeps its subject.
-    pub(super) async fn lookup_turn(&mut self, turn: &mut Turn, earlier: &[String]) -> bool {
+    ///
+    /// With the semantic resolver on, only what cannot be mistaken is taken here: an explicit "search the web", a plain
+    /// weather question, and a follow-up to one. Everything else is the model's `web_lookup` goal.
+    pub(super) async fn lookup_turn(
+        &mut self,
+        turn: &mut Turn,
+        earlier: &[String],
+        asked_where: bool,
+    ) -> bool {
         let t = words(&turn.original);
-        let follows = !earlier.is_empty() && follows_on(&t) && !own_things(&t);
+        let weather_before = earlier.iter().any(|q| direct_weather(q));
+        let follows = !earlier.is_empty()
+            && follows_on(&t)
+            && !own_things(&t)
+            && (!self.k.cognition || weather_before);
+        let place = asked_where
+            && turn.original.split_whitespace().count() <= 4
+            && !own_things(&t)
+            && !turn.original.trim_end().ends_with('?');
         let personal = personal_weather(&turn.original);
-        if !follows && personal.is_none() && !wants(&turn.original) {
+        let plain = if self.k.cognition {
+            asked_to_search(&turn.original) && wants(&turn.original)
+                || direct_weather(&turn.original) && wants(&turn.original)
+        } else {
+            wants(&turn.original)
+        };
+        if !follows && !place && personal.is_none() && !plain {
             return false;
+        }
+        // A selection of documents, or the name of one, keeps the question on this computer unless it asks for the web.
+        if !asked_to_search(&turn.original)
+            && personal.is_none()
+            && !direct_weather(&turn.original)
+            && (self.authz.selected() || self.names_library(&turn.original, true).await)
+        {
+            return false;
+        }
+        if asked_to_search(&turn.original) && self.names_library(&turn.original, false).await {
+            self.end(turn, Status::NeedsClarification, KEPT_DOCUMENT);
+            return true;
         }
         if !enabled() {
             turn.lookup_off = true;
@@ -371,6 +523,7 @@ impl Run<'_> {
                 self.end(turn, Status::NeedsClarification, "Which place? Ask for the weather in a named city. I don't send anything about you to work it out.");
                 return true;
             }
+            None if place => format!("weather in {}", turn.original.trim_end_matches(['.', '!'])),
             None if follows => composed(earlier, &turn.original),
             None => turn.original.clone(),
         };
@@ -378,50 +531,89 @@ impl Run<'_> {
         true
     }
 
-    /// After the model answered that it has no live access.
-    pub(super) async fn lookup_instead(&mut self, turn: &mut Turn) {
-        if turn.grounding != "model"
-            || !admits(&turn.answer)
-            || own_things(&words(&turn.original))
-            || self.stopped()
-        {
-            return;
-        }
+    /// The request names one of the library's documents: its whole name, or with `any_word` any word that tells it apart.
+    async fn names_library(&self, said: &str, any_word: bool) -> bool {
+        let Ok(docs) = self.inventory().await else {
+            // Not knowing what the library holds, only an explicit request to search goes out.
+            return any_word;
+        };
+        let have = words(said);
+        docs.iter().any(|(_, name)| {
+            super::provenance::names_document(said, name)
+                && super::provenance::name_words(name).len() > 1
+                || any_word
+                    && super::cognition::distinctive(name)
+                        .iter()
+                        .any(|w| have.contains(&format!(" {w} ")))
+        })
+    }
+
+    /// The resolver's `web_lookup` goal. `query` is the model's standalone wording; it is used only if every word of it
+    /// is the person's own. `typed` holds what they typed just before, oldest first.
+    pub(super) async fn web_lookup(
+        &mut self,
+        turn: &mut Turn,
+        query: &str,
+        typed: &[String],
+        earlier: &[String],
+    ) {
         if !available() {
-            return;
+            return self.end(turn, Status::Failed, MISSING);
         }
         if !enabled() {
             turn.lookup_off = true;
-            turn.answer.push_str(
-                " I can look it up if you turn on internet lookups in Settings, under Internet.",
-            );
-            return;
+            return self.end(turn, Status::NeedsClarification, OFF);
         }
-        let question = turn.original.clone();
+        let said = typed
+            .iter()
+            .map(String::as_str)
+            .chain([turn.original.as_str()])
+            .collect::<Vec<_>>()
+            .join(" ");
+        let question = if own_words(query, &said) {
+            query.to_string()
+        } else if follows_on(&words(&turn.original)) && !earlier.is_empty() {
+            composed(earlier, &turn.original)
+        } else {
+            turn.original.clone()
+        };
+        let explicit = asked_to_search(&turn.original);
+        let (asked, sent) = (words(&turn.original), words(&question));
+        if own_things(&asked) || own_things(&sent) {
+            return self.end(turn, Status::NeedsClarification, "That sounds like it is about your own things, so I haven't sent it to the internet. Ask me about your documents, or ask the public question on its own.");
+        }
+        if self.authz.selected() && !explicit {
+            let text = format!("You have documents selected, so I kept that on this computer. To search the internet, say \u{201c}search the web for {question}\u{201d}.");
+            return self.end(turn, Status::NeedsClarification, &text);
+        }
+        if self.names_library(&question, !explicit).await {
+            return self.end(turn, Status::NeedsClarification, KEPT_DOCUMENT);
+        }
+        if !explicit && (personal(&asked) || personal(&sent)) {
+            let text = format!("That mentions something about you. I would send a search engine \u{201c}{question}\u{201d}. Say \u{201c}search the web for \u{2026}\u{201d} with the words you want sent.");
+            return self.end(turn, Status::NeedsClarification, &text);
+        }
         self.look_up(turn, &question).await;
     }
 
     async fn look_up(&mut self, turn: &mut Turn, question: &str) {
         let stop = self.active.stop.clone();
         self.send("phase", serde_json::json!({"phase": "looking_up"}));
-        // A web search uses the same local model for a web search, so that takes the model's turn. Weather needs no model
-        // and holds nothing else up.
-        let weather = WEATHER.iter().any(|w| words(question).contains(w));
-        let _one = if weather {
-            None
-        } else {
-            let Some(one) = self.generation().await else {
-                return;
-            };
-            Some(one)
-        };
         let work = async {
             if python() {
                 let (name, addr) = (self.k.model.name.clone(), self.k.model.addr.to_string());
                 return run(question, &name, &addr).await;
             }
             let config = live::Config::from_env(&self.k.dir)?;
-            Some(live::answer(&config, question, &self.k.model, &stop).await)
+            Some(
+                live::answer(
+                    &config.gated(self.k.gate.clone()),
+                    question,
+                    &self.k.model,
+                    &stop,
+                )
+                .await,
+            )
         };
         let got = tokio::select! {
             got = tokio::time::timeout(LIMIT, work) => got.ok().flatten(),
@@ -441,7 +633,12 @@ impl Run<'_> {
             .filter_map(|c| serde_json::from_value::<Citation>(c.clone()).ok())
             .collect();
         turn.grounding = "web".into();
-        self.end(turn, Status::Answered, &answer);
+        let status = if answer == WHERE {
+            Status::NeedsClarification
+        } else {
+            Status::Answered
+        };
+        self.end(turn, status, &answer);
     }
 }
 
@@ -504,6 +701,34 @@ mod tests {
     }
 
     #[test]
+    fn only_a_plain_weather_question_is_taken_as_weather() {
+        for q in [
+            "weather in Hyderabad",
+            "what is the current tempertature in Hyderabad, miyapur",
+            "what's the weather",
+            "Pune weather this weekend",
+            "will it rain in Delhi tomorrow",
+        ] {
+            assert!(direct_weather(q), "{q}");
+        }
+        for q in [
+            "write a poem about the weather",
+            "I am feeling under the weather today",
+            "how do I make a weather app in python",
+            "explain what a temperature sensor does",
+        ] {
+            assert!(!direct_weather(q), "{q}");
+        }
+    }
+
+    #[test]
+    fn a_rewritten_query_may_only_use_the_persons_own_words() {
+        let said = "latest news about ISRO. who is their chairman?";
+        assert!(own_words("ISRO chairman", said));
+        assert!(!own_words("ISRO chairman salary Project Falcon", said));
+    }
+
+    #[test]
     fn live_questions_are_looked_up_and_private_ones_never() {
         for q in [
             "what is the current tempertature in Hyderabad, miyapur",
@@ -560,9 +785,5 @@ mod tests {
         ] {
             assert!(personal_weather(q).is_none(), "{q}");
         }
-        assert!(admits(
-            "I currently don\u{2019}t have access to real-time weather data."
-        ));
-        assert!(!admits("Water boils at 100 degrees."));
     }
 }

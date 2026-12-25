@@ -94,6 +94,7 @@ fn net_for(dir: &Path, web: SocketAddr, private: &[&str], names: &[&str]) -> Net
         );
     }
     let mut net = Net::new(dir.join("outbound.jsonl"));
+    (net.log_content, net.plain_http) = (true, true);
     net.fake = Some((map, web));
     net
 }
@@ -311,6 +312,7 @@ async fn a_search_is_answered_only_from_quoted_page_text() {
         start: None,
         geonames: None,
         obscura: None,
+        gate: None,
     };
     let question = "What is the Freedonia policy rate?";
     let log = d.path().join("gen.jsonl");
@@ -364,6 +366,7 @@ async fn what_must_not_leave_is_not_sent_and_a_missing_search_service_is_said() 
         start: None,
         geonames: None,
         obscura: None,
+        gate: None,
     };
     let m = model(search, Some(0), None);
     for q in [
@@ -403,6 +406,7 @@ async fn weather_needs_no_model_and_sends_only_coordinates() {
         start: None,
         geonames: Some(d.path().to_path_buf()),
         obscura: None,
+        gate: None,
     };
     let got = live::answer(
         &config,
@@ -447,7 +451,11 @@ async fn parity_dump() {
             weather::say(
                 w["body"].to_string().as_bytes(),
                 &p,
-                w["tomorrow"] == true,
+                if w["tomorrow"] == true {
+                    weather::When::Ahead(1)
+                } else {
+                    weather::When::Now
+                },
                 utc,
                 &url,
                 "NOW",

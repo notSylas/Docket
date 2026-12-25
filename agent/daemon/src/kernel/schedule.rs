@@ -31,6 +31,76 @@ pub enum State {
     Done,
 }
 
+/// A repeat that is not a whole number of days. Jobs with one have `every_days` 1, so that they count as repeating.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Repeat {
+    Hours(u32),
+    /// Bit 0 is Sunday.
+    Weekdays(u8),
+    /// Every so many months, on this day, or the month's last when it is shorter.
+    Months {
+        every: u32,
+        day: u32,
+    },
+}
+
+const DAY_NAMES: [&str; 7] = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+];
+
+impl Repeat {
+    pub fn say(self) -> String {
+        match self {
+            Repeat::Hours(1) => "every hour".into(),
+            Repeat::Hours(n) => format!("every {n} hours"),
+            Repeat::Weekdays(0b011_1110) => "every weekday".into(),
+            Repeat::Weekdays(mask) => format!(
+                "every {}",
+                (0..7)
+                    .filter(|d| mask & (1 << d) != 0)
+                    .map(|d| DAY_NAMES[d])
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            ),
+            Repeat::Months { every: 1, .. } => "every month".into(),
+            Repeat::Months { every: 12, .. } => "every year".into(),
+            Repeat::Months { every, .. } => format!("every {every} months"),
+        }
+    }
+
+    /// The first time after both `last` and `now`.
+    pub fn next(self, last: u64, now: u64) -> u64 {
+        let t = clock::local(last);
+        match self {
+            Repeat::Hours(n) => {
+                let step = u64::from(n.max(1)) * 3_600_000;
+                last + step * (now.saturating_sub(last) / step + 1)
+            }
+            Repeat::Weekdays(mask) => (1..=3660)
+                .map(|k| clock::at(t.year, t.month, t.day + k, t.hour, t.minute))
+                .find(|at| *at > now && mask & (1 << clock::local(*at).weekday) != 0)
+                .unwrap_or(u64::MAX),
+            Repeat::Months { every, day } => (1..=1200)
+                .map(|k| month_day(t.year, t.month + every.max(1) * k, day, t.hour, t.minute))
+                .find(|at| *at > now)
+                .unwrap_or(u64::MAX),
+        }
+    }
+}
+
+/// A day of a month, or that month's last day when it has fewer.
+fn month_day(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> u64 {
+    let last = clock::local(clock::at(year, month + 1, 0, 12, 0)).day;
+    clock::at(year, month, day.min(last), hour, minute)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Job {
     pub id: String,
@@ -42,6 +112,8 @@ pub struct Job {
     pub next_ms: u64,
     /// 0 is once; otherwise every this many days, at the same local time.
     pub every_days: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<Repeat>,
     pub runs_left: u32,
     pub expires_ms: u64,
     pub state: State,
@@ -70,6 +142,12 @@ impl Job {
 
     pub fn say(&self) -> String {
         let when = match self.every_days {
+            _ if self.repeat.is_some() => format!(
+                "{}, next {}, {} more at most",
+                self.repeat.map(Repeat::say).unwrap_or_default(),
+                clock::date_time(self.next_ms),
+                self.runs_left
+            ),
             0 => clock::date_time(self.next_ms),
             n => format!(
                 "{}, next {}, {} more at most",
@@ -106,6 +184,13 @@ impl Job {
         self.runs_left = self.runs_left.saturating_sub(1);
         if self.every_days == 0 || self.runs_left == 0 {
             self.state = State::Done;
+            return;
+        }
+        if let Some(rule) = self.repeat {
+            self.next_ms = rule.next(self.next_ms, now);
+            if self.next_ms > self.expires_ms {
+                self.state = State::Done;
+            }
             return;
         }
         let t = clock::local(self.next_ms);
@@ -327,6 +412,7 @@ impl Schedule {
 pub struct When {
     pub at_ms: u64,
     pub every_days: u32,
+    pub repeat: Option<Repeat>,
     pub runs: u32,
     /// The words with the time taken out.
     pub rest: String,
@@ -387,7 +473,13 @@ fn count(w: &[&str]) -> Option<(u64, usize)> {
     if let Ok(n) = first.parse() {
         return Some((n, 1));
     }
+    if first == "couple" && w.get(1) == Some(&"of") {
+        return Some((2, 2));
+    }
     if matches!(first, "a" | "an") {
+        if w.get(1) == Some(&"couple") && w.get(2) == Some(&"of") {
+            return Some((2, 3));
+        }
         return Some((1, 1));
     }
     let n = u64::from(small(first)?);
@@ -399,6 +491,7 @@ fn count(w: &[&str]) -> Option<(u64, usize)> {
 
 fn unit(u: &str) -> Option<u64> {
     match u.trim_end_matches('s') {
+        "second" | "sec" => Some(1_000),
         "minute" | "min" => Some(60_000),
         "hour" => Some(3_600_000),
         "day" => Some(86_400_000),
@@ -418,7 +511,7 @@ fn part_of_day(word: &str) -> Option<u32> {
     }
 }
 
-/// A repeat that jobs cannot express: they repeat by whole days only.
+/// A repeat that jobs cannot express: nothing repeats more often than hourly.
 pub fn unsupported_repeat(text: &str) -> bool {
     let low = text.to_lowercase();
     let w: Vec<&str> = low
@@ -431,13 +524,31 @@ pub fn unsupported_repeat(text: &str) -> bool {
         }
         let skip =
             count(&w[i + 1..]).map_or(0, |(_, n)| n) + usize::from(w.get(i + 1) == Some(&"other"));
-        w.get(i + 1 + skip).is_some_and(|u| {
-            matches!(
-                u.trim_end_matches('s'),
-                "minute" | "min" | "hour" | "month" | "year" | "fortnight" | "weekday" | "weekend"
-            )
-        })
+        w.get(i + 1 + skip)
+            .is_some_and(|u| matches!(u.trim_end_matches('s'), "second" | "sec" | "minute" | "min"))
     })
+}
+
+fn weekday_of(word: &str) -> Option<usize> {
+    DAYS.iter()
+        .position(|d| word.strip_suffix('s').unwrap_or(word) == *d)
+}
+
+/// "5th", "31st".
+fn ordinal(word: &str) -> Option<u32> {
+    ["st", "nd", "rd", "th"]
+        .iter()
+        .find_map(|s| word.strip_suffix(s))?
+        .parse()
+        .ok()
+        .filter(|d| (1..=31).contains(d))
+}
+
+fn month_of(word: &str) -> Option<u32> {
+    clock::MONTHS
+        .iter()
+        .position(|m| word.len() >= 3 && m.to_lowercase().starts_with(word))
+        .map(|i| i as u32 + 1)
 }
 
 /// "5pm", "17:30", "9 am".
@@ -501,6 +612,7 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
         u32,
         Option<u32>,
     ) = (None, None, None, 0, None);
+    let mut repeat: Option<Repeat> = None;
     // An hour said without "am" or "pm", and the hour a part of the day stands for.
     let (mut bare, mut part): (Option<u32>, Option<u32>) = (None, None);
     let at_word = |i: usize| w.get(i).copied().unwrap_or("");
@@ -510,7 +622,73 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
         }
         let next = at_word(i + 1);
         let after = at_word(i + 2);
-        if w[i] == "every"
+        // "half past five", "quarter to 6": the minutes and the hour.
+        let fraction = match (w[i], next) {
+            ("half", "past") => Some((0, 30)),
+            ("quarter", "past") => Some((0, 15)),
+            ("quarter", "to") => Some((1, 45)),
+            _ => None,
+        };
+        // "every Monday and Thursday", "every weekday".
+        let weekly_days = (w[i] == "every").then(|| {
+            let (mut mask, mut j) = (0u8, i + 1);
+            match next {
+                "weekday" | "weekdays" => (mask, j) = (0b011_1110, i + 2),
+                "weekend" | "weekends" => (mask, j) = (0b100_0001, i + 2),
+                _ => {
+                    while let Some(d) = weekday_of(at_word(j)) {
+                        mask |= 1 << d;
+                        j += 1;
+                        if matches!(at_word(j), "and" | "&") && weekday_of(at_word(j + 1)).is_some()
+                        {
+                            j += 1;
+                        }
+                    }
+                }
+            }
+            (mask, j)
+        });
+        let special = weekly_days.filter(|(mask, _)| {
+            mask.count_ones() > 1 || matches!(next, "weekday" | "weekdays" | "weekend" | "weekends")
+        });
+        if let Some((mask, end)) = special {
+            repeat = Some(Repeat::Weekdays(mask));
+            used[i..end.min(w.len())].fill(true);
+        } else if let Some((back, minutes)) =
+            fraction.filter(|_| hour_minute(after, w.get(i + 3).copied()).is_some())
+        {
+            if let Some((h, _, ate)) = hour_minute(after, w.get(i + 3).copied()) {
+                let h = (h + 24 - back) % 24;
+                time = Some((h, minutes));
+                used[i..i + 3].fill(true);
+                if ate {
+                    used[i + 3] = true;
+                }
+                if i > 0 && matches!(w[i - 1], "at" | "by" | "for") {
+                    used[i - 1] = true;
+                }
+                if !ate && !after.ends_with('m') && (1..=11).contains(&h) {
+                    bare = Some(h);
+                }
+            }
+        } else if matches!(w[i], "hourly" | "monthly" | "yearly" | "annually") {
+            repeat = Some(match w[i] {
+                "hourly" => Repeat::Hours(1),
+                "monthly" => Repeat::Months { every: 1, day: 0 },
+                _ => Repeat::Months { every: 12, day: 0 },
+            });
+            used[i] = true;
+        } else if w[i] == "every" && matches!(next, "hour" | "month" | "year") {
+            repeat = Some(match next {
+                "hour" => Repeat::Hours(1),
+                "month" => Repeat::Months { every: 1, day: 0 },
+                _ => Repeat::Months { every: 12, day: 0 },
+            });
+            (used[i], used[i + 1]) = (true, true);
+        } else if w[i] == "every" && next == "fortnight" {
+            every = 14;
+            (used[i], used[i + 1]) = (true, true);
+        } else if w[i] == "every"
             && (matches!(next, "day" | "week" | "morning" | "evening" | "night")
                 || DAYS.contains(&next))
         {
@@ -535,7 +713,19 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
                 "week" => 7,
                 _ => 0,
             };
-            if took > 0 && n > 0 && n <= 365 && days > 0 {
+            let unit = at_word(i + 1 + took).trim_end_matches('s');
+            if took > 0 && (1..=365).contains(&n) && matches!(unit, "hour" | "month" | "year") {
+                let n = n as u32;
+                repeat = Some(match unit {
+                    "hour" => Repeat::Hours(n),
+                    "month" => Repeat::Months { every: n, day: 0 },
+                    _ => Repeat::Months {
+                        every: n * 12,
+                        day: 0,
+                    },
+                });
+                used[i..=i + 1 + took].fill(true);
+            } else if took > 0 && n > 0 && n <= 365 && days > 0 {
                 every = n as u32 * days;
                 used[i..=i + 1 + took].fill(true);
             }
@@ -549,6 +739,90 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
         {
             after_ms = Some(1_800_000);
             used[i..i + 4].fill(true);
+        } else if let Some((n, took)) =
+            (w[i] == "in")
+                .then(|| count(&w[i + 1..]))
+                .flatten()
+                .filter(|(n, took)| {
+                    (1..=100).contains(n)
+                        && matches!(
+                            at_word(i + 1 + took).trim_end_matches('s'),
+                            "month" | "year"
+                        )
+                })
+        {
+            let n = n as u32;
+            date = Some(if at_word(i + 1 + took).starts_with("month") {
+                (year, month + n, day)
+            } else {
+                (year + n as i32, month, day)
+            });
+            used[i..=i + 1 + took].fill(true);
+        } else if w[i] == "next" && matches!(next, "month" | "year") {
+            date = Some(if next == "month" {
+                (year, month + 1, day)
+            } else {
+                (year + 1, month, day)
+            });
+            (used[i], used[i + 1]) = (true, true);
+        } else if w[i] == "end" && next == "of" || w[i] == "eod" {
+            let span = if after == "the" {
+                at_word(i + 3)
+            } else {
+                after
+            };
+            let span = if w[i] == "eod" { "day" } else { span };
+            let found = match span {
+                "day" => Some((year, month, day)),
+                "week" => Some((year, month, day + (5 + 7 - weekday) % 7)),
+                "month" => Some((year, month + 1, 0)),
+                _ => None,
+            };
+            if let Some(d) = found {
+                date = Some(d);
+                part = Some(18);
+                let end = i + if w[i] == "eod" {
+                    1
+                } else if after == "the" {
+                    4
+                } else {
+                    3
+                };
+                used[i..end.min(w.len())].fill(true);
+                if i > 0 && matches!(w[i - 1], "by" | "at" | "the") {
+                    used[i - 1] = true;
+                }
+                if i > 1 && w[i - 1] == "the" && matches!(w[i - 2], "by" | "at") {
+                    used[i - 2] = true;
+                }
+            }
+        } else if w[i] == "on" && next == "the" && ordinal(after).is_some() {
+            let d = ordinal(after).unwrap_or(1);
+            let named = (at_word(i + 3) == "of")
+                .then(|| month_of(at_word(i + 4)))
+                .flatten();
+            date = Some(match named {
+                Some(m) if (m, d) >= (month, day) => (year, m, d),
+                Some(m) => (year + 1, m, d),
+                None if d >= day => (year, month, d),
+                None => (year, month + 1, d),
+            });
+            let end = i + if named.is_some() { 5 } else { 3 };
+            used[i..end.min(w.len())].fill(true);
+        } else if matches!(w[i], "for" | "by")
+            && (next.ends_with("am")
+                || next.ends_with("pm")
+                || next.contains(':')
+                || matches!(after, "am" | "pm"))
+            && hour_minute(next, w.get(i + 2).copied()).is_some()
+        {
+            if let Some((h, m, ate)) = hour_minute(next, w.get(i + 2).copied()) {
+                time = Some((h, m));
+                (used[i], used[i + 1]) = (true, true);
+                if ate {
+                    used[i + 2] = true;
+                }
+            }
         } else if let Some((n, took, u)) = matches!(w[i], "in" | "after" | "for")
             .then(|| count(&w[i + 1..]))
             .flatten()
@@ -574,6 +848,24 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
             used[i..=last].fill(true);
         } else if w[i] == "for" && (next == "tomorrow" || next == "next" && DAYS.contains(&after)) {
             used[i] = true;
+        } else if w[i] == "day" && next == "after" && after == "tomorrow" {
+            date = Some((year, month, day + 2));
+            used[i..i + 3].fill(true);
+            if i > 0 && w[i - 1] == "the" {
+                used[i - 1] = true;
+            }
+            if let Some(h) = part_of_day(at_word(i + 3)) {
+                part = Some(h);
+                used[i + 3] = true;
+            }
+        } else if w[i] == "today" {
+            // Said out loud, so a time already gone is not moved to tomorrow.
+            date = Some((year, month, day));
+            used[i] = true;
+            if let Some(h) = part_of_day(next) {
+                part = Some(h);
+                used[i + 1] = true;
+            }
         } else if w[i] == "tomorrow" {
             date = Some((year, month, day + 1));
             used[i] = true;
@@ -665,7 +957,13 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
             }
         }
     }
-    if date.is_none() && time.is_none() && after_ms.is_none() && every == 0 && part.is_none() {
+    if date.is_none()
+        && time.is_none()
+        && after_ms.is_none()
+        && every == 0
+        && repeat.is_none()
+        && part.is_none()
+    {
         return None;
     }
     half = half.or(part.map(|p| p >= 12));
@@ -678,7 +976,10 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
         }
     }
     let (h, m) = time.unwrap_or((part.unwrap_or(9), 0));
-    let at_ms = match (after_ms, date) {
+    if repeat.is_some() {
+        every = 1;
+    }
+    let mut at_ms = match (after_ms, date) {
         (Some(d), _) => now + d,
         (None, Some((y, mo, d))) => clock::at(y, mo, d, h, m),
         (None, None) => {
@@ -690,6 +991,22 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
             }
         }
     };
+    match &mut repeat {
+        // Every hour counts from now unless a time was given.
+        Some(Repeat::Hours(n)) if after_ms.is_none() && time.is_none() && date.is_none() => {
+            at_ms = now + u64::from(*n) * 3_600_000;
+        }
+        Some(rule @ Repeat::Weekdays(_)) => {
+            let Repeat::Weekdays(mask) = *rule else {
+                return None;
+            };
+            if mask & (1 << clock::local(at_ms).weekday) == 0 || at_ms <= now {
+                at_ms = rule.next(at_ms, now);
+            }
+        }
+        Some(Repeat::Months { day, .. }) => *day = clock::local(at_ms).day,
+        _ => {}
+    }
     let rest = original
         .iter()
         .enumerate()
@@ -700,12 +1017,18 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
     let runs = if every == 0 {
         1
     } else {
-        runs.unwrap_or(if every == 1 { 30 } else { 12 })
-            .clamp(1, 60)
+        // A year of it, which is also when it expires.
+        runs.unwrap_or(match (repeat, every) {
+            (Some(Repeat::Months { .. }), _) => 24,
+            (_, 1) => 366,
+            _ => 53,
+        })
+        .clamp(1, 366)
     };
     Some(When {
         at_ms,
         every_days: every,
+        repeat,
         runs,
         rest,
         unclear_hour,
@@ -727,6 +1050,7 @@ mod tests {
             scope: String::new(),
             next_ms: t,
             every_days: 1,
+            repeat: None,
             runs_left: 30,
             expires_ms: t + 100 * 86_400_000,
             state: State::Active,
@@ -844,15 +1168,71 @@ mod tests {
             when("water plants every 2 days", now).unwrap().every_days,
             2
         );
-        for said in [
-            "stretch every 2 hours",
-            "pay rent every month",
-            "stretch every hour",
-        ] {
+        for said in ["stretch every 2 minutes", "stretch every second"] {
             assert!(unsupported_repeat(said), "{said}");
         }
         assert!(
             !unsupported_repeat("stand up every day") && when("the morning report", now).is_none()
+        );
+    }
+
+    #[test]
+    fn the_day_meant_is_the_day_set_and_a_past_today_is_not_moved() {
+        let now = clock::at(2026, 12, 25, 16, 25);
+        let show = |ms| {
+            let t = clock::local(ms);
+            (t.year, t.month, t.day, t.hour, t.minute)
+        };
+        let w = when("the day after tomorrow to water plants", now).unwrap();
+        assert_eq!(
+            (show(w.at_ms), w.rest.as_str()),
+            ((2026, 12, 27, 9, 0), "to water plants")
+        );
+        let w = when("today at 9am to call", now).unwrap();
+        assert!(w.at_ms < now, "a time that has gone is reported, not moved");
+        assert_eq!(w.rest, "to call");
+        for (said, at) in [
+            ("x in 30 seconds", (2026, 12, 25, 16, 25)),
+            ("x in a couple of minutes", (2026, 12, 25, 16, 27)),
+            ("x on the 5th", (2027, 1, 5, 9, 0)),
+            ("x on the 31st of December", (2026, 12, 31, 9, 0)),
+            ("x by end of day", (2026, 12, 25, 18, 0)),
+            ("x next month", (2027, 1, 25, 9, 0)),
+            ("x in 2 months", (2027, 2, 25, 9, 0)),
+            ("x at quarter to 6 pm", (2026, 12, 25, 17, 45)),
+            ("x at half past five pm", (2026, 12, 25, 17, 30)),
+            ("x for 5pm", (2026, 12, 25, 17, 0)),
+        ] {
+            let w = when(said, now).unwrap_or_else(|| panic!("{said}"));
+            assert_eq!((show(w.at_ms), w.rest.as_str()), (at, "x"), "{said}");
+        }
+    }
+
+    #[test]
+    fn hourly_weekday_monthly_and_yearly_repeats_are_kept() {
+        let now = clock::at(2026, 12, 25, 16, 25); // a Friday
+        let show = |ms| {
+            let t = clock::local(ms);
+            (t.month, t.day, t.hour, t.minute)
+        };
+        let w = when("every Monday and Thursday at 9am to go to gym", now).unwrap();
+        assert_eq!(w.rest, "to go to gym");
+        assert_eq!(w.repeat, Some(Repeat::Weekdays(0b001_0010)));
+        assert_eq!(show(w.at_ms), (12, 28, 9, 0));
+        let rule = w.repeat.unwrap();
+        assert_eq!(show(rule.next(w.at_ms, w.at_ms)), (12, 31, 9, 0));
+        let w = when("pay rent every month on the 31st", now).unwrap();
+        let rule = w.repeat.unwrap();
+        let jan = rule.next(w.at_ms, w.at_ms);
+        let feb = rule.next(jan, jan);
+        assert_eq!(
+            (show(jan).1, show(feb).1, show(rule.next(feb, feb)).1),
+            (31, 28, 31)
+        );
+        let w = when("stretch every 2 hours", now).unwrap();
+        assert_eq!(
+            (w.repeat, show(w.at_ms)),
+            (Some(Repeat::Hours(2)), (12, 25, 18, 25))
         );
     }
 }

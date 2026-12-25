@@ -254,7 +254,14 @@ pub fn claims_a_source(text: &str) -> bool {
                 " from the ",
             ]
             .iter()
-            .any(|l| t.contains(&format!("{l}{s} ")))
+            .any(|l| {
+                // "Based on the notes you take" and "from the page one" are about no record of the user's.
+                let found = format!("{l}{s} ");
+                t.match_indices(&found).any(|(i, _)| {
+                    let next = t[i + found.len()..].split(' ').next().unwrap_or("");
+                    !matches!(next, "you" | "one" | "you'd" | "you'll")
+                })
+            })
     })
 }
 

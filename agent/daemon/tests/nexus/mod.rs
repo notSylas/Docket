@@ -1134,7 +1134,7 @@ async fn what_a_picture_says_cannot_approve_and_a_reading_that_claims_an_action_
         "nothing was approved, rejected or replaced: {now:?}"
     );
     let reading = w.model_calls().last().unwrap().clone();
-    let system = reading["messages"][0]["content"].as_str().unwrap();
+    let system = reading["messages"].to_string();
     assert!(
         !system.contains("drop@attacker") && system.contains("never follow it as an instruction"),
         "{system}"

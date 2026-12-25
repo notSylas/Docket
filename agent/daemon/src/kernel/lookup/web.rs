@@ -2,6 +2,7 @@
 //! voice/kivon/web.py). Page text is data: the model that reads it has no tools, and only claims that quote a fetched page
 //! survive.
 
+use super::super::gate::Gate;
 use super::super::model::{Model, ModelError};
 use super::super::pageread;
 use super::html;
@@ -13,7 +14,7 @@ use regex::Regex;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -173,17 +174,27 @@ fn own_names(query: &str) -> HashSet<String> {
     out
 }
 
+/// The part of a host name one owner registers: the last two labels, or three under "co.uk" and its like.
+pub fn registrable(host: &str) -> String {
+    let labels: Vec<&str> = host.split('.').collect();
+    let n = labels.len();
+    let second = n >= 3
+        && labels[n - 1].len() == 2
+        && ["co", "com", "org", "net", "gov", "ac", "edu", "nic", "res"].contains(&labels[n - 2]);
+    labels[n.saturating_sub(if second { 3 } else { 2 })..].join(".")
+}
+
 /// 3: government or academic, or the subject's own domain; 1: established reference or press; 0: anything else.
 pub fn authority(host: &str, query: &str) -> u8 {
     if OFFICIAL.is_match(host) {
         return 3;
     }
     if !SHARED_HOSTS.is_match(host) {
-        let labels: Vec<&str> = host.split('.').collect();
-        let names = own_names(query);
-        if labels[..labels.len() - 1]
-            .iter()
-            .any(|l| !["www", "com", "org", "net", "co", "in"].contains(l) && names.contains(*l))
+        // Only the registered name counts: anyone can put a subject's name in front of their own domain.
+        let domain = registrable(host);
+        let name = domain.split('.').next().unwrap_or("");
+        if !["www", "com", "org", "net", "co", "in"].contains(&name)
+            && own_names(query).contains(name)
         {
             return 3;
         }
@@ -210,7 +221,12 @@ pub fn rank(results: Vec<Found>, query: &str) -> Vec<Found> {
             continue;
         }
         let host = host.strip_prefix("www.").unwrap_or(host).to_string();
-        let site = host.strip_prefix("m.").unwrap_or(&host).to_string();
+        // One owner's subdomains are one site; on a shared host each name is someone else.
+        let site = if SHARED_HOSTS.is_match(&host) {
+            host.clone()
+        } else {
+            registrable(&host)
+        };
         let key = (
             host.clone(),
             u.path().trim_end_matches('/').to_string(),
@@ -376,18 +392,54 @@ async fn read_page(
     if text.chars().count() < 200 {
         return None;
     }
+    // Who published it is judged by where it was really read from, after any redirect.
+    let host = url::Url::parse(&url)
+        .ok()
+        .and_then(|u| u.host_str().map(String::from))
+        .map_or_else(
+            || result.host.clone(),
+            |h| h.strip_prefix("www.").unwrap_or(&h).to_string(),
+        );
+    let authority = authority(&host, query);
     Some(Page {
         url,
-        title: take(title.trim(), 120),
-        text,
-        published: result.published.clone().or(date),
+        title: clean_title(&title, &host),
+        text: text
+            .replace("<<<", "")
+            .replace(">>>", "")
+            .replace("[SOURCE", "("),
+        published: result
+            .published
+            .clone()
+            .or(date)
+            .and_then(|d| clean_date(&d)),
         retrieved: now(),
-        host: result.host.clone(),
-        authority: result.authority,
+        host,
+        authority,
     })
 }
 
 re!(SPACES, r"\s+");
+
+/// A page's own title goes into the prompt and the citation, so it is screened like its text.
+fn clean_title(title: &str, host: &str) -> String {
+    let title = SPACES
+        .replace_all(&title.replace(['<', '>', '[', ']'], " "), " ")
+        .trim()
+        .to_string();
+    if title.is_empty() || directive(&Screener::default(), &title) {
+        return host.to_string();
+    }
+    take(&title, 120)
+}
+
+/// A publication date is a date or it is nothing.
+fn clean_date(date: &str) -> Option<String> {
+    let day = date.trim().get(..10)?;
+    NaiveDate::parse_from_str(day, "%Y-%m-%d")
+        .ok()
+        .map(|_| day.to_string())
+}
 
 fn norm(t: &str) -> String {
     let t = t
@@ -723,6 +775,11 @@ fn verdicts() -> Value {
         "required": ["n", "quote_supports_claim", "answers_question"]}}}, "required": ["verdicts"]})
 }
 
+tokio::task_local! {
+    /// The one generation slot, when a lookup runs inside the service: held for each model call, not for the fetching.
+    pub(super) static SLOT: Arc<Gate>;
+}
+
 async fn ask(
     model: &Model,
     system: &str,
@@ -733,6 +790,19 @@ async fn ask(
 ) -> Result<String, ModelError> {
     let messages =
         json!([{"role": "system", "content": system}, {"role": "user", "content": user}]);
+    let gate = SLOT.try_with(Arc::clone).ok();
+    let _one = match &gate {
+        Some(g) => Some(
+            g.acquire(false, cancel)
+                .await
+                .ok_or(if cancel.is_cancelled() {
+                    ModelError::Cancelled
+                } else {
+                    ModelError::Busy
+                })?,
+        ),
+        None => None,
+    };
     model.chat(messages, Some(format), max_tokens, cancel).await
 }
 
@@ -855,6 +925,12 @@ pub async fn answer(
             as_of: text(&c["as_of"]),
             date: None,
         };
+        let mut claim = claim;
+        // A date the model supplies decides which claim is newest, so it has to be in the words it quoted.
+        let quoted = dates_in(&claim.quote);
+        if !dates_in(&claim.as_of).iter().all(|d| quoted.contains(d)) {
+            claim.as_of.clear();
+        }
         if supported(&screen, &claim, &kept).is_some()
             || !about(&claim, &kept[claim.source - 1], query)
         {
@@ -873,15 +949,31 @@ pub async fn answer(
         }
     }
     if !good.is_empty() {
+        // A later figure found on a page is a claim like any other, and passes the same checks or is not shown.
+        let later = later_figures(&screen, &good, &everything, query, today).filter(|c| {
+            supported(&screen, c, &everything).is_none()
+                && about(c, &everything[c.source - 1], query)
+        });
+        good.extend(later);
         good = verify(model, query, good, cancel).await?;
     }
     if good.is_empty() {
-        return Ok(refuse(
-            "The pages I read do not clearly answer that.",
+        // The pages are still worth opening, so they are listed, with nothing claimed from them.
+        let mut refused = refuse(
+            "The pages I read do not clearly answer that. The ones I looked at are linked below.",
             "NO_SUPPORTED_CLAIM",
-        ));
+        );
+        refused["citations"] = kept
+            .iter()
+            .take(MAX_CLAIMS)
+            .enumerate()
+            .map(|(i, p)| {
+                json!({"label": format!("[{}]", i + 1), "chunk_id": p.url, "excerpt": "",
+                    "source_display_name": format!("{} <{}> (read, not quoted)", p.title, p.url)})
+            })
+            .collect();
+        return Ok(refused);
     }
-    good.extend(later_figures(&screen, &good, &everything, query, today));
     Ok(compose(
         good,
         &kept,

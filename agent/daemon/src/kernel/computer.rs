@@ -729,6 +729,7 @@ pub async fn propose(
         conversation,
         turn: String::new(),
         session,
+        real: !c.provider.simulated(),
         account: sel.app_id.clone(),
         resource: sel.window_id.clone(),
         target: sel.title.clone(),

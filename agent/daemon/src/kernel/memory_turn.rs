@@ -11,7 +11,7 @@ use axum::Json;
 use serde_json::{json, Value};
 use std::sync::{Arc, PoisonError};
 
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub enum Change {
     Save(Box<Record>),
     /// The records to delete, or to mark when they are only doubtful or withdrawn.
@@ -20,7 +20,7 @@ pub enum Change {
     Schedule(Box<super::schedule::Job>),
 }
 
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Pending {
     pub id: String,
     pub conversation: String,
@@ -29,7 +29,9 @@ pub struct Pending {
     pub at_ms: u64,
 }
 
+/// How long what was shown can still be agreed to.
 const PENDING_MS: u64 = 15 * 60_000;
+const PENDING_FILE: &str = "pending.json";
 pub const MAX_PENDING: usize = 20;
 
 /// The web window's turns. Its page renders text the model and documents wrote, so what it "types" can ask for a change
@@ -90,6 +92,32 @@ fn after<'a>(said: &'a str, leads: &[&str]) -> Option<&'a str> {
         })
 }
 
+/// "call me Raj", not "call me an ambulance" or "call me when you are done".
+fn is_a_name(rest: &str) -> bool {
+    let words: Vec<&str> = rest.split(' ').collect();
+    words.len() <= 3
+        && !words.first().is_some_and(|w| {
+            [
+                "a", "an", "the", "if", "when", "back", "later", "at", "in", "on", "tomorrow",
+                "tonight", "after", "before", "as", "and", "up", "now", "today", "again",
+            ]
+            .contains(w)
+        })
+}
+
+/// Two statements that differ in no more than one word on each side: the same matter, said again or corrected.
+fn same_matter(a: &str, b: &str) -> bool {
+    let words = |s: &str| {
+        s.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .map(String::from)
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let (a, b) = (words(a), words(b));
+    a.difference(&b).count() <= 1 && b.difference(&a).count() <= 1
+}
+
 fn describe(r: &Record) -> String {
     let mut s = format!(
         "{} \u{2014} {} on {}",
@@ -107,6 +135,31 @@ fn describe(r: &Record) -> String {
 }
 
 impl Kernel {
+    /// What still waits for a yes, kept so that a restart does not silently drop it.
+    pub(super) fn save_pending(&self) {
+        let held = self
+            .pending_memory
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let written = serde_json::to_vec(&*held)
+            .map_err(std::io::Error::other)
+            .and_then(|b| self.vault.write(&self.dir.join(PENDING_FILE), &b));
+        if written.is_err() {
+            self.store.journal("pending_not_saved", json!({}));
+        }
+    }
+
+    pub(super) fn load_pending(
+        dir: &std::path::Path,
+        vault: &super::vault::Vault,
+    ) -> std::collections::HashMap<String, Vec<Pending>> {
+        vault
+            .read(&dir.join(PENDING_FILE))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
     /// Whether this turn showed a change that is still held for the owner's yes.
     pub(super) fn awaits_yes(&self, session: &str, turn: &Turn) -> bool {
         self.pending_memory
@@ -118,7 +171,8 @@ impl Kernel {
 }
 
 impl Run<'_> {
-    fn pending(&self) -> Option<Pending> {
+    /// This conversation's live proposals, oldest first.
+    fn waiting_here(&self) -> Vec<Pending> {
         let held = self
             .k
             .pending_memory
@@ -127,12 +181,57 @@ impl Run<'_> {
         held.get(&self.session)
             .into_iter()
             .flatten()
-            .rev()
-            .find(|p| {
+            .filter(|p| {
                 p.conversation == self.conv
                     && self.k.clock.now().saturating_sub(p.at_ms) < PENDING_MS
             })
             .cloned()
+            .collect()
+    }
+
+    /// The reminders that are still only proposed.
+    pub(super) fn unconfirmed_jobs(&self) -> Vec<String> {
+        self.waiting_here()
+            .iter()
+            .filter_map(|p| match &p.change {
+                Change::Schedule(job) => Some(format!("\u{2022} {}", job.say())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The proposal a "yes" now is about: the one the last reply asked about, else the newest.
+    fn pending(&self, context: &Context) -> Option<Pending> {
+        let all = self.waiting_here();
+        all.iter()
+            .rev()
+            .find(|p| {
+                context
+                    .turns
+                    .last()
+                    .is_some_and(|t| t.memories.contains(&p.id))
+            })
+            .or(all.last())
+            .cloned()
+    }
+
+    /// After one is settled, say what else is still waiting and ask about the next, so that none is lost unnoticed.
+    fn ask_next(&self, turn: &mut Turn) {
+        let all = self.waiting_here();
+        let Some(next) = all.last() else {
+            return;
+        };
+        turn.memories.push(next.id.clone());
+        let how = if turn.channel == WEB_CHANNEL {
+            "Confirm it with the button, or say \u{201c}discard\u{201d}."
+        } else {
+            "Say \u{201c}yes\u{201d} or \u{201c}discard\u{201d}."
+        };
+        turn.answer.push_str(&format!(
+            "\nStill waiting for your answer ({} left): {} {how}",
+            all.len(),
+            asked(&next.preview)
+        ));
     }
 
     pub(super) fn propose_memory(
@@ -156,12 +255,24 @@ impl Run<'_> {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let list = held.entry(self.session.clone()).or_default();
-        list.retain(|o| o.conversation != self.conv);
+        // A new version of what was being asked about replaces it, so the old one cannot be agreed to by mistake.
+        // Anything else stays waiting.
+        list.retain(|o| {
+            o.conversation != self.conv
+                || !match (&o.change, &p.change) {
+                    (Change::Schedule(a), Change::Schedule(b)) => a.id == b.id,
+                    (Change::Save(a), Change::Save(b)) => {
+                        same_matter(&a.statement(), &b.statement())
+                    }
+                    _ => false,
+                }
+        });
         list.push(p);
         if list.len() > MAX_PENDING {
             list.remove(0);
         }
         drop(held);
+        self.k.save_pending();
         let shown = if turn.channel == WEB_CHANNEL {
             format!(
                 "{} Confirm it with the button below, or say \u{201c}discard\u{201d}.",
@@ -380,13 +491,21 @@ impl Run<'_> {
         let words = words.strip_prefix("please ").unwrap_or(&words);
         self.look_near(&said).await;
 
-        if let Some(p) = self.pending() {
+        if let Some(p) = self.pending(context) {
             let yes = [
                 "save it",
                 "yes save it",
                 "save that",
                 "yes",
                 "yes please",
+                "sure",
+                "ok",
+                "okay",
+                "go ahead",
+                "yes go ahead",
+                "yeah",
+                "yep",
+                "please do",
                 "confirm",
                 "do it",
                 "forget it now",
@@ -473,6 +592,7 @@ impl Run<'_> {
                         turn.memories.retain(|m| !ids.contains(m));
                     }
                 }
+                self.ask_next(turn);
                 return true;
             }
         }
@@ -638,6 +758,13 @@ impl Run<'_> {
                 "forget ",
             ],
         ) {
+            // "Forget it, what is 2 plus 2" drops the previous subject and asks something else.
+            let dropped = what.split_once([',', '.']).is_some_and(|(head, rest)| {
+                matches!(head.trim(), "it" | "that" | "about it") && !rest.trim().is_empty()
+            });
+            if dropped {
+                return false;
+            }
             let what = if after(&said, &["forget everything about "]).is_some() {
                 format!("everything about {what}")
             } else if what.is_empty() {
@@ -978,7 +1105,6 @@ impl Run<'_> {
                 "remember that ",
                 "remember: ",
                 "remember, ",
-                "note that ",
                 "keep in mind that ",
                 "keep in mind ",
                 "make a note that ",
@@ -986,6 +1112,12 @@ impl Run<'_> {
                 "remember ",
             ],
         )
+        // "Note that …" is as often a remark; with the resolver on, it decides.
+        .or_else(|| {
+            (!self.k.cognition)
+                .then(|| after(&said, &["note that "]))
+                .flatten()
+        })
         .filter(|s| {
             !s.ends_with('?')
                 && !["to ", "when ", "what ", "how ", "if ", "the last time"]
@@ -993,9 +1125,8 @@ impl Run<'_> {
                     .any(|p| s.to_lowercase().starts_with(p))
         });
         let preference = stated.is_none()
-            && ["i prefer ", "call me "]
-                .iter()
-                .any(|p| words.starts_with(p))
+            && (words.starts_with("i prefer ")
+                || words.strip_prefix("call me ").is_some_and(is_a_name))
             && !said.ends_with('?');
         let correction = stated.is_none()
             && !said.ends_with('?')
@@ -1371,7 +1502,25 @@ impl Run<'_> {
                 let about = super::schedule::when(about, self.k.clock.now())
                     .map_or_else(|| about.to_string(), |w| w.rest);
                 let about = about.as_str();
-                let timed = super::schedule::when(&turn.original, self.k.clock.now());
+                // The time comes from the user's own words. Where those are not understood (another phrasing or
+                // language), the resolver's English for it is used if it adds no figure, and is shown before anything is set.
+                let timed =
+                    super::schedule::when(&turn.original, self.k.clock.now()).or_else(|| {
+                        let read = self.reading.value.clone();
+                        let added =
+                            !semantics::unchecked_figures(&read, &turn.original, &[], false)
+                                .is_empty();
+                        let digits = |s: &str| {
+                            s.split(|c: char| !c.is_ascii_digit())
+                                .filter(|d| !d.is_empty())
+                                .map(String::from)
+                                .collect::<Vec<_>>()
+                        };
+                        let said = digits(&turn.original);
+                        (!added && digits(&read).iter().all(|d| said.contains(d)))
+                            .then(|| super::schedule::when(&read, self.k.clock.now()))
+                            .flatten()
+                    });
                 // "Let me know whenever something changes on the X project" is a watch, however it was read.
                 let low = turn.original.to_lowercase();
                 if low.split(|c: char| !c.is_alphanumeric()).any(|w| {
@@ -1408,12 +1557,17 @@ impl Run<'_> {
                         &super::schedule_turn::unclear(hour),
                     );
                 }
-                // The time comes from the user's own words, never from the model's rendering of them.
                 let words = match &timed {
                     Some(w) => format!(
                         "remind me about {about} on {}{}",
                         super::clock::date_time(w.at_ms),
                         match w.every_days {
+                            _ if w.repeat.is_some() => format!(
+                                " {}",
+                                w.repeat
+                                    .map(super::schedule::Repeat::say)
+                                    .unwrap_or_default()
+                            ),
                             0 => String::new(),
                             1 => " daily".into(),
                             7 => " weekly".into(),
@@ -1450,6 +1604,8 @@ impl Run<'_> {
         if let Some(list) = held.get_mut(&self.session) {
             list.retain(|p| p.id != id);
         }
+        drop(held);
+        self.k.save_pending();
     }
 
     /// Where something just read from an application disagrees with what is saved, say so. Memory is not changed.
@@ -1615,6 +1771,7 @@ impl Kernel {
             }
             list.remove(at)
         };
+        self.save_pending();
         self.store.journal(
             if yes {
                 "consent_given"
@@ -1650,7 +1807,10 @@ impl Kernel {
             let at = list
                 .iter()
                 .position(|p| p.id == id && now.saturating_sub(p.at_ms) < PENDING_MS)?;
-            Some(list.remove(at))
+            let p = list.remove(at);
+            drop(held);
+            self.save_pending();
+            Some(p)
         };
         let done = |changed: bool, said: &str| {
             if changed {
@@ -1660,6 +1820,10 @@ impl Kernel {
             }
         };
         match verb {
+            // Agreeing takes the confirmation window, which checks what was shown. This socket cannot do it.
+            "accept" if !self.test_approval() => {
+                Err("confirm that in the confirmation window, or say \u{201c}save it\u{201d} in the conversation")
+            }
             "accept" => {
                 let p = take(id).ok_or("that proposal is not waiting any more")?;
                 self.apply_memory(session, p.change).map(|(_, said)| said)
@@ -1696,8 +1860,31 @@ impl Kernel {
                         version: None,
                     },
                 );
-                self.apply_memory(session, Change::Save(Box::new(next)))
-                    .map(|(_, said)| said)
+                if self.test_approval() {
+                    return self
+                        .apply_memory(session, Change::Save(Box::new(next)))
+                        .map(|(_, said)| said);
+                }
+                // A correction is shown in full and agreed to like any other change.
+                let preview = format!(
+                    "Replace \u{201c}{}\u{201d} with \u{201c}{}\u{201d}?",
+                    self.memory.get(session, id).map(|o| o.statement()).unwrap_or_default(),
+                    next.statement()
+                );
+                self.pending_memory
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .entry(session.to_string())
+                    .or_default()
+                    .push(Pending {
+                        id: next.id.clone(),
+                        conversation: String::new(),
+                        preview,
+                        change: Change::Save(Box::new(next)),
+                        at_ms: now,
+                    });
+                self.save_pending();
+                Ok("Waiting for your confirmation.".into())
             }
             "enable" | "disable" => {
                 self.memory

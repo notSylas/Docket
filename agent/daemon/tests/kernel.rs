@@ -18,6 +18,7 @@ mod authz;
 mod comparison;
 mod conversation;
 mod daily;
+mod flaws;
 mod followup;
 mod gmail_mock;
 mod mnemosyne;
@@ -1156,7 +1157,7 @@ async fn superseding_running_work_ends_it_and_frees_the_worker() {
     dispatched(&w, 1).await;
     w.will(ask_doc("How much is the deposit?"));
     let t0 = Instant::now();
-    let second = w.say("c1", "How much is the deposit?").await;
+    let second = w.say("c1", "actually, how much is the deposit?").await;
     let first = first.await.unwrap();
     assert_eq!(
         (
@@ -1533,10 +1534,7 @@ async fn a_thread_is_understood_from_its_newest_instructions() {
         "{r}"
     );
     // Message text is not carried into later prompts.
-    let state = w.model_calls().last().unwrap()["messages"][0]["content"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let state = w.model_calls().last().unwrap()["messages"].to_string();
     assert!(
         !state.contains("database migration") && state.contains("email thread"),
         "{state}"
@@ -3469,6 +3467,9 @@ fn daemon(dir: &std::path::Path, model: std::net::SocketAddr) -> std::process::C
         .env("DOCKET_KERNEL_MAILBOX", &mailbox)
         .env("DOCKET_KERNEL_ACTIONS", "on")
         .env("DOCKET_KERNEL_APPROVAL", "http-test")
+        // Approval over the socket is honoured only in an isolated run.
+        .env("DOCKET_ISOLATED", "1")
+        .env("DOCKET_DATA_DIR", dir.join("data"))
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
@@ -3926,7 +3927,7 @@ async fn workspace_files_are_listed_read_searched_and_compared_and_their_text_ne
         "{r}"
     );
     let asked = w.model_calls().last().unwrap().clone();
-    assert!(asked["messages"][0]["content"]
+    assert!(asked["messages"][1]["content"]
         .as_str()
         .unwrap()
         .contains("reports/Ember-risk-report.md"));
@@ -4707,6 +4708,9 @@ fn workspace_daemon_with(
         .env("DOCKET_KERNEL_COGNITION", "on")
         .env("DOCKET_KERNEL_ACTIONS", actions)
         .env("DOCKET_KERNEL_APPROVAL", "http-test")
+        // Approval over the socket is honoured only in an isolated run.
+        .env("DOCKET_ISOLATED", "1")
+        .env("DOCKET_DATA_DIR", dir.join("data"))
         .env("DOCKET_KERNEL_WORKSPACE", dir.join("data/workspace"))
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())

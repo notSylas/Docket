@@ -23,6 +23,8 @@ const TYPES: [&str; 4] = [
     "application/json",
 ];
 const UA: &str = "kivon-experimental/0.1 (local research assistant)";
+/// The log is kept to this much, and one older copy.
+const MAX_LOG: u64 = 1 << 20;
 const TIMEOUT: Duration = Duration::from_secs(8);
 const REDIRECTS: usize = 3;
 
@@ -46,6 +48,10 @@ pub struct Page {
 pub struct Net {
     /// The outbound log.
     pub audit: PathBuf,
+    /// Whether the log keeps what was sent (`DOCKET_LOOKUP_AUDIT_CONTENT=1`), not only where and how much.
+    pub log_content: bool,
+    /// Test only in practice: the stand-in sites speak plain HTTP.
+    pub plain_http: bool,
     /// Test only: what names resolve to, and where connections really go. The address checks still run.
     #[cfg(test)]
     pub fake: Option<(std::collections::HashMap<String, Vec<IpAddr>>, SocketAddr)>,
@@ -107,6 +113,8 @@ impl Net {
     pub fn new(audit: PathBuf) -> Self {
         Self {
             audit,
+            log_content: std::env::var("DOCKET_LOOKUP_AUDIT_CONTENT").is_ok_and(|v| v == "1"),
+            plain_http: false,
             #[cfg(test)]
             fake: None,
         }
@@ -115,10 +123,17 @@ impl Net {
     /// Every request that can leave the machine is written here before it is made. No log, no request.
     pub fn record(&self, purpose: &str, destination: &str, sent: &str) -> Result<(), Blocked> {
         use std::os::unix::fs::OpenOptionsExt;
-        let line = serde_json::json!({"time": now(), "purpose": purpose, "destination": destination, "sent": sent});
+        // Queries and addresses carry the person's words, and this file outlives the conversation they came from.
+        let mut line = serde_json::json!({"time": now(), "purpose": purpose, "destination": destination, "sent_chars": sent.chars().count()});
+        if self.log_content {
+            line["sent"] = sent.into();
+        }
         let write = || -> std::io::Result<()> {
             if let Some(dir) = self.audit.parent() {
                 std::fs::create_dir_all(dir)?;
+            }
+            if std::fs::metadata(&self.audit).is_ok_and(|m| m.len() > MAX_LOG) {
+                std::fs::rename(&self.audit, self.audit.with_extension("jsonl.1"))?;
             }
             let mut f = std::fs::OpenOptions::new()
                 .create(true)
@@ -167,7 +182,14 @@ impl Net {
 
     async fn follow(&self, url: &str, purpose: &str) -> Result<Page, Blocked> {
         let mut url = url.to_string();
-        for _ in 0..=REDIRECTS {
+        for hop in 0..=REDIRECTS {
+            // Evidence comes over TLS only: a first address is upgraded, and a redirect back down is refused.
+            if !self.plain_http && url.to_ascii_lowercase().starts_with("http:") {
+                if hop > 0 {
+                    return blocked("redirected away from HTTPS");
+                }
+                url = format!("https:{}", &url[5..]);
+            }
             let (target, path) = validate(&url)?;
             let ip = self.public_addresses(&target.host, target.port).await?[0];
             self.record(purpose, &target.host, &url)?;
