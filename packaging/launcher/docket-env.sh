@@ -7,8 +7,8 @@
 #   DOCKET_SOCKET            service socket (default $XDG_RUNTIME_DIR/docket/docketd.sock)
 #   OLLAMA_HOST / DOCKET_INFERENCE_HOST   model server (default http://127.0.0.1:11434); see docs/INFERENCE-CONFIG.md
 #   DOCKET_GEN_MODEL / DOCKET_EMBED_MODEL   answer and search models (defaults qwen3:14b, qwen3-embedding:0.6b)
-#   DOCKET_QUERY_EXECUTION=rust   EXPERIMENTAL: the service answers document questions itself (python, the default, asks the
-#                            worker); with DOCKET_WORKER_LIFECYCLE=on_demand no worker runs until something needs it
+#   DOCKET_QUERY_EXECUTION   who answers document questions: rust (default), the service itself, or python, the worker.
+#                            With rust, DOCKET_WORKER_LIFECYCLE defaults to on_demand: no worker runs until needed
 #   DOCKET_SHARED_DAEMON=1   start the service for the whole session and leave it running when the window closes
 #   DOCKET_SKIP_DOCTOR=1     skip the start-up diagnostics
 #   DOCKET_PROFILE=core      documents only: voice, browser (and page reading) and computer control are disabled whatever
@@ -38,6 +38,8 @@ docket_load_provider_env() {
   return 0
 }
 docket_load_provider_env
+export DOCKET_QUERY_EXECUTION="${DOCKET_QUERY_EXECUTION:-rust}"
+[ "$DOCKET_QUERY_EXECUTION" = rust ] && export DOCKET_WORKER_LIFECYCLE="${DOCKET_WORKER_LIFECYCLE:-on_demand}"
 # The core profile removes every switch of the optional capabilities. It runs after all of them have been set.
 docket_apply_profile() {
   case "${DOCKET_PROFILE:-full}" in

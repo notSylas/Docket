@@ -198,10 +198,11 @@ elif [ -n "$model_addr" ]; then export DOCKET_KERNEL_MODEL_ADDR="$model_addr" DO
 [ -n "$auth_file" ] && export DOCKET_INFERENCE_AUTH_FILE="$auth_file"
 # Who does table arithmetic: python (the settings file's default), shadow or rust (agent/intelligence/core/README.md).
 [ -n "${KERNEL_RUST_EXECUTION:-}" ] && export DOCKET_RUST_EXECUTION="$KERNEL_RUST_EXECUTION"
-# Who answers document questions: python (default) or rust, in the service itself; on_demand starts the Python worker only when
-# something needs it. A remote model server is used only with its own opt-in (and HTTPS unless the second one is given).
-[ -n "${KERNEL_QUERY_EXECUTION:-}" ] && export DOCKET_QUERY_EXECUTION="$KERNEL_QUERY_EXECUTION"
-[ -n "${KERNEL_WORKER_LIFECYCLE:-}" ] && export DOCKET_WORKER_LIFECYCLE="$KERNEL_WORKER_LIFECYCLE"
+# Who answers document questions: rust (default), in the service itself, or python (the worker). With rust the Python worker
+# is started only when something needs it (on_demand). A remote model server is used only with its own opt-in (and HTTPS unless the second one is given).
+export DOCKET_QUERY_EXECUTION="${KERNEL_QUERY_EXECUTION:-rust}"
+if [ "$DOCKET_QUERY_EXECUTION" = rust ]; then export DOCKET_WORKER_LIFECYCLE="${KERNEL_WORKER_LIFECYCLE:-on_demand}"
+elif [ -n "${KERNEL_WORKER_LIFECYCLE:-}" ]; then export DOCKET_WORKER_LIFECYCLE="$KERNEL_WORKER_LIFECYCLE"; fi
 [ -n "${KERNEL_ALLOW_REMOTE_INFERENCE:-}" ] && export DOCKET_ALLOW_REMOTE_INFERENCE="$KERNEL_ALLOW_REMOTE_INFERENCE"
 [ -n "${KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE:-}" ] && export DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE="$KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE"
 # One generation counter for the document worker and the kernel's planner; --cap stops both.

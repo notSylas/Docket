@@ -32,21 +32,15 @@ fn tokens(text: &str) -> usize {
     text.chars().count().div_ceil(3)
 }
 
+/// The passage as the model sees it. The stored location line already says what it is ("Section: …" or "Location: …",
+/// pages included), so it is written as it stands, as the worker does.
 fn block(screener: &Screener, passage: &Passage) -> String {
-    let mut location = String::new();
-    if let Some(section) = passage.section.as_deref().filter(|s| !s.is_empty()) {
-        location = format!("Section: {}", screener.screen(section).0.replace('\n', " "));
-    }
-    if let Some(page) = passage.page {
-        location = if location.is_empty() {
-            format!("Location: page {page}")
-        } else {
-            format!("{location} (page {page})")
-        };
-    }
-    if !location.is_empty() {
-        location.push('\n');
-    }
+    let location = match passage.section.as_deref().filter(|s| !s.is_empty()) {
+        Some(section) => format!("{}\n", screener.screen(section).0.replace('\n', " ")),
+        None => passage
+            .page
+            .map_or_else(String::new, |page| format!("Location: page {page}\n")),
+    };
     format!(
         "{}\n{location}{}",
         passage.citation_label,

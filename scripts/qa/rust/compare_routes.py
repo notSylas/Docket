@@ -7,7 +7,7 @@ answers and every generation is counted in `ALPHA_GEN_LOG` under `ALPHA_GEN_CAP`
 
     DOCKET_TEST_DOCKETD=... agent/python/.venv-worker/bin/python scripts/qa/rust/compare_routes.py --out out.json [--real]
 """
-import argparse, json, os, pathlib, re, shutil, sys, tempfile, threading, time
+import argparse, contextlib, json, os, pathlib, re, shutil, sys, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve()
 ROOT = HERE.parents[3]
@@ -126,6 +126,7 @@ def main() -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--real", action="store_true")
     parser.add_argument("--only")
+    parser.add_argument("--routes", default=",".join(ROUTES), help="one route alone, to spend calls on it only")
     args = parser.parse_args()
     if args.real and not (os.environ.get("ALPHA_GEN_LOG", "").strip() and os.environ.get("ALPHA_GEN_CAP", "").strip().isdigit()):
         print("--real needs ALPHA_GEN_LOG and ALPHA_GEN_CAP", file=sys.stderr)
@@ -144,12 +145,16 @@ def main() -> int:
         (base / "documents" / name).write_text(text)
     documents = sorted((base / "documents").iterdir())
     out = pathlib.Path(args.out)
+    routes = [r for r in ROUTES if r in args.routes.split(",")]
     report = {"real": args.real, "questions": [], "not_run": [], "import": {}, "memory_mib": {}}
-    services = {r: build(r, base / r, binary, url, args.real, hf_home) for r in ROUTES}
-    started = probe.calls_made(services["rust"].env)
+    services = {r: build(r, base / r, binary, url, args.real, hf_home) for r in routes}
+    counter = services[routes[0]].env
+    started = probe.calls_made(counter)
     cap = int(os.environ["ALPHA_GEN_CAP"]) if args.real else None
     try:
-        with services["python"], services["rust"]:
+        with contextlib.ExitStack() as running:
+            for service in services.values():
+                running.enter_context(service)
             for route, service in services.items():
                 state = probe.load(service, documents)
                 report["import"][route] = state["state"]
@@ -160,7 +165,7 @@ def main() -> int:
             memory.start()
             for at, case in enumerate(cases):
                 # Room for the worst case on both routes, so no question is compared half answered.
-                if cap and cap - probe.calls_made(services["rust"].env) < (8 if case["history"] else 6):
+                if cap and cap - probe.calls_made(counter) < (8 if case["history"] else 6):
                     report["not_run"] = [c["id"] for c in cases[at:]]
                     break
                 row = {"id": case["id"], "kind": case["kind"], "question": case["question"], "expect": case["expect"]}
@@ -171,16 +176,16 @@ def main() -> int:
                                                          "forbidden_present", "model_calls", "seconds", "errors", "sources")}
                 report["questions"].append(row)
                 print(f"{case['id']:11} " + "  ".join(
-                    f"{r}: {'pass' if row[r]['passed'] else 'FAIL'} {row[r]['model_calls']}c {row[r]['seconds']}s" for r in ROUTES),
+                    f"{r}: {'pass' if row[r]['passed'] else 'FAIL'} {row[r]['model_calls']}c {row[r]['seconds']}s" for r in routes),
                     flush=True)
                 out.write_text(json.dumps(report, indent=1))
             report["memory_mib"]["settled"] = {r: tree_mib(s.proc.pid) for r, s in services.items()}
             report["memory_mib"]["peak_during_questions"] = memory.peak
             memory.done.set()
     finally:
-        report["generations"] = probe.calls_made(services["rust"].env) - started if args.real else None
+        report["generations"] = probe.calls_made(counter) - started if args.real else None
         report["summary"] = {r: {"passed": sum(row[r]["passed"] for row in report["questions"]), "asked": len(report["questions"]),
-                                 "failed": [row["id"] for row in report["questions"] if not row[r]["passed"]]} for r in ROUTES}
+                                 "failed": [row["id"] for row in report["questions"] if not row[r]["passed"]]} for r in routes}
         out.write_text(json.dumps(report, indent=1))
         if model:
             model.close()

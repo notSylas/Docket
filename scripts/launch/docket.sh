@@ -24,8 +24,8 @@
 #   --no-build   start what is already built (no cargo or npm)
 #   --gmail-client FILE [--gmail-account ADDRESS]  allow Gmail, read only, from your OAuth desktop client file
 #   --no-app     leave the service running without a window.
-#   --rust-query EXPERIMENTAL: document questions are answered by the Rust service itself; the Python worker starts only
-#                when something needs it. Importing documents still uses Python.
+#   --python-query  document questions are answered by the Python worker, as before. By default the Rust service answers
+#                them itself and the Python worker starts only when something needs it. Importing documents uses Python.
 #   --ollama URL        model server (default: OLLAMA_HOST, else http://127.0.0.1:11434)
 #   --model NAME        answer and planner model (default qwen3:14b)
 #   --embed-model NAME  search model (default qwen3-embedding:0.6b; a library keeps the one it was indexed with)
@@ -35,11 +35,11 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." &
 VERSION="0.11.0-experimental"
 die() { echo "docket: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
-demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=(); rustq=0; gmail=()
+demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=(); gmail=()
 while [ $# -gt 0 ]; do case "$1" in
   --demo) demo=1; shift ;; --qwen4) qwen4=1; shift ;; --encrypt) encrypt=1; shift ;; --data) data="${2:-}"; [ -n "$data" ] || die "--data needs a folder"; shift 2 ;;
   --ui) ui="${2:-}"; shift 2 ;; --no-app) noapp=1; shift ;; --no-build) export KERNEL_BUILD=0; shift ;;
-  --gmail-client|--gmail-account) [ -n "${2:-}" ] || die "$1 needs a value"; gmail+=("$1" "$2"); shift 2 ;; --rust-query) rustq=1; shift ;;
+  --gmail-client|--gmail-account) [ -n "${2:-}" ] || die "$1 needs a value"; gmail+=("$1" "$2"); shift 2 ;; --rust-query) export KERNEL_QUERY_EXECUTION=rust; shift ;; --python-query) export KERNEL_QUERY_EXECUTION=python; shift ;;
   --ollama) [ -n "${2:-}" ] || die "--ollama needs an address"; export KERNEL_INFERENCE_HOST="$2"; shift 2 ;;
   --model) [ -n "${2:-}" ] || die "--model needs a name"; export KERNEL_GEN_MODEL="$2"; shift 2 ;;
   --embed-model) [ -n "${2:-}" ] || die "--embed-model needs a name"; export KERNEL_EMBED_MODEL="$2"; shift 2 ;;
@@ -154,9 +154,6 @@ esac
 case "$state" in *": running"*) die "already running for $data (open it from the Kivon icon at the top of the screen, or ./docket stop --data $data)" ;; esac
 [ "$qwen4" = 1 ] && [ -n "${KERNEL_GEN_MODEL:-}" ] && die "--model and --qwen4 name two different models"
 [ "$qwen4" = 1 ] && [ -n "${KERNEL_INFERENCE_HOST:-}" ] && die "--qwen4 runs its own server; --ollama cannot be combined with it"
-if [ "$rustq" = 1 ]; then
-  export KERNEL_QUERY_EXECUTION=rust KERNEL_WORKER_LIFECYCLE="${KERNEL_WORKER_LIFECYCLE:-on_demand}"
-fi
 args=(start --data "$data")
 [ "$encrypt" = 1 ] && args+=(--encrypt)
 args+=("${gmail[@]}")

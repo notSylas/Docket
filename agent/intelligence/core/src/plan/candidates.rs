@@ -425,6 +425,23 @@ fn headed_columns(view: &View, asked: &[String], claimed: &mut [bool]) -> Vec<Me
     found
 }
 
+fn light_verb_before_superlative(asked: &[String], i: usize) -> bool {
+    let after = if asked.get(i + 1).is_some_and(|w| w == "the") {
+        i + 2
+    } else {
+        i + 1
+    };
+    matches!(
+        asked[i].as_str(),
+        "handled" | "processed" | "sold" | "recorded" | "reported"
+    ) && asked.get(after).is_some_and(|w| {
+        matches!(
+            w.as_str(),
+            "most" | "fewest" | "least" | "highest" | "lowest" | "largest" | "smallest"
+        )
+    })
+}
+
 /// A comparison with a number that no plan here expresses.
 fn unread_threshold(asked: &[String], claimed: &[bool]) -> bool {
     (1..asked.len()).any(|i| {
@@ -554,6 +571,13 @@ fn read(asked: &[String], table: &Table) -> Reading {
             row_noun |= view
                 .label
                 .is_some_and(|c| view.columns[c].name.iter().any(|w| same(w, &asked[i])));
+        }
+    }
+    // "sold the fewest Units": the verb adds nothing once the column is named in full. A column named only in part keeps
+    // it unread, so "sold" is never answered from "Units Returned".
+    if !measures.is_empty() && measures.iter().all(|m| m.full) {
+        for i in 0..asked.len() {
+            claimed[i] |= light_verb_before_superlative(asked, i);
         }
     }
     let score = claimed.iter().filter(|c| **c).count();

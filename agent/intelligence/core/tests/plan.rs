@@ -509,3 +509,24 @@ fn reads_indian_grouping_abbreviated_scales_and_an_overall_row() {
     assert_eq!(value("how many regions are there", &t), "3");
     assert_eq!(value("what is the total sales", &t), "60");
 }
+
+#[test]
+fn a_light_verb_before_a_superlative_is_read_only_beside_a_column_named_in_full() {
+    let t = table("orders.csv", "Company|Units\nAcme|300\nBeta|120\nCanto|45");
+    plan("Which company sold the fewest Units?", std::slice::from_ref(&t));
+    plan("Which company handled the most Units?", std::slice::from_ref(&t));
+    // the column says something else was counted
+    let returns = table("returns.csv", "Company|Units Returned\nAcme|3\nBeta|1");
+    kind("Which company sold the fewest Units?", &[returns]);
+    // a verb that may name a different figure is not skipped
+    kind("Which company returned the fewest Units?", &[t]);
+}
+
+#[test]
+fn a_unit_column_that_names_business_units_names_the_rows() {
+    let t = table("finance.csv", "Unit|Revenue ($bn)|Cost (USD mn)\nAtlas|3|200\nBoreal|2|150");
+    assert_eq!(value("What is the Revenue for Atlas?", &t), "3");
+    // units of measure stay units, whatever else the table holds
+    let stock = table("stock.csv", "Unit|Price\nkg|3\nlitres|2");
+    kind("What is the Price for kg?", &[stock]);
+}

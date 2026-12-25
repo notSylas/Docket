@@ -1,6 +1,7 @@
 //! One stored table as the planner reads it: which columns name rows, which hold periods, figures or a unit, and which
 //! rows are printed totals.
 
+use std::collections::BTreeSet;
 use crate::contract::Unit;
 use crate::decimal::Decimal;
 use crate::query::{Row, Table};
@@ -58,13 +59,20 @@ pub fn cell(row: &Row, column: usize) -> &str {
 
 impl<'a> View<'a> {
     pub fn new(table: &'a Table) -> Self {
-        let columns: Vec<Column> = table
+        let mut columns: Vec<Column> = table
             .info
             .columns
             .iter()
             .enumerate()
             .map(|(index, title)| classify(table, index, title))
             .collect();
+        if !columns.iter().any(|c| c.kind == Kind::Label) {
+            for (index, column) in columns.iter_mut().enumerate() {
+                if column.kind == Kind::Unit && names_business_units(table, index) {
+                    column.kind = Kind::Label;
+                }
+            }
+        }
         let label = columns
             .iter()
             .position(|c| c.kind == Kind::Label)
@@ -292,6 +300,23 @@ fn total_words(label: &[String]) -> bool {
         || label
             .last()
             .is_some_and(|l| l == "total" || l == "subtotal")
+}
+
+/// "Unit" as a part of an organisation: the only text column, a different name on every row, and none of them a unit of
+/// measure, currency or scale.
+fn names_business_units(table: &Table, index: usize) -> bool {
+    let mut seen = BTreeSet::new();
+    fold(&table.info.columns[index]) == "unit"
+        && table.rows.iter().all(|r| {
+            let text = cell(r, index).trim();
+            let (unit, _) = value::heading(text);
+            !value::is_missing(text)
+                && value::currency_word(&text.to_lowercase()).is_none()
+                && unit.currencies.is_empty()
+                && unit.measures.is_empty()
+                && unit.scales.is_empty()
+                && seen.insert(fold(text))
+        })
 }
 
 fn classify(table: &Table, index: usize, title: &str) -> Column {
