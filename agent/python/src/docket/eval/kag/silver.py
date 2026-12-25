@@ -12,7 +12,10 @@ Derivation rules
   roles       each of those entities -> role party
   resolution  same: question company vs the file-name company when their suffix-stripped tokens are
               equal (circular with any name normaliser: expect ~100%); different: the two parties of one
-              contract, and distinct companies of different contracts with no shared word
+              contract, and distinct companies of different contracts with no shared word; hard negatives: distinct
+              companies of different contracts that share a word, where each name also has a word the other lacks
+              (they may still be related companies, so these especially need review)
+Silver scores are a development signal only. Acceptance needs labels a person has reviewed.
 Nothing here is a complete entity list, so entity precision is not computed from silver.
 """
 
@@ -157,6 +160,14 @@ def build_silver(gold_paths: list[Path], *, corpus: str = "", max_cross_pairs: i
     for (na, fa), (nb, fb) in sorted(cross[:max_cross_pairs]):
         pairs.append({"id": f"res-{len(pairs) + 1:03d}", "a": na, "b": nb, "same": False, "a_file": fa, "b_file": fb,
                       "derivation": "distinct companies of different contracts sharing no word"})
+    def confusable(a: str, b: str) -> bool:
+        x, y = set(_core_tokens(a)), set(_core_tokens(b))
+        return bool(x & y) and bool(x - y) and bool(y - x)
+
+    hard = [(a, b) for i, a in enumerate(flat) for b in flat[i + 1:] if a[1] != b[1] and confusable(a[0], b[0])]
+    for (na, fa), (nb, fb) in hard[:max_cross_pairs]:
+        pairs.append({"id": f"res-{len(pairs) + 1:03d}", "a": na, "b": nb, "same": False, "a_file": fa, "b_file": fb,
+                      "derivation": "hard negative: distinct names of different contracts sharing a word (needs review)"})
     return KagGold.model_validate({
         "version": 1, "population": "public_real_contracts", "corpus": corpus,
         "notes": "SILVER, UNREVIEWED: mechanically derived from gold-cuad*.yaml and file names. Not human labels.",

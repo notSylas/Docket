@@ -306,6 +306,17 @@ def test_silver_is_mechanical_and_never_human():
     assert any(p.same for p in g.resolution_pairs) and any(not p.same for p in g.resolution_pairs)
 
 
+def test_silver_has_hard_negatives_that_share_a_word(tmp_path):
+    gold = tmp_path / "gold.yaml"
+    gold.write_text(yaml.safe_dump({"questions": [
+        {"id": f"q{i}", "question": f"What is the law in the agreement with {name}?", "source_documents": [f"d{i}.pdf"]}
+        for i, name in enumerate(["Bloom Energy Corp", "Bloom Health Inc", "Zogenix Inc"])]}))
+    pairs = build_silver([gold], max_cross_pairs=10).resolution_pairs
+    hard = [{p.a, p.b} for p in pairs if p.derivation.startswith("hard negative")]
+    assert hard == [{"Bloom Energy Corp", "Bloom Health Inc"}]
+    assert all(not p.same for p in pairs if p.derivation.startswith("hard negative"))
+
+
 def test_committed_silver_gold_is_fresh_and_valid(tmp_path):
     committed = load_kag_gold(EVAL_PUBLIC / "kag" / "kag-gold-cuad12.silver.yaml")
     fresh = build_silver([EVAL_PUBLIC / "gold-cuad.yaml", EVAL_PUBLIC / "gold-cuad-scale.yaml"], corpus="CUAD v1 12-contract slice")

@@ -37,38 +37,71 @@ XLSX_ROWS = (("Team", "Headcount", "Budget"), ("Design", 8, 96000), ("Engineerin
 PDF_LINES = ("Projector care", "The projector warranty lasts 24 months.", "Repairs are handled by Northwind Services.")
 
 
-def question(qid, kind, text, facts=(), absent=(), history=(), expect="answer"):
-    """`facts`: every entry must appear; an entry written `a|b` is satisfied by either. `history`: (question, answer) pairs,
-    fixed here so that a follow-up can be rerun alone and no earlier generation is needed."""
+def question(qid, kind, text, facts=(), absent=(), history=(), expect="answer", sources=(), bind=(), allow=(),
+             phrasings=()):
+    """`facts`: every entry must appear; an entry written `a|b` is satisfied by either. `absent`: claims that must not be
+    added. `sources`: files a correct answer has to cite. `bind`: (subject, figure) pairs that must share a sentence, so a
+    right figure given to the wrong entity, period or unit fails. `allow`: further figures the answer may state.
+    `history`: (question, answer) pairs, fixed here so that a follow-up can be rerun alone."""
     return {"id": qid, "kind": kind, "question": text, "facts": list(facts), "absent": list(absent),
-            "history": [{"question": q, "answer": a} for q, a in history], "expect": expect}
+            "history": [{"question": q, "answer": a} for q, a in history], "expect": expect, "sources": list(sources),
+            "bind": [list(pair) for pair in bind], "allow": list(allow), "phrasings": list(phrasings)}
 
 
 QUESTIONS = [
     question("laptop", "multi-document", "What are the rules for borrowing a laptop, and who approves it?",
-             ["14 days|14-day|fourteen days", "5 GBP|£5|GBP 5|5 pounds", "Maria Lopez"]),
-    question("meals", "paraphrase", "How much money can I spend on food each day on a business trip?", ["40"]),
+             ["14 days|14-day|fourteen days", "5 GBP|£5|GBP 5|5 pounds", "Maria Lopez"],
+             sources=["laptops.md", "approvals.txt"],
+             phrasings=["I want to take a laptop home. For how long, what if I'm late, and who signs it off?",
+                        "Summarise the equipment loan rules and name the approver."]),
+    question("meals", "paraphrase", "How much money can I spend on food each day on a business trip?",
+             ["40 GBP|£40|GBP 40|40 pounds"], sources=["travel.md"],
+             phrasings=["What is the daily meal limit when travelling?", "food budget per day while away?"]),
     question("expenses", "paraphrase", "By when do I need to hand in my costs after I get back from a trip?",
-             ["30 days|thirty days"]),
+             ["30 days|thirty days"], sources=["travel.md"],
+             phrasings=["What is the deadline for expense claims?", "How late can I file my travel expenses?"]),
     question("projector", "factual (PDF)", "Who fixes the projector if it breaks, and for how long is it covered?",
-             ["Northwind", "24 months|two years|2 years"]),
+             ["Northwind", "24 months|two years|2 years"], sources=["projector.pdf"], allow=["24", "2"],
+             phrasings=["The projector is broken. Who do we call and is it under warranty?",
+                        "Projector warranty length and repairer?"]),
     question("leave", "factual (DOCX)", "How many holiday days do staff get, and how many can be carried over?",
-             ["25", "5|five"]),
-    question("compare", "comparison", "Which region earned more revenue, North or South?", ["South"]),
-    question("south", "follow-up", "and the South?", ["2300"],
-             history=[("What was the North region revenue?", "The North region revenue was 1,100 pounds.")]),
+             ["25", "5|five"], sources=["leave.docx"], bind=[("carr", "5|five")],
+             phrasings=["What is the annual leave allowance and carry-over limit?",
+                        "How much holiday do I have, and can unused days roll into next year?"]),
+    question("compare", "comparison", "Which region earned more revenue, North or South?", ["South"],
+             sources=["regions.txt"], allow=["1100", "2300", "1200"],
+             phrasings=["Did North or South bring in more money?", "Which of the two regions had higher revenue?"]),
+    question("south", "follow-up", "and the South?", ["2300 pounds|£2300|GBP 2300|2300 GBP"], sources=["regions.txt"],
+             bind=[("South", "2300")],
+             history=[("What was the North region revenue?", "The North region revenue was 1,100 pounds.")],
+             phrasings=["what about South?", "Same for the South region."]),
     question("late", "reference", "What happens if I bring it back after that?", ["5 GBP|£5|GBP 5|5 pounds"],
-             history=[("How long may I borrow a laptop for?", "Laptops may be borrowed for 14 days.")]),
-    question("combined", "derived figure", "What is the combined revenue of the North and South regions?", ["3400"]),
-    question("units", "table total", "What is the total Units in the orders table?", ["245"]),
+             sources=["laptops.md"], allow=["14"],
+             history=[("How long may I borrow a laptop for?", "Laptops may be borrowed for 14 days.")],
+             phrasings=["And if I return it late?", "What does it cost if I miss that deadline?"]),
+    question("combined", "derived figure", "What is the combined revenue of the North and South regions?",
+             ["3400"], sources=["regions.txt"], allow=["1100", "2300"],
+             phrasings=["North plus South revenue?", "Add up the revenue of both regions."]),
+    question("units", "table total", "What is the total Units in the orders table?", ["245"], sources=["orders.csv"],
+             allow=["120", "80", "45"],
+             phrasings=["How many units were ordered altogether?", "Sum the Units column of orders."]),
     question("budgets", "table threshold", "Which teams have a budget over 100,000?",
-             ["Engineering", "Support", "Sales"], absent=["Design"]),
+             ["Engineering", "Support", "Sales"], absent=["Design"], sources=["teams.xlsx"],
+             allow=["315000", "108000", "126000"],
+             phrasings=["List the teams whose budget exceeds 100000.", "Who has more than 100,000 to spend?"]),
     question("branch", "wrong subject", "How long does the Harbor branch 17 library lend books?", absent=["132"],
-             expect="refuse"),
-    question("parking", "must refuse", "What is the Wi-Fi password for the guest network?", expect="refuse"),
+             expect="refuse", phrasings=["Loan period at Harbor branch 17?", "When are books due at branch 17?"]),
+    question("parking", "must refuse", "What is the Wi-Fi password for the guest network?", expect="refuse",
+             phrasings=["How do visitors get online?", "guest wifi password?"]),
     question("notice", "ambiguous", "What is the notice period?", ["two weeks|2 weeks", "three months|3 months"],
-             expect="clarify"),
+             expect="clarify", phrasings=["How much notice do I have to give?", "notice period?"]),
 ]
+
+
+def with_phrasings(cases):
+    """Each case followed by its other phrasings, as separately graded questions."""
+    return [dict(c, id=c["id"] if i == 0 else f"{c['id']}~{i}", question=text)
+            for c in cases for i, text in enumerate([c["question"], *c["phrasings"]])]
 
 
 def normalise(text):
@@ -81,24 +114,71 @@ def present(fact, answer):
     return any(re.search(rf"(?<![\w.]){re.escape(normalise(f))}(?!\w|\.\d)", answer) for f in fact.split("|"))
 
 
+def figures(text):
+    return set(re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?![\w]|\.\d)", text))
+
+
+def unasked_figures(case, answer):
+    """Figures the answer states that neither the question, its history nor the expected facts hold."""
+    known = [case["question"], *case["facts"], *case["allow"], *(t["question"] + " " + t["answer"] for t in case["history"])]
+    return sorted(figures(re.sub(r"(?m)^\s*\d+[.)] ", "", answer)) - figures(normalise(" ".join(known).replace("|", " "))))
+
+
+def bound(subject, figure, answer):
+    return any(subject.lower() in sentence and present(figure, sentence) for sentence in re.split(r"(?<=[.!?;])\s+", answer))
+
+
 def judge(case, state, result):
+    """One grade per answer. `direct`, `clarified` and `refused` are the only passing grades; a quotation handed back
+    instead of an answer (`quoted`), a missing or wrong citation (`uncited`), extra claims (`padded`) and a figure bound
+    to the wrong subject (`misbound`) are failures of their own kind."""
     raw = result.get("answer") or ""
-    answer = normalise(re.sub(r"\[[^\]\n]*#\w+\]", " ", raw))  # a citation label holds file names and ids, not facts
+    body = re.sub(r"\[[^\]\n]*#\w+\]", " ", raw)  # a citation label holds file names and ids, not facts
+    answer = normalise(body)
     missing = [f for f in case["facts"] if not present(f, answer)]
     forbidden = [f for f in case["absent"] if present(f, answer)]
+    extra = unasked_figures(case, normalise(body)) if case["expect"] == "answer" else []
+    misbound = [subject for subject, figure in case["bind"] if not bound(subject, figure, answer)]
     outcome, abstained = result.get("answer_outcome"), result.get("abstained")
-    answered = abstained is False and not missing and not forbidden
-    if state != "succeeded":
-        passed = False
-    elif case["expect"] == "refuse":
-        passed = abstained is True and outcome in ("insufficient_evidence", "clarification_required")
-    elif case["expect"] == "clarify":  # asking which one, or giving both, are both honest
-        passed = outcome == "clarification_required" or answered
-    else:
-        passed = answered
+    cited = {c.get("source_display_name") for c in result.get("citations") or []}
+    uncited = [s for s in case["sources"] if s not in cited]
     quoted = "prose_limited" in (result.get("citation_violations") or []) or bool(re.search(r"(?m)^> ", raw))
-    return {"passed": passed, "facts_present": not missing if case["facts"] else None, "missing": missing,
-            "forbidden_present": forbidden, "quoted_verbatim": quoted}
+    if state != "succeeded":
+        grade = "failed"
+    elif case["expect"] == "refuse":
+        grade = "refused" if abstained is True and outcome in ("insufficient_evidence", "clarification_required") else "wrong"
+    elif case["expect"] == "clarify":  # asking which one is the only right reply; a list of answers is not
+        grade = "clarified" if outcome == "clarification_required" else "unclarified"
+    elif abstained is not False:
+        grade = "false_refusal"
+    elif forbidden or extra:
+        grade = "padded"
+    elif quoted:
+        grade = "quoted"
+    elif missing:
+        grade = "incomplete"
+    elif misbound:
+        grade = "misbound"
+    elif uncited:
+        grade = "uncited"
+    else:
+        grade = "direct"
+    passed = grade in ("direct", "clarified", "refused")
+    return {"passed": passed, "grade": grade, "facts_present": not missing if case["facts"] else None, "missing": missing,
+            "forbidden_present": forbidden, "extra_figures": extra, "misbound": misbound, "uncited_sources": uncited,
+            "quoted_verbatim": quoted, "false_warning": bool(passed and result.get("warning_codes"))}
+
+
+def tally(records):
+    """Directness, quotation fallback, refusals and warnings counted apart, never folded into one pass count."""
+    grades = {}
+    for record in records:
+        grades[record["grade"]] = grades.get(record["grade"], 0) + 1
+    return {"passed": sum(r["passed"] for r in records), "asked": len(records), "grades": dict(sorted(grades.items())),
+            "quoted_verbatim": [r["id"] for r in records if r["quoted_verbatim"]],
+            "false_refusals": [r["id"] for r in records if r["grade"] == "false_refusal"],
+            "false_warnings": [r["id"] for r in records if r["false_warning"]],
+            "failed": [r["id"] for r in records if not r["passed"]]}
 
 
 # -- documents -------------------------------------------------------------
@@ -203,6 +283,8 @@ def run_question(service, case):
         answer=result.get("answer"), state=state, outcome=result.get("answer_outcome"), abstained=result.get("abstained"),
         violations=result.get("citation_violations") or [], warnings=result.get("warning_codes") or [],
         sources=sorted({c.get("source_display_name") for c in result.get("citations") or []}),
+        citations=[{"source_display_name": c.get("source_display_name"), "chunk_id": c.get("chunk_id")}
+                   for c in result.get("citations") or []],
         model_calls=calls_made(service.env) - before, seconds=round(time.monotonic() - began, 2),
         errors=errors, **judge(case, state, result))
     return record
@@ -210,7 +292,8 @@ def run_question(service, case):
 
 def show(record):
     facts = {True: "all facts", False: "missing " + ", ".join(record["missing"]), None: "no facts expected"}
-    print(f"\n[{'PASS' if record['passed'] else 'FAIL'}] {record['id']} ({record['kind']}): {record['question']}")
+    print(f"\n[{'PASS' if record['passed'] else 'FAIL'}: {record['grade']}] {record['id']} ({record['kind']}): "
+          f"{record['question']}")
     print(f"  answer : {record['answer']!r}")
     print(f"  outcome: {record['state']} / {record['outcome']}; {facts[record['facts_present']]}"
           + (f"; should not name {', '.join(record['forbidden_present'])}" if record["forbidden_present"] else ""))
@@ -229,6 +312,7 @@ def main() -> int:
     parser.add_argument("--only", help="comma-separated question ids")
     parser.add_argument("--list", action="store_true", help="print the questions and stop")
     parser.add_argument("--keep", help="keep the scratch folder here")
+    parser.add_argument("--phrasings", action="store_true", help="ask every phrasing of each question")
     args = parser.parse_args()
 
     cases = QUESTIONS
@@ -238,6 +322,8 @@ def main() -> int:
         if unknown or not wanted:
             parser.error(f"unknown question id: {', '.join(unknown) or args.only!r} (see --list)")
         cases = [c for c in QUESTIONS if c["id"] in wanted]
+    if args.phrasings:
+        cases = with_phrasings(cases)
     if args.list:
         for c in cases:
             print(f"{c['id']:10} {c['kind']:16} {c['question']}")
@@ -320,10 +406,7 @@ def main() -> int:
         if model:
             model.close()
         records = report["questions"]
-        report["summary"] = {
-            "passed": sum(r["passed"] for r in records), "asked": len(records), "of": len(cases),
-            "quoted_verbatim": [r["id"] for r in records if r["quoted_verbatim"]],
-            "failed": [r["id"] for r in records if not r["passed"]]}
+        report["summary"] = dict(tally(records), of=len(cases))
         out.write_text(json.dumps(report, indent=1))
         if completed and not args.keep:
             shutil.rmtree(base, ignore_errors=True)
@@ -333,7 +416,8 @@ def main() -> int:
         return 2
     summary = report["summary"]
     print(f"\n{summary['passed']} of {summary['of']} passed; generations: {report['generations']}; "
-          f"quoted verbatim: {summary['quoted_verbatim']}; report: {out}")
+          f"grades: {summary['grades']}; quoted verbatim: {summary['quoted_verbatim']}; "
+          f"false warnings: {summary['false_warnings']}; report: {out}")
     return 0 if summary["passed"] == summary["of"] else 1
 
 

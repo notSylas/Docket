@@ -1,0 +1,20 @@
+{
+  "comment": "Every check the hosted workflow runs, once. scripts/ci-local.sh runs these; scripts/qa/tests/test_ci_coverage.py fails when one is missing from .github/workflows/ci.yml. `python` means the worker environment.",
+  "checks": [
+    {"lane": "python", "cwd": "agent/python", "command": "python -m pytest tests/unit -m \"not gpu and not integration\" -q"},
+    {"lane": "python", "command": "python scripts/qa/parity_check.py"},
+    {"lane": "rust", "command": "cargo fmt --all --check"},
+    {"lane": "rust", "command": "cargo clippy --workspace --all-targets --locked -- -D warnings"},
+    {"lane": "rust", "command": "cargo test --workspace --locked", "env": {"DOCKET_REQUIRE_E2E": "1"}},
+    {"lane": "computer-control", "command": "cargo test --locked --manifest-path computer-control/Cargo.toml"},
+    {"lane": "web", "command": "npm --prefix frontend test"},
+    {"lane": "web", "command": "npm --prefix frontend run build"},
+    {"lane": "web", "command": "cargo test --locked --manifest-path desktop/tauri/Cargo.toml"},
+    {"lane": "voice", "command": "cargo test --release --locked --manifest-path voice/runtime/Cargo.toml", "env": {"DOCKET_VOICE_SYSROOT": "/"}},
+    {"lane": "release", "command": "cargo build --locked -p docketd -p docket-proto"},
+    {"lane": "release", "command": "python -m unittest discover -s scripts/qa/tests -v", "env": {"DOCKET_QA_REQUIRE": "1"}},
+    {"lane": "release", "command": "python -m pytest -q scripts/alpha/test_ledger.py"},
+    {"lane": "release", "command": "python agent/inference/test_gate.py"},
+    {"lane": "release", "command": "python packaging/test_wheelhouse.py"}
+  ]
+}

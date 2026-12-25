@@ -115,9 +115,21 @@ def build(route, base, binary, url, real, hf_home):
     return service
 
 
+EXIT = {"passed": 0, "failed": 1, "incomplete": 3}  # 2: the run could not be set up
+
+
+def status_of(report, routes, expected):
+    """A comparison that stopped early, asked nothing or has a failed answer is never a success."""
+    rows = report["questions"]
+    if not expected or len(rows) != expected or report["not_run"]:
+        return "incomplete"
+    return "failed" if any(not row[r]["passed"] for row in rows for r in routes) else "passed"
+
+
 def answer_of(case, record):
     # Indian grouping is compared without its commas.
-    plain = dict(record, answer=re.sub(r"(?<=\d),(?=\d)", "", record.get("answer") or ""), answer_outcome=record.get("outcome"))
+    plain = dict(record, answer=re.sub(r"(?<=\d),(?=\d)", "", record.get("answer") or ""), answer_outcome=record.get("outcome"),
+                 citation_violations=record.get("violations"), warning_codes=record.get("warnings"))
     return probe.judge(case, record["state"], plain)
 
 
@@ -131,7 +143,14 @@ def main() -> int:
     if args.real and not (os.environ.get("ALPHA_GEN_LOG", "").strip() and os.environ.get("ALPHA_GEN_CAP", "").strip().isdigit()):
         print("--real needs ALPHA_GEN_LOG and ALPHA_GEN_CAP", file=sys.stderr)
         return 2
-    cases = [c for c in CASES if not args.only or c["id"] in args.only.split(",")]
+    wanted = None if args.only is None else [w.strip() for w in args.only.split(",") if w.strip()]
+    unknown = sorted(set(wanted or []) - {c["id"] for c in CASES})
+    if unknown or wanted == []:
+        parser.error(f"unknown or empty question selection: {', '.join(unknown) or args.only!r}")
+    cases = [c for c in CASES if wanted is None or c["id"] in wanted]
+    routes = [r for r in ROUTES if r in args.routes.split(",")]
+    if not routes or set(args.routes.split(",")) - set(ROUTES):
+        parser.error(f"--routes must name one or both of {', '.join(ROUTES)}")
     binary = development_docketd()
     if binary is None:
         print("DOCKET_TEST_DOCKETD must name a docketd built from this checkout", file=sys.stderr)
@@ -145,7 +164,6 @@ def main() -> int:
         (base / "documents" / name).write_text(text)
     documents = sorted((base / "documents").iterdir())
     out = pathlib.Path(args.out)
-    routes = [r for r in ROUTES if r in args.routes.split(",")]
     report = {"real": args.real, "questions": [], "not_run": [], "import": {}, "memory_mib": {}}
     services = {r: build(r, base / r, binary, url, args.real, hf_home) for r in routes}
     counter = services[routes[0]].env
@@ -172,8 +190,9 @@ def main() -> int:
                 for route, service in services.items():
                     record = probe.run_question(service, case)
                     record.update(answer_of(case, record))
-                    row[route] = {k: record[k] for k in ("answer", "state", "outcome", "abstained", "passed", "missing",
-                                                         "forbidden_present", "model_calls", "seconds", "errors", "sources")}
+                    row[route] = {k: record[k] for k in ("id", "answer", "state", "outcome", "abstained", "passed", "grade",
+                                                         "missing", "forbidden_present", "quoted_verbatim", "false_warning",
+                                                         "model_calls", "seconds", "errors", "sources")}
                 report["questions"].append(row)
                 print(f"{case['id']:11} " + "  ".join(
                     f"{r}: {'pass' if row[r]['passed'] else 'FAIL'} {row[r]['model_calls']}c {row[r]['seconds']}s" for r in routes),
@@ -184,14 +203,14 @@ def main() -> int:
             memory.done.set()
     finally:
         report["generations"] = probe.calls_made(counter) - started if args.real else None
-        report["summary"] = {r: {"passed": sum(row[r]["passed"] for row in report["questions"]), "asked": len(report["questions"]),
-                                 "failed": [row["id"] for row in report["questions"] if not row[r]["passed"]]} for r in routes}
+        report["summary"] = {r: dict(probe.tally([row[r] for row in report["questions"]]), of=len(cases)) for r in routes}
+        report["status"] = status_of(report, routes, len(cases))
         out.write_text(json.dumps(report, indent=1))
         if model:
             model.close()
     shutil.rmtree(base, ignore_errors=True)
-    print(json.dumps({k: report[k] for k in ("summary", "generations", "memory_mib", "not_run")}, indent=1))
-    return 0
+    print(json.dumps({k: report[k] for k in ("status", "summary", "generations", "memory_mib", "not_run")}, indent=1))
+    return EXIT[report["status"]]
 
 
 if __name__ == "__main__":

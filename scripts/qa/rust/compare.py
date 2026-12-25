@@ -10,6 +10,11 @@ quality on a real model. Scratch folders only; the documents are imported by the
         [--files 190] [--rounds 3] [--warm 10] [--json OUT] [--keep DIR]
 
 `--files 0` measures the three small documents alone.
+
+The library also holds hard negatives: documents worded like the ones asked about but about another entity, period or
+version, several of each (`--hard-negatives 0` leaves them out). `shown_target` says how often the right file's passage reached the model (retrieval), `cited_target` how often it was cited
+(which also depends on the stand-in's line-picking rule).
+The stand-in's vectors are a bag of words, so this measures lexical competition, not a real embedding model.
 """
 import argparse, json, os, pathlib, random, re, shutil, sqlite3, statistics, subprocess, sys, tempfile, threading, time
 
@@ -22,6 +27,7 @@ QUESTIONS = {
     "prose figure": ("What was the North region revenue?", "1,100"),
 }
 FACT = "Access rules.\n\nRequests for the warehouse keys are approved by the facilities manager.\n"
+TARGETS = {"table sum": "orders.csv", "prose fact": "access.txt", "prose figure": "regions.txt"}
 CONFIGS = {
     "python worker, always (default)": ("python", "always"),
     "python worker, on demand": ("python", "on_demand"),
@@ -57,6 +63,39 @@ def write_filler(folder: pathlib.Path, files: int) -> list[pathlib.Path]:
     return paths
 
 
+#: {file stem: text with `{year}`, `{n}` (a figure) and `{who}`}: near misses of the documents the questions are about.
+NEGATIVES = {
+    "access-server-room": "Access rules.\n\nRequests for the server room keys are approved by the {who}. Revision {year}.\n",
+    "access-warehouse-passes": "Access rules.\n\nRequests for warehouse visitor passes are approved by the {who}. Revision {year}.\n",
+    "regions-east": "Regional results {year}.\n\nThe North-East region revenue was {n} pounds. The South-West region revenue was {n} pounds.\n",
+    "regions-forecast": "Regional forecast {year}.\n\nThe North region cost forecast was {n} pounds. The South region cost forecast was {n} pounds.\n",
+}
+ROLES = ("security officer", "shift supervisor", "site director", "duty manager", "office coordinator")
+
+
+def write_hard_negatives(folder: pathlib.Path, versions: int) -> list[pathlib.Path]:
+    """Seeded. `versions` near-duplicates of each, differing only in year, figure and role; plus orders-like tables whose
+    columns are deliberately not `Units`, so that the stand-in planner cannot sum them by mistake."""
+    chooser = random.Random(11)
+    folder.mkdir(exist_ok=True)
+    paths = []
+    for version in range(versions):
+        for stem, text in NEGATIVES.items():
+            path = folder / f"{stem}-{version:02}.txt"
+            path.write_text(text.format(year=2015 + version % 9, n=f"{chooser.randint(3, 9)},{chooser.randint(100, 999)}",
+                                        who=ROLES[version % len(ROLES)]))
+            paths.append(path)
+        path = folder / f"orders-returned-{version:02}.csv"
+        rows = [f"{name},{chooser.randint(1, 200)},{chooser.randint(100, 2000)}.00" for name in ("Acme", "Beta", "Canto")]
+        path.write_text("Company,Returned units,Refunded\n" + "\n".join(rows) + "\n")
+        paths.append(path)
+    return paths
+
+
+def cited_target(result: dict, name: str) -> bool:
+    return any(TARGETS[name] in (str(c.get("source_display_name")) + str(c.get("label"))) for c in result.get("citations") or [])
+
+
 def planner() -> "e2e.Planner":
     """The `e2e.Planner` server with other replies: a sum over whichever offered table has a Units column (a larger library offers
     several), and otherwise the QA stand-in's own rule (quote the passage line closest to the question), not the fixed
@@ -64,7 +103,10 @@ def planner() -> "e2e.Planner":
     quoting = e2e.scripted_model.scripted_answer
     model = e2e.Planner()
 
+    model.prompts = []  # everything the model was shown, so that retrieval is measured apart from the reply
+
     def answer(prompt):
+        model.prompts.append(prompt)
         for block in re.split(r"(?m)^(?=T\d+: )", prompt):
             label = re.match(r"(T\d+): ", block)
             if label and 'column "Units"' in block:
@@ -157,12 +199,17 @@ class Peak:
 def ask(service, model, name: str) -> dict:
     question, expected = QUESTIONS[name]
     calls, embeds, cpu = model.generations, model.embeds, cpu_seconds(service.proc.pid)
+    shown = len(model.prompts)
     began = time.monotonic()
     task = service.daemon.ask(question)
     wall = (time.monotonic() - began) * 1000
     result = task.result or {}
     correct = result.get("abstained") is False and expected in (result.get("answer") or "")
     return {"ms": wall, "cpu_ms": 1000 * (cpu_seconds(service.proc.pid) - cpu), "correct": correct,
+            "cited_target": cited_target(result, name),
+            # a table is offered to the planner by its columns, not by a passage label
+            "shown_target": any(('column "Units"' if name == "table sum" else f"[{TARGETS[name]} #") in p
+                                for p in model.prompts[shown:]),
             "answer": result.get("answer"), "model_calls": model.generations - calls, "embed_calls": model.embeds - embeds,
             "phases_ms": {k: 1000 * v for k, v in ((result.get("timings") or {}).get("by_phase") or {}).items()}}
 
@@ -239,6 +286,8 @@ def summarise(rounds: list[dict]) -> dict:
         warm = [row for r in rounds for row in r["warm"][name]]
         out[name] = {
             "correct": f"{sum(a['correct'] for a in cold + warm)}/{len(cold + warm)}",
+            "cited_target": f"{sum(a['cited_target'] for a in cold + warm)}/{len(cold + warm)}",
+            "shown_target": f"{sum(a['shown_target'] for a in cold + warm)}/{len(cold + warm)}",
             "answer": warm[-1]["answer"],
             **{f"cold_{k}": median(a[k] for a in cold) for k in ("ms", "cpu_ms", "model_calls", "embed_calls")},
             **{f"warm_{k}": median(a[k] for a in warm) for k in ("ms", "cpu_ms", "model_calls", "embed_calls")},
@@ -250,7 +299,8 @@ def summarise(rounds: list[dict]) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--files", type=int, default=190, help="filler documents (an import takes at most 200 paths)")
+    parser.add_argument("--files", type=int, default=160, help="filler documents (an import takes at most 200 paths)")
+    parser.add_argument("--hard-negatives", type=int, default=6, help="near-duplicate versions of each near-miss document")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--warm", type=int, default=10)
     parser.add_argument("--only", nargs="*", choices=list(CONFIGS), default=list(CONFIGS))
@@ -263,6 +313,8 @@ def main() -> int:
         return 2
     base = pathlib.Path(args.keep or tempfile.mkdtemp(prefix="dk-compare-"))
     base.mkdir(parents=True, exist_ok=True)
+    if args.files + 1 + args.hard_negatives * (len(NEGATIVES) + 1) > 200:
+        parser.error("an import takes at most 200 paths: lower --files or --hard-negatives")
     model = planner()
     try:
         service = e2e.Service(base, binary, "python", model, pass_through=False)
@@ -271,7 +323,8 @@ def main() -> int:
         service.env.update(DOCKET_QUERY_MODEL_ADDR=model.url.removeprefix("http://"))
         fact = base / "access.txt"
         fact.write_text(FACT)
-        filler = [fact, *write_filler(base / "filler", args.files)]
+        filler = [fact, *write_filler(base / "filler", args.files),
+                  *write_hard_negatives(base / "negatives", args.hard_negatives)]
         with service:
             began = time.monotonic()
             service.load()

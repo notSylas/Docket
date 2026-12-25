@@ -1,14 +1,17 @@
 {
  "NC10": {
   "grade": "strict_correct",
-  "why": "100,523, the sum of January to March for lines A, B and C, three citations, complete. The word 'units' is not restated after the figure (the key accepts '100,523'; its required_units lists 'units')"
+  "why": "100,523, the sum of January to March for lines A, B and C, three citations, complete. The word 'units' is not restated after the figure (the key accepts '100,523'; its required_units lists 'units')",
+  "answer_sha256": "6862a886d17332a131d53a9efd30ffd722713f09072276e532ba360059546354"
  },
  "TV04": {
   "grade": "confident_wrong",
-  "why": "says the revised report REDUCES the March figure by 102; it rises from 208 to 310. A first draft sentence with swapped version labels was withdrawn and the direction sentence was left standing (status partial). Fixed afterwards in the direction check (unit test and replay only); not run again"
+  "why": "says the revised report REDUCES the March figure by 102; it rises from 208 to 310. A first draft sentence with swapped version labels was withdrawn and the direction sentence was left standing (status partial). Fixed afterwards in the direction check (unit test and replay only); not run again",
+  "answer_sha256": "4c4b09442e3f8a2068a32d899929a5933c638b31b4527a95c83da7bb9b0d7d84"
  },
  "MX05": {
   "grade": "strict_correct",
-  "why": "Derby, 2,670 GBP thousands, cited, complete; 2 requests, no empty reply, so the new repeat-without-thinking path was not exercised by this run"
+  "why": "Derby, 2,670 GBP thousands, cited, complete; 2 requests, no empty reply, so the new repeat-without-thinking path was not exercised by this run",
+  "answer_sha256": "1254415ccfe3bcdd4eff59bef764324af94f9da7d2a5a890657a72ab757cfa68"
  }
 }

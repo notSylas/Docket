@@ -17,8 +17,9 @@ from docket.eval.outputs import (
     REDACTED,
     ensure_private_dir,
     open_private,
-    redact_dict,
+    redact_judged,
     redact_record,
+    redact_report,
     write_private_text,
 )
 from docket.eval.schema import load_records
@@ -62,14 +63,44 @@ def test_write_judged_is_private(tmp_path):
     assert len(load_judged(out)) == 1
 
 
-def test_redact_record_and_dict(make_record):
+def test_redact_record_drops_text_and_file_names(make_record):
     rec = make_record(answer="secret answer [f #c0]", chunks=["private passage"], cited=[0], prompt="p")
     red = redact_record(rec)
     assert red.answer == REDACTED and red.prompt is None and red.retrieved[0].text == ""
-    assert red.retrieved[0].chunk_id == "c0" and red.citations == rec.citations
+    assert red.retrieved[0].chunk_id == "c0" and [c.chunk_id for c in red.citations] == ["c0"]
+    assert red.citations[0].source_display_name == REDACTED
     assert "private passage" not in red.model_dump_json()
-    d = redact_dict({"n": 3, "failures": [{"question": "q?", "answer": "a", "id": "x"}], "answer": ""})
-    assert d["failures"][0] == {"question": REDACTED, "answer": REDACTED, "id": "x"} and d["n"] == 3
+
+
+MARK = "SENSITIVE-7741"
+
+
+def test_no_text_field_survives_any_redaction(make_record):
+    rec = make_record(answer=MARK, chunks=[MARK], cited=[0], prompt=MARK)
+    for name in ("system", "standalone_query", "scope_label", "error", "answer_status"):
+        setattr(rec, name, MARK)
+    rec.citations[0].citation_label = rec.citations[0].source_display_name = MARK
+    rec.retrieved[0].citation_label = rec.retrieved[0].source_display_name = MARK
+    rec.retrieved[0].formula_regions = [{"latex": MARK}]
+    rec.validation_warnings, rec.scoped_to = [MARK], [MARK]
+    rec.ambiguity, rec.compute, rec.index_coverage, rec.doc_layer = ({"x": MARK},) * 4
+    rec.answer_checks, rec.claim_records, rec.agent_trace, rec.model_calls = {"x": MARK}, [{"x": MARK}], [{"x": MARK}], [{"x": MARK}]
+    rec.configuration = {"gen_model": "m", "note": MARK}
+    rec.manifest = {"lane": "cpu", "gold_path": MARK, "env_flags": {"DOCKET_X": MARK}, "dirty_files": {MARK: "h"},
+                    "flags": {"x": MARK}, "effective_settings": {"x": MARK}, "hardware": {"x": MARK}, "library": {"x": MARK}}
+    rec.document_chunk_ids = {MARK: ["c0"]}
+    rec.answer_status = "complete"  # a closed vocabulary, kept
+    assert MARK not in redact_record(rec).model_dump_json()
+
+    judged = {"question_id": "q", "verdict": "pass", "claims": [
+        {"kind": "fact", "statement": MARK, "verdicts": {"j": {"supported": True, "reason": MARK}}}], "extra": MARK}
+    assert MARK not in json.dumps(redact_judged(judged))
+
+    report = {"overall": {"questions": 1}, "by_document": {f"{MARK}.pdf": {"questions": 1}},
+              "configurations": [{"x": MARK}], "manifest": {"gold_path": MARK, "lane": "cpu"},
+              "milestone": {"passed": False, "reasons": [MARK]}, "missing_questions": [MARK], "anything_new": MARK}
+    out = redact_report(report)
+    assert MARK not in json.dumps(out) and out["by_document"] == {"document-1": {"questions": 1}}
 
 
 def test_cli_run_outputs_private_and_export_redacts(fake_env, fixtures_dir, monkeypatch):  # noqa: F811

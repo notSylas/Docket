@@ -4,7 +4,7 @@ A suite is scripts/qa/suites/<name>.py, run as `python3 <file> --out RUN_DIR`.
 It records cases with Suite.case() and checklist evidence with Suite.checklist(),
 then calls Suite.finish(), which writes RUN_DIR/<name>/results.json.
 """
-import argparse, contextlib, fcntl, json, os, pathlib, subprocess, tempfile, time
+import argparse, contextlib, fcntl, hashlib, json, os, pathlib, re, subprocess, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CASE_STATUS = ("PASS", "FAIL", "SKIP", "BLOCKED")
@@ -16,6 +16,37 @@ GPU_LOCK = "/tmp/docket-qa-gpu.lock"
 # model traffic must never land there, so child processes log to a scratch file unless
 # a real-model run names the ledger explicitly.
 os.environ.setdefault("ALPHA_GEN_LOG", os.path.join(tempfile.gettempdir(), "docket-qa-standin-calls.jsonl"))
+
+
+def counts(text: str, code) -> tuple[str, int, int]:
+    """A test tool's own tally as (text, tests performed, tests it reported as skipped or ignored)."""
+    if rust := re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored", text):
+        passed, failed, ignored = (sum(int(r[i]) for r in rust) for i in range(3))
+        return f"{passed} passed, {failed} failed, {ignored} ignored", passed, ignored
+    if node := re.search(r"(?m)^\S+ pass (\d+)\n\S+ fail (\d+)", text):
+        skipped = sum(int(n) for n in re.findall(r"(?m)^\S+ (?:skipped|todo) (\d+)", text))
+        return f"{node[1]} passed, {node[2]} failed" + (f", {skipped} skipped" if skipped else ""), int(node[1]), skipped
+    if unit := re.search(r"(?m)^Ran (\d+) tests? in", text):
+        found = re.search(r"(?m)^(?:OK|FAILED) \(.*?skipped=(\d+)", text)
+        skipped = int(found[1]) if found else 0
+        ran = int(unit[1]) - skipped
+        tally = f"{ran} passed" + (f", {skipped} skipped" if skipped else "") if code == 0 else f"{unit[1]} ran"
+        return tally, ran, skipped
+    found = re.findall(r"(\d+) (passed|failed|skipped|errors?)\b", "\n".join(text.splitlines()[-40:]))
+    ran = sum(int(n) for n, w in found if w == "passed") or len(re.findall(r"(?m)^(?:ok\b|PASS\b)", text))
+    return ", ".join(f"{n} {w}" for n, w in found), ran, sum(int(n) for n, w in found if w == "skipped")
+
+
+def candidate_identity(root=ROOT) -> dict:
+    """The exact code under test: the commit and, when the tree differs from it, a hash of the differences."""
+    git = lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True).stdout
+    changed = git("diff", "HEAD", "--binary")
+    untracked = git("ls-files", "-o", "--exclude-standard", "-z", "--", "agent", "scripts", "config")
+    for name in sorted(filter(None, untracked.split(b"\0"))):
+        path = pathlib.Path(root) / os.fsdecode(name)
+        changed += name + (path.read_bytes() if path.is_file() else b"")
+    return {"commit": git("rev-parse", "HEAD").decode().strip(),
+            "changes_sha256": hashlib.sha256(changed).hexdigest() if changed else None}
 
 
 @contextlib.contextmanager
@@ -53,8 +84,8 @@ class Suite:
         self.metrics.append(dict(name=name, value=value, unit=unit, state=state, n=n))
 
     def finish(self):
-        head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-        data = dict(suite=self.name, commit=head, started=self.started, seconds=round(time.time() - self.started, 2),
+        identity = candidate_identity()
+        data = dict(suite=self.name, commit=identity["commit"], candidate=identity, started=self.started, seconds=round(time.time() - self.started, 2),
                     cases=self.cases, checklist=self.items, metrics=self.metrics)
         (self.dir / "results.json").write_text(json.dumps(data, indent=2))
         failed = sum(c["status"] == "FAIL" for c in self.cases)

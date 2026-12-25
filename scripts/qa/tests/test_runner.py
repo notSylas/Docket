@@ -5,7 +5,7 @@ from unittest import mock
 import xml.etree.ElementTree as ET
 
 QA = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(QA / "report")]
+sys.path[:0] = [str(QA), str(QA / "report")]
 import verdicts as V  # noqa: E402
 
 
@@ -27,7 +27,9 @@ if mode == "silent": raise SystemExit(0)
 out.mkdir(parents=True, exist_ok=True)
 if mode == "garbled": (out / "results.json").write_text("{{"); raise SystemExit(0)
 cases = [dict(id="c-" + mode, title="t", status=mode, evidence="scripted-model", detail="", artifacts=[])]
-(out / "results.json").write_text(json.dumps(dict(suite={name!r}, cases=cases, checklist=[], metrics=[])))
+identity = json.loads((out.parent / "run.json").read_text())["candidate"]
+(out / "results.json").write_text(json.dumps(dict(suite={name!r}, commit=identity["commit"], candidate=identity,
+    cases=cases, checklist=[], metrics=[])))
 raise SystemExit(1 if mode == "FAIL" else 0)
 """
 
@@ -157,7 +159,7 @@ class SuiteHonesty(unittest.TestCase):
             suite = type("S", (), {"dir": pathlib.Path(tmp), "cases": cases,
                                    "case": lambda self, i, t, status, *a: cases.append({"status": status})})()
             space = dict(suite=suite, env=dict(os.environ), ROOT=pathlib.Path(tmp), pathlib=pathlib, subprocess=subprocess,
-                         time=time, re=re, shutil=__import__("shutil"))
+                         time=time, re=re, shutil=__import__("shutil"), counts=__import__("qalib").counts)
             exec(body, space)
             with contextlib.redirect_stdout(io.StringIO()):
                 space["run"]("nothing", "t", [sys.executable, "-c", "pass"])

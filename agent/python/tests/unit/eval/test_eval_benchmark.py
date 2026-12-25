@@ -1,13 +1,15 @@
 """Frozen inputs, document holdouts, and the accuracy acceptance boundary."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from pydantic import ValidationError
 
 import docket.eval.benchmark as benchmark_module
 from docket.eval.benchmark import FrozenBenchmark, corpus_hashes, freeze_benchmark, load_benchmark, verify_benchmark
 from docket.eval.calibration import CalibrationResult
-from docket.eval.judge import ClaimJudge, judge_runs
+from docket.eval.judge import ClaimJudge, judge_contract, judge_runs
 from docket.eval.report import build_report
 from docket.eval.schema import GoldSet, GoldSetError, Question, fingerprint
 from docket.documents.ingestion.pipeline import SUPPORTED_EXTENSIONS
@@ -81,7 +83,8 @@ def accepted_inputs(make_record):
         Question(id="revoked", type="revoked", question="How many vacation days?", answerable=False,
                  reviewed=True, split="test", formula_dependent=False, setup={"revoke": ["handbook"]}),
     ])
-    gold = GoldSet(population="real_user_documents", questions=questions)
+    dev = [question(f"d{i}", split="dev", source_documents=["dev.pdf"]) for i in range(30)]
+    gold = GoldSet(population="real_user_documents", questions=questions + dev)
     frozen = FrozenBenchmark(gold_fingerprint=fingerprint(gold), files={"handbook.pdf": "a" * 64})
     records = []
     for i, q in enumerate(questions):
@@ -98,6 +101,7 @@ def accepted_inputs(make_record):
         labeled=30, unlabeled=0, agreement=1.0, kappa=1.0,
         judge_items=30, judge_agreement=1.0, judge_kappa=1.0,
         distinct_judge_questions=30, verified_judge_items=30, judge_label_classes=2, judge_models=["fixture-judge"],
+        judge_question_ids=[q.id for q in dev], judge_contract=judge_contract(),
     )
     return gold, frozen, records, judgments, calibration
 
@@ -111,6 +115,9 @@ def test_milestone_requires_frozen_calibrated_complete_test_run(make_record):
     assert report.by_formula["formula_dependent"].questions == 1
     assert report.by_document["handbook.pdf"].questions == 198
     assert not build_report(gold, records, judgments).milestone["passed"]
+    for bad, why in (({"judge_question_ids": ["q1"]}, "outside the test split"), ({"judge_contract": "old"}, "grading rules")):
+        refused = build_report(gold, records, judgments, benchmark=frozen, calibration=replace(calibration, **bad))
+        assert any(why in reason for reason in refused.milestone["reasons"])
     incomplete = build_report(gold, records[:-1], judgments, benchmark=frozen, calibration=calibration)
     assert not incomplete.milestone["passed"]
     assert any("three distinct repeats" in reason for reason in incomplete.milestone["reasons"])

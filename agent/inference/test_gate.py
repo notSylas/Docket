@@ -79,6 +79,26 @@ class Gate(unittest.TestCase):
         self.assertEqual(sum(r.get("event") == "attempt" for r in rows), 2)
         self.assertEqual(sum(bool(r.get("cancelled")) for r in rows), 1)
 
+    def test_two_gates_on_one_ledger_share_one_allowance(self):
+        port = free()
+        env = dict(os.environ, DOCKET_GATE_CAPS='{"t": 2}', DOCKET_LLAMACPP_PORT=str(self.model.server_port))
+        second = subprocess.Popen([sys.executable, str(HERE / "gate.py"), str(port), str(self.ledger), self.dir.name + "/capture2.jsonl"], env=env)
+        self.addCleanup(second.wait)
+        self.addCleanup(second.kill)
+        mine = self.port
+        for _ in range(50):
+            try:
+                self.port = port
+                self.post("/__mode", {"real": True, "category": "t", "backend": "llamacpp"})
+                break
+            except OSError:
+                time.sleep(0.1)
+        statuses = []
+        for self.port in (mine, port, mine, port):  # the second gate started before the first one spent anything
+            statuses.append(self.post("/api/chat", self.ask("hi"))[0])
+        self.port = mine
+        self.assertEqual(statuses, [200, 200, 429, 429])
+
     def test_a_picture_goes_inside_the_message_content(self):
         sys.argv = ["gate.py", "0", os.devnull, os.devnull]
         source = (HERE / "gate.py").read_text()

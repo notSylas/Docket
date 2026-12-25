@@ -109,18 +109,31 @@ def bootstrap_ci(
 def cluster_bootstrap_ci(
     outcomes_by_question: Mapping[str, Sequence[bool]],
     *, n_boot: int = 10000, alpha: float = 0.05, seed: int = 0,
+    clusters: Mapping[str, str] | None = None,
 ) -> tuple[float, float]:
-    """Interval for the question-level pass rate (majority of repeats passes),
-    resampling whole questions with their repeats."""
+    """Interval for the question-level pass rate (majority of repeats passes), resampling whole
+    questions with their repeats, or whole document families when `clusters` maps question to family.
+    When every family has the same result the bootstrap collapses to a point; the Wilson interval with
+    one trial per family is returned instead."""
     import random
 
     ids = sorted(q for q, runs in outcomes_by_question.items() if runs)
     if not ids:
         return (0.0, 1.0)
-    passed = [1.0 if pass_majority(outcomes_by_question[q]) else 0.0 for q in ids]
+    groups: dict[str, list[float]] = {}
+    for q in ids:
+        groups.setdefault((clusters or {}).get(q, q), []).append(float(pass_majority(outcomes_by_question[q])))
+    members = [groups[k] for k in sorted(groups)]
+    rates = {sum(g) / len(g) for g in members}
+    if len(rates) == 1:
+        rate = rates.pop()
+        return wilson_interval(rate * len(members), len(members))
     rng = random.Random(seed)
-    n = len(ids)
-    samples = [sum(passed[rng.randrange(n)] for _ in range(n)) / n for _ in range(n_boot)]
+    n = len(members)
+    samples = []
+    for _ in range(n_boot):
+        picked = [members[rng.randrange(n)] for _ in range(n)]
+        samples.append(sum(map(sum, picked)) / sum(map(len, picked)))
     return _percentile_interval(samples, alpha)
 
 

@@ -12,10 +12,16 @@ import json, os, pathlib, shutil, subprocess, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ALLOC = json.loads(pathlib.Path(os.environ.get("DOCKET_QA_ALLOC") or HERE / "allocation_closure.json").read_text())
-LEDGER = pathlib.Path(ALLOC["ledger"])
-MAIN = pathlib.Path("/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
-GOLD = pathlib.Path(os.environ.get("DOCKET_QA_GOLD") or "/home/pc/Desktop/Rajdeep_Dev/qualification-withheld-2026-12-23-1726")
-KIT_FROM = pathlib.Path(os.environ.get("DOCKET_QA_KIT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Artifacts/evaluation-candidates/candidate-final6-2026-12-24/kit")
+LEDGER = pathlib.Path(os.environ.get("DOCKET_QA_LEDGER") or ROOT / "research/ledgers/docket-generations.jsonl")
+# Restricted evaluation inputs have no default: whoever is authorized to use them names them.
+GOLD = pathlib.Path(os.environ["DOCKET_QA_GOLD"]) if os.environ.get("DOCKET_QA_GOLD") else None
+KIT_FROM = pathlib.Path(os.environ["DOCKET_QA_KIT"]) if os.environ.get("DOCKET_QA_KIT") else None
+
+
+def required(value, name):
+    if value is None:
+        raise SystemExit(f"set {name}: this restricted evaluation input is only used when named explicitly")
+    return value
 
 
 def lines() -> int:
@@ -23,6 +29,7 @@ def lines() -> int:
 
 
 def build(candidate: pathlib.Path) -> None:
+    kit_from = required(KIT_FROM, "DOCKET_QA_KIT")
     src = candidate / "src"
     src.mkdir(parents=True)
     tar = subprocess.Popen(["git", "-C", str(ROOT), "archive", "HEAD"], stdout=subprocess.PIPE)
@@ -30,10 +37,11 @@ def build(candidate: pathlib.Path) -> None:
     assert tar.wait() == 0
     head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     (candidate / "FROZEN_HEAD.txt").write_text(head + "\n")
-    env = dict(os.environ, CARGO_TARGET_DIR=str(candidate / "target"), DOCKET_OCR_VENV=str(MAIN / "agent/python/.venv"))
+    env = dict(os.environ, CARGO_TARGET_DIR=str(candidate / "target"),
+               DOCKET_OCR_VENV=os.environ.get("DOCKET_OCR_VENV") or str(ROOT / "agent/python/.venv"))
     subprocess.run(["cargo", "build", "--release", "--offline", "--locked", "-p", "docketd"], cwd=src, env=env, check=True)
     (candidate / "kit").mkdir()
-    for f in KIT_FROM.iterdir():
+    for f in kit_from.iterdir():
         if f.is_file() and not f.name.startswith(".") and f.name != "SRC_TREE.sha256":
             shutil.copy(f, candidate / "kit" / f.name)
 
@@ -46,8 +54,17 @@ def kit(candidate, run, *argv, check=True):
     return p
 
 
+def recorded_conversation(run, qid: str) -> str | None:
+    """The conversation an already recorded turn belongs to, so that a resumed follow-up stays a follow-up."""
+    try:
+        return json.loads((run / "raw" / f"{qid}.json").read_text())["out"].get("conversation_id")
+    except (OSError, ValueError, KeyError, AttributeError):
+        return None
+
+
 def questions() -> dict:
-    return {q["id"]: q for q in map(json.loads, (GOLD / "key/questions.jsonl").read_text().splitlines())}
+    gold = required(GOLD, "DOCKET_QA_GOLD")
+    return {q["id"]: q for q in map(json.loads, (gold / "key/questions.jsonl").read_text().splitlines())}
 
 
 def ask(candidate, run, orders) -> None:
@@ -68,7 +85,14 @@ def ask(candidate, run, orders) -> None:
             print(order, item["id"], f"not started: {ALLOC['ledger_cap'] - lines()} generations left, {item['planned']} planned")
             continue
         conversation = "-"
-        for qid in [*item.get("context", []), item["id"]]:
+        turns = [*item.get("context", []), item["id"]]
+        for at, qid in enumerate(turns):
+            if (run / "raw" / f"{qid}.json").exists():  # asked before an interruption: keep its conversation
+                conversation = recorded_conversation(run, qid)
+                if conversation:
+                    continue
+                print(order, item["id"], f"not resumed: {qid} has no saved conversation; the block must be run whole in a new run folder")
+                break
             q = item if "text" in item else qs[qid]
             argv = ["ask_turn.sh", conversation, q["text"], *q["authorized"]] if q.get("conversation") else ["ask_single.sh", q["text"], *q["authorized"]]
             p = kit(candidate, run, *argv, check=False)
@@ -97,7 +121,7 @@ def main(argv) -> None:
         print(kit(candidate, run, "start_env.sh", str(run / "data"), str(ALLOC["ledger_cap"]), str(LEDGER)).stderr)
         print(kit(candidate, run, "config.sh", check=False).stdout, file=open(run / "config_printout.txt", "w"))
         before = lines()
-        print(kit(candidate, run, "import_corpus.sh", os.environ.get("DOCKET_QA_CORPUS") or str(GOLD / "corpus")).stdout)
+        print(kit(candidate, run, "import_corpus.sh", os.environ.get("DOCKET_QA_CORPUS") or str(required(GOLD, "DOCKET_QA_GOLD") / "corpus")).stdout)
         assert lines() == before, "ingestion spent generations"
     elif cmd == "ask":
         ask(candidate, run, argv[3:])

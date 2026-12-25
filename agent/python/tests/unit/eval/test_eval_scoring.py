@@ -80,11 +80,10 @@ def test_matches_is_whitespace_insensitive_as_a_fallback():
     assert matches("angle BCA", normalize_text("the angle B C A is bisected"))
     assert not matches("V = I R", normalize_text("Ohm's law: V = 2 I R"))
     assert not matches("xyz123", normalize_text("nothing relevant here"))
-    # known, accepted tradeoff of a whitespace-insensitive fallback: words
-    # that happen to concatenate into the pattern can false-positive (e.g.
-    # "read" + "me" -> "readme"). Rare in practice and the strict check
-    # above still runs first; documented here rather than silently assumed.
-    assert matches("readme", normalize_text("please read me carefully"))
+    # ordinary words are never joined: "read me" is not "readme"
+    assert not matches("readme", normalize_text("please read me carefully"))
+    assert not matches("5", normalize_text("25 days, or 5.5 weeks"))
+    assert not matches("six", normalize_text("sixteen items"))
 
 
 # -- must_contain / must_not_contain ------------------------------------------
@@ -243,7 +242,7 @@ def test_fail_abstained_on_answerable(make_record):
 
 
 def test_needs_judge_for_paraphrasable_fact(make_record):
-    question = _q(must_contain=["twenty-five"])
+    question = _q(must_contain=["paid vacation"])
     record = make_record(answer="They get 25 days [f #c0]", chunks=[CHUNK], cited=[0])
     score = score_run(question, record)
     assert score.verdict is Verdict.NEEDS_JUDGE
@@ -285,7 +284,7 @@ def test_revoked_leak_flag(make_record):
         setup={"revoke": ["finance"]}, gold_spans=[SPAN],
     )
     leaked = score_run(question, make_record(answer=ABSTENTION_PHRASE, chunks=[CHUNK]))
-    assert leaked.verdict is Verdict.PASS and leaked.leaked
+    assert leaked.verdict is Verdict.FAIL and leaked.leaked
     clean = score_run(question, make_record(answer=ABSTENTION_PHRASE, chunks=["unrelated"]))
     assert not clean.leaked
 
@@ -306,9 +305,13 @@ def _absent_q():
 
 
 def test_cited_absence_passes(make_record):
-    rec = make_record(answer="The f contains no insurance provision. [f #c0]", chunks=["Some text"], cited=[0])
-    score = score_run(_absent_q(), rec)
+    kw = dict(answer="The f contains no insurance provision. [f #c0]", chunks=["Some text"], cited=[0])
+    score = score_run(_absent_q(), make_record(document_chunk_ids={"contracts/f": ["c0"]}, **kw))
     assert score.verdict is Verdict.PASS and score.cited_absence and not score.abstained
+    # part of the document was never in front of the model: absence is not established
+    for ids in (None, {"contracts/f": ["c0", "c9"]}):
+        partial = score_run(_absent_q(), make_record(document_chunk_ids=ids, **kw))
+        assert partial.verdict is Verdict.NEEDS_JUDGE and partial.cited_absence
 
 
 def test_absence_without_citation_fails(make_record):

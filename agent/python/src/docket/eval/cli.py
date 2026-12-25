@@ -64,6 +64,9 @@ def run_cmd(
     manifest: Path | None = typer.Option(None, "--manifest", help="Frozen benchmark manifest; verify inputs before running."),
     lane: str = typer.Option("cpu", "--lane", help="cpu | gpu: recorded in the run manifest; gpu also samples rocm-smi/ollama ps and fails on CPU fallback."),
     allow_cpu_fallback: bool = typer.Option(False, "--allow-cpu-fallback", help="Escape hatch: with --lane gpu, do not fail when a model is offloaded to CPU (still recorded)."),
+    engine: str = typer.Option("python", "--engine", help="python (in process) | rust (through a docketd started here)."),
+    docketd: Path | None = typer.Option(None, "--docketd", help="docketd binary built from this checkout (--engine rust)."),
+    model_url: str = typer.Option("http://127.0.0.1:11434", "--model-url", help="Local model server docketd asks (--engine rust)."),
 ) -> None:
     """Ingest the corpus into a temp dir and record answers for the gold questions."""
     from docket.eval.gpu_metrics import CpuFallbackError
@@ -102,6 +105,9 @@ def run_cmd(
             lane=lane,
             gold_path=gold,
             allow_cpu_fallback=allow_cpu_fallback,
+            engine=engine,
+            docketd=docketd,
+            model_url=model_url if engine == "rust" else None,
         )
     except (GoldSetError, EvalSetupError, CpuFallbackError) as exc:
         raise _fail(str(exc)) from exc
@@ -124,6 +130,7 @@ def judge_cmd(
     ),
     cross_check: bool = typer.Option(False, "--cross-check", help="Also judge with a second model and record disagreements."),
     cross_model: str = typer.Option(None, "--cross-model", help="Cross-check model (default gemma3:12b)."),
+    advisory: bool = typer.Option(False, "--advisory-cross-check", help="An unresolved cross-check does not leave a pass in doubt."),
     lane: str = typer.Option("cpu", "--lane", help="cpu | gpu: gpu samples GPU metrics (<out>.gpu.json) and fails on CPU fallback."),
     allow_cpu_fallback: bool = typer.Option(False, "--allow-cpu-fallback", help="Escape hatch for --lane gpu."),
 ) -> None:
@@ -133,6 +140,7 @@ def judge_cmd(
         DEFAULT_JUDGE_MODEL,
         ClaimJudge,
         judge_runs,
+        same_model,
     )
     from docket.eval.schema import load_gold_set, load_records
 
@@ -146,6 +154,8 @@ def judge_cmd(
     cross = None
     if cross_check or cross_model:
         cross_name = cross_model or DEFAULT_CROSS_CHECK_MODEL
+        if same_model(primary_name, cross_name):
+            raise _fail(f"--cross-model must differ from the primary judge ({primary_name})")
         cross = ClaimJudge(_make_gateway(cross_name), cross_name)
     out_path = out or runs.with_name(runs.stem + ".judged.jsonl")
     from docket.eval.hygiene import verify_gold_binding
@@ -174,7 +184,8 @@ def judge_cmd(
 
     try:
         with gpu_lane_guard(lane, out_path.with_name(out_path.name + ".gpu.json"), allow_cpu_fallback=allow_cpu_fallback):
-            judged = judge_runs(gold_set, records, primary, cross, out_path=out_path, progress=progress)
+            judged = judge_runs(gold_set, records, primary, cross, out_path=out_path, progress=progress,
+                                cross_required=not advisory)
     except CpuFallbackError as exc:
         raise _fail(str(exc)) from exc
     by_source = {"judge": 0, "deterministic": 0}
@@ -226,10 +237,10 @@ def report_cmd(
         )
     except GoldSetError as exc:
         raise _fail(str(exc)) from exc
-    from docket.eval.outputs import redact_dict
+    from docket.eval.outputs import redact_report
 
     payload = report_to_dict(report)
-    typer.echo(json.dumps(redact_dict(payload) if redact else payload, indent=2) if as_json else format_report(report))
+    typer.echo(json.dumps(redact_report(payload) if redact else payload, indent=2) if as_json else format_report(report))
     if require_milestone and not report.milestone["passed"]:
         raise typer.Exit(code=1)
 
@@ -243,7 +254,7 @@ def export_cmd(
 ) -> None:
     """Copy runs (or judged verdicts) to a new private file, optionally redacted for sharing."""
     from docket.eval.judge import load_judged
-    from docket.eval.outputs import open_private, redact_dict, redact_record
+    from docket.eval.outputs import open_private, redact_judged, redact_record
     from docket.eval.schema import load_records
 
     try:
@@ -252,7 +263,7 @@ def export_cmd(
             if judged is not None:
                 for run in load_judged(judged):
                     data = run.model_dump(mode="json")
-                    fh.write(json.dumps(redact_dict(data) if redact else data) + "\n")
+                    fh.write(json.dumps(redact_judged(data) if redact else data) + "\n")
                     count += 1
             else:
                 for record in load_records(runs):
@@ -270,22 +281,30 @@ def compare_cmd(
     gold: Path | None = typer.Option(None, "--gold", help="Needed only for raw run files."),
     alpha: float = typer.Option(0.05, "--alpha", help="Significance level for a regression."),
     fail_on: str = typer.Option("significant", "--fail-on", help="significant | any: when to exit non-zero."),
+    partial: bool = typer.Option(False, "--partial", help="Describe runs that do not cover the same cases. Not a gate."),
 ) -> None:
     """Paired flips and McNemar p between two runs; exit 1 if B regressed vs A."""
-    from docket.eval.compare import compare_outcomes, describe_judging, format_comparison, load_repeat_outcomes
+    from docket.eval.compare import (
+        check_comparable, compare_outcomes, describe_judging, format_comparison, load_repeat_outcomes,
+    )
     from docket.eval.schema import load_gold_set
 
     if fail_on not in ("significant", "any"):
         raise _fail("--fail-on must be significant or any")
     try:
         gold_set = load_gold_set(gold) if gold else None
-        comparison = compare_outcomes(load_repeat_outcomes(a, gold_set), load_repeat_outcomes(b, gold_set))
+        check_comparable(a, b, gold_set)
+        comparison = compare_outcomes(
+            load_repeat_outcomes(a, gold_set), load_repeat_outcomes(b, gold_set), partial=partial
+        )
         comparison.judging_a, comparison.judging_b = describe_judging(a), describe_judging(b)
     except (GoldSetError, OSError) as exc:
         raise _fail(str(exc)) from exc
+    if partial:
+        typer.echo("PARTIAL comparison: descriptive only, not evidence that B is as good as A.")
     typer.echo(format_comparison(comparison, a.name, b.name))
     if comparison.regressed(alpha, fail_on):
-        typer.echo("REGRESSION: B lost more questions than it gained.", err=True)
+        typer.echo(f"REGRESSION: B lost {comparison.a_only} question(s) that A passed.", err=True)
         raise typer.Exit(code=1)
 
 

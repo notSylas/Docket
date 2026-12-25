@@ -7,7 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from qalib import ROOT, Suite  # noqa: E402
 
 suite = Suite("doctor")
-MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
+MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or ROOT)
 VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "agent/python/.venv")
 
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from docket.eval.isolation import document_splits, split_contamination
 from docket.eval.schema import GoldSet, GoldSetError, fingerprint, require_corpus_dir
 from docket.documents.ingestion.pipeline import SUPPORTED_EXTENSIONS
 
@@ -43,6 +44,15 @@ def freeze_benchmark(gold: GoldSet, corpus: Path, out: Path) -> FrozenBenchmark:
             if document not in files:
                 raise GoldSetError(f"{question.id}: source_documents path is not in the corpus: {document}")
     manifest = FrozenBenchmark(gold_fingerprint=fingerprint(gold), files=files)
+    splits = document_splits(gold)
+    by_bytes: dict[str, set[str]] = {}
+    for document, digest in files.items():
+        by_bytes.setdefault(digest, set()).update(splits.get(document, set()))
+    if any(len(sides) > 1 for sides in by_bytes.values()):
+        raise GoldSetError("identical documents appear in both dev and test")
+    contamination = split_contamination(gold)
+    if contamination:
+        raise GoldSetError("dev and test documents overlap: " + "; ".join(contamination))
     out.parent.mkdir(parents=True, exist_ok=True)
     # A freeze is immutable: create a new manifest after intentionally changing inputs.
     with out.open("x", encoding="utf-8") as stream:

@@ -14,8 +14,7 @@ import verdicts as V  # noqa: E402
 
 SUITES = ["doctor", "engineering", "intelligence", "security", "desktop", "voice", "computer", "browser",
           "performance", "package"]
-LEDGER = pathlib.Path(os.environ.get("DOCKET_QA_LEDGER")
-                      or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/research/ledgers/docket-generations.jsonl")
+LEDGER = pathlib.Path(os.environ.get("DOCKET_QA_LEDGER") or ROOT / "research/ledgers/docket-generations.jsonl")
 LEDGER_AT_START = 709  # lines when this qualification mission began
 IMAGE_LIMIT, AUDIO_LIMIT, EMBED_BUDGET = 1_500_000, 3_000_000, 40_000_000
 e = lambda s: html.escape(str(s), quote=True)
@@ -82,6 +81,20 @@ def compare(current, previous):
 
 def build(run, previous=None, profile="full"):
     loaded, broken = load_suites(run)
+    # Results of different code are never assembled into one verdict.
+    head = git("rev-parse", "HEAD")
+    identity = lambda d: json.dumps(d.get("candidate") or d.get("commit"), sort_keys=True)
+    marker = run / "run.json"
+    if marker.is_file():
+        keep = json.dumps(json.loads(marker.read_text()).get("candidate"), sort_keys=True)
+    else:
+        seen = {identity(d) for d in loaded.values()}
+        current = {identity(d) for d in loaded.values() if d.get("commit") == head}
+        keep = seen.pop() if len(seen) == 1 else current.pop() if len(current) == 1 else None
+    for name in [n for n, d in loaded.items() if identity(d) != keep]:
+        del loaded[name]
+        broken[name] = "results come from a different candidate than the rest of this run"
+    stale = any(d.get("commit") != head for d in loaded.values())
     suites, excluded = V.apply_profile(loaded, profile)
     checklist = json.loads((HERE / "checklist.json").read_text())
     rows = V.checklist_rows(checklist, suites)
@@ -95,7 +108,7 @@ def build(run, previous=None, profile="full"):
         "overall": V.overall(results, suites, profile), "verdicts": results, "checklist": rows,
         "not_run": [s for s in SUITES if s not in loaded and (profile == "full" or s in (*V.CORE, "doctor"))], "broken": broken, "ledger": ledger(), "suites": suites,
     }
-    if broken and data["overall"] == V.PASS:
+    if (broken or stale) and data["overall"] == V.PASS:
         data["overall"] = V.INCOMPLETE
     found = previous_run(run, previous)
     data["comparison"] = dict(compare(data, found[1]), previous=str(found[0])) if found else None
