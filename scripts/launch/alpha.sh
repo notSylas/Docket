@@ -143,7 +143,8 @@ voice)
   echo "alpha: voice ${tts:-${pref[0]:-default}} ${vname:-${pref[1]:-}}" >&2
   # Barge-in (interrupting KIVON while it is speaking) needs echo cancellation and is experimental: untested with a person on real speakers.
   bargeopts=(); [ "$barge" = 1 ] && { bargeopts=(--barge-in --aec speex); echo "alpha: barge-in is experimental (speex echo cancellation); use headphones if it cuts itself off." >&2; }
-  exec "$bin" talk --log "$st/voice.jsonl" --control "$st/voice.cmd" --partials on --proactivity "$proactivity" "${bargeopts[@]}" --socket "$gsock" --hands-free --assistant "$(cfg identity name)" \
+  # this launcher passes the gateway socket, which only the docket answerer speaks to
+  exec "$bin" talk --answerer docket --log "$st/voice.jsonl" --control "$st/voice.cmd" --partials on --proactivity "$proactivity" "${bargeopts[@]}" --socket "$gsock" --hands-free --assistant "$(cfg identity name)" \
      --tts "${tts:-${pref[0]:-${KIVON_ENGINE:-${d_engine:-$(cfg identity voice_engine)}}}}" --voice "${vname:-${pref[1]:-${KIVON_VOICE:-${d_voice:-$(cfg identity voice)}}}}" --wake "$wake" --wake-names "$names" ${rate:+--rate "$rate"} \
      --sleep-after "$(cfg conversation sleep_after_s)" ${mic:+--mic "$mic"} ;;
 start) ;;
