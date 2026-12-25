@@ -19,6 +19,7 @@ from docket.core.db.models import KEYWORD_SERVABLE, EvidenceVersion, Source, Sou
 from docket.knowledge.evidence.originals import read_original_bytes
 from docket.knowledge.evidence.store import ContentAddressedStore
 from docket.knowledge.evidence.structure_store import save_structure
+from docket.documents import sandbox
 from docket.documents.parsing.docling_wrapper import DoclingParser, ParsedDocument
 from docket.documents.parsing.recipes import recipe_family
 from docket.documents.parsing.structure import SCHEMA, SCHEMA_VERSION
@@ -160,11 +161,11 @@ def build_for_version(
     if data is None:
         raise StructureUnavailable("the indexed original is missing or has changed")
     if family == "xlsx":
-        parser = XlsxParser()
+        parser = sandbox.confine(XlsxParser())
     elif family == "text":
-        parser = TextFamilyParser()
+        parser = sandbox.confine(TextFamilyParser())
     else:
-        parser = document_parser or DoclingParser(
+        parser = document_parser or sandbox.docling(
             generate_page_images=False, max_pages=settings.parse_max_pages,
             skip_ocr_with_text_layer=settings.pdf_skip_ocr_with_text_layer,
             repair_pdf_tables=settings.pdf_table_repair, capture_structure=True,
