@@ -8,7 +8,8 @@ const AUDIO_FAULTS = ['silent', 'no_audio', 'device_lost', 'audio'];
 
 /** The orb follows the voice program. "Listening" and "hearing" are claimed only while audio is really arriving. */
 export function voiceMode(v: VoiceState): VoiceActivity | null {
-  if (!v.running) return v.problem ? 'error' : null;
+  // Voice that stopped, or one request that failed, is said in a notice; it does not take over the screen.
+  if (!v.running) return null;
   if (v.error && AUDIO_FAULTS.includes(v.error.code)) return 'error';
   if (v.state === 'speaking') return 'speaking';
   if (v.phase === 'transcribing') return 'transcribing';
@@ -17,44 +18,74 @@ export function voiceMode(v: VoiceState): VoiceActivity | null {
     if (v.phase === 'speech') return 'hearing';
     if (v.state === 'activated') return 'listening';
   }
-  return v.error ? 'error' : null;
+  return null;
 }
 
 const STATE_WORDS: Record<string, string> = {
-  disabled: 'Microphone off', standby: 'Waiting for the wake phrase', activated: 'Listening', processing: 'Thinking',
-  speaking: 'Speaking', interrupting: 'Stopping', cancelled: 'Cancelled',
+  disabled: 'Microphone off', standby: 'Say “Hey Kivon”', activated: 'Listening', processing: 'Working',
+  speaking: 'Speaking', interrupting: 'Stopping', cancelled: 'Stopped',
 };
+
+export const isMuted = (v: VoiceState) => v.running && (v.mode === 'off' || v.state === 'disabled');
 
 /** The one line under the dock: it always says whether the microphone is in use. */
 export function voiceCaption(v: VoiceState): string {
   if (!v.running) {
-    if (v.starting) return 'Voice starting: loading speech models · Not listening yet';
-    return v.problem ? 'Voice stopped · Press the microphone to start again' : 'Voice not connected · Press the microphone to start';
+    if (v.starting) return 'Getting voice ready · Not listening yet';
+    return 'Press the microphone to talk';
   }
   if (v.error && AUDIO_FAULTS.includes(v.error.code)) return 'Microphone problem · Not hearing you';
-  if (v.mode === 'off' || v.state === 'disabled') return 'Voice on · Microphone off';
-  if (v.capture === false) return 'Voice on · No audio from the microphone';
-  if (v.phase === 'transcribing') return 'Voice on · Transcribing';
-  const words = v.phase === 'speech' ? 'Hearing speech' : v.state === 'activated' && v.capture === undefined ? 'Activated' : STATE_WORDS[v.state];
-  if (v.mode === 'ptt' && v.state === 'standby') return 'Push-to-talk · Listens when you press, and briefly after a question to you';
+  if (isMuted(v)) return 'Microphone muted';
+  if (v.capture === false) return 'No sound is arriving from the microphone';
+  if (v.phase === 'transcribing') return 'Writing down what you said';
+  const words = v.phase === 'speech' ? 'Hearing you' : v.state === 'activated' && v.capture === undefined ? 'Activated' : STATE_WORDS[v.state];
+  if (v.mode === 'ptt') {
+    if (v.state === 'standby') return 'Press the microphone or hold Space to talk · Also listens briefly after asking you something';
+    if (v.state === 'processing') return 'Working · Listening only for “stop”';
+    return words;
+  }
   if (v.mode === 'continuous') return `Continuous conversation · ${words}${v.continuous_remaining_s === null ? '' : ` · ${v.continuous_remaining_s}s left`}`;
-  return `Voice on · ${words}`;
+  return `Wake phrase on · ${words}`;
 }
 
-/** What the microphone button does now. In push-to-talk it starts and ends a turn; otherwise it turns listening off and on. */
-export function micAction(v: VoiceState): { command: VoiceCommand; label: string } | null {
+/** A listening mode the person can keep. Continuous ends by itself, so it is never restored. */
+export type KeptMode = 'ptt' | 'wake';
+export const keptMode = (value: string | null): KeptMode => (value === 'wake' ? value : 'ptt');
+
+/** Mute and unmute are one toggle. Listening that was switched off altogether is switched on in the kept mode instead. */
+export const unmute = (v: VoiceState, before: KeptMode): VoiceCommand => (v.running && v.mode === 'off' ? `mode ${before}` : 'm');
+
+/** Whether the microphone button would send what is being said. `pressed` says this window opened the request. */
+export const sending = (v: VoiceState, pressed: boolean) =>
+  v.running && !isMuted(v) && ((v.state === 'activated' && (v.mode === 'ptt' || pressed)) || (v.mode === 'ptt' && v.phase === 'speech'));
+
+/** The microphone button always means "talk now" (or "send", once talking). Muting is a separate button. */
+export function micAction(v: VoiceState, pressed = false, before: KeptMode = 'ptt'): { commands: VoiceCommand[]; label: string } | null {
   if (!v.running) return null;
-  if (v.mode === 'off' || v.state === 'disabled') return { command: 'mode ptt', label: 'Unmute (push-to-talk)' };
-  if (v.mode === 'ptt') return v.state === 'activated' || v.phase === 'speech' ? { command: 'ptt end', label: 'Send what was said' } : { command: 'ptt start', label: 'Start talking' };
-  return { command: 'mode off', label: 'Turn the microphone off' };
+  if (isMuted(v)) return { commands: [unmute(v, before), 'ptt start'], label: 'Unmute and talk' };
+  if (sending(v, pressed)) return { commands: ['ptt end'], label: 'Send what you said' };
+  return { commands: ['ptt start'], label: 'Talk now' };
 }
 
-/** What became of the last thing said, in words. */
+/** What became of the last thing said, when it needs saying. Talk that was not addressed to Kivon is not reported. */
 export function heardLine(v: VoiceState): string {
   if (!v.running || !v.heard) return '';
   if (v.heard.outcome === 'taken') return `You said: “${v.heard.text}”`;
-  if (v.heard.outcome === 'not_addressed') return 'Heard speech without “Hey Kivon”, so nothing was sent.';
-  return 'No words were recognised. Speak after the orb shows Listening, or test the microphone in Settings.';
+  if (v.heard.outcome === 'not_addressed') return '';
+  return 'No words came through. Press the microphone and try again, or test it in Settings, under Voice & audio.';
+}
+
+/** A failure of the voice program in plain words. The program's own line is kept as detail. */
+export function voiceTrouble(raw: string): { text: string; detail: string; deviceMissing: boolean } {
+  const known: [RegExp, string][] = [
+    [/matches \d+ of the (sources|sinks)/i, 'The chosen microphone or speaker is not connected.'],
+    [/already (running|starting)/i, 'Voice is already running.'],
+    [/out of memory|cuda|cannot allocate/i, 'There was not enough free memory to load the speech models.'],
+    [/not installed|no such file|not found/i, 'Part of voice is not installed.'],
+    [/sound server|pipewire|pulseaudio/i, 'The computer’s sound service is not answering.'],
+  ];
+  const found = known.find(([pattern]) => pattern.test(raw));
+  return { text: found ? found[1] : 'Voice stopped unexpectedly.', detail: raw, deviceMissing: found === known[0] };
 }
 
 /** 0..1 for the meter and the orb, from a level in dBFS: -60 and below is nothing, -10 and above is full. */
@@ -62,8 +93,8 @@ export function amplitude(db: number | undefined): number {
   return db === undefined ? 0 : Math.min(1, Math.max(0, (db + 60) / 50));
 }
 
-/** A sentence for the home screen when a typed question cannot be answered for want of a model. */
-export function answeringProblem(r: Readiness | null): string {
+/** For the home screen when a typed question cannot be answered for want of a model. */
+export function answeringProblem(r: Readiness | null): { text: string; detail: string } | null {
   const f = r?.features.find(f => f.id === 'answering');
-  return f && f.status === 'needs_install' ? `Answering is not ready: a model is missing. In a terminal: ${f.action ?? 'docket models list'}` : '';
+  return f && f.status === 'needs_install' ? { text: 'Kivon cannot answer yet: a model it needs is not installed.', detail: `For whoever set up this computer, in a terminal: ${f.action ?? 'docket models list'}` } : null;
 }

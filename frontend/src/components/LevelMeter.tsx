@@ -6,6 +6,7 @@ import { amplitude } from '../state/voice.ts';
 export function LevelMeter({ source, label }: { source: 'in' | 'out'; label: string }) {
   const bar = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLSpanElement>(null);
+  const track = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let frame = 0, shown = -1;
     const draw = () => {
@@ -14,7 +15,8 @@ export function LevelMeter({ source, label }: { source: 'in' | 'out'; label: str
       if (width === shown) return;
       shown = width;
       bar.current!.style.width = `${width}%`;
-      text.current!.textContent = db === undefined ? 'no signal' : `${Math.round(db)} dBFS`;
+      text.current!.textContent = db === undefined ? 'no sound' : width < 15 ? 'quiet' : 'hearing you';
+      track.current!.setAttribute('aria-valuenow', String(width));
     };
     draw();
     return () => cancelAnimationFrame(frame);
@@ -22,7 +24,7 @@ export function LevelMeter({ source, label }: { source: 'in' | 'out'; label: str
   return (
     <div className="level">
       <div className="row small"><span>{label}</span><span ref={text} /></div>
-      <div className="bartrack" role="meter" aria-label={label}><div ref={bar} className="fill" /></div>
+      <div className="bartrack" ref={track} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}><div ref={bar} className="fill" /></div>
     </div>
   );
 }

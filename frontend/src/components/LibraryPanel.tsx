@@ -1,23 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
-import type { Documents, ImportStatus } from '../ipc/contract.ts';
-import type { Chosen } from '../state/store.ts';
+import type { Documents } from '../ipc/contract.ts';
+import { shown, typeName, type Sort } from '../state/library.ts';
+import { MAX_CHOSEN, type Chosen } from '../state/store.ts';
+import { ENDED, ENDINGS, type Import } from './useImport.ts';
 
-const ENDED = ['succeeded', 'partial', 'failed', 'cancelled'];
-const ENDINGS: Record<string, string> = { succeeded: 'Added.', partial: 'Some files were not added.', failed: 'Nothing was added.', cancelled: 'Stopped.' };
-const WORKING = 'Adding documents';
+interface Props { ready: boolean; busy: boolean; selected: Chosen[]; importing: Import; onChoose: (d: Chosen) => void; onList: (ids: string[]) => void; onRemoved: () => void }
 
-interface Props { ready: boolean; busy: boolean; selected: Chosen[]; onChoose: (d: Chosen) => void; onList: (ids: string[]) => void; onRemoved: () => void }
-
-export function LibraryPanel({ ready, busy, selected, onChoose, onList, onRemoved }: Props) {
+export function LibraryPanel({ ready, busy, selected, importing, onChoose, onList, onRemoved }: Props) {
   const [list, setList] = useState<Documents | null>(null);
   const [error, setError] = useState('');
   const [problem, setProblem] = useState('');
-  const [choosing, setChoosing] = useState(false);
   const [removing, setRemoving] = useState('');
-  // The running import outlives this panel: the daemon keeps it, and the window remembers which one it was.
-  const [importId, setImportId] = useState(() => sessionStorage.getItem('docket.import'));
-  const [progress, setProgress] = useState<ImportStatus | null>(null);
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<Sort>('recent');
+  const { id: importId, progress, running } = importing;
 
   const load = useCallback(() => {
     bridge.documents().then(d => {
@@ -27,42 +24,8 @@ export function LibraryPanel({ ready, busy, selected, onChoose, onList, onRemove
       if (d.total <= d.documents.length) onList(d.documents.map(x => x.document_id));
     }, e => setError(String(e)));
   }, [onList]);
-  useEffect(load, [load]);
+  useEffect(load, [load, progress && ENDED.includes(progress.state)]);
 
-  useEffect(() => {
-    if (!importId) return;
-    let timer = 0, live = true;
-    const poll = async () => {
-      try {
-        const next = await bridge.importStatus(importId);
-        if (!live) return;
-        setProgress(next);
-        if (ENDED.includes(next.state)) { sessionStorage.removeItem('docket.import'); load(); return; }
-        timer = window.setTimeout(poll, 700);
-      } catch (e) {
-        if (!live) return;
-        sessionStorage.removeItem('docket.import');
-        setImportId(null);
-        setProblem(String(e));
-      }
-    };
-    poll();
-    return () => { live = false; clearTimeout(timer); };
-  }, [importId, load]);
-
-  const add = async () => {
-    setChoosing(true);
-    setProblem('');
-    try {
-      const started = await bridge.importChoose();
-      if (started.import_id) {
-        sessionStorage.setItem('docket.import', started.import_id);
-        setProgress(null);
-        setImportId(started.import_id);
-      }
-    } catch (e) { setProblem(String(e)); }
-    setChoosing(false);
-  };
   const remove = async (id: string) => {
     setRemoving(id);
     setProblem('');
@@ -71,33 +34,59 @@ export function LibraryPanel({ ready, busy, selected, onChoose, onList, onRemove
     } catch (e) { setProblem(String(e)); load(); }
     setRemoving('');
   };
-  const running = importId !== null && !(progress && ENDED.includes(progress.state));
+  const full = selected.length >= MAX_CHOSEN;
+  const visible = list ? shown(list.documents, search, sort) : [];
+  const failures = progress?.files.filter(f => ['failed', 'rejected', 'skipped'].includes(f.state)) ?? [];
 
   return (
     <>
-      <div className="buttons section"><button className="secondary" onClick={add} disabled={!ready || choosing || running}>Add documents</button></div>
-      {problem && <p role="alert">{problem}</p>}
+      <div className="buttons section">
+        <button className="primary" onClick={importing.add} disabled={!ready || importing.choosing || running}>Add documents</button>
+        <span className="small">PDF, Word, Excel, PowerPoint, CSV, text, web pages and email files. Up to 200 at a time.</span>
+      </div>
+      {(problem || importing.problem) && <p role="alert">{problem || importing.problem}</p>}
       {importId && <div className="item" role="status">
-        <strong>{progress && ENDED.includes(progress.state) ? ENDINGS[progress.state] : WORKING}</strong>
-        {progress && <p>{progress.done} of {progress.total} files</p>}
+        <div className="row"><strong>{progress && ENDED.includes(progress.state) ? ENDINGS[progress.state] : 'Adding documents…'}</strong>
+          {running ? <button className="secondary" onClick={importing.stop}>Stop adding</button> : <button className="secondary" onClick={importing.dismiss}>Close</button>}</div>
+        {progress && <>
+          <progress max={Math.max(1, progress.total)} value={progress.done} aria-label="Documents added" />
+          <p>{progress.done} of {progress.total} files</p>
+        </>}
         {progress?.message && <p>{progress.message}</p>}
-        {progress?.files.filter(f => ['failed', 'rejected', 'skipped'].includes(f.state)).map((f, i) => <p key={i}>{f.name}: {f.message ?? f.state}</p>)}
-        {running && <div className="buttons"><button className="secondary" onClick={() => bridge.importCancel(importId).catch(e => setProblem(String(e)))}>Stop adding</button></div>}
+        {failures.map((f, i) => <p key={i}>{f.name}: {f.message ?? f.state}</p>)}
       </div>}
       {error && <p role="alert">{error}</p>}
       {!list && !error && <p>Loading…</p>}
-      {list && list.documents.length > 0 && <p className="small">Tick documents to ask only about them. With none ticked, every document is searched.</p>}
-      {list?.documents.map(d => (
-        <div className="item" key={d.document_id}>
-          <div className="row">
-            <label className="choose"><input type="checkbox" checked={selected.some(c => c.id === d.document_id)} onChange={() => onChoose({ id: d.document_id, name: d.name })} /><strong>{d.name}</strong></label>
-            <button className="secondary" aria-label={`Remove ${d.name}`} disabled={!ready || busy || removing !== ''} onClick={() => remove(d.document_id)}>{removing === d.document_id ? 'Removing…' : 'Remove…'}</button>
-          </div>
-          <p>{d.source_name} · {d.file_type}</p>
+      {list && list.documents.length > 0 && <>
+        <div className="findrow">
+          <input className="search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search documents" aria-label="Search documents" />
+          <select value={sort} onChange={e => setSort(e.target.value as Sort)} aria-label="Sort documents">
+            <option value="recent">As listed</option>
+            <option value="name">By name</option>
+            <option value="type">By type</option>
+          </select>
         </div>
-      ))}
-      {list && list.total > list.documents.length && <p className="small">Showing {list.documents.length} of {list.total} documents.</p>}
-      {list && !list.documents.length && <p className="empty item">No documents yet.</p>}
+        <p className="small" role="status">
+          {selected.length ? `${selected.length} ticked: questions use only those.` : 'Tick documents to ask only about them. With none ticked, every document is searched.'}
+          {full && ` You can tick at most ${MAX_CHOSEN}.`}
+          {busy && ' Remove is available when the current answer is finished.'}
+        </p>
+      </>}
+      {visible.map(d => {
+        const ticked = selected.some(c => c.id === d.document_id);
+        return (
+          <div className="item" key={d.document_id}>
+            <div className="row">
+              <label className="choose"><input type="checkbox" checked={ticked} disabled={full && !ticked} onChange={() => onChoose({ id: d.document_id, name: d.name })} /><strong>{d.name}</strong></label>
+              <button className="secondary" aria-label={`Remove ${d.name}`} disabled={!ready || busy || removing !== ''} onClick={() => remove(d.document_id)}>{removing === d.document_id ? 'Removing…' : 'Remove…'}</button>
+            </div>
+            <p>{typeName(d.file_type)} · {d.source_name}</p>
+          </div>
+        );
+      })}
+      {list && list.documents.length > 0 && !visible.length && <p className="empty item">Nothing matches “{search}”.</p>}
+      {list && list.total > list.documents.length && <p className="small">Search covers the first {list.documents.length} of {list.total} documents.</p>}
+      {list && !list.documents.length && <p className="empty item">No documents yet. Add some, then ask about them in the chat.</p>}
     </>
   );
 }

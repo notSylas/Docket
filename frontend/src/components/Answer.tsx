@@ -19,7 +19,7 @@ export function Answer({ text, arriving, failed }: { text: string; arriving: boo
     return Mark ? <Mark key={i}>{words(s.text)}</Mark> : <span key={i}>{words(s.text)}</span>;
   });
   return (
-    <div className={failed ? 'answer failed' : 'answer'} aria-live="polite">
+    <div className={failed ? 'answer failed' : 'answer'}>
       {blocks(text).map((b, i) => {
         switch (b.kind) {
           case 'text': return <p key={i}>{line(b.text)}</p>;

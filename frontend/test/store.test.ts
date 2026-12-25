@@ -10,7 +10,7 @@ test('a turn follows the real events to its result', () => {
   assert.equal(orbState(true, s, null), 'thinking');
   s = reduce(s, { type: 'event', requestId: 'r1', event: { event: 'turn_accepted', conversation_id: 'c1' } });
   s = reduce(s, { type: 'event', requestId: 'r1', event: { event: 'resolving' } });
-  assert.deepEqual(s.turns[0].stages, ['Accepted', 'Working out what was asked']);
+  assert.deepEqual(s.turns[0].stages, ['Received', 'Working out what was asked']);
   s = reduce(s, { type: 'event', requestId: 'r1', event: { event: 'result', turn: record('answered', 'yes') } });
   assert.equal(s.turns[0].answer, 'yes');
   assert.equal(s.busy, null);
@@ -32,6 +32,7 @@ test('errors, unavailability and the voice seam', () => {
   assert.equal(s.turns[0].answer, 'broke');
   assert.equal(orbState(false, s, 'speaking'), 'unavailable');
   assert.equal(orbState(true, initial, 'listening'), 'listening');
+  assert.equal(orbState(true, asked(), 'error'), 'thinking');
 });
 
 test('a removed source leaves no answer or citation, and chunk ids are not shown', () => {
@@ -50,7 +51,7 @@ test('every closed answer status has a label and only a complete answered turn r
     const label = shown(o === 'cancelled' ? 'cancelled' : 'answered', o);
     assert.ok(label !== '' && !/^Complete/.test(label), `${o}: ${label}`);
   }
-  assert.equal(shown('answered', 'complete'), 'Complete.');
+  assert.equal(shown('answered', 'complete'), '');
   // A calculation that was not executed (clarification, abstention, failure) is never labelled complete,
   // even if a stale or wrong outcome arrived with it.
   for (const s of ['needs_clarification', 'abstained', 'failed', 'cancelled', 'denied', 'superseded', 'busy', 'budget_exhausted']) {
@@ -86,6 +87,8 @@ test('chosen documents toggle, are limited to what the library holds, and are bo
   for (let i = 0; i < 60; i++) s = reduce(s, { type: 'choose', document: { id: `x${i}`, name: 'x' } });
   assert.equal(s.selected.length, 50);
   assert.deepEqual(reduce(s, { type: 'unchoose' }).selected, []);
+  assert.deepEqual(reduce(s, { type: 'loaded', conversation: 'other', turns: [] }).selected, []);
+  assert.equal(reduce(s, { type: 'loaded', conversation: null, turns: [] }).selected.length, 50);
 });
 
 test('repeated source names are shown once in text and numbered as buttons', () => {

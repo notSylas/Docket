@@ -8,6 +8,7 @@ export interface TurnRecord {
   /** Why a document answer is partial or missing: the engine's closed codes, and coverage per file. */
   abstention_reason?: string | null; warning_codes?: string[]; citation_violations?: string[];
   completeness?: { status: string; documents?: { name: string; status: string }[] } | null;
+  at_ms?: number;
 }
 export type TurnEvent =
   | { event: 'turn_accepted'; conversation_id?: string; turn_id?: string }
@@ -16,7 +17,7 @@ export type TurnEvent =
   | { event: 'phase'; phase?: string }
   | { event: 'result'; turn: TurnRecord; conversation_id?: string }
   | { event: 'error'; error?: { message?: string } };
-export interface ConversationInfo { id: string; title: string; turns: number }
+export interface ConversationInfo { id: string; title: string; turns: number; updated_ms?: number }
 export interface Conversations { conversations: ConversationInfo[]; current: string | null }
 export interface Conversation { turns: TurnRecord[] }
 export interface Status { ready: boolean; problem?: string | null; approvals: boolean; about?: Record<string, unknown> | null; status?: Record<string, unknown> | null }
@@ -25,7 +26,7 @@ export interface ActionView {
   expires_in_ms: number; report?: unknown; simulated?: boolean;
 }
 /** Something to be remembered, forgotten or scheduled, waiting for the native confirmation. */
-export interface Proposal { id: string; conversation: string; kind: string; asks: string }
+export interface Proposal { id: string; conversation: string; kind: string; asks: string; expires_in_ms?: number }
 export interface Activity {
   memory: {
     records: { id: string; statement: string; current: boolean; provenance: string }[];
@@ -46,6 +47,8 @@ export interface VoiceTelemetry {
   capture?: boolean; level_db?: number; output_db?: number; phase?: 'speech' | 'transcribing'; error?: { code: string; message: string };
   /** The last speech recognised: taken as a request, not addressed to Kivon, or nothing intelligible. */
   partial?: string;
+  /** A short sentence worth showing that is not a fault. */
+  notice?: string;
   asking?: { proposed: string; other: string | null };
   heard?: { at: number; outcome: 'taken' | 'not_addressed' | 'no_speech'; text: string };
 }
@@ -61,7 +64,9 @@ export type VoiceTestEvent =
   | { event: 'recording'; seconds: number } | { event: 'level' | 'output'; db: number } | { event: 'recorded'; loudest_db: number; quiet: boolean }
   | { event: 'playing'; what?: 'tone' | 'voice' } | { event: 'synthesising' | 'transcribing' | 'done' } | { event: 'transcript'; text: string }
   | { event: 'error'; code: string; message: string };
-export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt end' | 'x' | '1' | '2';
+export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt end' | 'x' | '1' | '2'
+  /** Toggles the microphone mute; the listening mode is kept. */
+  | 'm' | 'speak on' | 'speak off';
 /** One feature line of `docket models list --json`. */
 export interface Feature { id: string; title: string; status: 'ready' | 'needs_install' | 'unknown'; action: string | null }
 export interface Readiness { features: Feature[] }
