@@ -102,3 +102,50 @@ fn an_omitted_qualifier_or_side_of_a_comparison_is_refused() {
         assert!(!published(text, answer), "{answer}");
     }
 }
+
+/// A01: a tokeniser that dropped non-Latin letters published any text around the right figure.
+#[test]
+fn a_fabrication_in_another_script_is_refused() {
+    for (source, fabricated) in [
+        (
+            "कर्मचारियों को हर साल 25 दिन की छुट्टी मिलती है।",
+            "कर्मचारियों को 25 दिन का वेतन जुर्माना देना होगा।",
+        ),
+        ("社員は毎年25日の休暇を取得できます。", "社員は25日以内に退職しなければなりません。"),
+        (
+            "Сотрудники получают 25 дней отпуска в год.",
+            "Сотрудники должны отработать 25 дней без оплаты.",
+        ),
+        ("Employees get 25 days of leave each year.", "Сотрудники должны отработать 25 дней."),
+        ("社員は25日の休暇を取得できます。", "社員は25日の休暇を取得できません。"),
+    ] {
+        assert!(!published(source, fabricated), "{fabricated}");
+        assert!(published(source, source), "{source}");
+    }
+    // one sentence of an unspaced text is still found and published on its own
+    assert!(published(
+        "社員は毎年25日の休暇を取得できます。事務所は土曜日に閉まります。",
+        "事務所は土曜日に閉まります。"
+    ));
+    assert!(!published("The café opens at 9.", "The caf opens at 9."));
+}
+
+/// A03: an abbreviation, an initial or a list number is not the end of a sentence.
+#[test]
+fn abbreviations_and_list_markers_do_not_split_sentences() {
+    use super::text::segments;
+    for one in [
+        "Loans need approval by Dr. Maria Lopez.",
+        "Claim travel, e.g. rail and bus fares.",
+        "The form is signed by J. Smith.",
+        "1. Switch off the mains.",
+        "Fees are approx. 5 GBP.",
+    ] {
+        assert_eq!(segments(one), [one]);
+    }
+    assert_eq!(segments("No. The office is closed.").len(), 2);
+    assert_eq!(segments("Choose Plan A. The fee is 5 GBP.").len(), 2);
+    let source = "Loans need approval by Dr. Maria Lopez. Claim travel, e.g. rail and bus fares.";
+    assert!(published(source, "Loans need approval by Dr. Maria Lopez."));
+    assert!(published("1. Switch off the mains. 2. Open the panel.", "Open the panel."));
+}

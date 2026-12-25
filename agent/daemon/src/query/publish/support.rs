@@ -8,7 +8,8 @@
 use super::citations::ABSTENTION;
 use super::paraphrase;
 use super::text::{
-    contains, figures, find_all, is_match, re, replace_all, segments, without_tags, CITATION_TAG,
+    contains, figures, find_all, is_match, re, replace_all, segments, sentence_spans, without_tags,
+    CITATION_TAG,
 };
 use docket_core::decimal::Decimal;
 use docket_core::derive::Derivation;
@@ -59,8 +60,12 @@ pub(super) fn tokens(text: &str) -> Vec<String> {
         text = text.replace(&format!("{word} quarter"), &format!("q{n}"));
     }
     let mut out = vec![];
+    // every letter, mark and number of every script is a token: what is dropped here would go unproven. Scripts written
+    // without spaces are read one character at a time.
     for t in find_all(
-        re!(r"(?<![A-Za-z0-9])-?\d+(?:[.,:]\d+)*%?|[A-Za-z]+\d*|\d+|%"),
+        re!(
+            r"(?<![\p{L}\p{M}\p{N}])-?\d+(?:[.,:]\d+)*%?|[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}]|(?:(?![\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}])[\p{L}\p{M}])+\d*|\d+|%|\p{N}"
+        ),
         &text,
     ) {
         if t == "%" {
@@ -77,6 +82,12 @@ pub(super) fn tokens(text: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// The English word rules (negation, qualifiers, comparison) cannot read a claim written in another script, so such a
+/// claim is established only by being a whole sentence of the passage.
+fn foreign(claim: &str) -> bool {
+    is_match(re!(r"(?![\p{Latin}\p{Common}\p{Inherited}])\p{L}"), claim)
 }
 
 /// A line without citation tags, list markers or emphasis.
@@ -134,15 +145,12 @@ pub(super) fn sentences(passage: &Support) -> Vec<String> {
     let mut block = String::new();
     let flush = |block: &mut String, out: &mut Vec<String>| {
         let joined = block.split_whitespace().collect::<Vec<_>>().join(" ");
-        let mut at = 0;
-        for cut in re!(r"(?<=[.!?])\s+")
-            .find_iter(&joined)
-            .filter_map(Result::ok)
-        {
-            out.push(joined[at..cut.start()].to_string());
-            at = cut.end();
-        }
-        out.push(joined[at..].to_string());
+        out.extend(
+            sentence_spans(&joined)
+                .into_iter()
+                // the number of a list item is not part of what it says
+                .map(|(a, b)| replace_all(re!(r"^\d{1,2}[.)]\s+"), &joined[a..b], "")),
+        );
         block.clear();
     };
     for line in text.lines() {
@@ -168,9 +176,9 @@ fn extractive(claim: &str, passage: &Support) -> bool {
     };
     // punctuation inside a sentence can move a condition ("no, ..."), so it must agree as well
     let marks = |s: &str| {
-        s.trim_end_matches(['.', ':'])
+        s.trim_end_matches(['.', ':', '。', '।'])
             .chars()
-            .filter(|c| ";:?()".contains(*c))
+            .filter(|c| ";:?()；：？（）؟".contains(*c))
             .collect::<String>()
     };
     let want = words(claim);
@@ -862,8 +870,10 @@ fn establish(
             .iter()
             .filter(|c| tagged.is_empty() || tagged.contains(&c.label.as_str()))
             .collect();
+        let english = !foreign(&claim);
         let found = pool.iter().find(|c| {
-            said_by(&claim, c) || (!strict && (cell_statement(&claim, c) || active_form(&claim, c)))
+            said_by(&claim, c)
+                || (english && !strict && (cell_statement(&claim, c) || active_form(&claim, c)))
         });
         match found {
             Some(c) => used.push(c.chunk_id.clone()),
@@ -880,6 +890,9 @@ fn establish(
                     }
                     following.push(' ');
                     following.push_str(&plain(next));
+                }
+                if !english {
+                    return None;
                 }
                 if !(calculated && parallel_total(&claim, &pool, derivations))
                     && !parallel_comparison(&claim, Some(&following), &pool)
