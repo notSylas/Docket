@@ -7,7 +7,7 @@
     "allow-ask", "allow-cancel", "allow-evidence", "allow-documents", "allow-activity", "allow-work-cancel",
     "allow-notice-dismiss", "allow-action-reject", "allow-action-review",
     "allow-consent-review", "allow-consent-discard",
-    "allow-endpoint", "allow-endpoint-save", "allow-lookup",
+    "allow-endpoint", "allow-endpoint-save", "allow-lookup", "allow-models", "allow-model-save",
     "allow-document-remove", "allow-import-choose", "allow-import-folder", "allow-drop-watch", "allow-library-info", "allow-library-open", "allow-shell-settings", "allow-shell-settings-save", "allow-import-status", "allow-import-cancel", "allow-voice-state", "allow-voice-command", "allow-readiness",
     "allow-voice-diagnose", "allow-voice-devices-save", "allow-voice-scope", "allow-voice-start", "allow-voice-stop", "allow-voice-test", "allow-voice-test-stop"
   ]

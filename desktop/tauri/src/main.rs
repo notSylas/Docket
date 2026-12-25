@@ -6,6 +6,7 @@ mod dialog;
 mod endpoint;
 mod hotkey;
 mod local;
+mod model;
 mod prefs;
 mod remove;
 mod single;
@@ -154,6 +155,17 @@ async fn consent_review(handle: tauri::AppHandle, app: State<'_, App>, id: Strin
     confirm(handle, app, id, approval::proposal).await
 }
 
+/// The installed models as the service reports them, beside what is saved for its next start. A service that does not
+/// answer is a sentence, not a failure: the saved choice can still be shown.
+#[tauri::command]
+async fn models(app: State<'_, App>) -> Result<Value, String> {
+    let saved = endpoint::file().map(|f| model::saved(&f));
+    Ok(match request(app, "GET", "/v1/models".into(), None).await {
+        Ok(service) => json!({"saved": saved, "service": service, "problem": null}),
+        Err(problem) => json!({"saved": saved, "service": null, "problem": problem}),
+    })
+}
+
 /// This window's own settings. The page names a setting and a value; each is checked before it is kept.
 #[tauri::command]
 fn shell_settings() -> Value {
@@ -273,13 +285,13 @@ fn main() {
     #[cfg(not(feature = "shots"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, conversation_scope, ask, cancel, evidence, documents, activity,
-        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
+        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup, models, model::model_save,
         local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness
     ]);
     #[cfg(feature = "shots")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, conversation_scope, ask, cancel, evidence, documents, activity,
-        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup,
+        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup, models, model::model_save,
         local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
     ]);
     builder

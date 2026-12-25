@@ -3,6 +3,7 @@ import { bridge } from '../ipc/bridge.ts';
 import type { LibraryInfo, Status } from '../ipc/contract.ts';
 import { CopyButton } from './ConversationWorkspace.tsx';
 import { CloseIcon, InfoIcon, InternetIcon, MicIcon, ModelIcon, SettingsIcon } from './icons.tsx';
+import { ModelChoice } from './ModelChoice.tsx';
 import { ModelEndpoint } from './ModelEndpoint.tsx';
 import type { Shell } from './useShell.ts';
 import { lookupUnavailable } from '../state/store.ts';
@@ -114,7 +115,7 @@ export function SettingsDialog({ section, onSection, onClose, status, motion, on
             <p className="note">Kivon is experimental. Use test documents, not anything you cannot afford to lose or expose.</p>
           </>}
           {section === 'model' && <>
-            {typeof about.model === 'string' && <Row title="Model in use" help="Runs on this computer."><span className="value">{about.model}</span></Row>}
+            <ModelChoice fallback={typeof about.model === 'string' ? about.model : null} />
             {models}
             <details className="advanced"><summary>Advanced</summary><ModelEndpoint /></details>
           </>}

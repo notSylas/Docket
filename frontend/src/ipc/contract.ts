@@ -44,7 +44,20 @@ export interface Activity {
 export interface Passage { chunk_id: string; source_display_name: string; text: string; heading?: string; location?: string; page_start?: number; truncated?: boolean }
 export interface Evidence { passage?: Passage; context_before?: Passage[]; context_after?: Passage[]; notice?: string; status?: string; message?: string }
 /** `saved` is in the provider file; `running` is the address of the service that opened this window, when one did. */
-export interface Endpoint { saved: string | null; effective: string; running: string | null; file: string }
+export interface Endpoint { saved: string | null; effective: string; running: string | null; remote: boolean; remote_allowed: boolean; file: string }
+export type Reasoning = 'auto' | 'off' | 'low' | 'medium' | 'high';
+export interface InstalledModel {
+  name: string; size_bytes: number; family: string; parameters: string; quantization: string; context_length: number;
+  capabilities: string[]; reasoning_levels: Reasoning[]; can_answer: boolean;
+}
+/** `GET /v1/models`: `current` is what the running service uses. */
+export interface ModelService {
+  provider: string; endpoint: string; remote: boolean; reachable: boolean; error: string | null;
+  current: { model: string; embed_model: string; reasoning: Reasoning }; models: InstalledModel[];
+}
+/** What the settings file says, for the service's next start. */
+export interface SavedModel { model: string | null; reasoning: string | null; planner: string | null }
+export interface Models { saved: SavedModel | null; service: ModelService | null; problem: string | null }
 /** The voice program's listening state (voice/LISTENING.md). `running: false` for no file, a stale one or a dead program. */
 export interface VoiceTelemetry {
   /** Audio is arriving from the microphone. Absent from an older voice program, and then never shown as listening. */

@@ -128,6 +128,7 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .settings-body .segments button[aria-pressed=true]{background:#ffffff22;border:0}
 .settings-body .note{color:var(--muted);font-size:12.5px;line-height:1.55;margin:8px 0}
 .settings-body .note[role=alert]{color:#fbbf7a}
+.choice>button{margin:10px 0}
 .endpoint .setting{border:0;padding-bottom:2px}
 .endpoint form{display:flex;gap:8px;padding-bottom:12px;border-bottom:1px solid #ffffff12}
 .endpoint input{flex:1;min-width:0;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid #ffffff1f;background:#0d0e12;color:var(--text)}
