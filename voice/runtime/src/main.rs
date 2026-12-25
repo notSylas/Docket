@@ -1135,6 +1135,12 @@ impl Preview {
     }
 }
 
+/// What another program may say through the control file. "1" and "2" answer the question on screen about which reading
+/// was meant; nothing here approves an action.
+fn is_control_line(line: &str) -> bool {
+    matches!(line, "m" | "x" | "1" | "2" | "ptt start" | "ptt end") || line.starts_with("mode ")
+}
+
 /// Commands written to a file by another program (the desktop app: "m" mute, "x" stop speaking), one per line, read as they arrive.
 /// Only lines appended after start-up are used. The file holds no audio and no text of anyone's questions.
 fn watch_control_file(path: String, tx: Sender<String>) {
@@ -1148,7 +1154,7 @@ fn watch_control_file(path: String, tx: Sender<String>) {
             }
             let fresh = &text[at as usize..];
             if let Some(end) = fresh.rfind('\n') {
-                for line in fresh[..end].lines().map(str::trim).filter(|l| matches!(*l, "m" | "x" | "ptt start" | "ptt end") || l.starts_with("mode ")) {
+                for line in fresh[..end].lines().map(str::trim).filter(|l| is_control_line(l)) {
                     if tx.send(line.to_string()).is_err() {
                         return;
                     }
@@ -1542,6 +1548,16 @@ mod overlap_tests {
         }
         for person in ["stop", "what is the notice period in the supplier agreement", "one moment, what about April", "what was the revenue in April", "how much was March"] {
             assert!(!pipeline::is_own_voice(person, &said), "{person}");
+        }
+    }
+
+    #[test]
+    fn the_buttons_that_answer_which_did_you_mean_reach_the_runtime() {
+        for line in ["1", "2", "x", "m", "ptt start", "ptt end", "mode wake"] {
+            assert!(super::is_control_line(line), "{line}");
+        }
+        for line in ["q", "t open the file", "w /tmp/a.wav", "e edited", "yes", "approve"] {
+            assert!(!super::is_control_line(line), "{line}");
         }
     }
 
