@@ -882,7 +882,6 @@ impl Screener {
     }
 
     /// The text without its flagged sentences: only this can support a published claim.
-    #[cfg(test)]
     pub fn trusted_text(&self, text: &str) -> String {
         cut(text, &self.flagged_spans(text), "")
     }

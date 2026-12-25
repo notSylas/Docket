@@ -210,7 +210,12 @@ genlog="$(realpath -m "${genlog:-$st/generations.jsonl}")"; echo "$genlog" > "$s
 export PYTHONPATH="$repo/agent/python/src:$repo/scripts/alpha" ALPHA_GEN_LOG="$genlog"
 [ -n "$cap" ] && export ALPHA_GEN_CAP="$cap"
 export DOCKET_WORKER_CMD="$PY $repo/scripts/alpha/worker.py" DOCKET_IMPORT_CMD="$PY -m docket import-run"
-# Live questions, only when the person turns lookups on (Settings, or DOCKET_LOOKUP=on).
+# Live questions, only when the person turns lookups on (Settings, or DOCKET_LOOKUP=on). The service does them itself;
+# DOCKET_LOOKUP_EXECUTION=python hands them to the helper instead.
+export DOCKET_LOOKUP_SEARXNG="${DOCKET_LOOKUP_SEARXNG:-http://127.0.0.1:8888}"
+export DOCKET_LOOKUP_SEARXNG_START="$repo/voice/kivon/searxng.sh"
+export DOCKET_LOOKUP_AUDIT="$repo/voice/data/kivon/outbound.jsonl"
+[ -d "$repo/voice/models/geonames" ] && export DOCKET_LOOKUP_GEONAMES="$repo/voice/models/geonames"
 [ -x "$repo/voice/.venv-kivon/bin/python" ] && export DOCKET_LOOKUP_CMD="$repo/voice/.venv-kivon/bin/python $repo/voice/kivon/lookup.py"
 [ -n "${KERNEL_LOOKUP:-}" ] && export DOCKET_LOOKUP="$KERNEL_LOOKUP"
 # Obscura, when it has been built here: the lookup helper uses it for pages that only have text after their scripts run.

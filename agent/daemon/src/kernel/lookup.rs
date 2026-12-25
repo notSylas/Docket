@@ -1,6 +1,16 @@
-//! Live information from the internet. Off unless the person turned it on. Only the question's own words are handed to the
-//! helper (voice/kivon/lookup.py, named by `DOCKET_LOOKUP_CMD`): no document, mail, memory or conversation text goes out.
-//! The helper answers only from what it fetched, with the pages cited, or says it cannot.
+//! Live information from the internet. Off unless the person turned it on. Only the question's own words are used: no
+//! document, mail, memory or conversation text goes out. The answer comes only from what was fetched, with the pages cited,
+//! or says it cannot be given. It is done here (`live`); `DOCKET_LOOKUP_EXECUTION=python` hands the question to the helper
+//! (voice/kivon/lookup.py, named by `DOCKET_LOOKUP_CMD`) instead.
+mod html;
+mod live;
+mod net;
+mod places;
+#[cfg(test)]
+mod tests_live;
+mod weather;
+mod web;
+
 use super::{store::Status, store::Turn, Run};
 use docket_proto::api::Citation;
 use serde_json::Value;
@@ -14,9 +24,18 @@ const OFF: &str = "That needs the internet, and looking things up is turned off.
 const MISSING: &str =
     "That needs the internet, and the part of Kivon that looks things up is not installed.";
 
-/// The helper that goes to the internet is installed with this service.
+fn python() -> bool {
+    std::env::var("DOCKET_LOOKUP_EXECUTION").is_ok_and(|v| v.trim() == "python")
+}
+
+/// What goes to the internet is installed with this service: the helper, or the search service the launcher named.
 pub(super) fn available() -> bool {
-    std::env::var("DOCKET_LOOKUP_CMD").is_ok_and(|c| !c.trim().is_empty())
+    let name = if python() {
+        "DOCKET_LOOKUP_CMD"
+    } else {
+        "DOCKET_LOOKUP_SEARXNG"
+    };
+    std::env::var(name).is_ok_and(|c| !c.trim().is_empty())
 }
 
 const DAYS: [&str; 11] = [
@@ -385,7 +404,7 @@ impl Run<'_> {
     async fn look_up(&mut self, turn: &mut Turn, question: &str) {
         let stop = self.active.stop.clone();
         self.send("phase", serde_json::json!({"phase": "looking_up"}));
-        // The helper uses the same local model for a web search, so that takes the model's turn. Weather needs no model
+        // A web search uses the same local model for a web search, so that takes the model's turn. Weather needs no model
         // and holds nothing else up.
         let weather = WEATHER.iter().any(|w| words(question).contains(w));
         let _one = if weather {
@@ -396,9 +415,16 @@ impl Run<'_> {
             };
             Some(one)
         };
-        let (name, addr) = (self.k.model.name.clone(), self.k.model.addr.to_string());
+        let work = async {
+            if python() {
+                let (name, addr) = (self.k.model.name.clone(), self.k.model.addr.to_string());
+                return run(question, &name, &addr).await;
+            }
+            let config = live::Config::from_env(&self.k.dir)?;
+            Some(live::answer(&config, question, &self.k.model, &stop).await)
+        };
         let got = tokio::select! {
-            got = tokio::time::timeout(LIMIT, run(question, &name, &addr)) => got.ok().flatten(),
+            got = tokio::time::timeout(LIMIT, work) => got.ok().flatten(),
             _ = stop.cancelled() => None,
         };
         let Some(v) = got else {

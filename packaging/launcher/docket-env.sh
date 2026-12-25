@@ -121,6 +121,9 @@ docket_kernel_env() {
   # Encryption of conversations, memory, reminders and records is opt-in (docket-provider encrypt on) and stays on once used.
   if [ -f "$DOCKET_DATA_DIR/kernel/vault.check" ]; then export DOCKET_KERNEL_KEY_CMD="docket-record-key --existing"
   elif [ "${DOCKET_ENCRYPT:-}" = 1 ]; then export DOCKET_KERNEL_KEY_CMD="docket-record-key"; fi
+  # Internet lookup is not part of this package (no search service or place list is shipped), so none is named and nothing
+  # is sent. The service does lookups itself once DOCKET_LOOKUP_SEARXNG (and DOCKET_LOOKUP_GEONAMES for weather) are set.
+  # The stub below only answers for DOCKET_LOOKUP_EXECUTION=python.
   export DOCKET_LOOKUP_CMD="${DOCKET_LOOKUP_CMD:-docket-lookup}"
   docket_apply_profile
 }
