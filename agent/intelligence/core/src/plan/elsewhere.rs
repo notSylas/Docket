@@ -30,7 +30,11 @@ pub fn text_need(question: &str, tables: &[Table]) -> Option<TextNeed> {
     let mut measures = BTreeSet::new();
     let mut engaged = BTreeSet::new();
     let mut numeric = false;
-    for table in tables {
+    // a table with unnamed columns explains nothing; whether a question is about one is settled by `decide`
+    for table in tables
+        .iter()
+        .filter(|t| !t.file.as_ref().is_some_and(|f| f.headerless))
+    {
         let found = account(&asked, table);
         if found.about_table {
             return None;

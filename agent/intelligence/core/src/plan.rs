@@ -28,12 +28,13 @@ use serde::{Deserialize, Serialize};
 use crate::contract::{Aggregate, Operation, Pick};
 
 pub use bind::bind;
-pub use candidates::{decide, shortlist};
+pub use candidates::{decide, headerless_scope, shortlist};
 pub use elsewhere::{text_need, TextNeed};
 pub use phrase::{phrase, Line, Phrased};
 pub use select::{accept, Selection};
 pub use value::{
-    abbreviation, amount, currency_word, heading, is_missing, measure_word, unit_of, Amount, HeadingUnit,
+    abbreviation, amount, currency_word, heading, is_missing, measure_word, unit_of, Amount,
+    HeadingUnit,
 };
 pub use view::is_unit_column;
 

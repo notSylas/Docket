@@ -227,6 +227,13 @@ async fn matches_python() {
         };
         match library.table(id, boundary).await {
             Err(QueryError::Unsupported(_)) if want["readable"] == false => unsupported += 1,
+            // unnamed columns: handed over marked unreadable
+            Ok(table)
+                if want["readable"] == false
+                    && table.file.as_ref().is_some_and(|f| f.headerless) =>
+            {
+                unsupported += 1
+            }
             Ok(table) if want["readable"] == true => {
                 cells += table.rows.iter().map(|r| r.cells.len()).sum::<usize>();
                 let rows: Vec<Value> = table

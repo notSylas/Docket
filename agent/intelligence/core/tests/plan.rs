@@ -551,3 +551,65 @@ fn a_unit_column_that_names_business_units_names_the_rows() {
     let stock = table("stock.csv", "Unit|Price\nkg|3\nlitres|2");
     kind("What is the Price for kg?", &[stock]);
 }
+
+/// A comma-separated file without a header record, as the library hands it over.
+fn headerless() -> Table {
+    let mut t = table(
+        "stock.csv",
+        "Column 1|Column 2|Column 3
+         lantern|12|40
+         hawser|7|55",
+    );
+    t.info.version_id = "v2".into();
+    t.info.table_id = "stock".into();
+    t.file = Some(docket_core::query::FileReading {
+        refused: Some("the table has no header that can be read reliably".into()),
+        headerless: true,
+        ..Default::default()
+    });
+    t
+}
+
+#[test]
+fn a_headerless_file_does_not_block_questions_about_anything_else() {
+    let both = [sales(), headerless()];
+    assert_eq!(
+        plan("What were the net sales for North in February?", &both).table_id,
+        "sales.csv"
+    );
+    for question in [
+        "Who is the lighthouse keeper?",
+        "How much is the harbour fee?",
+        "Why was the lantern moved?",
+    ] {
+        assert_eq!(kind(question, &both), "not applicable", "{question}");
+        assert_eq!(
+            kind(question, &[headerless()]),
+            "not applicable",
+            "{question}"
+        );
+    }
+}
+
+#[test]
+fn a_question_about_a_headerless_file_is_still_refused() {
+    for question in [
+        "What is the total in stock.csv?",
+        "What is listed in the stock.csv file?",
+        "How many lantern are there?",
+        "What is the sum of column 2?",
+    ] {
+        for tables in [vec![headerless()], vec![sales(), headerless()]] {
+            assert_eq!(kind(question, &tables), "unsupported", "{question}");
+        }
+    }
+    // asked of that file alone, with nothing in the question to name it
+    let only = ["v2".to_string()];
+    let more = ["v1".to_string(), "v2".to_string()];
+    let ask = |versions: &[String]| {
+        docket_core::plan::headerless_scope("What is the total?", &[headerless()], versions)
+    };
+    assert!(ask(&only).is_some());
+    assert!(ask(&more).is_none());
+    assert!(ask(&[]).is_none());
+}

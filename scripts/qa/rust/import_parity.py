@@ -273,8 +273,8 @@ def main() -> int:
                           file=sys.stderr)
                     status.pop("import_id")
                     events[path].append(status)
-                # the daemon's own answers over each import of the same files must not differ
-                answers += ask(service, f"rust query, {path} import", expect=False)
+                # the daemon's own answers over each import; the corpus holds headerless tables, which must not matter here
+                answers += ask(service, f"rust query, {path} import")
             state = snapshot(base / "data")
             if path == "python":
                 expected = state

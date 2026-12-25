@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use docket_core::query::{QueryError, Row, Table, TableInfo};
+use docket_core::query::{FileReading, QueryError, Row, Table, TableInfo};
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::Value;
 
@@ -149,11 +149,6 @@ pub(crate) fn table(
             "tables in this file type cannot be computed over".into(),
         ));
     }
-    if table["header_basis"] == "none" {
-        return Err(QueryError::Unsupported(
-            "the table has no header that can be read reliably".into(),
-        ));
-    }
     let info = info(record, version, position, table)?;
     let chunks = chunk_locators(connection, version)?;
     let per_cell = record["kind"] == "csv";
@@ -199,14 +194,24 @@ pub(crate) fn table(
         });
     }
     let plain_spreadsheet = plain(record, table) && !has_context(connection, version)?;
-    let file = reading::read(
-        connection,
-        data_dir,
-        record,
-        version,
-        table,
-        plain_spreadsheet,
-    )?;
+    // Nothing may be computed from a table with unnamed columns. It is still returned, so that the planner can tell a
+    // question about it from one that only shares the library with it.
+    let file = if table["header_basis"] == "none" {
+        Some(FileReading {
+            refused: Some("the table has no header that can be read reliably".into()),
+            headerless: true,
+            ..FileReading::default()
+        })
+    } else {
+        reading::read(
+            connection,
+            data_dir,
+            record,
+            version,
+            table,
+            plain_spreadsheet,
+        )?
+    };
     Ok(Some(Table {
         info,
         rows,

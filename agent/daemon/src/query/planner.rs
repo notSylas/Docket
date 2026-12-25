@@ -3,7 +3,7 @@
 
 use super::context::Focus;
 use super::retrieve;
-use docket_core::plan::{accept, decide, shortlist, text_need, Decision, Plan};
+use docket_core::plan::{accept, decide, headerless_scope, shortlist, text_need, Decision, Plan};
 use docket_core::query::{Knowledge, ModelProvider, Passage, QueryError, Table};
 
 pub enum Route {
@@ -82,7 +82,8 @@ pub async fn route(
             .collect();
     }
     Ok(match decision {
-        Decision::NotApplicable => Route::Prose,
+        Decision::NotApplicable => headerless_scope(question, &tables, &boundary.version_ids)
+            .map_or(Route::Prose, Route::Unsupported),
         Decision::Clarify(text) => Route::Clarify(text),
         Decision::Unsupported(text) => Route::Unsupported(text),
         Decision::Choose(_) => Route::Unsupported("no single reading could be chosen".into()),
