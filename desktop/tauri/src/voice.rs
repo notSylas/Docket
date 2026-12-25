@@ -376,6 +376,7 @@ fn press(state: &Value) -> &'static [&'static str] {
     match (state["state"].as_str(), state["mode"].as_str()) {
         (Some("activated"), _) => &["ptt end"],
         (_, Some("off")) => &["mode ptt", "ptt start"],
+        (Some("disabled"), _) => &["m", "ptt start"], // muted: a press means talk, so unmute first
         _ => &["ptt start"],
     }
 }
