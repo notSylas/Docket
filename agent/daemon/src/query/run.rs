@@ -74,10 +74,14 @@ impl Clock {
         self.enter("done");
         let spent = self.spent.lock().unwrap_or_else(|p| p.into_inner());
         let round = |s: f64| (s * 1000.0).round() / 1000.0;
-        let by_phase: serde_json::Map<String, Value> = spent
-            .done
-            .iter()
-            .map(|(name, s)| (name.to_string(), json!(round(*s))))
+        // a phase entered twice (checking, around a second draft) is the sum of its spans
+        let mut total: std::collections::BTreeMap<&str, f64> = Default::default();
+        for (name, s) in &spent.done {
+            *total.entry(name).or_default() += s;
+        }
+        let by_phase: serde_json::Map<String, Value> = total
+            .into_iter()
+            .map(|(name, s)| (name.to_string(), json!(round(s))))
             .collect();
         json!({"total_s": round(self.started.elapsed().as_secs_f64()), "by_phase": by_phase})
     }
@@ -306,10 +310,20 @@ impl Turn<'_> {
             boundary: &focus.boundary,
             period_open: focus.documents.is_empty(),
         };
-        let reply = prose::answer(ask, || {
-            self.clock.enter("citation_validation");
-            (self.emit)(Event::Phase(Phase::Validating));
-        })
+        let reply = prose::answer_timed(
+            ask,
+            || {
+                self.clock.enter("citation_validation");
+                (self.emit)(Event::Phase(Phase::Validating));
+            },
+            |writing| {
+                self.clock.enter(if writing {
+                    "regeneration"
+                } else {
+                    "citation_validation"
+                });
+            },
+        )
         .await?;
         // The person's own wording, never a rewrite, decides whether one reading was picked for them.
         let reply = super::referent::review(&self.question.text, reply);
@@ -435,5 +449,33 @@ impl NativeQuery {
             _ = tokio::time::sleep_until(deadline) => Err(QueryError::TimedOut.into()),
             reply = turn::scoped(retrieve::once_per_turn(turn.answer())) => Ok(reply?),
         }
+    }
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+
+    #[test]
+    fn a_phase_entered_twice_is_summed_and_a_second_draft_is_its_own() {
+        let clock = Clock::new();
+        for phase in [
+            "generation",
+            "citation_validation",
+            "regeneration",
+            "citation_validation",
+        ] {
+            clock.enter(phase);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let by_phase = &clock.timings()["by_phase"];
+        assert!(
+            by_phase["citation_validation"].as_f64().unwrap() >= 0.009,
+            "{by_phase}"
+        );
+        assert!(
+            by_phase["regeneration"].as_f64().unwrap() >= 0.004,
+            "{by_phase}"
+        );
     }
 }
