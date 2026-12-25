@@ -1,10 +1,61 @@
+import logging
 import os
 from pathlib import Path
 
-from typing import Literal
+from typing import Literal, Mapping
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+
+#: The models used when nothing chooses others. The one definition of them in Python.
+DEFAULT_GEN_MODEL = "qwen3:14b"
+DEFAULT_EMBED_MODEL = "qwen3-embedding:0.6b"
+REASONING_LEVELS = ("auto", "off", "low", "medium", "high")
+
+#: The keys read from the settings file (`<config>/docket/provider.env`); any other line is ignored.
+PROVIDER_FILE_KEYS = frozenset({
+    "OLLAMA_HOST", "DOCKET_INFERENCE_HOST", "DOCKET_INFERENCE_PROVIDER", "DOCKET_GEN_MODEL", "DOCKET_EMBED_MODEL", "DOCKET_REASONING",
+    "DOCKET_ALLOW_REMOTE_INFERENCE", "DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE", "DOCKET_ALLOW_REMOTE_PLANNER",
+    "DOCKET_INFERENCE_AUTH_ENV", "DOCKET_INFERENCE_AUTH_FILE",
+})
+
+
+def provider_file(environ: Mapping[str, str] | None = None) -> Path | None:
+    """The settings file: `DOCKET_CONFIG_FILE`, else `<config>/docket/provider.env`. None when isolated without a named file,
+    or when the environment names no home."""
+    env = os.environ if environ is None else environ
+    if env.get("DOCKET_CONFIG_FILE"):
+        return Path(env["DOCKET_CONFIG_FILE"])
+    if env.get("DOCKET_ISOLATED") == "1":
+        return None
+    base = env.get("XDG_CONFIG_HOME") or (os.path.join(env["HOME"], ".config") if env.get("HOME") else "")
+    return Path(base) / "docket" / "provider.env" if base else None
+
+
+def provider_file_values(environ: Mapping[str, str] | None = None) -> dict[str, str]:
+    """`KEY=VALUE` lines of the settings file: parsed, never executed, allow-listed keys only, empty values dropped."""
+    path = provider_file(environ)
+    try:
+        if path is None or not path.is_file():
+            return {}
+        text = path.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return {}
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        key, found, value = line.partition("=")
+        value = value.strip().strip('"')
+        if found and key in PROVIDER_FILE_KEYS and value:
+            out[key] = value
+    return out
+
+
+def effective_env(environ: Mapping[str, str] | None = None) -> Mapping[str, str]:
+    """The environment with the settings file under it: a variable already set (non-empty) wins over the file."""
+    env = os.environ if environ is None else environ
+    under = {k: v for k, v in provider_file_values(env).items() if not env.get(k)}
+    return {**env, **under} if under else env
+
 
 #: Memory a PDF parse worker can need on a long document, and what to leave for
 #: the rest of the import.
@@ -74,15 +125,48 @@ def _make_private(folder: Path) -> None:
         folder.chmod(info.st_mode & 0o700)
 
 
+class _ProviderFileSource(PydanticBaseSettingsSource):
+    """The settings file, for the fields the environment leaves unset or empty."""
+
+    def get_field_value(self, field, field_name):  # pragma: no cover - `__call__` is overridden
+        return None, field_name, False
+
+    def __call__(self) -> dict:
+        out = {}
+        for key, value in provider_file_values().items():
+            name = key.removeprefix("DOCKET_").lower()
+            if key.startswith("DOCKET_") and name in self.settings_cls.model_fields and not os.environ.get(key):
+                out[name] = value
+        return out
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="DOCKET_")
+    model_config = SettingsConfigDict(env_prefix="DOCKET_", env_ignore_empty=True)
+
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings):
+        return init_settings, _ProviderFileSource(settings_cls), env_settings
 
     data_dir: Path = Field(default_factory=default_data_dir)
     # Explicit local opt-in. No capture, export, logging or training happens automatically.
     feedback_enabled: bool = False
 
-    gen_model: str = "qwen3:14b"
-    embed_model: str = "qwen3-embedding:0.6b"
+    gen_model: str = DEFAULT_GEN_MODEL
+    embed_model: str = DEFAULT_EMBED_MODEL
+    # How much the model reasons (docket.inference.providers.capabilities). `auto` and `off` ask for none (the lowest level
+    # from a model that cannot be switched off). A call that asks for no reasoning itself never gets more than that.
+    reasoning: Literal["auto", "off", "low", "medium", "high"] = "auto"
+
+    @field_validator("reasoning", mode="before")
+    @classmethod
+    def _reasoning_level(cls, value: object) -> object:
+        """A hand-edited file must not stop every command: an unknown word is reported and read as `auto`."""
+        if not isinstance(value, str):
+            return value
+        text = value.strip().lower()
+        if text and text not in REASONING_LEVELS:
+            logging.getLogger(__name__).warning("unknown reasoning level %r: using auto", value)
+        return text if text in REASONING_LEVELS else "auto"
 
     @field_validator("gen_model", "embed_model", mode="before")
     @classmethod

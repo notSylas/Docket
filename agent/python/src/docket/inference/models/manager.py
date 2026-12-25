@@ -140,6 +140,9 @@ def ollama_host(env) -> tuple[str, str | None]:
     from docket.inference.providers.provider import is_loopback_host, normalize_host
     from docket.inference.providers.gateway import InferenceConfigError
 
+    from docket.core.config import effective_env
+
+    env = effective_env(env)
     raw = env.get("DOCKET_INFERENCE_HOST") or env.get("OLLAMA_HOST") or "http://127.0.0.1:11434"
     try:
         host = normalize_host(raw)

@@ -561,7 +561,22 @@ const SYSTEM: &str = "You are the voice of a local assistant demo. Reply in plai
 no markdown, no lists. You cannot see any of the user's documents here; if asked about their files or figures, say so.";
 
 pub struct Ollama {
-    pub model: String,
+    model: String,
+    reasoning: String,
+}
+
+impl Ollama {
+    pub fn new(model: String, reasoning: String) -> Self {
+        Self { model, reasoning }
+    }
+
+    /// The server's description of the model (not a generation). `None` when it cannot be had.
+    fn show(&self, cancel: &Cancel) -> Option<Value> {
+        let body = json!({"model": self.model}).to_string();
+        let mut text = String::new();
+        http::request(11434, "POST", "/api/show", "application/json", body.as_bytes(), Some(cancel)).ok()?.read_to_string(&mut text).ok()?;
+        serde_json::from_str(&text).ok()
+    }
 }
 
 /// A direct model call is made only when a number of them has been authorized and there is a ledger to count them in.
@@ -596,8 +611,9 @@ impl Answerer for Ollama {
             messages.push(json!({"role": "assistant", "content": a}));
         }
         messages.push(json!({"role": "user", "content": question}));
-        let body = json!({"model": self.model, "messages": messages, "stream": true, "think": false, "keep_alive": "10m",
-                          "options": {"num_predict": 220}}).to_string();
+        let (think, room) = crate::settings::think(&self.model, self.show(cancel).as_ref(), &self.reasoning);
+        let body = json!({"model": self.model, "messages": messages, "stream": true, "think": think, "keep_alive": "10m",
+                          "options": {"num_predict": 220 + room, "num_ctx": 4096 + room}}).to_string();
         reserve(&self.model)?;
         let r = http::request(11434, "POST", "/api/chat", "application/json", body.as_bytes(), Some(cancel))?;
         for line in BufReader::new(r).lines() {

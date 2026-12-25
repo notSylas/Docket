@@ -12,6 +12,15 @@ everything on this machine, is a local Ollama.
 Another model is a setting, not a code change: `DOCKET_GEN_MODEL` (answers) and `DOCKET_EMBED_MODEL` (search). Changing the embedding
 model needs `docket reindex`; `doctor` blocks while the index and the configured embedding model disagree.
 
+## Choosing the model and reasoning
+In the desktop's Settings pick one of the installed models and a reasoning level, or run `docket-provider set-model gen NAME` and
+`docket-provider set-reasoning auto|off|low|medium|high`. Both are saved in `<config>/docket/provider.env` (`KEY=VALUE` lines, parsed
+and never executed; `DOCKET_CONFIG_FILE` names another file) and apply when the service next starts. A non-empty variable in the
+environment wins over the file. One model answers documents and plans the conversation; `DOCKET_KERNEL_MODEL` can override the
+planner. Capabilities come from the server: the `gptoss` family takes a level and cannot be switched off; other reasoning models
+are on (any level) or off (`auto`, `off`). Voice's direct Ollama answerer reads the same model and reasoning settings; `--llm NAME`
+overrides its model. With `DOCKET_ISOLATED=1`, only an explicitly named `DOCKET_CONFIG_FILE` is read or written.
+
 ## A model server on another port or another local program
 `OLLAMA_HOST=http://127.0.0.1:PORT` (or `DOCKET_INFERENCE_HOST`). Use `DOCKET_INFERENCE_PROVIDER=openai_compatible` for a local
 OpenAI-compatible server (llama.cpp `llama-server`, vLLM, LM Studio, Jan): Docket then uses its `/v1/chat/completions` and `/v1/models`.
@@ -23,17 +32,15 @@ retrieved passages of your documents and the text to be embedded to that host. `
   in `DOCKET_INFERENCE_AUTH_FILE` (mode 600). Prefer `https`; a token over plain `http` is flagged.
 - Everything else (documents, index, conversations, memory) stays local; only inference requests go out.
 
-## Limits to know
-The desktop's agent kernel (the planner behind the Renaissance window) connects to its model on a **loopback address only**
-(`DOCKET_KERNEL_MODEL_ADDR`, derived from a local `DOCKET_INFERENCE_HOST` or `OLLAMA_HOST`). Remote inference therefore applies to
-imports, retrieval and document answers (by the Python worker, or by the service with `DOCKET_QUERY_EXECUTION=rust`), not to the
-kernel planner: with a remote server the planner stays on 127.0.0.1:11434 and needs a local Ollama for the desktop conversation.
-The Rust query path speaks Ollama only, and needs `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE=true` as well for a remote `http`
-address (that variable is read from the environment, not from `provider.env`).
+## The conversation planner has its own opt-in
+The planner behind the Renaissance window sees conversation, memory and mail text. It uses a remote server only when
+`DOCKET_ALLOW_REMOTE_PLANNER=true` **and** `DOCKET_ALLOW_REMOTE_INFERENCE=true`. Without both it stays on this machine
+(`127.0.0.1:11434`) and needs a local Ollama. Memory embeddings always stay local. A remote `http` address additionally needs
+`DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE=true`; the service's document query path speaks Ollama only.
 
 ## Where the settings are read
-The launchers (`docket-desktop`, `docket-daemon`, `docket`) pass your environment through; they set a default only for
-`OLLAMA_HOST` (local). A source checkout (`./docket start`) takes `--ollama`, `--model`, `--embed-model` and
+The launchers (`docket-desktop`, `docket-daemon`, `docket`) pass your environment through and add what the settings file
+says for anything you have not set. A source checkout (`./docket start`) takes `--ollama`, `--model`, `--embed-model` and
 `--allow-remote`; see `docs/development/CONFIGURATION.md`. `docket config` prints the effective configuration, where each value came from, and findings.
 Run it with the same environment as the service to see what the service sees.
 

@@ -333,12 +333,12 @@ def test_generate_forwards_think_and_caller_options_and_keeps_defaults(mocker) -
     }
 
 
-def test_generate_without_think_does_not_send_it(mocker) -> None:
+def test_generate_without_think_sends_the_reasoning_setting(mocker) -> None:
     mock_generate = mocker.patch(
         "docket.inference.providers.gateway._ollama.generate", return_value={"response": "ok"}
     )
     OllamaGateway().generate(system="s", prompt="p")
-    assert "think" not in mock_generate.call_args.kwargs
+    assert mock_generate.call_args.kwargs["think"] is False  # reasoning "auto", a model that takes on or off
     assert "temperature" not in mock_generate.call_args.kwargs["options"]
 
 
@@ -397,6 +397,7 @@ def test_generate_model_override_is_used_and_not_forwarded_as_an_option(mocker) 
 
 
 def test_think_rejection_is_tracked_per_model(mocker) -> None:
+    mocker.patch.object(settings, "reasoning", "high")
     err = ollama.ResponseError('"small" does not support thinking', 400)
     mock_generate = mocker.patch(
         "docket.inference.providers.gateway._ollama.generate",
@@ -478,6 +479,7 @@ def _said(warning) -> str:  # not caplog: another test of the suite stops this l
 
 
 def test_an_answer_lost_to_thinking_is_asked_once_more_without_thinking(mocker) -> None:
+    mocker.patch.object(settings, "reasoning", "high")
     warning = mocker.patch("docket.inference.providers.gateway.logger.warning")
     mock = _replies(mocker, ollama.GenerateResponse(**SPENT), {"response": "2,670", "done_reason": "stop"})
     assert OllamaGateway().generate(system="s", prompt="p", think=True) == "2,670"
@@ -486,6 +488,7 @@ def test_an_answer_lost_to_thinking_is_asked_once_more_without_thinking(mocker) 
 
 
 def test_a_second_empty_reply_is_not_asked_again(mocker) -> None:
+    mocker.patch.object(settings, "reasoning", "high")
     mock = _replies(mocker, SPENT, SPENT)
     assert OllamaGateway().generate(system="s", prompt="p", think=True) == ""
     assert mock.call_count == 2
@@ -500,6 +503,7 @@ def test_other_empty_replies_are_recorded_and_left_as_they_are(mocker, think, re
 
 
 def test_a_streamed_answer_lost_to_thinking_is_asked_once_more(mocker) -> None:
+    mocker.patch.object(settings, "reasoning", "high")
     mock = _replies(mocker, iter([{"response": "", "done_reason": None}, {**SPENT}]), {"response": "2,670"})
     assert list(OllamaGateway().generate_stream(system="s", prompt="p", think=True)) == ["2,670"]
     assert mock.call_args_list[1].kwargs["think"] is False and "stream" not in mock.call_args_list[1].kwargs

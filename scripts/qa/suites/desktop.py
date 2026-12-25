@@ -681,13 +681,13 @@ def endpoint_and_states():
                 s.press("Close panel") if s.app.find(label="Close panel") else None
                 s.press("Settings")
                 s.press("Model")
-                return s.app.wait("endpoint field", 15, role="entry", label="Model endpoint address")
+                return s.app.wait("endpoint field", 15, role="entry", label="Model server address")
 
             def value():  # the field's content; its accessible name is the label
-                return s.app.wait("endpoint field", 15, role="entry", label="Model endpoint address").text
+                return s.app.wait("endpoint field", 15, role="entry", label="Model server address").text
 
             def enter(address):
-                field = s.app.wait("endpoint field", 15, role="entry", label="Model endpoint address")
+                field = s.app.wait("endpoint field", 15, role="entry", label="Model server address")
                 s.click(field)
                 s.x.key("a", ("Control_L",))
                 s.x.key("BackSpace")

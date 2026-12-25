@@ -22,6 +22,7 @@ mod pipeline;
 mod probe;
 mod proc;
 mod session;
+mod settings;
 mod speech_plan;
 mod turn_policy;
 mod vad;
@@ -77,7 +78,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
          --os-echo-cancel           temporary PulseAudio/PipeWire WebRTC echo canceller, removed on exit
  audio:  --mic NAME           microphone, any part of its name (see devices)
          --speaker NAME       loudspeaker, likewise
- common: --assistant NAME  --tts supertonic|pocket|pocket-rust|pocket-7m|kokoro|kitten-mini|chatterbox-nano|chatterbox-turbo  --voice george  --rate 0.8..1.4 (kokoro, supertonic)  --llm qwen3:14b
+ common: --assistant NAME  --tts supertonic|pocket|pocket-rust|pocket-7m|kokoro|kitten-mini|chatterbox-nano|chatterbox-turbo  --voice george  --rate 0.8..1.4 (kokoro, supertonic)  --llm NAME (ollama answerer; default: the configured model)
          --stt auto|ggml-*.bin|parakeet (its text is sent)   --stt-check parakeet|ggml-*.bin|off (second opinion)
          --gain 0..1  --input SUBSTR  --output SUBSTR  --log events.jsonl  --verbose";
 
@@ -1613,7 +1614,7 @@ fn run() -> anyhow::Result<()> {
             eprintln!("Answering through the docketd agent kernel (the one conversation store shared with the desktop).");
             Box::new(k)
         }
-        "ollama" => Box::new(engines::Ollama { model: args.get("llm", "qwen3:14b").into() }),
+        "ollama" => Box::new(engines::Ollama::new(settings::model(args.opts.get("llm").map(String::as_str)), settings::reasoning())),
         other => anyhow::bail!("unknown answerer {other}"),
     };
     let confirm = match args.get("confirm", "risky") {

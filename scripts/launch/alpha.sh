@@ -27,6 +27,9 @@ cfg() { "$vr/.venv-kivon/bin/python" -c "import tomllib,sys;c=tomllib.load(open(
 case "$mode" in private|connected|hybrid) ;; *) die "--mode must be private, connected or hybrid" ;; esac
 data="$(realpath -m "$data")"; st="$data/.alpha"                     # sockets live under .alpha (short path)
 sock="$st/d.sock"; gsock="$st/k.sock"
+. "$repo/scripts/launch/inference.sh"
+docket_load_config
+gen_model="${DOCKET_GEN_MODEL:-$DOCKET_DEFAULT_GEN_MODEL}"; embed_model="${DOCKET_EMBED_MODEL:-$DOCKET_DEFAULT_EMBED_MODEL}"
 guard() {
   case "$data/" in "$(realpath -m "$REAL_LIB")"/*) die "refusing: $data is the real Docket library." ;; esac
   [ "$data" = "$(realpath -m "$HOME")" ] && die "refusing: pick a dedicated scratch directory, not your home."
@@ -48,7 +51,9 @@ check)
     [ -e "$f" ] && ok "${f#$repo/}" || warn "${f#$repo/} is absent: recognition falls back to the CPU (voice-rd/setup-rc.sh build)"; done
   curl -fsS -m 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && ok "Ollama answers on 127.0.0.1:11434" || no "Ollama (start it: ollama serve)"
   models="$(ollama list 2>/dev/null)"   # captured first: with pipefail, grep -q closing the pipe early reads as a failure
-  for m in qwen3:14b qwen3-embedding:0.6b; do grep -q "^$m" <<<"$models" && ok "model $m" || no "model $m"; done
+  for m in "$gen_model" "$embed_model"; do
+    case "$m" in *:*) full="$m" ;; *) full="$m:latest" ;; esac
+    awk -v m="$full" '$1 == m {f=1} END {exit !f}' <<<"$models" && ok "model $m" || no "model $m"; done
   exit $bad ;;
 status)
   [ -d "$st" ] || die "no alpha at $data (start it with: scripts/launch/alpha.sh start --data $data)"
@@ -159,7 +164,9 @@ for p in docketd gateway; do alive $p && die "alpha already running for $data (s
 [ -x "$repo/agent/python/.venv/bin/docket" ] || die "backend venv missing"
 [ -x "$vr/.venv-kivon/bin/python" ] || die "KIVON venv missing: voice-rd/.venv-kivon"
 curl -fsS -m 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || die "Ollama is not answering on 127.0.0.1:11434 (start it: ollama serve)"
-grep -q '^qwen3:14b' <<<"$(ollama list 2>/dev/null)" || die "model qwen3:14b is not installed"
+full="$gen_model"; case "$full" in *:*) ;; *) full="$full:latest" ;; esac
+awk -v m="$full" '$1 == m {f=1} END {exit !f}' <<<"$(ollama list 2>/dev/null)" || die "model $gen_model is not installed"
+config_file="$(docket_config_file)"; reasoning="${DOCKET_REASONING:-}"
 echo "building (offline, release)..." >&2
 (cd "$repo" && cargo build --release --offline -q -p docketd -p docket-app) || die "cargo build failed"
 # Environment: nothing inherited from DOCKET_*; Candidate C settings selected explicitly from the committed file.
@@ -173,7 +180,9 @@ for k,v in json.load(open(sys.argv[1])).items():
 PYE
 )"
 export DOCKET_DATA_DIR="$data" DOCKET_SOCKET="$sock" DOCKET_NO_HISTORY=1 DOCKET_EMBED_TOKENIZER=heuristic
-export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST=http://127.0.0.1:11434
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST=http://127.0.0.1:11434 DOCKET_INFERENCE_HOST=http://127.0.0.1:11434
+export DOCKET_GEN_MODEL="$gen_model" DOCKET_EMBED_MODEL="$embed_model" DOCKET_CONFIG_FILE="${config_file:-/dev/null}"
+[ -z "$reasoning" ] || export DOCKET_REASONING="$reasoning"
 export PYTHONPATH="$repo/agent/python/src:$repo/scripts/alpha" ALPHA_GEN_LOG="$st/generations.jsonl"   # every Qwen call, worker and gateway; ALPHA_GEN_CAP=N stops at N
 export DOCKET_WORKER_CMD="$PY $repo/scripts/alpha/worker.py"
 export DOCKET_IMPORT_CMD="$PY -m docket import-run"   # the worker wrapper must not be reused for imports

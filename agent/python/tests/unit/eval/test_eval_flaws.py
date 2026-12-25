@@ -216,6 +216,7 @@ def test_evaluation_keeps_production_recovery_and_records_every_attempt(monkeypa
 
     from docket.inference.providers import gateway as production
 
+    monkeypatch.setattr(production.settings, "reasoning", "high")
     monkeypatch.setattr(production.OllamaGateway, "_backend", lambda self: Backend())
     recorder = RecordingGateway(OllamaMetaGateway(gen_model="m"))
     assert recorder.generate(system="s", prompt="p", think=True) == "25"
