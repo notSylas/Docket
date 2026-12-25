@@ -202,11 +202,17 @@ pub fn words_fit_audio(text: &str, seconds: f64) -> bool {
     words <= 3.0 + seconds * 5.0
 }
 
-/// Text recognizers are known to invent from silence or weak speech.
+/// Text recognizers are known to invent from silence or weak speech. Only when it is all that was "said": a request about
+/// those words ("who wrote please subscribe in the memo?") is a request.
 pub fn is_known_hallucination(text: &str) -> bool {
-    let t = text.to_lowercase();
-    ["thanks for watching", "thank you for watching", "please subscribe", "like and subscribe", "subtitles by", "transcribed by", "i am kivon and i"]
-        .iter().any(|p| t.contains(p))
+    let t = words_of(text).join(" ");
+    let mut rest = format!(" {t} ");
+    for p in ["thanks for watching", "thank you for watching", "please subscribe to the channel", "please subscribe", "like and subscribe"] {
+        rest = rest.replace(&format!(" {p} "), " ");
+    }
+    let only_phrases = rest != format!(" {t} ") && rest.split_whitespace().all(|w| matches!(w, "and" | "so" | "okay" | "ok" | "bye" | "thank" | "thanks" | "you"));
+    let credit = (t.starts_with("subtitles by ") || t.starts_with("transcribed by ")) && t.split(' ').count() <= 6;
+    only_phrases || credit || t.starts_with("i am kivon and i") || t.contains(" i am kivon and i ")
 }
 
 /// Short phrases the larger recognisers write when the audio holds no speech at all (measured on pure noise). Real speech
@@ -1174,6 +1180,19 @@ mod filler_tests {
         }
         for no in ["Okay, what was March?", "Thank you, and April?", "Yes.", "No."] {
             assert!(!is_silence_filler(no), "{no}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod phrase_tests {
+    #[test]
+    fn a_known_invention_is_dropped_only_when_it_is_the_whole_utterance() {
+        for invented in ["Thanks for watching!", "Please subscribe.", "Thank you for watching, bye.", "Subtitles by the Amara community"] {
+            assert!(super::is_known_hallucination(invented), "{invented}");
+        }
+        for real in ["Who wrote please subscribe in the memo?", "Draft a line saying thanks for watching our demo", "Were the minutes transcribed by Priya or by the whole team yesterday?"] {
+            assert!(!super::is_known_hallucination(real), "{real}");
         }
     }
 }

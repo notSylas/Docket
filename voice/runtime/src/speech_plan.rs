@@ -2,6 +2,7 @@
 use docket_proto::api::{AskResult, Phase};
 
 use crate::chunker::Chunker;
+use crate::wording::number::Dec;
 
 pub const UNREADABLE: &str = "I cannot read this answer aloud accurately. It is on your screen.";
 pub const IS_LIST: &str = "The list is on your screen.";
@@ -44,19 +45,39 @@ fn currency_word(unit: &str) -> Option<&'static str> {
     })
 }
 
-/// A decimal written the way the engine wrote it, as (negative, digits-with-point).
-fn parse_amount(s: &str) -> Option<(bool, String, f64)> {
+/// A decimal written the way the engine wrote it, as (negative, digits-as-written, exact value).
+fn parse_amount(s: &str) -> Option<(bool, String, Dec)> {
     let s = s.trim().trim_end_matches('.');
     let (neg, body) = match s.strip_prefix('-').or_else(|| s.strip_prefix('\u{2212}')) {
         Some(b) => (true, b),
         None => (false, s.strip_prefix('+').unwrap_or(s)),
     };
-    let plain: String = body.chars().filter(|c| *c != ',').collect();
-    if plain.is_empty() || !plain.chars().all(|c| c.is_ascii_digit() || c == '.') || plain.matches('.').count() > 1 {
-        return None;
+    let v = Dec::parse(body).ok().filter(|v| v.mantissa >= 0)?;
+    Some((neg, body.to_string(), if neg { Dec { mantissa: -v.mantissa, scale: v.scale } } else { v }))
+}
+
+/// The values as integers at one shared number of decimals.
+fn aligned<const N: usize>(values: [Dec; N]) -> Option<[i128; N]> {
+    let scale = values.iter().map(|v| v.scale).max().unwrap_or(0);
+    let mut out = [0; N];
+    for (o, v) in out.iter_mut().zip(values) {
+        *o = v.mantissa.checked_mul(10i128.checked_pow(scale - v.scale)?)?;
     }
-    let v: f64 = plain.parse().ok()?;
-    Some((neg, body.to_string(), if neg { -v } else { v }))
+    Some(out)
+}
+
+/// Whether `shown` percent is the change from `x` to `y`, within the rounding of one decimal place (0.051).
+fn percent_follows(x: Dec, y: Dec, shown: Dec) -> bool {
+    let follows = || -> Option<bool> {
+        let [x, y] = aligned([x, y])?;
+        let base = x.checked_abs().filter(|b| *b != 0)?;
+        let unit = 10i128.checked_pow(shown.scale)?;
+        // |(y - x) * 100 / base - shown| <= 0.051, multiplied through by base * unit * 1000.
+        let exact = y.checked_sub(x)?.checked_mul(100_000)?.checked_mul(unit)?;
+        let said = shown.mantissa.checked_mul(base)?.checked_mul(1000)?;
+        Some(exact.checked_sub(said)?.checked_abs()? <= base.checked_mul(51)?.checked_mul(unit)?)
+    };
+    follows().unwrap_or(false)
 }
 
 /// A verified two-value difference is spoken as one sentence ("April's revenue was 750 dollars higher than March's.")
@@ -90,7 +111,8 @@ pub fn spoken_difference(answer: &str) -> Option<String> {
     }
     let ((_, _, x), (_, _, y), (neg, shown, dv)) = (parse_amount(&v1)?, parse_amount(&v2)?, parse_amount(diff)?);
     // The figure spoken must be the engine's own and must follow from its two operands.
-    if ((x - y) - dv).abs() > 1e-9 * (x.abs() + y.abs() + 1.0) {
+    let [x, y, difference] = aligned([x, y, dv])?;
+    if x.checked_sub(y)? != difference {
         return None;
     }
     let measure = plain_measure(&m1);
@@ -98,7 +120,7 @@ pub fn spoken_difference(answer: &str) -> Option<String> {
         Some(u) => format!("{shown} {}", currency_word(u).unwrap_or(u)),
         None => shown.clone(),
     };
-    if dv == 0.0 {
+    if difference == 0 {
         return Some(format!("{e1}'s and {e2}'s {measure} were the same."));
     }
     let (higher, lower) = if neg { (e2, e1) } else { (e1, e2) };
@@ -126,7 +148,7 @@ pub fn spoken_difference_all(answer: &str) -> Option<Vec<String>> {
         let said = line.split(':').nth(1)?.trim().split('%').next()?.trim().to_string();
         let (neg, digits, shown) = parse_amount(&said)?;
         let _ = digits;
-        if x != 0.0 && (((y - x) / x.abs() * 100.0) - shown).abs() <= 0.051 {
+        if percent_follows(x, y, shown) {
             let magnitude = said.trim_start_matches(['+', '-', '\u{2212}']);
             out.push(format!("That is {} {magnitude} percent.", if neg { "down" } else { "up" }));
         }
@@ -215,11 +237,13 @@ pub fn plan(r: &AskResult) -> Plan {
     if r.answer.lines().filter(|l| l.trim_start().starts_with('|')).count() > 1 {
         return Plan { answer: vec![], notices: std::iter::once(IS_TABLE).chain(notices).collect(), labels };
     }
-    // A long list is for the eyes: read the sentence that introduces it.
+    // A long list is for the eyes: read what surrounds it. Not when the answer is in doubt: then all of it is heard.
     let items = |l: &str| l.trim_start().starts_with("- ");
-    let long = r.answer.lines().filter(|l| items(l)).count() > 3;
-    // Labels go before splitting, so a file name inside one cannot break a sentence.
-    let mut text = if long { r.answer.lines().take_while(|l| !items(l)).collect::<Vec<_>>().join("\n") } else { r.answer.clone() };
+    let sound = r.warning_codes.is_empty() && r.completeness.as_ref().is_none_or(|c| c.status == "verified");
+    let long = sound && r.answer.lines().filter(|l| items(l)).count() > 3;
+    // Labels go before splitting, so a file name inside one cannot break a sentence. What follows the list is often the
+    // qualification of it, so it is kept.
+    let mut text = if long { r.answer.lines().filter(|l| !items(l)).collect::<Vec<_>>().join("\n") } else { r.answer.clone() };
     if long {
         notices.insert(0, IS_LIST);
     }
@@ -351,5 +375,17 @@ mod tests {
         assert_eq!(plan(&r).answer, ["I opened the browser. The page is “Dashboard”.", "The rest is on screen."]);
         r.answer = "The page is “Cobalt” (Cobalt - Studio).\n- Status: Complete\n- Deadline: 11 January 2027".into();
         assert_eq!(plan(&r).answer, ["The page is “Cobalt”.", "Status: Complete.", "Deadline: 11 January 2027."]);
+    }
+}
+
+#[cfg(test)]
+mod doubt_tests {
+    #[test]
+    fn a_doubtful_list_is_read_whole_and_a_footer_survives_a_short_one() {
+        let mut r = docket_proto::api::AskResult { answer: "Found these.\n- a\n- b\n- c\n- d\nOnly January was checked.".into(), ..Default::default() };
+        let short = super::plan(&r).answer.join(" ");
+        assert!(short.contains("Only January was checked.") && !short.contains('b'), "{short}");
+        r.warning_codes = vec!["W".into()];
+        assert!(super::plan(&r).answer.join(" ").contains("- d"));
     }
 }
