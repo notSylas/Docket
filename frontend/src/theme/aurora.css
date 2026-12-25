@@ -287,3 +287,14 @@ kbd{font:12px ui-monospace,monospace;color:var(--muted);border:1px solid var(--l
 
 /* The heading takes focus for screen readers; it is not a control, so no ring. */
 .panel-title h2:focus,.panel-title h2:focus-visible{outline:none;box-shadow:none}
+
+/* Why no model can answer, and the way out. */
+.modelhelp{width:min(100%,760px);flex-shrink:0;padding:12px 16px;border:1px solid #f5b54166;border-radius:14px;background:#10121bf2;font-size:13px;text-align:left;overflow-wrap:anywhere}
+.modelhelp h2{margin:0 0 4px;font-size:14.5px;font-weight:600}
+.modelhelp p{margin:0 0 8px;color:var(--muted);line-height:1.5}
+.way{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
+.way code{user-select:text;padding:5px 10px;border-radius:7px;background:#ffffff0f;font-size:12.5px}
+.way select{min-width:0;max-width:100%;min-height:32px;padding:0 10px;border:1px solid #ffffff1f;border-radius:8px;background:#0d0e12;color:var(--text)}
+.way button,.modelhelp button{min-height:32px;padding:3px 12px;border:0;border-radius:8px;background:#ffffff17;font-size:12.5px}
+.way button .icon{width:14px;height:14px}
+.settings-body .modelhelp{margin:4px 0 12px}

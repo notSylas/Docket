@@ -15,8 +15,11 @@ import http.client
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 TARGET = pathlib.Path(os.environ.get("QA_DESKTOP_TARGET", ROOT.parent / "product-target-qa-desktop"))
-XVFB = ROOT.parent / "Docket/computer-control/visual/vendor/usr/bin/Xvfb"
-VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV", ROOT.parent / "Docket/agent/python/.venv"))
+# The private display and the Python environment are not in git: a worktree takes them from the main checkout.
+MAIN = next((d for d in (ROOT, ROOT.parent / "Docket", ROOT.parents[2] / "Docket")
+             if (d / "computer-control/visual/vendor/usr/bin/Xvfb").exists()), ROOT)
+XVFB = MAIN / "computer-control/visual/vendor/usr/bin/Xvfb"
+VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV", MAIN / "agent/python/.venv"))
 HF_HOME = os.environ.get("QA_HF_HOME") or os.path.expanduser("~/.cache/huggingface")
 # Read before a session replaces HOME: cargo and rustup need the real one.
 REAL_HOME = os.environ.get("HOME", "")

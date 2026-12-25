@@ -19,6 +19,8 @@ class State:
     def __init__(self, log):
         self.log, self.slow_s, self.fail = open(log, "a", buffering=1), 25.0, False
         self.chats, self.previous = 0, ""
+        # A list of names makes this the server of a machine with only those installed; None asks the real one.
+        self.installed = None
 
 
 def scripted(state, body):
@@ -76,12 +78,22 @@ def serve(state):
             self.wfile.write(data)
 
         def do_GET(self):
+            if state.installed is not None and self.path == "/api/tags":
+                return self._send(json.dumps({"models": [{"name": n, "size": 5_000_000_000} for n in state.installed]}).encode())
             with urllib.request.urlopen(OLLAMA + self.path, timeout=20) as r:
                 self._send(r.read())
 
         def do_POST(self):
             raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             body = json.loads(raw or b"{}")
+            if state.installed is not None and self.path == "/api/show":
+                name = body.get("model") or body.get("name")
+                if name not in state.installed:
+                    return self._send(b'{"error":"model not found"}', 404)
+                kinds = ["embedding"] if "embed" in name else ["completion", "tools"]
+                return self._send(json.dumps({"capabilities": kinds, "details": {"family": "qa"}}).encode())
+            if state.installed is not None and body.get("model") not in state.installed:
+                return self._send(b'{"error":"model not found"}', 404)
             if self.path in ("/api/embed", "/api/embeddings", "/api/show"):
                 if self.path != "/api/show" and body.get("model") != EMBED_MODEL:
                     return self._send(b"{}", 400)

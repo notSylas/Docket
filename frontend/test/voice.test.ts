@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amplitude, answeringProblem, heardLine, holdCommands, micAction, voiceCaption, voiceMode, voiceTrouble } from '../src/state/voice.ts';
+import { amplitude, heardLine, holdCommands, micAction, voiceCaption, voiceMode, voiceTrouble } from '../src/state/voice.ts';
 import type { VoiceState } from '../src/ipc/contract.ts';
 
 const on = (state: string, mode: string, left: number | null = null) => ({ running: true, state, mode, continuous_remaining_s: left, capture: true }) as VoiceState;
@@ -55,15 +55,6 @@ test('listening is never claimed without audio arriving', () => {
   assert.equal(voiceMode({ running: false, problem: 'gone' }), null);
   assert.equal(amplitude(-90), 0);
   assert.equal(amplitude(0), 1);
-});
-
-test('only a missing answering model raises the home notice', () => {
-  const r = (status: 'ready' | 'needs_install' | 'unknown') => ({ features: [{ id: 'answering', title: 'Answer', status, action: 'docket models install --profile core' }] });
-  assert.equal(answeringProblem(r('ready')), null);
-  assert.equal(answeringProblem(r('unknown')), null);
-  assert.equal(answeringProblem(null), null);
-  assert.match(answeringProblem(r('needs_install'))!.detail, /install --profile core/);
-  assert.doesNotMatch(answeringProblem(r('needs_install'))!.text, /terminal/);
 });
 
 test('a held press is not sent by a pause, and only a talking request is sent by pressing again', () => {

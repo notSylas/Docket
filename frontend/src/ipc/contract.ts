@@ -57,7 +57,8 @@ export interface ModelService {
 }
 /** What the settings file says, for the service's next start. */
 export interface SavedModel { model: string | null; reasoning: string | null; planner: string | null }
-export interface Models { saved: SavedModel | null; service: ModelService | null; problem: string | null }
+/** `restart`: whatever started this window can restart it, so that a saved choice applies at once. */
+export interface Models { saved: SavedModel | null; service: ModelService | null; problem: string | null; restart: boolean }
 /** The voice program's listening state (voice/LISTENING.md). `running: false` for no file, a stale one or a dead program. */
 export interface VoiceTelemetry {
   /** Audio is arriving from the microphone. Absent from an older voice program, and then never shown as listening. */

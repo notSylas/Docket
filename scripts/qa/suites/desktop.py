@@ -27,6 +27,7 @@ import env as E  # noqa: E402
 import model_server  # noqa: E402
 
 APP = "docket-kivon"
+WINDOW = "Kivon"  # the window's title
 SIZES = [(1440, 900), (1200, 800), (1100, 760), (900, 700), (640, 520)]
 Q1 = "When are invoices payable to Millstone Flour?"
 Q1_FIGURE = "21 days"
@@ -102,7 +103,7 @@ class Session:
         else:
             self.d.start(self.window_kind, self.server.server_port, extra)
         t = time.time()
-        self.window = E.wait("the window", 90, lambda: self.x.windows("Docket"))[0][0]
+        self.window = E.wait("the window", 90, lambda: self.x.windows(WINDOW))[0][0]
         self.x.place(self.window, *size)
         self.app.wait("connected window", 60, contains="ON-DEVICE")
         self.ready_seconds = time.time() - t
@@ -120,7 +121,7 @@ class Session:
     # --- input
     def click(self, node):
         x, y = node.centre
-        width, height = self.x.windows("Docket")[0][1:]
+        width, height = self.x.windows(WINDOW)[0][1:]
         if not (0 <= x < width and 0 <= y < height):  # in a scrolled column: bring it into view, as a wheel would
             import ax
             node.obj.get_component_iface().scroll_to(ax.Atspi.ScrollType.ANYWHERE)
@@ -185,7 +186,7 @@ class Session:
     def shot(self, name):
         SHOTS.mkdir(parents=True, exist_ok=True)
         time.sleep(0.4)
-        size = self.x.windows("Docket")
+        size = self.x.windows(WINDOW)
         image = self.d.shot(None)
         if size:
             image = image.crop((0, 0, size[0][1], size[0][2]))
@@ -411,7 +412,7 @@ def renaissance():
         step(s, "kivon.settings-persist", "Settings persist across restart", restart_keeps)
 
         def history_restart():
-            if not s.x.windows("Docket"):
+            if not s.x.windows(WINDOW):
                 s.boot()
             s.press("Close panel") if s.app.find(label="Close panel") else None
             s.press("Earlier conversations")
@@ -445,14 +446,14 @@ def import_in_window(s):
     close_panel(s)
     s.press("Library")
     s.press("Add documents")
-    E.wait("the file chooser", 20, lambda: s.x.windows("Docket: add documents"))
-    chooser = s.x.windows("Docket: add documents")[0][0]
+    E.wait("the file chooser", 20, lambda: s.x.windows("Kivon: add documents"))
+    chooser = s.x.windows("Kivon: add documents")[0][0]
     s.x.place(chooser, 900, 650)
     time.sleep(1)
     s.x.type(str(file))  # "/" opens the chooser's location line
     time.sleep(1)
     s.x.key("Return")
-    E.wait("the chooser to close", 20, lambda: not s.x.windows("Docket: add documents"))
+    E.wait("the chooser to close", 20, lambda: not s.x.windows("Kivon: add documents"))
     s.x.place(s.window, 1440, 900)
     s.app.wait_text("Added.", 180)
     E.wait("the new document in the list", 30, lambda: s.app.text().count("Delivery-Rota.txt") >= 1)
@@ -749,7 +750,7 @@ def unavailable_screen():
         env = dict(d.base_env(), DOCKET_SOCKET=str(d.run / "absent.sock"))
         prefix = d.prefix("kivon")
         p = d._spawn("window", [str(prefix / "bin/docket-kivon")], env=env)
-        window = E.wait("window", 60, lambda: x.windows("Docket"))[0][0]
+        window = E.wait("window", 60, lambda: x.windows(WINDOW))[0][0]
         x.place(window, 1440, 900)
         app = ax.App(APP)
         text = app.wait_text("not running", 30)
