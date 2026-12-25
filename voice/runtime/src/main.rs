@@ -51,6 +51,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
              --wake-names A,B,C      how the assistant's name may be transcribed (default kivon,kivan,keyvon,keevan,keeven,kiven)
              --sleep-after SECONDS   how long the request may take to begin after a bare wake phrase (default 8)
              --listen wake|ptt|continuous|off   starting mode (LISTENING.md); --continuous-s SECONDS (default 120, max 600)
+             --speak on|off          read replies aloud (default on); the control lines speak on / speak off change it
              --state-file PATH       listening state for the desktop, replaced atomically (LISTENING.md)
              --end-silence-ms MS     quiet that proposes an end of turn (default 576); the words and turn model then decide
              --turn-model on|off     hands-free: wait for a sentence that sounds unfinished (default on)
@@ -186,7 +187,114 @@ fn is_acknowledgment(heard: &str, offering: bool) -> bool {
 /// unused one stays open.
 const PTT_END_FRAMES: u32 = 56;
 const PTT_OPEN_FRAMES: u32 = 94;
+/// A finished question is sent sooner (about 1.2 s).
+const PTT_CLEAR_FRAMES: u32 = 38;
 const PTT_GIVE_UP: Duration = Duration::from_secs(10);
+
+const NEARLY_FULL: &str = "Five seconds left before this is sent.";
+
+fn unix_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+fn heard_at(core: &Core) -> Option<u64> {
+    core.events.heard.lock().unwrap().as_ref().map(|h| h.0)
+}
+
+/// How long a notice stays in the state file.
+const NOTICE_FOR: Duration = Duration::from_secs(30);
+
+/// Only one program may listen: two would both hear a request and both answer it. Held until the program ends.
+fn only_instance(path: &std::path::Path) -> anyhow::Result<std::fs::File> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::OpenOptionsExt;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let file = std::fs::OpenOptions::new().create(true).write(true).truncate(false).mode(0o600).custom_flags(libc::O_NOFOLLOW).open(path)?;
+    // SAFETY: flock on a descriptor this function owns.
+    anyhow::ensure!(unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0, ALREADY_RUNNING);
+    Ok(file)
+}
+
+const ALREADY_RUNNING: &str = "Voice is already running: another program is listening. Stop it first.";
+
+fn env_path(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+/// Where the window looks for voice files unless told otherwise (desktop/tauri, `local::voice_file`).
+fn run_file(name: &str) -> Option<PathBuf> {
+    env_path("XDG_RUNTIME_DIR").map(|d| d.join("docket"))
+        .or_else(|| env_path("XDG_DATA_HOME").or_else(|| env_path("HOME").map(|h| h.join(".local/share"))).map(|d| d.join("docket/run")))
+        .map(|d| d.join(name))
+}
+
+/// Why the program could not start, in one line that names what to do. The window shows the last "Error" line.
+fn startup_problem(error: &str) -> String {
+    let e = error.to_lowercase();
+    if error == ALREADY_RUNNING {
+        error.to_string()
+    } else if e.contains("daemon") || e.contains("docket_socket") || e.contains("agent kernel") || e.contains("connection refused") {
+        "The assistant service is not answering. Restart Kivon, then start voice again.".into()
+    } else if e.contains("exited during startup") || e.contains("did not become ready") || e.contains("nothing matching") || e.contains("onnx") {
+        format!("A speech engine did not start ({error}). Check the voice models in Settings, Voice.")
+    } else if e.contains("device") || e.contains("stream") || e.contains("alsa") {
+        "The microphone or speaker could not be opened. Choose another one in Settings, Voice.".into()
+    } else {
+        error.to_string()
+    }
+}
+
+/// What is said when a chosen device is not there.
+fn fallback_notice(mic: bool, speaker: bool) -> Option<String> {
+    let what = match (mic, speaker) {
+        (false, false) => return None,
+        (true, false) => "microphone",
+        (false, true) => "speaker",
+        (true, true) => "microphone and speaker",
+    };
+    Some(format!("Your chosen {what} is not connected, so I am using the system default."))
+}
+
+/// How long "not heard" and a failed request stay on screen. A taken request stays: the window loads it from this.
+const MISSED_FOR: Duration = Duration::from_secs(8);
+const FAILED_FOR: Duration = Duration::from_secs(20);
+
+/// The quiet that sends a push-to-talk request, judged from the provisional words.
+fn ptt_end_frames(preview: &str) -> u32 {
+    // "What was the revenue in" is unfinished too: the hands-free wording check knows the words no sentence stops on.
+    if ends_open(preview) || (!preview.trim().is_empty() && turn_policy::wording(preview) == turn_policy::Wording::Open) {
+        PTT_OPEN_FRAMES
+    } else if preview.trim_end().ends_with('?') && turn_policy::wording(preview) == turn_policy::Wording::Closed {
+        PTT_CLEAR_FRAMES
+    } else {
+        PTT_END_FRAMES
+    }
+}
+
+/// Speech that reached us in standby is worth a "you were not heard" only when it addressed us by name. Ordinary talk in
+/// the room, and anything said while push-to-talk is working, is not a mistake of the person's.
+fn near_miss(mode: Mode, said: &str, names: &[String]) -> bool {
+    mode == Mode::Wake && wake::after_name(said, names).is_some()
+}
+
+/// The end of a long provisional text: the newest words are the ones being checked.
+fn tail(text: String) -> String {
+    let n = text.chars().count();
+    if n <= 300 { text } else { text.chars().skip(n - 300).collect() }
+}
+
+/// A press that produced nothing to send: what to say about it, judged from what the microphone delivered.
+fn nothing_heard(levels: &frontend::Levels) -> &'static str {
+    if levels.frames > 0 && levels.peak < 1e-4 {
+        "I only heard silence. Check the microphone."
+    } else if levels.loudest_dbfs < -48.0 {
+        "I didn't hear anything. The microphone may be very quiet."
+    } else {
+        pipeline::NOT_CAUGHT
+    }
+}
 
 /// No sentence ends on an article or a conjunction.
 fn ends_open(text: &str) -> bool {
@@ -216,15 +324,22 @@ const EARLY_STOP_QUIET_FRAMES: u32 = 7;
 /// Two seconds at 16 kHz: a bare "stop" with its lead-in, not a sentence that happens to begin with it.
 const EARLY_STOP_MAX_SAMPLES: usize = 16000 * 2;
 
-/// What is said when a turn fails. The detail stays in the event log.
-fn friendly_error(e: &str) -> &'static str {
+/// What is said when a turn fails: a cause and what to do. The detail stays in the event log.
+fn friendly_error(e: &str, assistant: &str) -> String {
     let e = e.to_lowercase();
+    let word = |w: &str| e.split(|c: char| !c.is_alphanumeric()).any(|x| x == w);
     if e.contains("nothing is indexed") {
-        "I don't have any indexed documents yet. Import a document in Docket, and I'll help you with it."
-    } else if e.contains("connect") || e.contains("no such file") || e.contains("refused") {
-        "I can't reach Docket right now. Check that it is running."
+        format!("I don't have any indexed documents yet. Add a document in {assistant}, and I'll help you with it.")
+    } else if e.contains("connect") || e.contains("no such file") || e.contains("refused the connection") || e.contains("connection refused") {
+        format!("I can't reach {assistant}'s service. Restart {assistant} and try again.")
+    } else if e.contains("timed out") || e.contains("did not answer in time") || e.contains("timeout") {
+        "That took too long, so I stopped. Please try again.".into()
+    } else if word("cap") || e.contains("call limit") {
+        "The model call limit for this session is used up, so I did not ask the model.".into()
+    } else if e.contains("model") && (e.contains("not available") || e.contains("not found")) {
+        "The local model is not available. Check that the model server is running.".into()
     } else {
-        "Something went wrong with that request. Please try again."
+        "Something went wrong with that request. Please try again.".into()
     }
 }
 
@@ -242,10 +357,10 @@ fn start_turn(core: &Arc<Core>, input: Input) -> Active {
                 c.player.flush();
                 c.events.emit(t.id, "error", json!(e.to_string()));
                 eprintln!("\nturn failed: {e}");
-                *c.events.fault.lock().unwrap() = Some(("turn_failed", friendly_error(&e.to_string()).to_string()));
+                let spoken = friendly_error(&e.to_string(), &c.assistant);
+                *c.events.fault.lock().unwrap() = Some(("turn_failed", spoken.clone()));
                 // Never leave the user in silence, and never read an internal error aloud.
-                let spoken = friendly_error(&e.to_string());
-                let _ = pipeline::say_now(&c, &t, spoken);
+                let _ = pipeline::say_now(&c, &t, &spoken);
             }
         }
     });
@@ -309,6 +424,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
         std::fs::create_dir_all(d)?;
     }
     let (mut muted, mut heard_count) = (false, 0u32);
+    // What was on screen when speech was handed over, kept until the final words replace it (and `heard` as it then was).
+    let mut sent_words: Option<(String, Option<u64>)> = None;
+    let mut failed_since: Option<Instant> = None;
     // Provisional text while the person is still speaking (see `preview`). Never submitted, never acted on.
     let partials = hands_free && args.get("partials", "off") == "on" && core.checker.is_some();
     let stream = if partials && args.get("stream-stt", "auto") != "off" {
@@ -349,6 +467,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     let mut reply_until: Option<Instant> = None;
     // Latched when an utterance starts: it began while activated, or while a short answer was awaited.
     let (mut taken, mut answering) = (false, false);
+    let mut after_reply = false;
     // Push-to-talk is being held.
     let mut ptt: Option<Listener> = None;
     // When it was opened: with nothing said, it closes again by itself.
@@ -386,6 +505,10 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             // A question was asked or something offered: the answer may come without the wake phrase, for a while.
             let asked = core.awaiting.lock().unwrap().is_some() || core.offer.lock().unwrap().is_some();
             reply_until = asked.then(|| Instant::now() + listening::REPLY_WINDOW);
+            // "Which month?" is answered without saying the name again. Not in push-to-talk, where nothing opens by itself.
+            if core.clarifying.swap(false, Ordering::SeqCst) && mode == Mode::Wake {
+                activated_until = Some(Instant::now() + listening::REPLY_WINDOW);
+            }
         }
         if jobs.expired(now) {
             // Fail closed: an utterance that could not be checked is not sent anywhere.
@@ -410,6 +533,14 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             core.events.emit(0, "standby", json!({"asked": true}));
             println!("\nSTANDBY: say the wake phrase.");
         }
+        if active.is_none() && core.deafen.swap(false, Ordering::SeqCst) {
+            jobs.drop_all();
+            mode = Mode::Off;
+            (held, activated_until, reply_until, ptt, ear, taken) = (None, None, None, None, None, false);
+            core.events.emit(0, "mode", json!({"mode": mode.name(), "asked": true}));
+            println!("\nListening mode: off");
+        }
+        core.push_to_talk.store(mode == Mode::Ptt, Ordering::SeqCst);
         let continuous = matches!(mode, Mode::Continuous { .. });
         if activated_until.is_some_and(|t| now >= t) && !ear.as_ref().is_some_and(|l| l.end.speaking) && held.is_none() {
             activated_until = None;
@@ -432,6 +563,17 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             } else {
                 State::Standby
             };
+            if core.events.fault.lock().unwrap().as_ref().is_some_and(|f| f.0 == "turn_failed") {
+                if failed_since.get_or_insert(now).elapsed() > FAILED_FOR {
+                    core.events.fault.lock().unwrap().take_if(|f| f.0 == "turn_failed");
+                }
+            } else {
+                failed_since = None;
+            }
+            // Gone once the final words are in, or nothing is left that could produce them.
+            if sent_words.as_ref().is_some_and(|(_, before)| *before != heard_at(&core) || (active.is_none() && jobs.utterance.is_none() && held.is_none())) {
+                sent_words = None;
+            }
             let capture = frame_at.is_some_and(|t| now.duration_since(t) < Duration::from_millis(600));
             // Never "listening" without audio arriving.
             let state = if state == State::Activated && !capture { State::Standby } else { state };
@@ -450,9 +592,11 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 output_db: (output > 0.001).then(|| (20.0 * output.log10()).round() as i32),
                 phase: if recognising { Some("transcribing") } else if listening && capture && speaking_now { Some("speech") } else { None },
                 fault,
-                heard: core.events.heard.lock().unwrap().clone(),
-                partial: (ptt.is_some() || open || taken).then(|| preview.text()).filter(|t| !t.is_empty()),
+                heard: core.events.heard.lock().unwrap().clone().filter(|(at, outcome, _)| *outcome == "taken" || unix_ms().saturating_sub(*at) < MISSED_FOR.as_millis() as u64),
+                partial: (ptt.is_some() || open || taken).then(|| preview.text()).filter(|t| !t.is_empty())
+                    .or_else(|| sent_words.as_ref().map(|(t, _)| t.clone()).filter(|t| !t.is_empty())).map(tail),
                 asking: core.awaiting.lock().unwrap().as_ref().map(|p| (p.proposed.clone(), p.alternative.clone())),
+                notice: core.events.notice.lock().unwrap().as_ref().filter(|(at, _)| at.elapsed() < NOTICE_FOR).map(|(_, text)| text.clone()),
             };
             if publisher.set(state, mode) {
                 core.events.emit(0, "listening_state", json!({"state": state.name(), "mode": mode.name()}));
@@ -533,21 +677,33 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         if let Some(mut l) = ptt.take() {
                             core.events.emit(0, "ptt", json!({"down": false}));
                             let levels = l.levels;
+                            sent_words = Some((preview.text(), heard_at(&core)));
+                            preview.reset();
                             match l.take() {
                                 Some((a, t)) => {
                                     heard_count += 1;
                                     heard(&core, &keep, heard_count, &a, &levels);
                                     core.events.stamp_at(session::Stage::SpeechEnd, t);
                                     core.events.stamp(session::Stage::EndpointDecided);
+                                    core.pressed.store(true, Ordering::SeqCst);
                                     active = Some(start_turn(&core, Input::Audio(a, t)));
                                 }
                                 None => {
                                     core.events.note_heard("no_speech", "");
                                     core.events.emit(0, "no_speech", levels.json());
+                                    active = Some(start_turn(&core, Input::Phrase(nothing_heard(&levels))));
                                 }
                             }
                             ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
                         }
+                    }
+                    "speak on" | "speak off" => {
+                        let on = c.trim() == "speak on";
+                        core.speak_replies.store(on, Ordering::SeqCst);
+                        if !on {
+                            core.player.flush_all();
+                        }
+                        core.events.emit(0, "speak_replies", json!({"on": on}));
                     }
                     "x" => { held = None; ptt = None; activated_until = None; reply_until = None; cancel!(); ear = hands_free.then(|| fresh(EndpointCfg::LISTEN)); }
                     "m" => {
@@ -677,7 +833,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     }
                     decide::Accepted::Utterance(u, r) => {
                         let decide::Utterance { before, piece, t, levels, awake, mut over_reply, overlapped, answering: answered,
-                                                shown_open, quiet_frames, names, .. } = u;
+                                                shown_open, quiet_frames, names, after_reply, .. } = u;
                         // What was being held stays held when the latest piece turns out to be nothing.
                         macro_rules! put_back {
                             () => {
@@ -706,7 +862,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                 let follows = (mode == Mode::Wake).then(|| wake::wake(said, &names)).flatten();
                                 if follows.is_none() {
                                     core.events.speech_dropped();
-                                    core.events.note_heard("not_addressed", "");
+                                    if near_miss(mode, said, &names) {
+                                        core.events.note_heard("not_addressed", "");
+                                    }
                                     core.events.emit(0, "ignored", json!({"why": "standby", "seconds": piece.len() as f64 / 16000.0}));
                                     if std::env::var_os("DOCKET_VOICE_DEBUG").is_some() {
                                         eprintln!("ignored in standby: {said:?}");
@@ -753,6 +911,11 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         if ear.as_ref().is_some_and(|l| l.end.speaking) {
                             held_wait = Duration::from_millis(quiet_frames as u64 * 32 + 1200);
                             held = Some((a, t));
+                            continue;
+                        }
+                        // The end of our own reply, picked up as it died away. An answer to a question is never dropped.
+                        if after_reply && !answered && r.words.as_ref().is_some_and(|(w, _)| pipeline::is_reply_tail(w, core.voiced.lock().unwrap().iter())) {
+                            core.events.emit(0, "overlap_ignored", json!({"why": "own voice"}));
                             continue;
                         }
                         // End of turn: the words and the turn model decide whether to commit now or wait a bounded while.
@@ -812,9 +975,15 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 }
                 if let Some(l) = ptt.as_mut() {
                     let heard_now = l.push(f);
+                    if l.nearly_full() {
+                        let mut notice = core.events.notice.lock().unwrap();
+                        if !notice.as_ref().is_some_and(|(at, n)| n == NEARLY_FULL && at.elapsed() < NOTICE_FOR) {
+                            *notice = Some((Instant::now(), NEARLY_FULL.to_string()));
+                        }
+                    }
                     if partials && l.end.speaking {
                         // "What was the revenue in…" is not finished: wait longer before sending it.
-                        l.end.cfg.end_frames = if preview.ends_open() { PTT_OPEN_FRAMES } else { PTT_END_FRAMES };
+                        l.end.cfg.end_frames = ptt_end_frames(&preview.text());
                         preview.maybe(&core, l.snapshot(Preview::WINDOW));
                     }
                     // A pause after speech sends it; a request never begun is given up after a while.
@@ -825,6 +994,14 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     let given_up = said.is_none() && !l.end.speaking && ptt_since.elapsed() > PTT_GIVE_UP;
                     if said.is_some() || given_up {
                         let levels = l.levels;
+                        if l.truncated {
+                            core.events.say_on_screen("That was sent at the 30 second limit.");
+                        }
+                        // Sound the detector never counted as speech is still tried, and asked about before it is sent.
+                        let quiet = (given_up && levels.loudest_dbfs > -48.0).then(|| l.take_anyway()).flatten();
+                        core.doubtful.store(quiet.is_some(), Ordering::SeqCst);
+                        let said = said.or(quiet);
+                        sent_words = Some((preview.text(), heard_at(&core)));
                         ptt = None;
                         preview.reset();
                         core.events.emit(0, "ptt", json!({"down": false, "by": "pause"}));
@@ -834,11 +1011,13 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                 heard(&core, &keep, heard_count, &a, &levels);
                                 core.events.stamp_at(session::Stage::SpeechEnd, t);
                                 core.events.stamp(session::Stage::EndpointDecided);
+                                core.pressed.store(true, Ordering::SeqCst);
                                 active = Some(start_turn(&core, Input::Audio(a, t)));
                             }
                             None => {
                                 core.events.note_heard("no_speech", "");
                                 core.events.emit(0, "no_speech", levels.json());
+                                active = Some(start_turn(&core, Input::Phrase(nothing_heard(&levels))));
                             }
                         }
                         ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
@@ -854,7 +1033,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 }
                 // Audio is actually coming out of the loudspeaker (not merely "a reply is running").
                 let speaking = core.player.queued() > 0;
-                if speaking {
+                if speaking && !core.chiming.load(Ordering::SeqCst) {
                     quiet_since = Instant::now();
                 }
                 // The spotter's window is kept filled all the time, so a word that began just before playback did is whole.
@@ -939,7 +1118,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     interrupt(&core, &mut active);
                     if std::mem::take(&mut held_bare) {
                         activated_until = Some(Instant::now() + activation + Duration::from_secs(1));
-                        active = Some(start_turn(&core, Input::Phrase("I'm listening.")));
+                        active = Some(start_turn(&core, Input::Chime));
                     } else {
                         core.events.emit(0, "endpoint", json!({"reason": "waited", "wait_ms": held_wait.as_millis() as u64}));
                         core.unfinished.store(true, Ordering::SeqCst);
@@ -981,6 +1160,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         core.events.speech_started();
                         preview.reset();
                         taken = open;
+                        after_reply = hands_free && quiet_since.elapsed() < Duration::from_millis(1000);
                         answering = reply_until.is_some_and(|t| Instant::now() < t);
                         if taken {
                             core.events.emit(0, "speech_started", json!({}));
@@ -999,6 +1179,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         core.events.stamp_at(session::Stage::SpeechEnd, t);
                         core.events.stamp(session::Stage::EndpointDecided);
                         let mut shown_open = preview.ends_open();
+                        sent_words = Some((preview.text(), heard_at(&core)));
                         preview.reset();
                         let levels = l.levels;
                         let mut awake = std::mem::take(&mut taken) || continuous || activated_until.is_some() || held.is_some();
@@ -1028,7 +1209,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         let waiting_reply = core.awaiting.lock().unwrap().is_some() && a.len() < 16000 * 3;
                         jobs.decide(&core, turns.clone(), decide::Utterance {
                             before, piece: a, t, levels, awake, over_reply: over, overlapped, answering: answered, shown_open,
-                            waiting_reply, quiet_frames, names: wake.clone().unwrap_or_default(), wake_mode: mode == Mode::Wake,
+                            waiting_reply, after_reply, quiet_frames, names: wake.clone().unwrap_or_default(), wake_mode: mode == Mode::Wake,
                         });
                     }
                     Heard::Nothing => {
@@ -1135,6 +1316,12 @@ impl Preview {
     }
 }
 
+/// What another program may say through the control file. "1" and "2" answer the question on screen about which reading
+/// was meant; nothing here approves an action.
+fn is_control_line(line: &str) -> bool {
+    matches!(line, "m" | "x" | "1" | "2" | "ptt start" | "ptt end" | "speak on" | "speak off") || line.starts_with("mode ")
+}
+
 /// Commands written to a file by another program (the desktop app: "m" mute, "x" stop speaking), one per line, read as they arrive.
 /// Only lines appended after start-up are used. The file holds no audio and no text of anyone's questions.
 fn watch_control_file(path: String, tx: Sender<String>) {
@@ -1148,7 +1335,7 @@ fn watch_control_file(path: String, tx: Sender<String>) {
             }
             let fresh = &text[at as usize..];
             if let Some(end) = fresh.rfind('\n') {
-                for line in fresh[..end].lines().map(str::trim).filter(|l| matches!(*l, "m" | "x" | "ptt start" | "ptt end") || l.starts_with("mode ")) {
+                for line in fresh[..end].lines().map(str::trim).filter(|l| is_control_line(l)) {
                     if tx.send(line.to_string()).is_err() {
                         return;
                     }
@@ -1179,8 +1366,23 @@ fn stdin_and_signals(control: Option<String>) -> anyhow::Result<Receiver<String>
     Ok(rx)
 }
 
-fn main() -> anyhow::Result<()> {
-    let args = parse();
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("detail: {e:?}");
+        eprintln!("Error: {}", startup_problem(&e.to_string()));
+        std::process::exit(1);
+    }
+}
+
+fn run() -> anyhow::Result<()> {
+    let mut args = parse();
+    // Driven by another program and not told where to publish: publish where the window looks, so that a session started
+    // from the terminal is visible too.
+    if args.cmd == "talk" && args.opts.contains_key("control") && !args.opts.contains_key("state-file") && !args.opts.contains_key("input-wav") {
+        if let Some(p) = env_path("DOCKET_VOICE_STATE").or_else(|| run_file("voice-state.json")) {
+            args.opts.insert("state-file".into(), p.display().to_string());
+        }
+    }
     let root = root().canonicalize()?;
     let gain = args.num("gain", 0.8)?.clamp(0.0, 1.0) as f32;
     // The echo canceller is selected through PULSE_SOURCE/PULSE_SINK, which only the "pulse" devices honour.
@@ -1210,7 +1412,7 @@ fn main() -> anyhow::Result<()> {
         "mic" => {
             let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
             if let Some(m) = args.opts.get("mic") {
-                println!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?);
+                println!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?.ok_or_else(|| anyhow::anyhow!("{m:?} is not connected"))?);
             }
             let aec = args.get("aec", "none").to_string();
             let mut vad = Some(load_vad(&root)?);
@@ -1245,14 +1447,28 @@ fn main() -> anyhow::Result<()> {
         }
     }
 
+    let _lock = (args.cmd == "talk" && !args.has("input-wav"))
+        .then(|| only_instance(&env_path("DOCKET_VOICE_LOCK").or_else(|| run_file("voice.lock")).unwrap_or_else(|| std::env::temp_dir().join("docket-voice.lock"))))
+        .transpose()?;
     // Must come first: it redirects this process's audio before any device is opened.
     let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
-    if let Some(m) = args.opts.get("mic") {
-        eprintln!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?);
-    }
-    if let Some(m) = args.opts.get("speaker") {
-        eprintln!("Loudspeaker: {}", mic::select("sinks", "PULSE_SINK", m)?);
-    }
+    // A saved device that is not plugged in does not stop voice: the default is used, and said.
+    let route = |option: &str, kind: &str, var: &str, title: &str| -> anyhow::Result<bool> {
+        let Some(wanted) = args.opts.get(option) else { return Ok(false) };
+        Ok(match mic::select(kind, var, wanted) {
+            Ok(Some(found)) => {
+                eprintln!("{title}: {found}");
+                false
+            }
+            Ok(None) => {
+                eprintln!("{title} {wanted:?} is not connected; using the system default");
+                true
+            }
+            Err(e) => return Err(e),
+        })
+    };
+    let mic_missing = route("mic", "sources", "PULSE_SOURCE", "Microphone")?;
+    let speaker_missing = route("speaker", "sinks", "PULSE_SINK", "Loudspeaker")?;
     let socket = args.opts.get("socket").cloned().or_else(|| std::env::var("DOCKET_SOCKET").ok()).map(PathBuf::from);
     let brain: Box<dyn engines::Answerer> = match args.get("answerer", "kernel") {
         "docket" => {
@@ -1296,19 +1512,29 @@ fn main() -> anyhow::Result<()> {
         }
     };
     eprintln!("Starting speech engines...");
+    // The speech engines load side by side: one after another, the first press waited for the sum of them.
+    let loading = Instant::now();
+    let prompt = (args.get("wake", "off") == "on" && args.get("stt-prompt", "off") == "on").then(|| format!("Hey {}.", args.get("assistant", "Docket")));
+    let (stt, checker, tts) = std::thread::scope(|scope| {
+        let stt = scope.spawn(|| engines::WhisperServer::named(&root, args.get("stt", "auto")));
+        let checker = scope.spawn(|| match args.get("stt-check", "parakeet") {
+            "off" => Ok(None),
+            name => engines::WhisperServer::named(&root, name).map(Some),
+        });
+        let tts = start_tts(&root, &args);
+        (stt.join().expect("recogniser loader"), checker.join().expect("checker loader"), tts)
+    });
+    let (stt, checker, tts) = (stt?.with_prompt(prompt), checker?, tts?);
+    eprintln!("Speech engines ready in {:.1} s", loading.elapsed().as_secs_f64());
     let core = Arc::new(Core {
         root: root.clone(),
         events: events.clone(),
         player: player.clone(),
         stats: stats.clone(),
         // The assistant's name is given to whisper as its initial prompt so that it is spelled the same way each time.
-        stt: Box::new(engines::WhisperServer::named(&root, args.get("stt", "auto"))?
-            .with_prompt((args.get("wake", "off") == "on" && args.get("stt-prompt", "off") == "on").then(|| format!("Hey {}.", args.get("assistant", "Docket"))))),
-        checker: match args.get("stt-check", "parakeet") {
-            "off" => None,
-            name => Some(Box::new(engines::WhisperServer::named(&root, name)?)),
-        },
-        tts: Box::new(start_tts(&root, &args)?),
+        stt: Box::new(stt),
+        checker: checker.map(|c| Box::new(c) as Box<dyn engines::SttEngine>),
+        tts: Box::new(tts),
         brain,
         confirm,
         awaiting: Mutex::new(None),
@@ -1326,6 +1552,13 @@ fn main() -> anyhow::Result<()> {
         spot_names: wake_names(&args),
         hearing: AtomicBool::new(false),
         named_interrupt: Default::default(),
+        pressed: Default::default(),
+        doubtful: Default::default(),
+        deafen: Default::default(),
+        push_to_talk: Default::default(),
+        clarifying: Default::default(),
+        chiming: Default::default(),
+        speak_replies: AtomicBool::new(args.get("speak", "on") != "off"),
         wait_playback: args.cmd != "batch",
         capture: (args.cmd == "batch").then(|| Mutex::new(Vec::new())),
         history: Mutex::new(Vec::new()),
@@ -1374,8 +1607,18 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    // Before the microphone is opened, so that it cannot hear this.
+    if let Some(notice) = fallback_notice(mic_missing, speaker_missing) {
+        core.events.say_on_screen(&notice);
+        if sim.is_none() {
+            if let Err(e) = pipeline::say_now(&core, &core.events.new_turn(), &notice) {
+                eprintln!("cannot say the device notice: {e}");
+            }
+        }
+    }
     let aec = aec::Aec::new(args.get("aec", "none"))?;
-    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in"))
+    // The cancellers for hearing "stop" over a reply cost CPU the whole time: only when that is on.
+    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in") && args.get("voice-stop", "off") == "on")
         .then(|| anyhow::Ok((aec::Aec::new(args.get("spot-aec", "speex-linear"))?, aec::Aec::new(args.get("spot-aec2", "webrtc-low"))?))).transpose()?;
     let (_in, mic_rx, mic_rate, script_end) = match &sim {
         Some(path) => {
@@ -1406,7 +1649,7 @@ fn main() -> anyhow::Result<()> {
     // A microphone chosen with --mic that is unplugged does not go quiet: the sound server moves the stream to another
     // source (another microphone, or even a loudspeaker's monitor). Watch for the chosen one and stop listening without it.
     let mic_gone = Arc::new(AtomicBool::new(false));
-    if let (true, None, Ok(name)) = (args.opts.contains_key("mic"), &sim, std::env::var("PULSE_SOURCE")) {
+    if let (true, None, Ok(name)) = (args.opts.contains_key("mic") && !mic_missing, &sim, std::env::var("PULSE_SOURCE")) {
         let (gone, ev) = (mic_gone.clone(), events.clone());
         std::thread::spawn(move || loop {
             std::thread::sleep(Duration::from_secs(1));
@@ -1542,6 +1785,60 @@ mod overlap_tests {
         }
         for person in ["stop", "what is the notice period in the supplier agreement", "one moment, what about April", "what was the revenue in April", "how much was March"] {
             assert!(!pipeline::is_own_voice(person, &said), "{person}");
+        }
+    }
+
+    #[test]
+    fn the_pause_that_sends_follows_the_words() {
+        assert!(super::ptt_end_frames("what was the revenue in March?") < super::ptt_end_frames("what was the revenue in March"));
+        assert!(super::ptt_end_frames("what was the revenue in") > super::ptt_end_frames("what was the revenue in March"));
+        assert_eq!(super::ptt_end_frames("who did we sign with?"), super::PTT_END_FRAMES);
+        assert_eq!(super::ptt_end_frames(""), super::PTT_END_FRAMES);
+    }
+
+    #[test]
+    fn ordinary_talk_is_not_reported_as_a_missed_request() {
+        use crate::listening::Mode;
+        let names = ["kivon".to_string()];
+        assert!(super::near_miss(Mode::Wake, "Kivon, what was revenue?", &names));
+        assert!(!super::near_miss(Mode::Wake, "we should have lunch", &names));
+        assert!(!super::near_miss(Mode::Ptt, "Kivon, what was revenue?", &names));
+    }
+
+    #[test]
+    fn a_press_with_nothing_heard_says_why() {
+        let silent = crate::frontend::Levels { frames: 100, peak: 0.0, loudest_dbfs: -90.0, ..Default::default() };
+        assert!(super::nothing_heard(&silent).contains("silence"));
+        let loud = crate::frontend::Levels { frames: 100, peak: 0.3, loudest_dbfs: -12.0, ..Default::default() };
+        assert_eq!(super::nothing_heard(&loud), super::pipeline::NOT_CAUGHT);
+    }
+
+    #[test]
+    fn failures_name_a_cause_and_an_action() {
+        assert!(super::friendly_error("Connection refused (os error 111)", "Kivon").contains("Restart Kivon"));
+        assert!(super::friendly_error("the generation cap is reached", "Kivon").contains("limit"));
+        assert!(super::friendly_error("the capital of France", "Kivon").starts_with("Something"));
+        assert!(super::startup_problem("parakeet exited during startup: exit status: 1").contains("speech engine"));
+        assert_eq!(super::startup_problem(super::ALREADY_RUNNING), super::ALREADY_RUNNING);
+    }
+
+    #[test]
+    fn only_one_program_listens() {
+        let path = std::env::temp_dir().join(format!("docket-voice-lock-{}", std::process::id()));
+        let first = super::only_instance(&path).unwrap();
+        assert!(super::only_instance(&path).is_err());
+        drop(first);
+        assert!(super::only_instance(&path).is_ok());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn the_buttons_that_answer_which_did_you_mean_reach_the_runtime() {
+        for line in ["1", "2", "x", "m", "speak off", "ptt start", "ptt end", "mode wake"] {
+            assert!(super::is_control_line(line), "{line}");
+        }
+        for line in ["q", "t open the file", "w /tmp/a.wav", "e edited", "yes", "approve"] {
+            assert!(!super::is_control_line(line), "{line}");
         }
     }
 

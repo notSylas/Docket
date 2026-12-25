@@ -57,6 +57,20 @@ pub struct Core {
     pub hearing: AtomicBool,
     /// Set when the wake name cut into a reply: the next recording begins with the tail of that reply, up to the name.
     pub named_interrupt: AtomicBool,
+    /// The request being turned into words was asked for with a press: if nothing comes of it, say so.
+    pub pressed: AtomicBool,
+    /// The detector never counted it as speech: whatever is recognised is asked about, never sent as it is.
+    pub doubtful: AtomicBool,
+    /// A "stop listening" request: the microphone is turned off once the reply has been said.
+    pub deafen: AtomicBool,
+    /// The listening mode is push-to-talk (kept up to date by the control loop).
+    pub push_to_talk: AtomicBool,
+    /// The last reply asked the person something.
+    pub clarifying: AtomicBool,
+    /// Only the chime is playing: no echo tail to wait out afterwards.
+    pub chiming: AtomicBool,
+    /// Off: nothing is read aloud; answers are on screen only.
+    pub speak_replies: AtomicBool,
     /// Batch runs do not wait for the loudspeaker.
     pub wait_playback: bool,
     /// When set, the synthesized audio (at the engine's rate) is collected for checking.
@@ -86,6 +100,8 @@ pub enum Input {
     Text(String),
     /// A fixed phrase of our own.
     Phrase(&'static str),
+    /// Two short notes: listening for the request. Speech here would cover its first words.
+    Chime,
 }
 
 enum Say {
@@ -99,6 +115,8 @@ enum Say {
     /// A verified answer: every sentence must pass, or none is read.
     Answer { sentences: Vec<String>, labels: Vec<String> },
 }
+
+pub const NOT_CAUGHT: &str = "I didn't catch that.";
 
 const WITHHELD: &str = "Part of this answer is shown on screen only.";
 
@@ -286,6 +304,10 @@ fn withdrawn() -> docket_proto::api::AskResult {
         .expect("a fixed, valid result")
 }
 
+pub fn same_recogniser(core: &Core) -> bool {
+    core.checker.as_ref().is_some_and(|c| c.name() == core.stt.name())
+}
+
 /// Why a second recognizer should hear this utterance, or None when the primary's reading is enough.
 fn second_opinion_reason(core: &Core, main: &Transcript, secs: f64, words: &[(String, f64)]) -> Option<&'static str> {
     if core.checker.is_none() {
@@ -293,6 +315,10 @@ fn second_opinion_reason(core: &Core, main: &Transcript, secs: f64, words: &[(St
     }
     if core.confirm == Confirm::Always {
         return Some("always");
+    }
+    // Without a free GPU both are the same model: a second pass would repeat the first, not check it.
+    if same_recogniser(core) {
+        return None;
     }
     if secs < 2.5 {
         return Some("short utterance");
@@ -341,8 +367,14 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
     let submitted = Instant::now();
     let ev = &core.events;
     let mut t = serde_json::Map::new();
+    let pressed = core.pressed.swap(false, Ordering::SeqCst);
+    let doubtful = core.doubtful.swap(false, Ordering::SeqCst);
     let (question, origin) = match input {
         Input::Text(q) => (q, submitted),
+        Input::Chime => {
+            chime(core, turn);
+            return Ok(Value::Object(t));
+        }
         Input::Phrase(p) => {
             say_now(core, turn, p)?;
             return Ok(Value::Object(t));
@@ -381,8 +413,14 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             let strip = |t: &str| crate::wake::parse(t, &core.wake_names).filter(|w| !w.command.is_empty());
             let woke = strip(&raw);
             let heard = woke.as_ref().map(|w| w.command.clone()).unwrap_or_else(|| raw.clone());
+            // A very quiet recording that reads as a filler phrase is noise, not a request.
+            let heard = if doubtful && is_silence_filler(&heard) { String::new() } else { heard };
             if heard.trim().is_empty() {
                 ev.note_heard("no_speech", "");
+                if pressed {
+                    say_now(core, turn, NOT_CAUGHT)?;
+                    return Ok(Value::Object(t));
+                }
             } else {
                 ev.note_heard("taken", heard.trim());
             }
@@ -451,7 +489,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 ev.content(turn, "transcript_decision", json!({"original": p.original, "how": "replaced"}));
             }
             if woke.is_none() && crate::wake::wake(&raw, &core.wake_names) == Some(false) {
-                say_now(core, turn, "I'm listening.")?;
+                chime(core, turn);
                 return Ok(Value::Object(t));
             }
             let mut fix = wording::handle(&json!({"op": "stt", "text": heard, "alternative": second_text,
@@ -477,14 +515,23 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     println!("   check: {} ({})", f["span"].as_str().unwrap_or(""), f["why"].as_str().unwrap_or(""));
                 }
             }
+            if crate::wake::is_stop_listening(&text) {
+                core.deafen.store(true, Ordering::SeqCst);
+                say_now(core, turn, "Okay, I've stopped listening.")?;
+                return Ok(Value::Object(t));
+            }
             if !core.wake_names.is_empty() && crate::wake::is_sleep_request(&text) {
                 core.sleep.store(true, Ordering::SeqCst);
-                say_now(core, turn, "Going to sleep.")?;
+                // In push-to-talk there is nothing to put to sleep: it only listens when pressed.
+                say_now(core, turn, if core.push_to_talk.load(Ordering::SeqCst) { "Okay." } else { "Going to sleep." })?;
                 return Ok(Value::Object(t));
             }
             let mut risks: Vec<String> = fix["risks"].as_array().into_iter().flatten().filter_map(|r| r.as_str().map(String::from)).collect();
             if let Some(why) = discarded {
                 risks.push(why.into());
+            }
+            if doubtful {
+                risks.push("very quiet or unclear".into());
             }
             if held_sent && looks_unfinished(&text) {
                 risks.push("the sentence sounded unfinished".into());
@@ -670,7 +717,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             withdrawn()
         });
         let outcome = if let Some(r) = replay {
-            Ok(Outcome { meta: json!({"replayed": true}), verified: Some(Box::new(r)), approvals: vec![] })
+            Ok(Outcome { meta: json!({"replayed": true}), verified: Some(Box::new(r)), approvals: vec![], asks: false })
         } else { ev.stamp(Stage::Intent); core.brain.answer(&history, &question, &turn.cancel, &mut |p| match p {
             Progress::Token(tok) => {
                 ev.stamp(Stage::FirstToken);
@@ -711,6 +758,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
         }) };
         if !turn.cancel.is_cancelled() {
             if let Ok(o) = &outcome {
+                core.clarifying.store(o.asks, Ordering::SeqCst);
                 for a in &o.approvals {
                     let _ = tx.send(Say::Approval(a.clone()));
                 }
@@ -745,10 +793,16 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                                 }
                             }
                         }
+                        // Someone who is only listening must hear that an answer is doubtful before hearing it.
+                        let (first, after): (Vec<_>, Vec<_>) = plan.notices.into_iter()
+                            .partition(|n| *n == speech_plan::INCOMPLETE || *n == speech_plan::WARNINGS);
+                        for n in first {
+                            let _ = tx.send(Say::Notice(n.to_string()));
+                        }
                         if !plan.answer.is_empty() {
                             let _ = tx.send(Say::Answer { sentences: plan.answer, labels: plan.labels });
                         }
-                        for n in plan.notices {
+                        for n in after {
                             let _ = tx.send(Say::Notice(n.to_string()));
                         }
                         if !r.abstained {
@@ -865,6 +919,9 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
 
 /// Synthesize one utterance into the playback queue.
 fn synth(core: &Core, turn: &Turn, speech: &str, keep: bool, on_first: &mut dyn FnMut()) -> anyhow::Result<()> {
+    if !core.speak_replies.load(Ordering::SeqCst) {
+        return Ok(());
+    }
     {
         let mut voiced = core.voiced.lock().unwrap();
         voiced.push_back(speech.to_string());
@@ -900,6 +957,9 @@ fn synth(core: &Core, turn: &Turn, speech: &str, keep: bool, on_first: &mut dyn 
 /// An approval prompt: synthesized whole, on its own cancellation, then queued as uninterruptible audio. A person talking
 /// over the reply cancels the turn but not this question; "stop" flushes everything, this included.
 fn synth_protected(core: &Core, turn: &Turn, speech: &str, on_first: &mut dyn FnMut()) -> anyhow::Result<()> {
+    if !core.speak_replies.load(Ordering::SeqCst) {
+        return Ok(()); // the question is on screen, where it is answered anyway
+    }
     core.voiced.lock().unwrap().push_back(speech.to_string());
     let mut rs = Resampler::new(core.tts.rate(), core.player.rate);
     let (mut out, mut all) = (Vec::new(), Vec::new());
@@ -922,6 +982,42 @@ fn synth_protected(core: &Core, turn: &Turn, speech: &str, on_first: &mut dyn Fn
         }
     }
     Ok(())
+}
+
+/// Two rising notes, about 140 ms.
+fn chime(core: &Core, turn: &Turn) {
+    let rate = core.player.rate as f32;
+    let tone: Vec<f32> = [523.0f32, 784.0].iter().flat_map(|f| {
+        let n = (rate * 0.07) as usize;
+        (0..n).map(move |i| (i as f32 * f * std::f32::consts::TAU / rate).sin() * 0.12 * (i.min(n - i) as f32 / (rate * 0.01)).min(1.0))
+    }).collect();
+    core.chiming.store(true, Ordering::SeqCst);
+    core.player.begin(turn.id);
+    if turn.cancel.is_cancelled() {
+        core.player.flush();
+    }
+    if core.wait_playback {
+        core.player.push(turn.id, &tone);
+    }
+    core.player.close(turn.id);
+    while core.wait_playback && !turn.cancel.is_cancelled() && !core.player.is_drained() {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    core.chiming.store(false, Ordering::SeqCst);
+}
+
+/// Speech that began just after a reply ended and repeats its last words is the loudspeaker, not the person: three words
+/// or more matching the end of what was said, with one slip allowed in five or more.
+pub fn is_reply_tail<'a>(heard: &str, said: impl IntoIterator<Item = &'a String>) -> bool {
+    let plain = |t: &str| words_of(t).into_iter().filter(|w| !is_figure(w)).collect::<Vec<_>>();
+    let heard = plain(heard);
+    let said: Vec<String> = said.into_iter().flat_map(|s| plain(s)).collect();
+    let n = heard.len();
+    if n < 3 || said.len() < n {
+        return false;
+    }
+    let slips = heard.iter().zip(&said[said.len() - n..]).filter(|(a, b)| !same_word(a, b)).count();
+    slips <= usize::from(n >= 5)
 }
 
 pub fn say_now(core: &Core, turn: &Turn, phrase: &str) -> anyhow::Result<()> {
@@ -1012,6 +1108,17 @@ mod tests {
         for (said, secs) in [("And April?", 1.2), ("What is the difference between them?", 2.5), ("What is the notice period in the supplier agreement?", 3.5),
                              ("So, I wanted to see the difference between March and April.", 6.0), ("Thank you Kivon.", 2.0)] {
             assert!(!implausible(said, secs), "{said}");
+        }
+    }
+
+    #[test]
+    fn only_the_end_of_a_reply_counts_as_its_echo() {
+        let said = ["The notice period in the supplier agreement is thirty days.".to_string()];
+        for echo in ["supplier agreement is thirty days", "agreements is thirty days"] {
+            assert!(is_reply_tail(echo, &said), "{echo}");
+        }
+        for person in ["what is the notice period", "thirty days", "is that for the supplier too", "and the staff handbook"] {
+            assert!(!is_reply_tail(person, &said), "{person}");
         }
     }
 

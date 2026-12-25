@@ -176,7 +176,7 @@ impl Answerer for KernelAnswerer {
             }
             Box::new(r)
         });
-        Ok(Outcome { meta, verified, approvals })
+        Ok(Outcome { meta, verified, approvals, asks: turn["status"] == "needs_clarification" })
     }
 }
 

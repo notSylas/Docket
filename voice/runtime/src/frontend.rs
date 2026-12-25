@@ -148,6 +148,10 @@ pub struct Listener {
     last_voiced: Option<Instant>,
     /// Voiced frames of the utterance in progress (the onset frames included); short bursts are not speech.
     voiced: u32,
+    /// Held to talk: speech has begun, so the quiet before it has been trimmed.
+    begun: bool,
+    /// The last utterance was handed over because it reached the length limit, not because the speaker stopped.
+    pub truncated: bool,
 }
 
 pub enum Heard {
@@ -158,7 +162,7 @@ pub enum Heard {
 
 impl Listener {
     pub fn new(end: Endpointer, keep_all: bool) -> Self {
-        Listener { levels: Levels::default(), end, keep_all, preroll: VecDeque::new(), buf: vec![], last_voiced: None, voiced: 0 }
+        Listener { levels: Levels::default(), end, keep_all, preroll: VecDeque::new(), buf: vec![], last_voiced: None, voiced: 0, begun: false, truncated: false }
     }
 
     pub fn push(&mut self, f: Frame) -> Heard {
@@ -184,6 +188,10 @@ impl Listener {
                 self.voiced = self.end.cfg.start_frames;
                 if !self.keep_all {
                     self.buf = self.preroll.drain(..).flatten().chain(std::mem::take(&mut self.buf)).collect();
+                } else if !std::mem::replace(&mut self.begun, true) {
+                    // The length limit counts from here, not from when the button was pressed: keep a second of what came before.
+                    let lead = self.buf.len().saturating_sub(16000);
+                    self.buf.drain(..lead);
                 }
                 Heard::Started
             }
@@ -200,9 +208,25 @@ impl Listener {
                 Heard::Nothing
             }
             Some(Edge::End) => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
-            None if self.buf.len() >= MAX_UTTERANCE => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
+            None if self.buf.len() >= MAX_UTTERANCE => {
+                self.truncated = true;
+                self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing)
+            }
             None => Heard::Nothing,
         }
+    }
+
+    /// Close to the length limit while still speaking.
+    pub fn nearly_full(&self) -> bool {
+        self.end.speaking && self.buf.len() >= MAX_UTTERANCE - 16000 * 5
+    }
+
+    /// Everything collected, whether or not the detector ever counted it as speech (a very quiet voice).
+    pub fn take_anyway(&mut self) -> Option<(Vec<f32>, Instant)> {
+        self.last_voiced = None;
+        self.end.speaking = false;
+        let audio = std::mem::take(&mut self.buf);
+        (!audio.is_empty()).then(|| (audio, Instant::now()))
     }
 
     /// The most recent audio of the utterance being spoken (at most `max` samples) and how many samples it holds in all.
@@ -250,6 +274,17 @@ mod listener_tests {
         assert!(!feed(&mut l, 0.9, 30).contains(&"utterance"));
         assert_eq!(feed(&mut l, 0.0, 20).iter().filter(|h| **h == "utterance").count(), 1);
         assert!(l.take().is_none()); // nothing is left to be sent twice
+    }
+
+    #[test]
+    fn the_length_limit_counts_from_speech_not_from_the_press() {
+        let mut l = Listener::new(Endpointer::new(EndpointCfg::LISTEN), true);
+        feed(&mut l, 0.0, 250); // eight seconds of thinking before speaking
+        feed(&mut l, 0.9, 10);
+        assert!(l.snapshot(usize::MAX).1 < 16000 * 2);
+        let out = feed(&mut l, 0.9, 1000);
+        assert_eq!(out.iter().filter(|h| **h == "utterance").count(), 1);
+        assert!(l.truncated);
     }
 
     #[test]
