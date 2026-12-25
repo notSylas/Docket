@@ -10,6 +10,18 @@ use serde_json::{json, Value};
 use std::sync::Arc;
 
 impl Kernel {
+    /// What the model is told about itself, so that it does not answer such questions from its training. Built from what
+    /// is switched on; the model cannot find any of it out.
+    pub(super) fn self_facts(&self) -> String {
+        let gmail = self.mail.configured()
+            && self.mail.active().is_ok_and(|(p, ..)| p.kind() == "gmail");
+        facts(
+            &self.model.name,
+            gmail,
+            super::lookup::available() && super::lookup::enabled(),
+        )
+    }
+
     fn about(&self, session: &str) -> Value {
         let item = |name: &str, state: &str, note: &str| json!({"name": name, "state": state, "note": note});
         let on = |yes: bool| if yes { "on" } else { "off" };
@@ -64,6 +76,25 @@ impl Kernel {
     }
 }
 
+fn facts(model: &str, gmail: bool, lookup: bool) -> String {
+    let mail = if gmail {
+        " and their Gmail (read only)"
+    } else {
+        ""
+    };
+    let internet = if lookup {
+        "The program can look up live public information on the internet."
+    } else {
+        "Internet lookup is off."
+    };
+    format!(
+        "ABOUT YOU, to use when asked about yourself: you are Kivon, the assistant in Docket. You run on the user's own \
+computer on the open model {model}. You can read the documents the user imported into Docket{mail}. You have no access to \
+code repositories, to folders or files that were not imported, or to the user's desktop. {internet} You do not know your \
+training cut-off date; never state one."
+    )
+}
+
 /// What is never done. With internet lookup on, the words of some questions do leave, so the claim is narrower.
 fn never(lookup: bool) -> [&'static str; 5] {
     [
@@ -92,6 +123,14 @@ pub(super) async fn get_about(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_model_is_told_what_it_is_and_what_it_cannot_reach() {
+        let said = super::facts("qwen3:14b", false, false);
+        assert!(said.contains("qwen3:14b") && said.contains("no access to code repositories"));
+        assert!(said.contains("Internet lookup is off") && !said.contains("Gmail"));
+        assert!(super::facts("m", true, true).contains("Gmail (read only)"));
+    }
+
     #[test]
     fn nothing_leaves_is_claimed_only_with_lookup_off() {
         assert!(super::never(false).contains(&"send anything off this computer"));

@@ -680,12 +680,21 @@ impl Run<'_> {
             .is_some_and(|w| w.may_read(&self.session));
         let vision = self.k.web.as_ref().is_some_and(|w| w.vision().is_some());
         let mut messages = messages(&situation, &turn.original, turn.channel == "voice", files);
-        let reply_messages = reply_messages(
+        let mut reply_messages = reply_messages(
             &situation,
             &turn.original,
             turn.channel == "voice",
             &self.style(turn).directive(),
         );
+        let facts = self.k.self_facts();
+        for list in [&mut messages, &mut reply_messages] {
+            if let Some(system) = list[0]["content"]
+                .as_str()
+                .map(|s| s.replacen("\nCONTEXT: ", &format!("\n{facts}\nCONTEXT: "), 1))
+            {
+                list[0]["content"] = json!(system);
+            }
+        }
         let wording = self.style(turn).directive();
         if !wording.is_empty() {
             if let Some(system) = messages[0]["content"]
