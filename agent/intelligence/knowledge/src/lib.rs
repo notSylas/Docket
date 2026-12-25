@@ -5,6 +5,7 @@
 
 mod analysis;
 mod citation_read;
+mod create;
 mod eligibility;
 mod evidence;
 mod expand;
@@ -40,6 +41,7 @@ mod writer_lock;
 
 pub use analysis::{analyze_documents, Analysis};
 pub use citation_read::{read_citation, CitationRead};
+pub use create::{create_library, library_is_new};
 pub use eligibility::document_id;
 pub use fts::{embedding_text, match_expression};
 pub use fusion::reciprocal_rank_fusion;
