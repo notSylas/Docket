@@ -494,6 +494,14 @@ pub struct Journal {
     pub ttl_ms: u64,
 }
 
+impl Drop for Journal {
+    /// Closing is not enough: a child being started holds a copy of the descriptor until it execs, and with it the lock.
+    fn drop(&mut self) {
+        // SAFETY: flock on a descriptor this value owns; no memory is involved.
+        unsafe { libc::flock(self._owner.as_raw_fd(), libc::LOCK_UN) };
+    }
+}
+
 impl Journal {
     pub fn open(dir: PathBuf, ttl_ms: u64, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
