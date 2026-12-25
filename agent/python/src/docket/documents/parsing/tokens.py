@@ -29,7 +29,7 @@ from docket.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-HEURISTIC_NAME = "heuristic:chars/3"
+HEURISTIC_NAME = "heuristic:chars/3,symbols/2,bytes/2"
 
 
 class TokenCounter(Protocol):
@@ -38,14 +38,21 @@ class TokenCounter(Protocol):
     def count(self, text: str) -> int: ...
 
 
+_WORDS_AND_SPACE = re.compile(r"[A-Za-z \t\r\n]+")
+
+
 class HeuristicTokenCounter:
-    """~3 characters per token: deliberately above the ~4 chars/token typical
-    of English, so it over-counts rather than lets a chunk run past the cap."""
+    """An over-estimate, so a chunk never runs past the cap. ASCII letters and spaces at ~3 per token (English is ~4);
+    digits and symbols, which tokenizers split finely, at 2; other scripts by their UTF-8 bytes at 2 per token (a CJK
+    or Devanagari character is about one token, not a third of one)."""
 
     name = HEURISTIC_NAME
 
     def count(self, text: str) -> int:
-        return math.ceil(len(text) / 3)
+        rest = _WORDS_AND_SPACE.sub("", text)
+        ascii_rest = sum(1 for c in rest if c < "\x80")
+        other_bytes = len(rest.encode("utf-8", "replace")) - ascii_rest
+        return math.ceil((len(text) - len(rest)) / 3 + (ascii_rest + other_bytes) / 2)
 
 
 class HFTokenCounter:
@@ -153,12 +160,13 @@ def _split_level(text: str, level: int, counter: TokenCounter, cap: int, prefix:
 def split_to_fit(text: str, counter: TokenCounter, cap: int, prefix: str = "") -> list[str]:
     """Split `text` into bodies so that `prefix + "\\n" + body` is within `cap`
     tokens, cutting on line, then sentence, then word, then character
-    boundaries. Returns `[text]` unchanged when it already fits (or when
-    `prefix` alone fills the cap, where splitting could not help)."""
+    boundaries. Returns `[text]` unchanged when it already fits. A `prefix` that
+    alone takes more than half the cap still leaves half the cap for each body
+    (a long heading must not let the whole text through unsplit)."""
     if counter.count(_joined(prefix, text)) <= cap:
         return [text]
-    if prefix and counter.count(prefix) >= cap:
-        return [text]
+    if prefix and counter.count(prefix) > cap // 2:
+        cap = counter.count(prefix) + max(cap // 2, 1)
     return _split_level(text, 0, counter, cap, prefix)
 
 

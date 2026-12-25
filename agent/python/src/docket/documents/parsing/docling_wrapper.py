@@ -371,7 +371,7 @@ def _paged_markdown(document: object) -> str | None:
     )
 
 
-def pdf_has_text_layer(path, *, min_chars: int = 40, min_fraction: float = 0.9) -> bool:
+def pdf_has_text_layer(path, *, min_chars: int = 40, min_fraction: float = 1.0) -> bool:
     """True when at least `min_fraction` of the PDF's pages carry a real text
     layer (>= `min_chars` extractable characters). Any failure (pypdfium2
     missing, encrypted or corrupt file) reads as "no text layer", so the
@@ -408,6 +408,20 @@ def _capture(document: object, parser_tables: dict | None, path: Path, native: b
     except Exception:  # noqa: BLE001
         logger.warning("Could not capture the structure of %s", path.name, exc_info=True)
         return None
+
+
+def _require_complete(result: object) -> None:
+    """Docling returns a partial document rather than raising when some pages fail. Indexing it as if it were whole would
+    hide the missing pages, so the file fails with the reason."""
+    status = str(getattr(getattr(result, "status", None), "value", getattr(result, "status", "")) or "").lower()
+    if status in ("partial_success", "failure", "skipped"):
+        errors = [str(getattr(e, "error_message", e)) for e in getattr(result, "errors", None) or []]
+        raise IncompleteConversionError(
+            f"the document was only partly read ({status}): " + ("; ".join(errors[:3]) or "no details given"))
+
+
+class IncompleteConversionError(RuntimeError):
+    pass
 
 
 class DoclingParser:
@@ -545,6 +559,7 @@ class DoclingParser:
                 converter = self._no_ocr_converter()
             max_pages = getattr(self, "_max_pages", 0)
             result = self._convert_locally(converter, path)
+            _require_complete(result)
             native = getattr(self, "_native_structure", False)
             capture = getattr(self, "_capture_structure", False) or native
             # Before the repairs below, which change the tables in place.

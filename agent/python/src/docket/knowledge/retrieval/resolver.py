@@ -145,8 +145,9 @@ def format_location(
             text += f", range {_clean(locator['range'])}"
         return text + part
     if "record" in locator:
+        uncertain = " (text encoding uncertain: characters may be wrong)" if locator.get("lossy") else ""
         return (f"Location: {_clean(file_name)} > Record {_clean(locator['record'])}, "
-                f"column {_clean(locator.get('column_name', locator.get('column')))}" + part)
+                f"column {_clean(locator.get('column_name', locator.get('column')))}" + uncertain + part)
     if "line_start" in locator or "block" in locator:
         trail = locator.get("heading_path", [])
         text = f"Location: {_clean(file_name)}"
@@ -156,6 +157,8 @@ def format_location(
             text += f", visible block {_clean(locator['block'])}"
         else:
             text += f", lines {_clean(locator['line_start'])}-{_clean(locator['line_end'])}"
+        if locator.get("lossy"):
+            text += " (text encoding uncertain: characters may be wrong)"
         return text + part
     if "slide" in locator:
         text = f"Location: {_clean(file_name)} > Slide {_clean(locator['slide'])}"

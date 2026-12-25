@@ -206,6 +206,7 @@ XLSX_EXTENSION = ".xlsx"
 # Native python-pptx path (see
 # `docket.documents.parsing.pptx_wrapper`/`pptx_chunker`).
 PPTX_EXTENSION = ".pptx"
+_STRUCTURE_ATTEMPTS = 3
 
 SUPPORTED_EXTENSIONS = (
     DOCLING_EXTENSIONS | {XLSX_EXTENSION, PPTX_EXTENSION} | TEXT_EXTENSIONS | MAIL_EXTENSIONS | LEGACY_EXTENSIONS
@@ -776,6 +777,21 @@ class IngestionPipeline:
         store.write_manifest(original_hash, manifest)
         logger.warning("no searchable text was extracted from version %s", evidence_version_id)
 
+    def _record_unread_shapes(self, evidence_version_id: str, presentation) -> None:
+        """Keep the parser's list of pictures, SmartArt and other shapes it could not read, so coverage can say so."""
+        unread = [{"slide": slide.slide_number, "shape": shape.shape_name, "type": shape.shape_type}
+                  for slide in presentation.slides for shape in slide.unextracted_shapes]
+        if not unread:
+            return
+        with self._session_factory() as session:
+            original_hash = session.get(EvidenceVersion, evidence_version_id).content_hash
+        store = self._evidence_manager.store
+        manifest = store.read_manifest(original_hash)
+        manifest["unread_shapes"] = unread[:500]
+        manifest["unread_shape_count"] = len(unread)
+        store.write_manifest(original_hash, manifest)
+        logger.warning("%d shapes in version %s could not be read", len(unread), evidence_version_id)
+
     def _capture_structure(self, evidence_version_id: str, parsed) -> None:
         """Structured-evidence record for a freshly chunked version (flag-gated;
         never raises: the chunks are the evidence, with or without it)."""
@@ -789,6 +805,42 @@ class IngestionPipeline:
             logger.warning(
                 "Could not store structured evidence for %s", evidence_version_id, exc_info=True
             )
+            self._note_structure_failure(evidence_version_id)
+
+    def _structure_manifest(self, evidence_version_id: str) -> tuple[str, dict]:
+        with self._session_factory() as session:
+            original_hash = session.get(EvidenceVersion, evidence_version_id).content_hash
+        return original_hash, self._evidence_manager.store.read_manifest(original_hash)
+
+    def _note_structure_failure(self, evidence_version_id: str) -> None:
+        """Remember that tables of this version are unavailable, so that a later pass tries again."""
+        try:
+            original_hash, manifest = self._structure_manifest(evidence_version_id)
+            manifest["structure_failures"] = int(manifest.get("structure_failures", 0)) + 1
+            self._evidence_manager.store.write_manifest(original_hash, manifest)
+        except Exception:  # noqa: BLE001
+            logger.warning("could not record the structure failure of %s", evidence_version_id, exc_info=True)
+
+    def _repair_structure(self, source_id: str, path: Path) -> None:
+        """For an unchanged file whose structure capture failed: build it again from the stored bytes, without
+        re-chunking or re-embedding. Gives up after `_STRUCTURE_ATTEMPTS`; never raises."""
+        if not getattr(self._settings, "structured_evidence", False):
+            return
+        version_id = self._chunk_writer.current_version_id(source_id, str(path))
+        if version_id is None:
+            return
+        try:
+            original_hash, manifest = self._structure_manifest(version_id)
+            if not 0 < int(manifest.get("structure_failures", 0)) < _STRUCTURE_ATTEMPTS:
+                return
+            from docket.documents.structure.build import build_for_version
+
+            build_for_version(self._session_factory, self._evidence_manager.store, version_id, settings=self._settings)
+            manifest.pop("structure_failures")
+            self._evidence_manager.store.write_manifest(original_hash, manifest)
+        except Exception:  # noqa: BLE001
+            logger.warning("structured evidence is still unavailable for %s", version_id, exc_info=True)
+            self._note_structure_failure(version_id)
 
     def _upgrade_text_ready(
         self, source_id: str, evidence_version_id: str, units, chunks, recipe: ChunkRecipe
@@ -863,6 +915,12 @@ class IngestionPipeline:
             raise ConverterUnavailable(self._legacy.unavailable_reason())
 
     def _ingest_one_file(self, source_id: str, path: Path) -> FileIngestResult:
+        result = self._ingest_file_by_family(source_id, path)
+        if result.status == "unchanged":
+            self._repair_structure(source_id, path)
+        return result
+
+    def _ingest_file_by_family(self, source_id: str, path: Path) -> FileIngestResult:
         suffix = path.suffix.lower()
         self._check_file_size(path)
         self._require_converter(path)
@@ -1075,6 +1133,7 @@ class IngestionPipeline:
             records = self._chunk_and_index_version(
                 FAMILY_PPTX, source_id, evidence_version.id, presentation
             )
+            self._record_unread_shapes(evidence_version.id, presentation)
         except Exception as exc:
             self._evidence_manager.mark_version_status(
                 evidence_version.id, VersionStatus.FAILED, failure_reason=condense_error(exc)
@@ -1103,7 +1162,10 @@ class IngestionPipeline:
             raise
         self._evidence_manager.mark_version_status(version.id, VersionStatus.READY)
         self._document_hook(version.id)
-        return FileIngestResult(path=path, status="ingested", chunks_written=len(records))
+        notice = None
+        if parsed.decoded.lossy:
+            notice = "The text encoding could not be established; some characters may be wrong."
+        return FileIngestResult(path=path, status="ingested", chunks_written=len(records), notice=notice)
 
     def _ingest_one_mail_file(self, source_id: str, path: Path) -> FileIngestResult:
         snapshot = self._mail_parser.snapshot(path)

@@ -194,7 +194,7 @@ def test_ollama_gateway_sends_the_bearer_token_and_counts_the_generation(stand_f
     assert gw.generate(system="s", prompt="p") == "hello"
     assert stand.requests[-1]["auth"] == f"Bearer {TOKEN}"
     assert counted() == 1
-    assert gw.embed_batch(["a"]) == [[1.0, 2.0]]
+    assert gw.embed_batch(["a"]) == [pytest.approx([0.4472136, 0.8944272])]  # unit length
     assert stand.requests[-1]["auth"] == f"Bearer {TOKEN}"
     assert counted() == 1                      # an embedding is not a generation
 

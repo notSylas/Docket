@@ -345,3 +345,66 @@ def test_resume_survives_second_interruption_and_swap_phase_failure(env: _Env, m
     result = env.reindex(gateway2, batch_size=2)
     assert result.resumed_rows == 8 and result.chunks == 7  # 7 chunks + 1 page, nothing left to embed
     assert [t for b in gateway2.embed_batch_calls for t in b if "document number" in t] == []
+
+
+def test_a_rebuild_killed_between_swaps_refuses_queries_and_the_next_one_restores(env: _Env, monkeypatch) -> None:
+    """RI-049: nothing serves a half-published index, and the live tables come back."""
+    env.build(_RECORDS)
+    real_swap = reindex_module._swap
+
+    class Killed(BaseException):
+        pass
+
+    def swap(db, scratch, name, *args, **kwargs):
+        real_swap(db, scratch, name, *args, **kwargs)
+        raise Killed
+
+    monkeypatch.setattr(reindex_module, "_swap", swap)
+    # a kill runs no handler: keep the journal by disabling the in-process undo
+    real_recover = reindex_module.recover_publication
+    calls = []
+    monkeypatch.setattr(reindex_module, "recover_publication", lambda *a: calls.append(a) or False)
+    with pytest.raises(Killed):
+        env.reindex(FakeInferenceGateway(embed_dim=16))
+    for model in ("m1", "m2"):
+        with pytest.raises(IndexManifestMismatchError):
+            env.guard(model).check_write(32 if model == "m1" else 16)
+    assert env.vector.vector_dimension() == 16  # half published
+    monkeypatch.setattr(reindex_module, "recover_publication", real_recover)
+    assert reindex_module.recover_publication(env.db_path, env.manifest_path)
+    assert env.vector.vector_dimension() == 32 and read_manifest(env.manifest_path).embed_model == "m1"
+
+
+def test_a_rebuild_reads_and_publishes_in_pages(env: _Env, monkeypatch) -> None:
+    """RI-048, PERF-034: more rows than a page, none lost, never the whole table at once."""
+    monkeypatch.setattr(reindex_module, "_PAGE_ROWS", 3)
+    records = [_rec(f"chk_{n:02d}", f"word{n} body") for n in range(11)]
+    env.build(records)
+    result = env.reindex(FakeInferenceGateway(embed_dim=16), batch_size=4)
+    assert result.chunks == 11
+    assert env.vector.chunk_ids_for_source("src_1") == {r.chunk_id for r in records}
+    assert fts_search(env.engine, "word10", 2) == ["chk_10"]
+
+
+def test_an_interrupted_version_backfill_is_finished_on_the_next_open(env: _Env) -> None:
+    """RI-050."""
+    env.build(_RECORDS)
+    table = env.vector.table
+    table.update(where="chunk_id = 'chk_b'", values_sql={"evidence_version_id": "cast(NULL as string)"})
+    reopened = LanceIndexWriter(env.db_path, engine=env.engine).table
+    assert reopened.count_rows("evidence_version_id IS NULL") == 0
+
+
+def test_large_files_are_embedded_and_written_in_windows(env: _Env, monkeypatch) -> None:
+    """PERF-031, PERF-030."""
+    from docket.knowledge.index import manager as manager_module
+
+    monkeypatch.setattr(manager_module, "_WRITE_WINDOW", 4)
+    records = [_rec(f"chk_{n:02d}", f"word{n}") for n in range(10)]
+    _insert_metadata(env.engine, records)
+    writes = []
+    real = env.vector.upsert
+    monkeypatch.setattr(env.vector, "upsert", lambda rows, vectors: writes.append(len(rows)) or real(rows, vectors))
+    IndexManager(FtsIndexWriter(env.engine), env.vector, FakeInferenceGateway(embed_dim=8)).upsert_chunks(records)
+    assert writes == [4, 4, 2]
+    assert env.vector.existing_chunk_ids([r.chunk_id for r in records]) == {r.chunk_id for r in records}

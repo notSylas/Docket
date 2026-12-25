@@ -188,6 +188,7 @@ def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]
     headers = rows[(header_record or 1) - 1] if has_header else []
     blocks = []
     for record, row in enumerate(rows, 1):
+        key_column, key = next(((c, " ".join(v.split())[:60]) for c, v in enumerate(row, 1) if v.strip()), (0, ""))
         for column, value in enumerate(row, 1):
             if not value.strip():
                 continue
@@ -197,7 +198,8 @@ def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]
                 "record": record, "column": column, "column_name": name,
                 "delimiter": dialect.delimiter, "has_header": bool(has_header),
                 "is_header": bool(has_header and record == (header_record or 1)),
-                "heading_path": [f"Record {record}", name],
+                # the row's first value goes with every other cell of the row into the search index
+                "heading_path": [f"Record {record}" if column == key_column else f"Record {record}: {key}", name],
             }
             if header_record:
                 locator["header_record"] = header_record
@@ -208,7 +210,7 @@ def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]
 class _VisibleHTML(HTMLParser):
     _blocked = {"script", "style", "iframe", "object", "embed", "template", "noscript", "svg", "head", "form"}
     _void = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
-    _blocks = {"p", "div", "section", "article", "li", "tr", "td", "th", "pre", "blockquote", "header", "footer", "main"}
+    _blocks = {"p", "div", "section", "article", "li", "tr", "pre", "blockquote", "header", "footer", "main"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -242,6 +244,8 @@ class _VisibleHTML(HTMLParser):
             self.heading = tag
         if tag == "br":
             self.parts.append(" ")
+        if tag in ("td", "th") and "".join(self.parts).strip():
+            self.parts.append(" | ")  # one passage per table row, so a name and its figure are found together
 
     def handle_endtag(self, tag):
         if self.suppressed:

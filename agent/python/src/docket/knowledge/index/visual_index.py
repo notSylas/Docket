@@ -23,6 +23,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+from docket.knowledge.index.vector_index import column_values
+
 _VECTOR_COLUMN = "vector"
 _KEY_COLUMNS = ["evidence_version_id", "page_no"]
 
@@ -136,5 +138,4 @@ class LancePageIndexWriter:
         table = self._open_table()
         if table is None:
             return set()
-        rows = table.search().where(f"source_id = {_sql_quote(source_id)}").to_list()
-        return {row["evidence_version_id"] for row in rows}
+        return column_values(table, "evidence_version_id", f"source_id = {_sql_quote(source_id)}")

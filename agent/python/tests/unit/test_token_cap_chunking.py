@@ -239,9 +239,10 @@ def test_header_with_a_long_shared_unit_text_is_repeated_without_it() -> None:
         assert COUNTER.count(part.text) <= 100
 
 
-def test_a_long_header_with_nothing_shared_is_not_touched() -> None:
+def test_headings_too_long_to_repeat_whole_label_each_row_by_column_group() -> None:
+    """RI-025: later parts used to carry no heading at all."""
     head = "| " + " | ".join(f"Heading number {c} " + _words(12, f"x{c}_") for c in range(4)) + " |"
     text = "\n".join([head, "|---|---|---|---|", *[f"| a{r} | b{r} | c{r} | d{r} |" for r in range(40)]])
     _, chunks = chunk_document(text, _recipe(), COUNTER, max_tokens=60)
-    later = [c for c in chunks if c.text.startswith("| a")]
-    assert later  # later parts have no repeated header: unchanged behaviour
+    assert all("Heading number" in c.text and COUNTER.count(c.text) <= 60 for c in chunks)
+    assert all(any(f"| {col}{r} |" in c.text for c in chunks) for col in "abcd" for r in range(40))

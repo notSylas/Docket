@@ -29,6 +29,8 @@ INDEX_TEXT_VERSION = 2
 
 # Hard cap on the rendered `Context:` line (characters, excluding the label).
 CONTEXT_LINE_MAX_CHARS = 400
+# The file name and headings are bounded too, so the whole embedding input stays near the chunk cap.
+BREADCRUMB_MAX_CHARS = 300
 
 
 def build_index_text(
@@ -46,6 +48,8 @@ def build_index_text(
     if not segments and not context_line:
         return text
     prefix = " > ".join(segments)
+    if len(prefix) > BREADCRUMB_MAX_CHARS:  # keep the file name and the nearest heading
+        prefix = prefix[: BREADCRUMB_MAX_CHARS // 2] + " ... " + prefix[-BREADCRUMB_MAX_CHARS // 2 :]
     if context_line:
         prefix = prefix + "\n" + context_line if prefix else context_line
     return prefix + "\n" + text
