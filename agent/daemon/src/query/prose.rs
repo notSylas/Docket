@@ -23,7 +23,12 @@ const RESTATE: &str = "\n\nYour previous answer could not be verified against th
 statement using the words of a sentence in the cited chunk, one statement per sentence, each followed by its citation \
 tag. Keep every qualifier and answer every part of the question. Add nothing the context does not say.";
 /// What says a draft was not borne out, as opposed to the sources themselves leaving something open.
-const UNPROVEN: [&str; 3] = ["prose_limited", "claim_unsupported", "figure_withheld"];
+const UNPROVEN: [&str; 4] = [
+    "prose_limited",
+    "claim_unsupported",
+    "figure_withheld",
+    "claim_omitted",
+];
 const NUM_CTX: usize = 8192;
 const ANSWER_RESERVE: usize = 1024;
 

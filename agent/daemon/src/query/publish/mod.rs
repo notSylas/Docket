@@ -61,6 +61,64 @@ fn abstain(
     }
 }
 
+/// A statement of the draft was left out; the rest is proven. The interface words this code.
+pub const OMITTED: &str = "claim_omitted";
+const OMITTED_NOTE: &str = "Not established: part of the drafted answer could not be checked against the cited passages and was left out.";
+const UNANSWERED_NOTE: &str =
+    "Not established: the passages found do not answer every part of the question.";
+
+/// A sentence that takes something back from, or changes, the one before it.
+fn takes_back(sentence: &str) -> bool {
+    support::excepted(sentence)
+        || text::is_match(
+            text::re!(
+                r"(?i)\b(?:exclud\w*|except\w*|does not|do not|(?:is|are) not|not (?:cover\w*|appl\w*|include\w*|eligible)|only (?:applies|if|for|when)|unless|provided that|subject to|no longer|withdrawn|superseded|replaced|(?:rises?|increases?|falls?|drops?|changes?) (?:to|by|from)|with effect from|from \d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december))\b"
+            ),
+            sentence,
+        )
+}
+
+/// The exceptions and later changes that stand right after a sentence the answer rests on and that it does not give.
+/// They are the passage's own words, so nothing new is claimed.
+fn qualifiers(answer: &str, cited: &[Support], used: &[String]) -> Vec<String> {
+    let words = |s: &str| -> std::collections::BTreeSet<String> {
+        support::tokens(s).into_iter().filter(|t| t.len() > 2).collect()
+    };
+    let body = words(answer);
+    let claims: Vec<std::collections::BTreeSet<String>> = text::segments(answer)
+        .iter()
+        .map(|s| words(s))
+        .collect();
+    let mut out: Vec<String> = vec![];
+    for passage in cited.iter().filter(|c| used.contains(&c.chunk_id)) {
+        let sentences = support::sentences(passage);
+        for (i, sentence) in sentences.iter().enumerate() {
+            let held = words(sentence);
+            let rests_on_it = !held.is_empty()
+                && claims
+                    .iter()
+                    .any(|c| 3 * held.intersection(c).count() >= 2 * held.len());
+            if !rests_on_it {
+                continue;
+            }
+            for next in sentences[i + 1..].iter().take(2) {
+                if !takes_back(next) || out.len() == 3 {
+                    break;
+                }
+                let line = format!("The same passage also states: \"{next}\" {}", passage.label);
+                if !words(next).is_subset(&body)
+                    && !out.contains(&line)
+                    && !next.contains(screen::PLACEHOLDER)
+                    && showable(next)
+                {
+                    out.push(line);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// May words the application composed from document content (row labels, column names, cell values) be shown? A table
 /// cell is document data: text in it that addresses the assistant or dictates an answer is never shown as ours.
 pub fn showable(text: &str) -> bool {
@@ -306,6 +364,14 @@ pub fn publish_screened(
         return abstain(ABSTENTION.into(), violations, vec![]);
     };
     let mut answer = proven.answer;
+    // where the unproven or empty lines were left out, what the audit said about attribution described them
+    let attributed = answer != body
+        && answer.lines().all(|l| {
+            l.trim().is_empty() || l.ends_with(':') || text::is_match(&text::CITATION_TAG, l)
+        });
+    if attributed {
+        violations.retain(|v| ![audit::UNCITED, audit::IRRELEVANT].contains(v));
+    }
     if proven.limited {
         // what is published now is the source text, so the draft's own citation findings no longer describe it
         violations.retain(|v| ![audit::UNCITED, audit::IRRELEVANT].contains(v));
@@ -317,6 +383,20 @@ pub fn publish_screened(
         if withheld {
             answer.push('\n');
             answer.push_str(PARTIAL_NOTE);
+        }
+        for added in qualifiers(&answer, &cited, &proven.cited) {
+            answer.push('\n');
+            answer.push_str(&added);
+        }
+        if proven.omitted {
+            violations.push(OMITTED);
+            answer.push('\n');
+            answer.push_str(OMITTED_NOTE);
+        }
+        if proven.unanswered {
+            violations.push("answer_incomplete");
+            answer.push('\n');
+            answer.push_str(UNANSWERED_NOTE);
         }
     }
     for note in notes(

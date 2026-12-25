@@ -37,6 +37,10 @@ pub struct Proven {
     pub cited: Vec<String>,
     /// The draft was not established; the answer quotes the passages instead.
     pub limited: bool,
+    /// Statements no passage establishes were left out of the draft.
+    pub omitted: bool,
+    /// The draft itself left part of the question unanswered.
+    pub unanswered: bool,
 }
 
 fn neutral(word: &str) -> bool {
@@ -141,32 +145,91 @@ fn heading_apart(passage: &Support) -> String {
     text
 }
 
-/// Source sentences. A wrapped line is not a boundary; blank, heading and table lines are.
+/// Says that something is not, or is no longer, in force.
+fn not_in_force(text: &str) -> bool {
+    is_match(
+        re!(
+            r"(?i)\b(?:withdrawn|superseded|obsolete|rescinded|repealed|revoked|discontinued|proposed|draft|no longer (?:appl\w+|in (?:force|effect|use)|valid)|not (?:yet )?(?:approved|in force|adopted|agreed))\b"
+        ),
+        text,
+    )
+}
+
+/// Says so of the text after it: "Proposed changes, not yet approved:", "The following rules were withdrawn".
+fn governs(line: &str) -> bool {
+    not_in_force(line)
+        && (line.trim_end().ends_with(':')
+            || is_match(
+                re!(
+                    r"(?i)^\W*status\s*:|\b(?:following|below|these|this (?:section|part|chapter|list|page|document|policy|schedule))\b"
+                ),
+                line,
+            ))
+}
+
+/// The source sentences a claim may be proven from. None that stands under a heading or a statement saying that what
+/// follows is withdrawn, superseded or only proposed.
 pub(super) fn sentences(passage: &Support) -> Vec<String> {
+    let mut out = read(passage);
+    out.retain(|s| !s.1);
+    out.into_iter().map(|s| s.0).collect()
+}
+
+/// Source sentences, each with whether it stands under such a notice. A wrapped line is not a boundary; blank, heading
+/// and table lines are.
+fn read(passage: &Support) -> Vec<(String, bool)> {
     let text = heading_apart(passage);
     let mut out = vec![];
     let mut block = String::new();
-    let flush = |block: &mut String, out: &mut Vec<String>| {
+    // the heading level that ends what a notice covers: 0 is none in force
+    let mut under: Option<usize> = None;
+    let flush = |block: &mut String, out: &mut Vec<(String, bool)>, under: &mut Option<usize>| {
         let joined = block.split_whitespace().collect::<Vec<_>>().join(" ");
-        out.extend(
-            sentence_spans(&joined)
-                .into_iter()
-                // the number of a list item is not part of what it says
-                .map(|(a, b)| replace_all(re!(r"^\d{1,2}[.)]\s+"), &joined[a..b], "")),
-        );
+        for (a, b) in sentence_spans(&joined) {
+            // the number of a list item is not part of what it says
+            let sentence = replace_all(re!(r"^\d{1,2}[.)]\s+"), &joined[a..b], "");
+            if sentence.is_empty() {
+                continue;
+            }
+            // the notice itself can be said: it says what it is
+            out.push((sentence.clone(), under.is_some()));
+            if under.is_none() && governs(&sentence) {
+                *under = Some(usize::MAX);
+            }
+        }
         block.clear();
     };
     for line in text.lines() {
-        if line.trim().is_empty() || line.starts_with('#') || line.starts_with('|') {
-            flush(&mut block, &mut out);
+        if line.starts_with('#') {
+            flush(&mut block, &mut out, &mut under);
+            let level = line.chars().take_while(|c| *c == '#').count();
+            // a heading at the notice's level or above ends what it covers
+            if under.is_some_and(|u| level <= u) {
+                under = None;
+            }
+            if under.is_none() && not_in_force(line) {
+                under = Some(level);
+            }
+        } else if line.trim().is_empty() || line.starts_with('|') {
+            flush(&mut block, &mut out, &mut under);
         } else {
             block.push_str(line);
             block.push('\n');
+            if line.trim_end().ends_with(':') && governs(line) {
+                flush(&mut block, &mut out, &mut under);
+            }
         }
     }
-    flush(&mut block, &mut out);
-    out.retain(|s| !s.is_empty());
+    flush(&mut block, &mut out, &mut under);
     out
+}
+
+/// A table that stands under such a notice proves no cell.
+fn table_not_in_force(passage: &Support) -> bool {
+    let before = passage.text.split("\n|").next().unwrap_or("");
+    before.lines().any(|l| {
+        (l.starts_with('#') && not_in_force(l)) || governs(l)
+    })
 }
 
 /// The claim is a whole sentence of the passage, and the next sentence does not open an exception to it.
@@ -334,6 +397,9 @@ fn cell_statement(claim: &str, passage: &Support) -> bool {
         &format!("{} {head}", passage.label),
     );
     let within = |part: &[String], whole: &[String]| part.iter().all(|t| whole.contains(t));
+    if table_not_in_force(passage) {
+        return false;
+    }
     for rows in markdown_tables(&passage.text) {
         for row in &rows {
             let (label, group) = (tokens(&row.label), tokens(&row.group));
@@ -846,13 +912,126 @@ fn selects(question: &str) -> bool {
     )
 }
 
+/// A statement of the draft that says only that something could not be answered.
+fn disclaimer(claim: &str) -> bool {
+    is_match(
+        re!(
+            r"(?i)^(?:(?:but|however|and),? )?(?:i (?:do not|don['’]t) know|i (?:could not|couldn['’]t|cannot|can['’]t) (?:find|determine|confirm|tell)|(?:the )?(?:provided |cited |retrieved )?(?:context|passages?) (?:does|do) not (?:say|state|specify|mention|contain|include))\b"
+        ),
+        claim,
+    )
+}
+
+/// An offer of more help, which states nothing.
+fn closer(claim: &str) -> bool {
+    figures(claim).is_empty()
+        && is_match(
+            re!(
+                r"(?i)^(?:let me know|i hope|hope this|feel free|please (?:let me know|feel free)|if you(?:['’]d like| would like| (?:have|need) (?:any )?(?:more |other |further )?(?:questions?|help|details|information))|would you like|is there anything else)\b"
+            ),
+            claim,
+        )
+}
+
+/// A heading or the line that introduces a list. It is left out rather than proven: it may say what no passage does.
+fn furniture(line: &str) -> bool {
+    let line = line.trim();
+    let bare = plain(line);
+    figures(&bare).is_empty()
+        && !limiting(&bare)
+        && bare.split_whitespace().count() <= 14
+        && (line.starts_with('#')
+            || (line.starts_with("**") && line.ends_with("**"))
+            || bare.ends_with(':'))
+}
+
+/// A sentence that may be about another statement rather than something of its own ("Staff may waive it").
+fn bears_on_others(sentence: &str) -> bool {
+    limiting(sentence)
+        || leans_back(sentence)
+        || is_match(
+            re!(
+                r"(?i)\b(?:it|its|this|that|these|those|they|them|their|such|may|can|could|might|must|should|waiv\w*|depend\w*|optional|discretion\w*|instead|also|still|either|free|chang\w*|longer)\b"
+            ),
+            sentence,
+        )
+}
+
+struct Established {
+    /// What is published: the draft, or only its proven statements.
+    answer: String,
+    cited: Vec<String>,
+    /// A statement of the draft was left out because no passage establishes it.
+    omitted: bool,
+    /// The draft said that part of the question is not answered.
+    unanswered: bool,
+}
+
+/// One statement of the draft judged on its own.
+struct Claim {
+    line: usize,
+    /// As published: without a "Yes" or "No" the passages cannot vouch for.
+    text: String,
+    /// `None` when no passage establishes it.
+    used: Option<Vec<String>>,
+}
+
+fn prove(
+    claim: &str,
+    part: &str,
+    following: &str,
+    strict: bool,
+    cited: &[Support],
+    derived: &[(Decimal, Vec<Decimal>)],
+    derivations: &[Derivation],
+) -> Option<Vec<String>> {
+    let tagged: Vec<&str> = find_all(&CITATION_TAG, part).collect();
+    let pool: Vec<&Support> = cited
+        .iter()
+        .filter(|c| tagged.is_empty() || tagged.contains(&c.label.as_str()))
+        .collect();
+    let english = !foreign(claim);
+    let found = pool.iter().find(|c| {
+        said_by(claim, c)
+            || (english && !strict && (cell_statement(claim, c) || active_form(claim, c)))
+    });
+    let mut used: Vec<String> = match found {
+        Some(c) => vec![c.chunk_id.clone()],
+        None => match joined(claim, &pool) {
+            Some(parts) => parts.iter().map(|c| c.chunk_id.clone()).collect(),
+            None => {
+                if !english {
+                    return None;
+                }
+                let calculated = derived.iter().any(|(v, _)| contains(&figures(claim), v));
+                if !(calculated && parallel_total(claim, &pool, derivations))
+                    && !parallel_comparison(claim, Some(following), &pool)
+                    && ((strict && !calculated) || !figure_statement(claim, &pool, derived))
+                {
+                    return None;
+                }
+                pool.iter().map(|c| c.chunk_id.clone()).collect()
+            }
+        },
+    };
+    used.extend(
+        cited
+            .iter()
+            .filter(|c| tagged.contains(&c.label.as_str()))
+            .map(|c| c.chunk_id.clone()),
+    );
+    Some(used)
+}
+
+/// Every statement of the draft is judged on its own. The proven ones are published; an unproven one is left out only
+/// when nothing about the rest depends on it, and otherwise nothing of the draft is published (`None`).
 fn establish(
     question: &str,
     answer: &str,
     cited: &[Support],
     derived: &[(Decimal, Vec<Decimal>)],
     derivations: &[Derivation],
-) -> Option<Vec<String>> {
+) -> Option<Established> {
     if find_all(&CITATION_TAG, answer).any(|t| !cited.iter().any(|c| c.label == t)) {
         return None;
     }
@@ -860,63 +1039,163 @@ fn establish(
     let lead_in = re!(
         r"^(?:To |Here |The calculation|Calculation|Thus|In summary|Based on|Using |The following|We )[^.!?0-9]{0,80}:$"
     );
-    let mut used: Vec<String> = vec![];
-    let mut claims = 0;
-    let parts = segments(answer);
-    for (at, part) in parts.iter().enumerate() {
-        let claim = plain(part);
-        if !claim.chars().any(|c| c.is_alphanumeric()) || is_match(lead_in, &claim) {
+    // the draft line by line, each line as its sentences
+    let lines: Vec<Vec<&str>> = answer
+        .lines()
+        .map(|l| {
+            sentence_spans(l)
+                .into_iter()
+                .map(|(a, b)| &l[a..b])
+                .collect()
+        })
+        .collect();
+    let parts: Vec<(usize, &str)> = lines
+        .iter()
+        .enumerate()
+        .flat_map(|(n, l)| l.iter().map(move |p| (n, *p)))
+        .collect();
+    let mut claims: Vec<Claim> = vec![];
+    let mut unanswered = false;
+    for (at, (line, part)) in parts.iter().enumerate() {
+        let mut said = plain(part);
+        let mut shown = part.to_string();
+        if !said.chars().any(|c| c.is_alphanumeric()) {
             continue;
         }
-        let tagged: Vec<&str> = find_all(&CITATION_TAG, part).collect();
-        let pool: Vec<&Support> = cited
-            .iter()
-            .filter(|c| tagged.is_empty() || tagged.contains(&c.label.as_str()))
-            .collect();
-        let english = !foreign(&claim);
-        let found = pool.iter().find(|c| {
-            said_by(&claim, c)
-                || (english && !strict && (cell_statement(&claim, c) || active_form(&claim, c)))
-        });
-        match found {
-            Some(c) => used.push(c.chunk_id.clone()),
-            None if joined(&claim, &pool).is_some() => {
-                used.extend(joined(&claim, &pool)?.iter().map(|c| c.chunk_id.clone()));
+        let keep = |text: &str| Claim {
+            line: *line,
+            text: text.to_string(),
+            used: Some(vec![]),
+        };
+        if is_match(lead_in, &said) {
+            claims.push(keep(part));
+            continue;
+        }
+        // the statements after it, up to the two that give the figures compared
+        let mut following = String::new();
+        for (_, next) in &parts[at + 1..] {
+            if figures(&following).len() >= 2 {
+                break;
             }
-            None => {
-                let calculated = derived.iter().any(|(v, _)| contains(&figures(&claim), v));
-                // the statements after it, each proven on its own, up to the two that give the figures compared
-                let mut following = String::new();
-                for next in &parts[at + 1..] {
-                    if figures(&following).len() >= 2 {
-                        break;
-                    }
-                    following.push(' ');
-                    following.push_str(&plain(next));
+            following.push(' ');
+            following.push_str(&plain(next));
+        }
+        let judged = |claim: &str| {
+            prove(claim, part, &following, strict, cited, derived, derivations)
+        };
+        let mut used = judged(&said);
+        if used.is_none() {
+            // a verdict is not something a passage says: what follows it is judged, and only that is published
+            if let Ok(Some(verdict)) = re!(r"(?i)^(?:yes|no)\b\s*(?:[,.:;!\u2013\u2014-]+\s*|$)")
+                .find(&said)
+            {
+                let rest = said[verdict.end()..].to_string();
+                if rest.is_empty() {
+                    continue;
                 }
-                if !english {
-                    return None;
+                used = judged(&rest);
+                if used.is_some() {
+                    let mut letters = rest.chars();
+                    let first = letters.next().map(|c| c.to_uppercase().to_string());
+                    let tags: Vec<&str> = find_all(&CITATION_TAG, part).collect();
+                    shown = format!(
+                        "{}{} {}",
+                        first.unwrap_or_default(),
+                        letters.as_str(),
+                        tags.join(" ")
+                    )
+                    .trim_end()
+                    .to_string();
+                    said = rest;
                 }
-                if !(calculated && parallel_total(&claim, &pool, derivations))
-                    && !parallel_comparison(&claim, Some(&following), &pool)
-                    && ((strict && !calculated) || !figure_statement(&claim, &pool, derived))
-                {
-                    return None;
-                }
-                used.extend(pool.iter().map(|c| c.chunk_id.clone()));
             }
         }
-        used.extend(
-            cited
-                .iter()
-                .filter(|c| tagged.contains(&c.label.as_str()))
-                .map(|c| c.chunk_id.clone()),
-        );
-        claims += 1;
+        if used.is_none() {
+            if disclaimer(&said) {
+                unanswered = true;
+                continue;
+            }
+            let whole_line = lines[*line].len() == 1;
+            if closer(&said) || (whole_line && furniture(part)) {
+                continue;
+            }
+        }
+        claims.push(Claim {
+            line: *line,
+            text: shown,
+            used,
+        });
     }
+    let asked = topics(question);
+    let shared = |c: &Claim| topics(&plain(&c.text)).intersection(&asked).count();
+    let proven = |c: &&Claim| c.used.as_ref().is_some_and(|u| !u.is_empty());
+    let best = claims.iter().filter(proven).map(shared).max()?;
+    let omitted = claims.iter().any(|c| c.used.is_none());
+    if omitted {
+        // what is left must still be the answer, and nothing left out may limit it
+        let needed = strict
+            || best == 0
+            || claims.iter().enumerate().any(|(i, c)| {
+                let text = plain(&c.text);
+                if c.used.is_none() {
+                    foreign(&text) || bears_on_others(&text) || shared(c) > best
+                } else {
+                    i > 0 && claims[i - 1].used.is_none() && leans_back(&text)
+                }
+            });
+        if needed {
+            return None;
+        }
+        claims.retain(|c| c.used.is_some());
+    }
+    // a true sentence about something else is padding
+    let everything = is_match(
+        re!(r"(?i)\b(?:summar\w*|overview|list|all|every|each|explain|describe|about)\b"),
+        question,
+    );
+    if best > 0 && !everything {
+        let mut first = true;
+        claims.retain(|c| {
+            let text = plain(&c.text);
+            let kept = std::mem::take(&mut first)
+                || !proven(&c)
+                || shared(c) > 0
+                || !figures(&text).is_empty()
+                || limiting(&text)
+                || leans_back(&text);
+            kept
+        });
+    }
+    let mut used: Vec<String> = claims.iter().flat_map(|c| c.used.clone()).flatten().collect();
     let mut seen = std::collections::BTreeSet::new();
     used.retain(|id| seen.insert(id.clone()));
-    (claims > 0).then_some(used)
+    // the draft's own lines, each holding what is left of it
+    let mut out: Vec<String> = vec![];
+    let mut kept = claims.iter().peekable();
+    for (n, original) in answer.lines().enumerate() {
+        let mut here = vec![];
+        while let Some(c) = kept.next_if(|c| c.line == n) {
+            here.push(c.text.as_str());
+        }
+        if original.trim().is_empty() {
+            if out.last().is_some_and(|l| !l.is_empty()) {
+                out.push(String::new());
+            }
+        } else if here.len() == lines[n].len() && here.iter().zip(&lines[n]).all(|(a, b)| a == b) {
+            out.push(original.to_string());
+        } else if !here.is_empty() {
+            out.push(here.join(" "));
+        }
+    }
+    while out.last().is_some_and(String::is_empty) {
+        out.pop();
+    }
+    Some(Established {
+        answer: out.join("\n"),
+        cited: used,
+        omitted,
+        unanswered,
+    })
 }
 
 /// The arithmetic the core recomputed over printed figures, written out. It claims the sum, not that these are the right figures.
@@ -980,7 +1259,10 @@ fn relevant(question: &str, answer: &str, cited: &[Support]) -> Option<Vec<Vec<S
         .filter(|c| c.chars().any(char::is_alphanumeric))
         .map(|c| (topics(&c), figures(&c)))
         .collect();
-    let found: Vec<Vec<String>> = cited.iter().map(sentences).collect();
+    let found: Vec<Vec<String>> = cited
+        .iter()
+        .map(|c| read(c).into_iter().map(|s| s.0).collect())
+        .collect();
     let words: Vec<Vec<BTreeSet<String>>> = found
         .iter()
         .map(|f| f.iter().map(|s| topics(s)).collect())
@@ -1018,7 +1300,7 @@ fn relevant(question: &str, answer: &str, cited: &[Support]) -> Option<Vec<Vec<S
                 }
                 if keep[p].iter().any(|k| *k) {
                     for i in 0..n {
-                        keep[p][i] |= limiting(&found[p][i]);
+                        keep[p][i] |= limiting(&found[p][i]) || not_in_force(&found[p][i]);
                     }
                     for i in (1..n).rev() {
                         if keep[p][i] && leans_back(&found[p][i]) {
@@ -1073,11 +1355,13 @@ pub fn prove_or_quote(
         })
         .collect();
     if answer.trim() != ABSTENTION {
-        if let Some(used) = establish(question, answer, cited, &derived, derivations) {
+        if let Some(found) = establish(question, answer, cited, &derived, derivations) {
             return Some(Proven {
-                answer: answer.to_string(),
-                cited: used,
+                answer: found.answer,
+                cited: found.cited,
                 limited: false,
+                omitted: found.omitted,
+                unanswered: found.unanswered,
             });
         }
     }
@@ -1135,6 +1419,8 @@ pub fn prove_or_quote(
         answer: out,
         cited: ids,
         limited: true,
+        omitted: false,
+        unanswered: false,
     })
 }
 
