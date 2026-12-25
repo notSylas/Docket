@@ -10,3 +10,8 @@ One line is appended **before** every local-model generation is sent (`tooling/a
 2026-12-21 entries: lines 1-6 are Activity 1 (integrated runtime verification, cap 6); later lines belong to the diagnostic experiment (cumulative cap 22 across both).
 
 Embedding calls, model loads with no prompt, and calls a sender has already counted (`X-Docket-Counted`) are not generations.
+
+## 26 December 2026, lines 1053 to 1152
+`scripts/qa/model_compare.py` wrote one line per request and the project's HTTP guard wrote a second one for the same
+request, so these 100 lines are **50 requests** (Ollama's own log agrees). The lines are kept as written. The script now
+marks its requests as counted.
