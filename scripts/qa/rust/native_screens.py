@@ -3,11 +3,12 @@
 
 Three daemons over one library, one after the other: the default path (which imports two documents and answers through the
 worker), then the native setting with an on-demand worker (every Python launch is logged from before it starts), then the
-same again with a removal left half done, which start-up must finish. The model is the QA stand-in.
+same again with a removal left half done, which start-up must finish, and once more with one that another writer keeps
+unfinished, and over an empty library. No screen may start Python, the configuration report included. The model is the QA stand-in.
 
     DOCKET_TEST_DOCKETD=... agent/python/.venv/bin/python scripts/qa/rust/native_screens.py [--keep DIR]
 """
-import argparse, json, os, pathlib, shutil, sys, tempfile, time
+import argparse, fcntl, json, os, pathlib, shutil, sys, tempfile, time
 
 import e2e  # the scratch daemon, documents and stand-in model
 import native_e2e
@@ -35,6 +36,17 @@ def screens(daemon):
     return steady({"sources": get(daemon, "/v1/sources"), "documents": documents,
                    "search": get(daemon, "/v1/documents?query=REGIONS&limit=1"),
                    "by_id": get(daemon, f"/v1/documents?ids={first},doc_unknown")})
+
+
+def settings_screen(daemon):
+    """`/v1/config` as far as both paths must agree: the values, their sources and the models."""
+    report = get(daemon, "/v1/config")
+    assert report["settings"] and report["execution_path"]["steps"], report
+    return {"settings": report["settings"], "models": report["models"], "provider": report["provider"],
+            "kernel": report["kernel"], "profile": report["profile"]}
+
+
+KERNEL_SCREENS = ("about?session_id=local", "conversations", "memory?session_id=local", "work?session_id=local", "actions")
 
 
 def ask_and_open(daemon, mode, report):
@@ -109,6 +121,7 @@ def main() -> int:
             python.load()
             python_screens, python_report = screens(python.daemon), {}
             python_passages = ask_and_open(python.daemon, "python", python_report)
+            python_settings = settings_screen(python.daemon)
             report["python"] = {"launches": len(started()), "docketd_peak_mib": peak_mib(python.proc.pid), **python_report}
 
         began = time.monotonic()
@@ -118,12 +131,14 @@ def main() -> int:
                        (base / "docketd.log").read_text(errors="replace"))
             status = rust.daemon.status()
             rust_screens, rust_report = screens(rust.daemon), {}
+            rust_settings = settings_screen(rust.daemon)
             rust_passages = ask_and_open(rust.daemon, "rust", rust_report)
             report["native"] = {"launches": started(), "children": children(rust.proc.pid),
                                 "docketd_peak_mib": peak_mib(rust.proc.pid), "worker": status["worker"],
                                 "capabilities": status["capabilities"], **rust_report}
         shared = sorted(set(python_passages) & set(rust_passages))
         report["screens_equal"] = python_screens == rust_screens
+        report["settings_differ_in"] = sorted(k for k in rust_settings if rust_settings[k] != python_settings[k])
         report["passages_compared"] = len(shared)
         # Whether the answer-time excerpt matches depends on the excerpt the answer's own path cached, not on the reader
         # (`library_parity.py` compares that flag). Counted here: native table citations currently carry no excerpt.
@@ -146,7 +161,11 @@ def main() -> int:
                                                    {"utterance": said, "conversation_id": "c1"})
                 assert code == 200, (code, body)
                 turns.append({"said": said, "status": body["turn"]["status"], "answer": body["turn"]["answer"]})
-            report["kernel"] = {"launches": started(), "turns": turns}
+            for screen in KERNEL_SCREENS:
+                get(kernel.daemon, f"/v1/kernel/{screen}")
+            screens(kernel.daemon)
+            settings_screen(kernel.daemon)
+            report["kernel"] = {"launches": started(), "turns": turns, "children": children(kernel.proc.pid)}
 
         # A removal that stopped after its journal was written.
         target = next(d for d in python_screens["documents"]["documents"] if d["name"] == "regions.txt")
@@ -160,14 +179,51 @@ def main() -> int:
             again.until("recovery did not end", lambda: not children(again.proc.pid))
             names = [d["name"] for d in get(again.daemon, "/v1/documents")["documents"]]
             report["interrupted_removal"] = {"launches": started(), "left": names, "copy_deleted": not imported.exists()}
+
+        # One that another writer keeps unfinished: listings are still read, passages are not opened, Python is not asked.
+        with service("rust") as held:
+            task = held.daemon.ask(native_e2e.QUESTIONS["table"][0])
+            cited = task.result["citations"][0]["chunk_id"]
+            orders = next(d for d in python_screens["documents"]["documents"] if d["name"] == "orders.csv")
+            journal = base / "data" / "removals" / f"{orders['document_id']}.json"
+            with open(base / "data" / "library-writer.lock", "a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                journal.write_text(json.dumps({"source_id": orders["source_id"], "path": str(base / "data/imports/orders.csv"),
+                                               "managed": True, "hashes": [], "version_ids": []}))
+                screens(held.daemon)
+                opened = held.daemon.evidence(task.id, cited)["outcome"]
+                report["held_removal"] = {"launches": started(), "evidence": opened, "still_pending": journal.exists()}
+                journal.unlink()
+
+        # A library nothing has been imported into yet, with the kernel on.
+        new = base / "fresh"
+        new.mkdir()
+        launches.write_text("")
+        fresh = e2e.Service(new, binary, "python", model, pass_through=False)
+        made = new / "worker.sh"
+        made.write_text(made.read_text().replace("#!/bin/sh\n", f'#!/bin/sh\necho "$@" >> {launches}\n', 1))
+        fresh.env.update(DOCKET_WORKER_LIFECYCLE="on_demand", DOCKET_QUERY_EXECUTION="rust",
+                         DOCKET_QUERY_MODEL_ADDR=model.url.removeprefix("http://"), DOCKET_KERNEL="on",
+                         DOCKET_KERNEL_DIR=str(new / "kernel"), DOCKET_KERNEL_MODEL_ADDR=model.url.removeprefix("http://"))
+        with fresh:
+            fresh.until("start-up recovery was not judged",
+                        lambda: "startup recovery not needed" in (new / "docketd.log").read_text(errors="replace"))
+            listed = [get(fresh.daemon, "/v1/documents")["documents"], get(fresh.daemon, "/v1/sources")["sources"]]
+            for screen in KERNEL_SCREENS:
+                get(fresh.daemon, f"/v1/kernel/{screen}")
+            settings_screen(fresh.daemon)
+            report["fresh_library"] = {"launches": started(), "children": children(fresh.proc.pid), "listed": listed}
     finally:
         model.close()
     print(json.dumps(report, indent=1))
     ok = (report["screens_equal"] and report["passages_equal"] and report["passages_compared"] > 0
           and report["native"]["launches"] == [] and report["native"]["children"] == []
           and report["kernel"]["launches"] == [] and report["kernel"]["turns"][0]["status"] == "answered" and "regions.txt" in report["kernel"]["turns"][1]["answer"]
-          and report["interrupted_removal"]["launches"] == ["import-run --recover-only"]
-          and report["interrupted_removal"]["left"] == ["orders.csv"])
+          and report["interrupted_removal"]["launches"] == []
+          and report["interrupted_removal"]["left"] == ["orders.csv"]
+          and report["settings_differ_in"] == [] and report["kernel"]["children"] == []
+          and report["held_removal"] == {"launches": [], "evidence": "busy", "still_pending": True}
+          and report["fresh_library"] == {"launches": [], "children": [], "listed": [[], []]})
     print("PASS" if ok else "FAIL", file=sys.stderr)
     if ok and not args.keep:
         shutil.rmtree(base, ignore_errors=True)

@@ -9,7 +9,7 @@ use super::provider::{self, MailError};
 use super::{
     browser, provenance, semantics, Arg, Context, Evidence, Origin, Run, Status, Turn, TurnRequest,
 };
-use crate::library_reads::ReadError;
+use crate::library_reads::{ReadError, ReadState};
 use crate::worker::CallOpts;
 use docket_proto::api::Citation;
 use serde_json::{json, Value};
@@ -284,7 +284,16 @@ impl Run<'_> {
     /// `documents.analyze`: read by the daemon itself in native mode, else (and for what it cannot read) by the worker.
     async fn analyze(&self, params: Value) -> Result<Vec<Value>, &'static str> {
         let documents = |v: Value| v["documents"].as_array().cloned().unwrap_or_default();
-        if let Some(library) = self.k.library.as_ref().filter(|l| l.usable()) {
+        let native = match &self.k.library {
+            Some(library) => match library.state().await {
+                ReadState::Ready => Some(library),
+                // A removal another writer keeps unfinished: nothing is analysed until it is done.
+                ReadState::Held => return Err("the document engine did not answer"),
+                ReadState::Worker => None,
+            },
+            None => None,
+        };
+        if let Some(library) = native {
             match self
                 .unless_stopped(library.analyze(&params, self.k.call_timeout))
                 .await
