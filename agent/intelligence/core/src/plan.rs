@@ -33,7 +33,7 @@ pub use elsewhere::{text_need, TextNeed};
 pub use phrase::{phrase, Line, Phrased};
 pub use select::{accept, Selection};
 pub use value::{
-    amount, currency_word, heading, is_missing, measure_word, unit_of, Amount, HeadingUnit,
+    abbreviation, amount, currency_word, heading, is_missing, measure_word, unit_of, Amount, HeadingUnit,
 };
 pub use view::is_unit_column;
 

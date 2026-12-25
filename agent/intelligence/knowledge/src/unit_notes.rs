@@ -102,8 +102,14 @@ pub(crate) fn mentions(line: &str) -> bool {
 /// What the sentence states; `None` when it cannot be read one way.
 pub(crate) fn read(sentence: &str) -> Option<Stated> {
     let mut stated = Stated::default();
+    let mut previous = String::new();
     for word in tokens(sentence) {
-        if let Some(found) = scale(&word) {
+        // "₹ in Cr", "USD mn": an abbreviation counts only straight after a currency.
+        let beside_currency = currency(&previous).is_some() || previous == "in" && !stated.currencies.is_empty();
+        previous.clone_from(&word);
+        if let Some(found) = docket_core::plan::abbreviation(&word).filter(|_| beside_currency) {
+            stated.scales.insert(found.into());
+        } else if let Some(found) = scale(&word) {
             stated.scales.insert(found.into());
         } else if let Some(found) = currency(&word) {
             stated.currencies.insert(found.into());
@@ -120,6 +126,15 @@ pub(crate) fn read(sentence: &str) -> Option<Stated> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_an_abbreviated_scale_only_beside_a_currency() {
+        for (line, scale) in [("All amounts are in ₹ Cr", "crores"), ("Figures in USD mn", "millions"), ("Rs. in Lacs", "lakhs")] {
+            let stated = read(line).unwrap_or_else(|| panic!("{line}"));
+            assert!(stated.scales.contains(scale), "{line}");
+        }
+        assert!(read("All figures are in Cr").is_none());
+    }
 
     #[test]
     fn reads_plain_statements_and_nothing_that_limits_or_negates_them() {

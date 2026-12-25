@@ -117,7 +117,7 @@ fn scale(word: &str) -> Option<u64> {
 fn numbers(text: &str, answer_side: bool) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     let digits = re!(
-        r"(?i)(?<![\w.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s*(k|mm|m|bn|b|thousand|million|billion)\b)?"
+        r"(?i)(?<![\w.])(\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?:\s*(k|mm|m|bn|b|thousand|million|billion)\b)?"
     );
     for m in digits.captures_iter(text).filter_map(Result::ok) {
         let Ok(value) = m[1].replace(',', "").parse::<f64>() else {

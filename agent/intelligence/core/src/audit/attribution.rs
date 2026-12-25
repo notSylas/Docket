@@ -260,7 +260,7 @@ pub(super) fn check(draft: &Draft, out: &mut Audit) {
 
 fn numbers(text: &str) -> Vec<Decimal> {
     find(
-        re!(r"(?<![\w.])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w])"),
+        re!(r"(?<![\w.])(?:\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w])"),
         text,
     )
     .filter_map(|m| Decimal::parse(&m.as_str().replace(',', "")).ok())

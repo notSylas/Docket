@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::audit::text::re;
 use crate::contract::Unit;
 use crate::decimal::Decimal;
 
@@ -52,7 +53,13 @@ fn digits(text: &str) -> Option<String> {
         return None;
     }
     let groups: Vec<&str> = whole.split(',').collect();
-    let well_formed = if groups.len() == 1 {
+    // Indian grouping ("12,34,567"): one or two digits, pairs, then three.
+    let indian = groups.len() > 2
+        && (1..=2).contains(&groups[0].len())
+        && numeric(groups[0])
+        && groups[1..groups.len() - 1].iter().all(|g| g.len() == 2 && numeric(g))
+        && groups.last().is_some_and(|g| g.len() == 3 && numeric(g));
+    let well_formed = indian || if groups.len() == 1 {
         numeric(whole) || (whole.is_empty() && fraction.is_some())
     } else {
         (1..=3).contains(&groups[0].len())
@@ -153,6 +160,37 @@ fn scale(word: &str) -> Option<&'static str> {
     })
 }
 
+/// A scale abbreviated next to a currency ("$bn", "USD mn", "₹ in Cr"): the scale, and the abbreviation as printed.
+/// Only next to a currency: alone, "m" is metres and "Cr" may mean credit. "M" is kept as printed, because finance
+/// files use it for both thousand and million.
+pub fn abbreviated_scales(text: &str) -> Vec<(String, String)> {
+    let pattern = re!(
+        r"(?i)(?:(?<![A-Za-z])(?:USD|GBP|EUR|INR|JPY|CNY|CHF|AUD|CAD|NZD|SGD|HKD|SEK|NOK|DKK|ZAR|AED|BRL|MXN|KRW|Rs\.?)(?![A-Za-z])|[$£€₹¥])\s*(?:in\s+)?(bn|mn|mm|m|k|crs?|lacs?|000s?|'000s?)(?![A-Za-z0-9])(?!\s*[&/-])"
+    );
+    pattern
+        .captures_iter(text)
+        .filter_map(std::result::Result::ok)
+        .filter_map(|c| c.get(1))
+        .map(|found| {
+            let printed = found.as_str();
+            let lower = printed.to_lowercase();
+            (abbreviation(&lower).unwrap_or(printed).to_string(), lower)
+        })
+        .collect()
+}
+
+/// The scale an abbreviation stands for; `None` for "m", which is ambiguous.
+pub fn abbreviation(word: &str) -> Option<&'static str> {
+    Some(match word {
+        "bn" => "billions",
+        "mn" | "mm" => "millions",
+        "k" | "000" | "000s" | "'000" | "'000s" => "thousands",
+        "cr" | "crs" => "crores",
+        "lac" | "lacs" => "lakhs",
+        _ => return None,
+    })
+}
+
 pub fn currency_word(word: &str) -> Option<&'static str> {
     CODES
         .iter()
@@ -232,6 +270,10 @@ pub fn heading(name: &str) -> (HeadingUnit, Vec<String>) {
             }
             named.push(word);
         }
+    }
+    for (scale, printed) in abbreviated_scales(name) {
+        unit.measures.remove(&printed); // the "m" of "($m)" is not metres
+        unit.scales.insert(scale);
     }
     (unit, named)
 }

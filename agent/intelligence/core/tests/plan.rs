@@ -493,3 +493,19 @@ fn shares_and_added_columns_are_computed_only_when_the_words_say_so() {
         "clarify"
     );
 }
+
+#[test]
+fn reads_indian_grouping_abbreviated_scales_and_an_overall_row() {
+    let t = table("lakh.csv", "Region|Sales (INR)\nNorth|1,23,456\nSouth|2,00,000");
+    assert_eq!(value("what is the total sales", &t), "323456");
+    // A figure in billions and one in millions are not the same unit.
+    let t = table("mixed.csv", "Region|Revenue ($bn)|Cost (USD mn)\nNorth|3|200");
+    let abstains = !matches!(decide("revenue minus cost for North", std::slice::from_ref(&t)), Decision::Plan(_)) || {
+        let plan = plan("revenue minus cost for North", std::slice::from_ref(&t));
+        bind(&plan, &t, &["v1".into()]).map_or(true, |request| execute(&request).is_err())
+    };
+    assert!(abstains);
+    let t = table("count.csv", "Region|Sales (USD)\nNorth|10\nSouth|20\nEast|30\nOverall|60");
+    assert_eq!(value("how many regions are there", &t), "3");
+    assert_eq!(value("what is the total sales", &t), "60");
+}
