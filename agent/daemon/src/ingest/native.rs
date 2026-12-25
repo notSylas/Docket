@@ -690,6 +690,18 @@ fn import_files(
         return Err(Unsure("data_dir"));
     }
     let counter = Counter::load(&settings.tokenizer)?;
+    // A first import makes the library here; if it cannot, the Python importer makes it.
+    if docket_knowledge::library_is_new(data_dir) {
+        let probe = embed(&["dimension".to_string()]).map_err(|_| Unsure("embedding"))?;
+        let dimension = probe.first().map_or(0, Vec::len);
+        docket_knowledge::create_library(
+            data_dir,
+            &settings.embed_model,
+            &counter.name(),
+            dimension,
+        )
+        .map_err(|_| Unsure("new_library"))?;
+    }
     let open = |counter: &Counter| {
         Store::open(
             data_dir,

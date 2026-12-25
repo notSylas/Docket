@@ -1,7 +1,6 @@
 //! Live information from the internet. Off unless the person turned it on. Only the question's own words are used: no
 //! document, mail, memory or conversation text goes out. The answer comes only from what was fetched, with the pages cited,
-//! or says it cannot be given. It is done here (`live`); `DOCKET_LOOKUP_EXECUTION=python` hands the question to the helper
-//! (voice/kivon/lookup.py, named by `DOCKET_LOOKUP_CMD`) instead.
+//! or says it cannot be given (`live`).
 mod html;
 mod live;
 mod net;
@@ -13,11 +12,8 @@ mod web;
 
 use super::{store::Status, store::Turn, Run};
 use docket_proto::api::Citation;
-use serde_json::Value;
 use std::path::PathBuf;
-use std::process::Stdio;
 use std::time::Duration;
-use tokio::io::AsyncWriteExt;
 
 const LIMIT: Duration = Duration::from_secs(150);
 const OFF: &str = "That needs the internet, and looking things up is turned off. Turn it on in Settings, under Internet.";
@@ -25,18 +21,9 @@ const KEPT_DOCUMENT: &str = "That names one of your documents, so I haven't sent
 const MISSING: &str =
     "That needs the internet, and the part of Kivon that looks things up is not installed.";
 
-fn python() -> bool {
-    std::env::var("DOCKET_LOOKUP_EXECUTION").is_ok_and(|v| v.trim() == "python")
-}
-
-/// What goes to the internet is installed with this service: the helper, or the search service the launcher named.
+/// What goes to the internet is installed with this service: the search service the launcher named.
 pub(super) fn available() -> bool {
-    let name = if python() {
-        "DOCKET_LOOKUP_CMD"
-    } else {
-        "DOCKET_LOOKUP_SEARXNG"
-    };
-    std::env::var(name).is_ok_and(|c| !c.trim().is_empty())
+    std::env::var("DOCKET_LOOKUP_SEARXNG").is_ok_and(|c| !c.trim().is_empty())
 }
 
 const DAYS: [&str; 11] = [
@@ -600,10 +587,6 @@ impl Run<'_> {
         let stop = self.active.stop.clone();
         self.send("phase", serde_json::json!({"phase": "looking_up"}));
         let work = async {
-            if python() {
-                let (name, addr) = (self.k.model.name.clone(), self.k.model.addr.to_string());
-                return run(question, &name, &addr).await;
-            }
             let config = live::Config::from_env(&self.k.dir)?;
             Some(
                 live::answer(
@@ -640,31 +623,6 @@ impl Run<'_> {
         };
         self.end(turn, status, &answer);
     }
-}
-
-/// One run of the helper. Dropping the future (cancel, time limit) kills it.
-async fn run(question: &str, model: &str, addr: &str) -> Option<Value> {
-    let cmd = std::env::var("DOCKET_LOOKUP_CMD").ok()?;
-    let mut parts = cmd.split_whitespace();
-    let mut child = tokio::process::Command::new(parts.next()?)
-        .args(parts)
-        // The person's choice of model and server, which the service itself is using.
-        .env("DOCKET_LOOKUP_MODEL", model)
-        .env("DOCKET_LOOKUP_OLLAMA", format!("http://{addr}"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .kill_on_drop(true)
-        .spawn()
-        .ok()?;
-    child
-        .stdin
-        .take()?
-        .write_all(question.as_bytes())
-        .await
-        .ok()?;
-    let out = child.wait_with_output().await.ok()?;
-    serde_json::from_slice(&out.stdout).ok()
 }
 
 #[cfg(test)]

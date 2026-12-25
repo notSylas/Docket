@@ -84,8 +84,7 @@ for b in docketd docket-cli docket-app docket-kivon docket-voice-rd; do
 done
 install -m 0755 "$HERE"/launcher/docket "$HERE"/launcher/docket-desktop "$HERE"/launcher/docket-desktop-egui \
   "$HERE"/launcher/docket-daemon "$HERE"/launcher/docket-stop "$HERE"/launcher/docket-voice \
-  "$HERE"/launcher/docket-provider "$HERE"/launcher/docket-obscura "$HERE"/launcher/docket-record-key \
-  "$HERE"/launcher/docket-lookup "$PREFIX/bin/"
+  "$HERE"/launcher/docket-provider "$HERE"/launcher/docket-obscura "$HERE"/launcher/docket-record-key "$PREFIX/bin/"
 install -m 0644 "$HERE/launcher/docket-reaper.py" "$PREFIX/lib/docket-reaper.py"
 install -m 0755 "$HERE/uninstall.sh" "$PREFIX/bin/docket-uninstall"
 install -m 0644 "$HERE/launcher/docket-env.sh" "$PREFIX/lib/docket-env.sh"

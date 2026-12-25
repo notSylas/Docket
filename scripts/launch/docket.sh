@@ -25,7 +25,7 @@
 #   --gmail-client FILE [--gmail-account ADDRESS]  allow Gmail, read only, from your OAuth desktop client file
 #   --no-app     leave the service running without a window.
 #   --python-query  document questions are answered by the Python worker, as before. By default the Rust service answers
-#                them itself and the Python worker starts only when something needs it. Importing documents uses Python.
+#                them itself and the Python worker starts only when something needs it. Importing DOCX, PDF, HTML or mail uses Python.
 #   --ollama URL        model server (default: OLLAMA_HOST, else http://127.0.0.1:11434)
 #   --model NAME        answer and planner model (default: the saved choice, else the built-in default)
 #   --embed-model NAME  search model (default: the saved choice; a library keeps the one it was indexed with)

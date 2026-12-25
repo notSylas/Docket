@@ -112,3 +112,10 @@ Native questions run one at a time but do not use `kernel/gate.rs`, so a questio
 ## Desktop harness (26 December 2026)
 - `scripts/qa/suites/desktop.py` still looks for a window titled "Docket"; the window is "Kivon", so the suite cannot start.
 - `kernel::actions::a_restart_never_resumes_and_one_journal_has_one_owner` fails intermittently in the full library run.
+
+## What still starts Python by default (26 December 2026, `scripts/qa/rust/default_paths.py`)
+- Importing DOCX, PDF, HTML or mail; upgrading a library with an older schema (Alembic).
+- `./docket backup` and `restore`, and the installed `docket` command (doctor, reindex, config) and its launch scripts.
+- `voice/kivon/lookup.py` is no longer started by anything (its owner can delete it).
+- A library created by the service takes its schema from `knowledge/src/schema.sql`; a new migration must regenerate it
+  (`tests/unit/test_native_schema.py` fails until then).
