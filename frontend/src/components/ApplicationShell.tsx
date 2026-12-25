@@ -9,8 +9,9 @@ import { Aurora } from './Aurora.tsx';
 import { ConversationComposer, type Draft } from './ConversationComposer.tsx';
 import { ConversationWorkspace } from './ConversationWorkspace.tsx';
 import { EvidencePanel } from './EvidencePanel.tsx';
+import { HistoryList } from './HistoryList.tsx';
 import { VoiceButtons, VoiceLines } from './FloatingDock.tsx';
-import { CloseIcon, ComposeIcon, InternetIcon, MicIcon, MuteIcon, SettingsIcon, TrashIcon } from './icons.tsx';
+import { CloseIcon, ComposeIcon, InternetIcon, MicIcon, MuteIcon, SettingsIcon } from './icons.tsx';
 import { KivonPresence, type Suggestion } from './KivonPresence.tsx';
 import { LibraryPanel } from './LibraryPanel.tsx';
 import { ModelReadiness } from './ModelReadiness.tsx';
@@ -206,7 +207,6 @@ export function ApplicationShell() {
     return () => { live = false; clearTimeout(timer); };
   }, [taken, answering, state.busy === null]);
 
-  const [search, setSearch] = useState('');
   const [going, setGoing] = useState<string[]>([]);
   const settle = (id: string) => setGoing(all => all.filter(x => x !== id));
   const forget = (id: string, title: string) => {
@@ -382,7 +382,6 @@ export function ApplicationShell() {
   const waiting = (activity?.memory.proposals.length ?? 0) + (activity?.actions.actions.filter(a => a.state === 'awaiting_approval').length ?? 0) + (activity?.memory.notices.length ?? 0);
   const elsewhere = waiting - asked.length - mine.filter(a => a.state === 'awaiting_approval').length - (activity?.memory.notices.length ?? 0);
   const chatting = state.turns.length > 0 || mine.length > 0 || asked.length > 0;
-  const listed = history?.conversations.filter(c => !going.includes(c.id) && (c.title || 'New conversation').toLowerCase().includes(search.trim().toLowerCase())) ?? [];
 
   return (
     <div id="app" style={zoom === 1 ? undefined : { zoom, height: `calc(100dvh / ${zoom})` }} className={[mode, reduced && 'reduced', low && 'low', suspended && 'suspended'].filter(Boolean).join(' ')}>
@@ -475,18 +474,9 @@ export function ApplicationShell() {
               </div>
               <div className="drawer-content" tabIndex={0}>
             {state.panel === 'evidence' && state.evidence && <EvidencePanel {...state.evidence} onChunk={chunkId => dispatch({ type: 'evidence', taskId: state.evidence!.taskId, chunkId, chunks: state.evidence!.chunks })} onBack={() => open('conversation')} />}
-            {state.panel === 'history' && history && <>
-              <input className="search" type="search" autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" />
-              {listed.map(c => (
-                <div className="past" key={c.id}>
-                  <button className="historyrow" onClick={() => select(c.id)} disabled={state.busy !== null}><strong>{c.title || 'New conversation'}</strong><small>{c.turns} {c.turns === 1 ? 'question' : 'questions'}{c.id === history.current ? ' · current' : ''}</small></button>
-                  <button onClick={() => forget(c.id, c.title || 'New conversation')} disabled={state.busy !== null} aria-label={`Delete ${c.title || 'New conversation'}`} data-tip={state.busy !== null ? 'Stop the current answer first' : 'Delete'}><TrashIcon /></button>
-                </div>
-              ))}
-              {search && !listed.length && <p className="empty">Nothing matches “{search}”.</p>}
-            </>}
+            {state.panel === 'history' && <HistoryList history={history} hidden={going} busy={state.busy !== null} onSelect={select} onDelete={forget} />}
             {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} importing={importing} />}
-            {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} />}
+            {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} onAsk={text => { dispatch({ type: 'panel', panel: '' }); window.setTimeout(() => write(text, 'add'), 0); }} />}
               </div>
             </div>
           </section>
