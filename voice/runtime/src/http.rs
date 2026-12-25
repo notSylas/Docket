@@ -63,7 +63,8 @@ pub fn request(port: u16, method: &str, path: &str, ctype: &str, body: &[u8], ca
     if let Some(c) = cancel {
         c.register(&s)?;
     }
-    let mut b = send(s, method, path, ctype, "", body)?;
+    let token = if crate::proc::is_helper(port) { format!("X-Docket-Token: {}\r\n", crate::proc::helper_token()) } else { String::new() };
+    let mut b = send(s, method, path, ctype, &token, body)?;
     if b.status != 200 {
         let mut msg = String::new();
         let _ = (&mut b).take(400).read_to_string(&mut msg);
@@ -80,6 +81,16 @@ pub fn unix_request(socket: &Path, method: &str, path: &str, accept: &str, body:
         c.register(&s)?;
     }
     send(s, method, path, "application/json", &format!("Accept: {accept}\r\n"), body)
+}
+
+/// A short GET whose caller cannot afford to wait: each read gives up after `wait`.
+pub fn unix_request_within(socket: &Path, path: &str, wait: Duration) -> anyhow::Result<Body> {
+    let s = UnixStream::connect(socket)?;
+    s.set_read_timeout(Some(wait))?;
+    s.set_write_timeout(Some(wait))?;
+    let b = send(s, "GET", path, "application/json", "Accept: application/json\r\n", b"")?;
+    anyhow::ensure!(b.status == 200, "HTTP {} for {path}", b.status);
+    Ok(b)
 }
 
 fn send<S: Read + Write + Send + 'static>(mut s: S, method: &str, path: &str, ctype: &str, extra: &str, body: &[u8]) -> anyhow::Result<Body> {

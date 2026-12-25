@@ -12,6 +12,11 @@ const LEADING: [&str; 33] = ["see", "check", "open", "read", "in", "from", "this
 
 /// "Harbor-Sales-2026.xlsx" -> "the Harbor Sales spreadsheet"; "Supplier-Agreement.docx" -> "the Supplier Agreement".
 pub fn source_phrase(file_name: &str) -> anyhow::Result<String> {
+    phrase(file_name, false)
+}
+
+/// `all_parts`: keep the years, quarters, numbers and "draft"/"final" that set this file apart from another.
+fn phrase(file_name: &str, all_parts: bool) -> anyhow::Result<String> {
     let (stem, extension) = match file_name.rsplit_once('.') {
         Some((stem, ext)) if !stem.is_empty() => (stem, ext),
         _ => (file_name, ""),
@@ -24,21 +29,37 @@ pub fn source_phrase(file_name: &str) -> anyhow::Result<String> {
             kept.push(*w);
         }
     }
-    if kept.is_empty() {
+    if kept.is_empty() || all_parts {
         kept = parts;
     }
     let mut name = kept.join(" ");
     let extension = extension.to_lowercase();
-    if kept.last().is_some_and(|w| { let w = w.to_lowercase(); w != "terms" && !ARTICLE_NOUNS.contains(&w.as_str()) }) {
+    if kept.last().is_some_and(|w| { let w = w.to_lowercase(); w != "terms" && !ARTICLE_NOUNS.contains(&w.as_str()) }) || (all_parts && !kept.iter().any(|w| ARTICLE_NOUNS.contains(&w.to_lowercase().as_str()))) {
         name += match extension.as_str() { "xlsx" | "xlsm" | "xls" | "csv" | "tsv" => " spreadsheet", "pptx" | "ppt" => " presentation", _ => " document" };
     }
     Ok(format!("the {name}"))
 }
 
+/// Each file as it is named aloud. Files whose short names would collide are named with what tells them apart, so that
+/// two versions are never announced as one document.
+pub fn distinct_phrases(file_names: &[String]) -> anyhow::Result<Vec<String>> {
+    // One phrase per name given; a name listed twice is one file and does not collide with itself.
+    let mut files: Vec<&String> = vec![];
+    for n in file_names {
+        if !files.contains(&n) {
+            files.push(n);
+        }
+    }
+    let short = files.iter().map(|n| phrase(n, false)).collect::<anyhow::Result<Vec<_>>>()?;
+    file_names.iter().map(|n| {
+        let p = phrase(n, false)?;
+        if short.iter().filter(|x| **x == p).count() > 1 { phrase(n, true) } else { Ok(p) }
+    }).collect()
+}
+
 pub fn sources_phrase(file_names: &[String]) -> anyhow::Result<String> {
     let mut names: Vec<String> = vec![];
-    for n in file_names {
-        let p = source_phrase(n)?;
+    for p in distinct_phrases(file_names)? {
         if !names.contains(&p) {
             names.push(p);
         }
@@ -69,7 +90,10 @@ fn currency(code: &str) -> &'static str {
 
 /// One sentence in, the same sentence as it should be spoken ("" when it exists only for the screen).
 pub fn spoken_clean(text: &str, keep_names: bool) -> anyhow::Result<String> {
-    if found(re!(r"(?i)^\s*(?:computed by docket\b|source[s]?\s*:|citations?\s*:|derived from\b|evidence\s*:|based on the table in\b)"), text)? {
+    // "Based on the table in X, revenue was 5." says something after its preamble; only the preamble is for the screen.
+    let text = rep(re!(r"(?i)^\s*based on the table in [^,]+,\s*(?=\S)"), text, "")?;
+    let text = text.as_str();
+    if found(re!(r"(?i)^\s*(?:computed by docket\b|source[s]?\s*:|citations?\s*:|derived from\b|evidence\s*:|based on the table in [^,]*$)"), text)? {
         return Ok(String::new());
     }
     let t = rep(re!(r"(?i)\b(?:doc|ev|src|chk|imp|task)_[0-9a-f]{6,}\b|#chk_[0-9a-f]+"), text, "")?;
@@ -85,11 +109,13 @@ pub fn spoken_clean(text: &str, keep_names: bool) -> anyhow::Result<String> {
         let t = sub(file, &t, |c| say_file(group(c, 0)))?;
         rep(re!(r"(?i)\b(the\s+)(?=the\s)"), &t, "")?
     };
-    let t = rep(re!(r"(?i),?\s*\(?\b(?:on\s+)?(?:the\s+)?(?:sheet|tab|worksheet)\s+[\w ]{1,30}?\)?(?=[.,;:!?]|$|\s+(?:and|where|in|for)\b)"), &t, "")?;
+    // A sheet or row given as an aside is for the screen. One the sentence is about ("on sheet Budget it was 6") is said.
+    let t = rep(re!(r"(?i)\s*\((?:on\s+)?(?:the\s+)?(?:sheet|tab|worksheet)\s+[\w ]{1,30}\)|,\s*(?:sheet|tab|worksheet)\s+[\w ]{1,30}(?=[.;!?]?$)"), &t, "")?;
     let t = sub(re!(r"(\d)\s*(USD|EUR|GBP|INR)\b"), &t, |c| Ok(format!("{} {}", group(c, 1), currency(group(c, 2)))))?;
     let t = sub(re!(r"\s*\((USD|EUR|GBP|INR)\)"), &t, |c| Ok(format!(" (in {})", currency(group(c, 1)))))?;
-    let t = rep(re!(r"(?i),?\s*\(?\brows?\s+\d+(?:\s*(?:,|and|to|-)\s*\d+)*\)?"), &t, "")?;
-    let t = rep(re!(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b"), &t, "")?;
+    let t = rep(re!(r"(?i)\s*\(rows?\s+\d+(?:\s*(?:,|and|to|-)\s*\d+)*\)|,\s*rows?\s+\d+(?:\s*(?:,|and|to|-)\s*\d+)*(?=[.;!?]?$)"), &t, "")?;
+    // An identifier written LIKE_THIS may be the answer itself: its words are said.
+    let t = sub(re!(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b"), &t, |c| Ok(group(c, 0).replace('_', " ")))?;
     let t = rep(re!(r"\b\w+(?:\.\w+)*\(\)"), &t, "")?;
     let t = rep(re!(r"\(\s*\)|\[\s*\]"), &t, "")?;
     let t = rep(re!(r"\s+([.,;:!?])"), &t, "${1}")?;

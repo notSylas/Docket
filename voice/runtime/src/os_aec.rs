@@ -24,10 +24,12 @@ impl OsEchoCancel {
             }
         }
         let (src, sink) = (pactl(&["get-default-source"])?, pactl(&["get-default-sink"])?);
+        // The devices the person chose, when they did, are what gets cancelled (V48).
+        let (from, to) = (master(std::env::var("PULSE_SOURCE").ok(), &src), master(std::env::var("PULSE_SINK").ok(), &sink));
         let pid = std::process::id();
         let (mic, out) = (format!("{PREFIX}mic_{pid}"), format!("{PREFIX}sink_{pid}"));
         let module = pactl(&["load-module", "module-echo-cancel", "aec_method=webrtc", &format!("source_name={mic}"),
-                             &format!("sink_name={out}"), &format!("source_master={src}"), &format!("sink_master={sink}")])?;
+                             &format!("sink_name={out}"), &format!("source_master={from}"), &format!("sink_master={to}")])?;
         let mut cmd = Command::new("sh");
         cmd.args(["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.5; done; pactl unload-module \"$2\" 2>/dev/null", "watch",
                   &pid.to_string(), &module])
@@ -50,10 +52,23 @@ impl OsEchoCancel {
     }
 }
 
+fn master(chosen: Option<String>, default: &str) -> String {
+    chosen.filter(|c| !c.is_empty()).unwrap_or_else(|| default.to_string())
+}
+
 impl Drop for OsEchoCancel {
     fn drop(&mut self) {
         let _ = pactl(&["unload-module", &self.module]);
         let _ = self.watcher.kill();
         let _ = self.watcher.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_chosen_device_is_cancelled_else_the_default() {
+        assert_eq!(super::master(Some("usb_mic".into()), "built_in"), "usb_mic");
+        assert_eq!(super::master(None, "built_in"), "built_in");
     }
 }

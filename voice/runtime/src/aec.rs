@@ -67,10 +67,15 @@ impl Aec {
 
     /// `mic` and `far` must each hold FRAME samples.
     pub fn process(&mut self, mic: &[f32], far: &[f32], delay_ms: i32) -> Vec<f32> {
+        self.cancel(mic, far, delay_ms).unwrap_or_else(|| mic.to_vec())
+    }
+
+    /// None when the canceller failed on this frame: what the microphone heard may then be our own voice.
+    pub fn cancel(&mut self, mic: &[f32], far: &[f32], delay_ms: i32) -> Option<Vec<f32>> {
         let (m, f) = (to_i16(mic), to_i16(far));
         let mut out = [0i16; FRAME];
         match self {
-            Aec::None => return mic.to_vec(),
+            Aec::None => return Some(mic.to_vec()),
             Aec::Speex { echo, pre } => unsafe {
                 speex_echo_cancellation(*echo, m.as_ptr(), f.as_ptr(), out.as_mut_ptr());
                 if !pre.is_null() {
@@ -79,11 +84,29 @@ impl Aec {
             },
             Aec::WebRtc(h) => unsafe {
                 if wa_process(*h, m.as_ptr(), f.as_ptr(), out.as_mut_ptr(), delay_ms) != 0 {
-                    return mic.to_vec();
+                    return None;
                 }
             },
         }
-        out.iter().map(|&s| s as f32 / 32768.0).collect()
+        Some(out.iter().map(|&s| s as f32 / 32768.0).collect())
+    }
+}
+
+/// Whether echo cancellation can be relied on. One failed frame makes it untrusted for a second.
+#[derive(Default)]
+pub struct EchoHealth {
+    failed: Option<std::time::Instant>,
+}
+
+impl EchoHealth {
+    pub fn note(&mut self, ok: bool, now: std::time::Instant) {
+        if !ok {
+            self.failed = Some(now);
+        }
+    }
+
+    pub fn ok(&self, now: std::time::Instant) -> bool {
+        self.failed.is_none_or(|t| now.saturating_duration_since(t) >= std::time::Duration::from_secs(1))
     }
 }
 
@@ -107,6 +130,16 @@ impl Drop for Aec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failing_canceller_is_not_trusted_until_it_recovers() {
+        let (mut h, t) = (EchoHealth::default(), std::time::Instant::now());
+        assert!(h.ok(t));
+        h.note(false, t);
+        h.note(true, t);
+        assert!(!h.ok(t + std::time::Duration::from_millis(900)));
+        assert!(h.ok(t + std::time::Duration::from_millis(1100)));
+    }
 
     /// Synthetic echo (delayed, attenuated noise) must be reduced once the filter has adapted.
     #[test]

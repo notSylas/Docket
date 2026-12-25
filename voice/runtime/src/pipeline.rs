@@ -63,6 +63,8 @@ pub struct Core {
     pub doubtful: AtomicBool,
     /// A "stop listening" request: the microphone is turned off once the reply has been said.
     pub deafen: AtomicBool,
+    /// The recording about to be recognised was cut off at the length limit: it is confirmed, not sent as it is.
+    pub cut_off: AtomicBool,
     /// The listening mode is push-to-talk (kept up to date by the control loop).
     pub push_to_talk: AtomicBool,
     /// The last reply asked the person something.
@@ -92,12 +94,28 @@ pub struct Pending {
     pub alternative: Option<String>,
     /// Replies that did not choose anything.
     pub strikes: u8,
+    /// What the recogniser delivered, sent with whichever reading is chosen.
+    pub heard: Value,
+    /// When it was asked, and what it would have been asked about.
+    pub at: Instant,
+    pub context: String,
+}
+
+/// How long "which did you mean?" stays open.
+const PENDING_FOR: std::time::Duration = std::time::Duration::from_secs(60);
+
+impl Pending {
+    pub fn current(&self, core: &Core) -> bool {
+        self.at.elapsed() < PENDING_FOR && self.context == core.brain.context_stamp()
+    }
 }
 
 pub enum Input {
     /// 16 kHz utterance and the instant its audio ended (for end-to-end latency).
     Audio(Vec<f32>, Instant),
     Text(String),
+    /// A reading the person has just chosen, with what the recogniser delivered for it.
+    Confirmed(String, Value),
     /// A fixed phrase of our own.
     Phrase(&'static str),
     /// Two short notes: listening for the request. Speech here would cover its first words.
@@ -202,11 +220,17 @@ pub fn words_fit_audio(text: &str, seconds: f64) -> bool {
     words <= 3.0 + seconds * 5.0
 }
 
-/// Text recognizers are known to invent from silence or weak speech.
+/// Text recognizers are known to invent from silence or weak speech. Only when it is all that was "said": a request about
+/// those words ("who wrote please subscribe in the memo?") is a request.
 pub fn is_known_hallucination(text: &str) -> bool {
-    let t = text.to_lowercase();
-    ["thanks for watching", "thank you for watching", "please subscribe", "like and subscribe", "subtitles by", "transcribed by", "i am kivon and i"]
-        .iter().any(|p| t.contains(p))
+    let t = words_of(text).join(" ");
+    let mut rest = format!(" {t} ");
+    for p in ["thanks for watching", "thank you for watching", "please subscribe to the channel", "please subscribe", "like and subscribe"] {
+        rest = rest.replace(&format!(" {p} "), " ");
+    }
+    let only_phrases = rest != format!(" {t} ") && rest.split_whitespace().all(|w| matches!(w, "and" | "so" | "okay" | "ok" | "bye" | "thank" | "thanks" | "you"));
+    let credit = (t.starts_with("subtitles by ") || t.starts_with("transcribed by ")) && t.split(' ').count() <= 6;
+    only_phrases || credit || t.starts_with("i am kivon and i") || t.contains(" i am kivon and i ")
 }
 
 /// Short phrases the larger recognisers write when the audio holds no speech at all (measured on pure noise). Real speech
@@ -369,8 +393,14 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
     let mut t = serde_json::Map::new();
     let pressed = core.pressed.swap(false, Ordering::SeqCst);
     let doubtful = core.doubtful.swap(false, Ordering::SeqCst);
+    let cut_off = core.cut_off.swap(false, Ordering::SeqCst);
+    let mut recognised: Option<Value> = None;
     let (question, origin) = match input {
         Input::Text(q) => (q, submitted),
+        Input::Confirmed(q, meta) => {
+            recognised = Some(meta);
+            (q, submitted)
+        }
         Input::Chime => {
             chime(core, turn);
             return Ok(Value::Object(t));
@@ -388,18 +418,34 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             ev.transcribing.store(true, Ordering::SeqCst);
             let main = core.stt.transcribe(&pcm, &turn.cancel);
             ev.transcribing.store(false, Ordering::SeqCst);
-            let main: Transcript = main?;
+            // One recogniser failing is not the end of the request: a different one is tried, and what it heard is asked about.
+            let mut primary_failed = false;
+            let main: Transcript = match (main, &core.checker) {
+                (Ok(t), _) => t,
+                (Err(e), Some(c)) if !turn.cancel.is_cancelled() && !same_recogniser(core) => {
+                    ev.content(turn, "recogniser_failed", json!({"which": "primary", "error": e.to_string()}));
+                    primary_failed = true;
+                    c.transcribe(&pcm, &turn.cancel)?
+                }
+                (Err(e), _) => return Err(e),
+            };
             ev.stamp(Stage::AsrFinal);
             let secs = pcm.len() as f64 / 16000.0;
             let woke_early = crate::wake::parse(&main.text, &core.wake_names).filter(|w| !w.command.is_empty());
             let cmd_words = command_words(&main.words, woke_early.as_ref().map(|w| w.prefix.as_str()));
-            let why = second_opinion_reason(core, &main, secs, &cmd_words);
+            let why = second_opinion_reason(core, &main, secs, &cmd_words).filter(|_| !primary_failed);
             let second = match (&core.checker, why) {
                 (Some(c), Some(_)) => Some(c.transcribe(&pcm, &turn.cancel)),
                 _ => None,
             };
             t.insert("second_recognizer".into(), json!(why.unwrap_or("not needed")));
-            let second = second.transpose()?;
+            let second = match second {
+                Some(Err(e)) if !turn.cancel.is_cancelled() => {
+                    ev.content(turn, "recogniser_failed", json!({"which": "second", "error": e.to_string()}));
+                    None
+                }
+                other => other.transpose()?,
+            };
             // The wake phrase is not part of the request. The raw transcripts are kept; only the verified prefix is removed.
             let mut raw = main.text.clone();
             if core.named_interrupt.swap(false, Ordering::SeqCst) {
@@ -455,7 +501,10 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 t.insert("heard_second".into(), json!(s.text));
             }
             // A reply to "which did you mean?" is matched before anything else.
-            let waiting = core.awaiting.lock().unwrap().take();
+            let mut waiting = core.awaiting.lock().unwrap().take();
+            if let Some(p) = waiting.take_if(|p| !p.current(core)) {
+                ev.content(turn, "transcript_decision", json!({"original": p.original, "how": "expired"}));
+            }
             if let Some(mut p) = waiting {
                 if let Some(choice) = spoken_choice(&heard) {
                     let sent = match choice {
@@ -467,7 +516,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     match (sent, choice) {
                         (Some(q), _) => {
                             core.confirm_rounds.store(0, Ordering::SeqCst);
-                            return run_turn(core, turn, Input::Text(q), show);
+                            return run_turn(core, turn, Input::Confirmed(q, p.heard), show);
                         }
                         (None, Choice::Unclear) if p.strikes < 1 => {
                             p.strikes += 1;
@@ -503,8 +552,9 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 return Ok(Value::Object(t));
             }
             // The kernel keeps what was heard next to what was sent, and asks when a short utterance is doubtful.
-            core.brain.heard(json!({"raw": raw, "confidence": cmd_words.iter().map(|w| w.1).fold(None::<f64>, |a, b| Some(a.map_or(b, |a| a.min(b)))),
-                                    "second": second_text}));
+            let meta = json!({"raw": raw, "confidence": cmd_words.iter().map(|w| w.1).fold(None::<f64>, |a, b| Some(a.map_or(b, |a| a.min(b)))),
+                              "second": second_text});
+            recognised = Some(meta.clone());
             let heard = raw;
             if show {
                 println!("\nYou said: {heard}");
@@ -533,6 +583,17 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             if doubtful {
                 risks.push("very quiet or unclear".into());
             }
+            if primary_failed {
+                risks.push("the first recognizer failed".into());
+            }
+            // The second recogniser hearing nothing is a sign the words were invented, when the recording is weak as well.
+            if second_text.as_deref().is_some_and(|s| s.trim().is_empty()) && (seconds < 2.5 || cmd_words.iter().any(|w| w.1 < 0.6)) {
+                risks.push("the second recognizer heard nothing".into());
+            }
+            if cut_off {
+                core.events.say_on_screen("That reached the 30 second limit, so part of it may be missing.");
+                risks.push("cut off at the length limit".into());
+            }
             if held_sent && looks_unfinished(&text) {
                 risks.push("the sentence sounded unfinished".into());
             }
@@ -559,7 +620,8 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                              if alternative.is_some() { " or \"second\"" } else { "" }, if alternative.is_some() { " 2," } else { "" });
                 }
                 let question = clarification(&fix);
-                *core.awaiting.lock().unwrap() = Some(Pending { original: heard, proposed: text, alternative, strikes: 0 });
+                *core.awaiting.lock().unwrap() = Some(Pending { original: heard, proposed: text, alternative, strikes: 0, heard: meta,
+                                                                at: Instant::now(), context: core.brain.context_stamp() });
                 let spoken = wording::handle(&json!({"op": "tts", "text": question}));
                 say_now(core, turn, spoken["spoken"].as_str().unwrap_or(speech_plan::CHECK_TRANSCRIPT))?;
                 return Ok(Value::Object(t));
@@ -588,6 +650,8 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
         return Ok(Value::Object(t));
     }
 
+    // An approval prompt asked for now is not to be said once everything has been stopped.
+    let stops = core.player.stops();
     core.player.begin(turn.id);
     // A cancel that landed just before `begin` must not leave the queue open for this turn.
     if turn.cancel.is_cancelled() {
@@ -647,10 +711,11 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                             queue.push((p.to_string(), "progress"));
                         }
                     }
-                    Say::Notice(p) => queue.push((p, "notice")),
-                    Say::Approval(p) => queue.push((p, "approval")),
+                    // Task numbers, names and identifiers in a notice are put in words like those in an answer.
+                    Say::Notice(p) => queue.push((spoken_notice(&p, "There's a notice on your screen."), "notice")),
+                    Say::Approval(p) => queue.push((spoken_notice(&p, "Something is waiting for your approval. It's on your screen."), "approval")),
                 }
-                for (speech, kind) in queue {
+                for (speech, kind) in queue.into_iter().filter(|q| !q.0.is_empty()) {
                     // An acknowledgment is dropped if the person is talking; the answer waits for them to finish.
                     if kind == "progress" && core.hearing.load(Ordering::SeqCst) {
                         continue;
@@ -673,11 +738,14 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                         s.entry(first).or_insert_with(|| json!(ms(origin, Instant::now())));
                         if !turn.cancel.is_cancelled() {
                             ev.enter(crate::turn_policy::Phase::Speaking);
-                            ev.stamp(Stage::TtsFirstAudio);
+                            // "One moment" is not the answer: it has its own timing above.
+                            if kind != "progress" {
+                                ev.stamp(Stage::TtsFirstAudio);
+                            }
                         }
                     };
                     if kind == "approval" {
-                        synth_protected(core, turn, &speech, &mut on_first)?;
+                        synth_protected(core, turn, &speech, stops, &mut on_first)?;
                     } else {
                         synth(core, turn, &speech, kind != "progress", &mut on_first)?;
                     }
@@ -717,8 +785,8 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             withdrawn()
         });
         let outcome = if let Some(r) = replay {
-            Ok(Outcome { meta: json!({"replayed": true}), verified: Some(Box::new(r)), approvals: vec![], asks: false })
-        } else { ev.stamp(Stage::Intent); core.brain.answer(&history, &question, &turn.cancel, &mut |p| match p {
+            Ok(Outcome { meta: json!({"replayed": true}), verified: Some(Box::new(r)), ..Default::default() })
+        } else { ev.stamp(Stage::Intent); core.brain.heard(recognised.take()); core.brain.answer(&history, &question, &turn.cancel, &mut |p| match p {
             Progress::Token(tok) => {
                 ev.stamp(Stage::FirstToken);
                 t.entry("llm_first_token").or_insert_with(|| json!(ms(origin, Instant::now())));
@@ -734,13 +802,13 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     let _ = std::io::stdout().flush();
                 }
                 answer.push_str(tok);
+                acked.store(true, Ordering::SeqCst); // the answer itself is being said: no "one moment" after it
                 for c in chunks.push(tok) {
                     t.entry("first_sentence").or_insert_with(|| json!(ms(origin, Instant::now())));
                     let _ = tx.send(Say::Sentence(c));
                 }
             }
             Progress::Phase(phase) => {
-                ev.stamp(Stage::FirstToken);
                 if !ev.content(turn, "phase", json!(phase)) {
                     return;
                 }
@@ -757,6 +825,11 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             }
         }) };
         if !turn.cancel.is_cancelled() {
+            // What was streamed is said before anything about the result.
+            if let Some(c) = chunks.finish() {
+                t.entry("first_sentence").or_insert_with(|| json!(ms(origin, Instant::now())));
+                let _ = tx.send(Say::Sentence(c));
+            }
             if let Ok(o) = &outcome {
                 core.clarifying.store(o.asks, Ordering::SeqCst);
                 for a in &o.approvals {
@@ -776,10 +849,18 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                             core.sleep.store(true, Ordering::SeqCst);
                         }
                         answer = r.answer.clone();
-                        let mut plan = speech_plan::plan(r);
+                        // Part of it may have been said already, from drafts. Only the rest is said; if the finished reply
+                        // is a different one, that is said before it.
+                        let rest = r.answer.strip_prefix(o.said.as_str()).filter(|_| !o.said.is_empty())
+                            .map(|rest| docket_proto::api::AskResult { answer: rest.trim().to_string(), ..(**r).clone() });
+                        if !o.said.is_empty() && rest.is_none() {
+                            let _ = tx.send(Say::Notice("Let me correct that.".into()));
+                        }
+                        let drafted = rest.is_some();
+                        let mut plan = speech_plan::plan(rest.as_ref().unwrap_or(r));
                         // What is said is composed from the verified answer (inventories, lists, refusals, long answers); the screen
                         // keeps the whole of it. A computed difference has its own exact wording, and a warned answer is read in full.
-                        if !r.answer.contains("Difference (first minus second)") && speech_plan::page_summary(r).is_none() {
+                        if !drafted && !r.answer.contains("Difference (first minus second)") && speech_plan::page_summary(r).is_none() {
                             let warned = !r.warning_codes.is_empty() || r.completeness.as_ref().is_some_and(|c| c.status != "verified");
                             {
                                 let v = wording::handle(&json!({"op": "compose", "question": question, "answer": r.answer,
@@ -861,10 +942,6 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     }
                 }
             }
-            if let Some(c) = chunks.finish() {
-                t.entry("first_sentence").or_insert_with(|| json!(ms(origin, Instant::now())));
-                let _ = tx.send(Say::Sentence(c));
-            }
         }
         drop(tx);
         (outcome, speaker.join().expect("speech thread panicked"))
@@ -917,6 +994,12 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
     Ok(Value::Object(t))
 }
 
+/// A notice as it is said: normalised like an answer, or `instead` when it cannot be said faithfully.
+fn spoken_notice(text: &str, instead: &str) -> String {
+    let v = wording::handle(&json!({"op": "tts", "text": text, "keep_names": true}));
+    v["spoken"].as_str().unwrap_or(instead).to_string()
+}
+
 /// Synthesize one utterance into the playback queue.
 fn synth(core: &Core, turn: &Turn, speech: &str, keep: bool, on_first: &mut dyn FnMut()) -> anyhow::Result<()> {
     if !core.speak_replies.load(Ordering::SeqCst) {
@@ -931,7 +1014,11 @@ fn synth(core: &Core, turn: &Turn, speech: &str, keep: bool, on_first: &mut dyn 
     }
     let mut rs = Resampler::new(core.tts.rate(), core.player.rate);
     let mut out = Vec::new();
+    let stops = core.player.stops();
     let r = core.tts.synthesize(speech, &turn.cancel, &mut |pcm| {
+        if core.player.stops() != stops || !core.speak_replies.load(Ordering::SeqCst) {
+            return false;
+        }
         on_first();
         if let (true, Some(c)) = (keep, core.capture.as_ref()) {
             c.lock().unwrap().extend_from_slice(pcm);
@@ -955,9 +1042,10 @@ fn synth(core: &Core, turn: &Turn, speech: &str, keep: bool, on_first: &mut dyn 
 }
 
 /// An approval prompt: synthesized whole, on its own cancellation, then queued as uninterruptible audio. A person talking
-/// over the reply cancels the turn but not this question; "stop" flushes everything, this included.
-fn synth_protected(core: &Core, turn: &Turn, speech: &str, on_first: &mut dyn FnMut()) -> anyhow::Result<()> {
-    if !core.speak_replies.load(Ordering::SeqCst) {
+/// over the reply cancels the turn but not this question; "stop" flushes everything, this included, also while the
+/// question is still being synthesized.
+fn synth_protected(core: &Core, turn: &Turn, speech: &str, stops: u64, on_first: &mut dyn FnMut()) -> anyhow::Result<()> {
+    if !core.speak_replies.load(Ordering::SeqCst) || core.player.stops() != stops {
         return Ok(()); // the question is on screen, where it is answered anyway
     }
     core.voiced.lock().unwrap().push_back(speech.to_string());
@@ -968,14 +1056,17 @@ fn synth_protected(core: &Core, turn: &Turn, speech: &str, on_first: &mut dyn Fn
         out.clear();
         rs.push(pcm, &mut out);
         all.extend_from_slice(&out);
-        true
+        core.player.stops() == stops
     })?;
+    if core.player.stops() != stops {
+        return Ok(());
+    }
     out.clear();
     rs.flush(&mut out);
     all.extend_from_slice(&out);
     on_first();
     if core.wait_playback {
-        core.player.push_protected(&all);
+        core.player.push_protected(&all, stops);
         // Held until heard, but not past an explicit stop (which empties the queue).
         while core.player.protected_queued() > 0 && !turn.cancel.is_cancelled() {
             std::thread::sleep(std::time::Duration::from_millis(10));
@@ -1169,5 +1260,27 @@ mod filler_tests {
         for no in ["Okay, what was March?", "Thank you, and April?", "Yes.", "No."] {
             assert!(!is_silence_filler(no), "{no}");
         }
+    }
+}
+
+#[cfg(test)]
+mod phrase_tests {
+    #[test]
+    fn a_known_invention_is_dropped_only_when_it_is_the_whole_utterance() {
+        for invented in ["Thanks for watching!", "Please subscribe.", "Thank you for watching, bye.", "Subtitles by the Amara community"] {
+            assert!(super::is_known_hallucination(invented), "{invented}");
+        }
+        for real in ["Who wrote please subscribe in the memo?", "Draft a line saying thanks for watching our demo", "Were the minutes transcribed by Priya or by the whole team yesterday?"] {
+            assert!(!super::is_known_hallucination(real), "{real}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod notice_tests {
+    #[test]
+    fn a_notice_is_normalised_like_an_answer_before_it_is_spoken() {
+        let said = super::spoken_notice("Task 3 is **waiting** for your approval.", "instead");
+        assert!(!said.contains('*') && said.contains("waiting"), "{said}");
     }
 }

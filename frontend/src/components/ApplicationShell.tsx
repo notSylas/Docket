@@ -253,7 +253,6 @@ export function ApplicationShell() {
   const settings = state.panel === 'settings' || state.panel === 'voice';
 
   // Space held in the chat, outside any control, talks; letting go sends.
-  const holding = useRef(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const at = e.target instanceof Element ? e.target : document.body;
@@ -267,7 +266,7 @@ export function ApplicationShell() {
       }
       if (e.key === ' ' && chat && !control && !e.altKey) {
         e.preventDefault();
-        if (!e.repeat && !talking) { holding.current = voice.running; talk.onMic(); }
+        if (!e.repeat && !talking) talk.hold();
         return;
       }
       // A letter typed anywhere in the conversation starts a request with it.
@@ -275,12 +274,13 @@ export function ApplicationShell() {
       // Escape closes what is on top first; it stops the answer only when nothing is over the chat.
       if (e.key === 'Escape') { if (state.panel && state.panel !== 'conversation') dispatch({ type: 'panel', panel: '' }); else if (state.busy || talking) stop(); else if (state.panel) dispatch({ type: 'panel', panel: '' }); }
     };
-    const up = (e: KeyboardEvent) => {
-      if (e.key === ' ' && holding.current) { holding.current = false; void talk.tell('ptt end'); }
-    };
+    // A release is also assumed when the window loses the keyboard: its keyup would never arrive.
+    const up = (e: KeyboardEvent) => { if (e.key === ' ') talk.release(); };
+    const gone = () => talk.release();
     window.addEventListener('keydown', key);
     window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', key); window.removeEventListener('keyup', up); };
+    window.addEventListener('blur', gone);
+    return () => { window.removeEventListener('blur', gone); window.removeEventListener('keydown', key); window.removeEventListener('keyup', up); };
   });
 
   const starting = talk.starting || talk.since > 0;

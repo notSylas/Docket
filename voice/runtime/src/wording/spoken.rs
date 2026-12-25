@@ -288,6 +288,10 @@ fn plain(t: &str) -> anyhow::Result<String> {
     let t = rep(citation, t, "")?;
     let t = rep(re!(r"\[([^\]]*)\]\([^)]*\)"), &t, "${1}")?;
     let t = rep(re!(r"^\s*(?:#{1,6}\s+|[*•]\s+|-\s+(?=[A-Za-z])|\d{1,2}[.)]\s+(?=[A-Z]))"), &t, "")?;
+    // Emphasis is paired asterisks around words. An asterisk between values is multiplication and is said.
+    let t = rep(re!(r"(?<![\w*)])\*\*(?=\S)(.+?)(?<=\S)\*\*(?![\w*(])"), &t, "${1}")?;
+    let t = rep(re!(r"(?<![\w*)])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?![\w*(])"), &t, "${1}")?;
+    let t = rep(re!(r"(?<=[\d)%])\s*[*×]\s*(?=[\d(₹$€-])|(?<=[\w)])\s+[*×]\s+(?=[\w(])"), &t, " times ")?;
     Ok(t.replace("**", "").replace("__", "").replace(['`', '*'], "").trim().to_string())
 }
 

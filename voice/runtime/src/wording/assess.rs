@@ -68,18 +68,6 @@ fn unit_value(w: &str) -> Option<i64> {
     ONES.iter().position(|x| *x == w).map(|i| i as i64)
 }
 
-/// The ten significant digits C's `%g` would print.
-fn significant(x: f64) -> String {
-    let trim = |s: &str| if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s.to_string() };
-    let scientific = format!("{x:.9e}");
-    let (mantissa, exponent) = scientific.split_once('e').expect("scientific form");
-    let exponent: i32 = exponent.parse().expect("exponent");
-    if !(-4..10).contains(&exponent) {
-        return format!("{}e{}{:02}", trim(mantissa), if exponent < 0 { '-' } else { '+' }, exponent.abs());
-    }
-    trim(&format!("{x:.*}", (9 - exponent).max(0) as usize))
-}
-
 fn say_number(tokens: &[String]) -> Option<Dec> {
     let t: Vec<&str> = tokens.iter().map(|t| match t.as_str() { "lakhs" => "lakh", "crores" => "crore", o => o }).collect();
     // "twenty twenty-five" and "nineteen ninety nine" are years, not sums
@@ -102,6 +90,9 @@ fn written(v: Dec) -> String {
 pub fn canonical(text: &str) -> anyhow::Result<String> {
     let s = text.to_lowercase().replace('\u{2019}', "'");
     let s = rep(re!(r"(?<=\d),(?=\d)"), &s, "")?;
+    // A sign is part of the figure: "-5", "negative five" and "minus 5" are one thing, and not the same thing as "5".
+    let s = rep(re!(r"(?<![\w.])[-\u{2212}](?=[₹$]?\d)"), &s, "minus ")?;
+    let s = rep(re!(r"\bnegative\b"), &s, "minus")?;
     let s = rep(re!(r"\bf\.?\s?y\.?(?=\W|\d)"), &s, "fy ")?;
     let s = rep(re!(r"\b(?:financial|fiscal) year\b"), &s, "fy ")?;
     let s = sub(re!(r"\bq\s?\.?\s?(one|two|three|four)\b"), &s, |c| Ok(format!("q{}", unit_value(group(c, 1)).unwrap_or(0))))?;
@@ -118,11 +109,19 @@ pub fn canonical(text: &str) -> anyhow::Result<String> {
     // "5 lakh" and "five lakh" are the same amount
     let amount = re!(r"\b(\d+(?:\.\d+)?)\s+(hundred|thousand|lakh|lakhs|million|crore|crores|billion)\b");
     let s = sub(amount, &s, |c| {
-        let multiplier: f64 = match group(c, 2) {
-            "hundred" => 1e2, "thousand" => 1e3, "lakh" | "lakhs" => 1e5, "million" => 1e6, "crore" | "crores" => 1e7, _ => 1e9,
+        let multiplier: i128 = match group(c, 2) {
+            "hundred" => 100, "thousand" => 1_000, "lakh" | "lakhs" => 100_000, "million" => 1_000_000, "crore" | "crores" => 10_000_000, _ => 1_000_000_000,
         };
-        let n: f64 = group(c, 1).parse()?;
-        Ok(if n < multiplier { format!("{} {}", significant((n * multiplier * 100.0).round() / 100.0), group(c, 2)) } else { group(c, 0).to_string() })
+        // Exact: a value too long to hold is left as written rather than rounded.
+        let scaled = Dec::parse(group(c, 1)).and_then(|n| Ok((n.integral().is_none_or(|w| w < multiplier), n.times(multiplier)?)));
+        Ok(match scaled {
+            Ok((true, v)) => {
+                let shown = v.show();
+                let shown = if shown.contains('.') { shown.trim_end_matches('0').trim_end_matches('.') } else { &shown };
+                format!("{shown} {}", group(c, 2))
+            }
+            _ => group(c, 0).to_string(),
+        })
     })?;
 
     let (mut out, mut run): (Vec<String>, Vec<String>) = (vec![], vec![]);
@@ -193,8 +192,8 @@ pub fn items(text: &str, vocabulary: &[String]) -> anyhow::Result<BTreeMap<Strin
         add(q.to_uppercase());
     }
     let c = rep(re!(r"\bq[1-4]\b"), &c, " ")?;
-    for n in all(re!(r"\d+(?:\.\d+)?"), &c)? {
-        add(if n.contains('.') { n.trim_end_matches('0').trim_end_matches('.').to_string() } else { n.to_string() });
+    for n in all(re!(r"(?:\bminus [₹$]?\s?)?\d+(?:\.\d+)?"), &c)? {
+        add(figure(n));
     }
     let said_words: Vec<&str> = c.split_whitespace().collect();
     for (i, w) in said_words.iter().enumerate() {
@@ -210,7 +209,18 @@ pub fn items(text: &str, vocabulary: &[String]) -> anyhow::Result<BTreeMap<Strin
         add("not".into());
     }
     let said = format!(" {} ", canonical(text)?);
+    let mut named = std::collections::BTreeSet::new();
     for name in vocabulary {
+        // Any distinguishing word of a document's name, not only its first two ("Harbor Sales" and "Harbor Costs").
+        let stem = name.rsplit_once('.').map_or(name.as_str(), |x| x.0).to_lowercase();
+        let words = all(re!(r"[a-z]+|\d+"), &stem)?;
+        // The leading pair is counted below; every other distinguishing word is counted here, once however many files have it.
+        let paired = if words.len() >= 2 && words[..2].iter().all(|w| w.chars().all(char::is_alphabetic) && *w != "q" && *w != "fy") { 2 } else { 0 };
+        for w in &words[paired..] {
+            if w.len() >= 4 && w.chars().all(char::is_alphabetic) && !GENERIC.contains(w) && said.contains(&format!(" {w} ")) {
+                named.insert(format!("name {w}"));
+            }
+        }
         // a document is named by its leading words: "board memo", "ops review"
         let stem = name.rsplit_once('.').map_or(name.as_str(), |x| x.0).to_lowercase();
         let lead: Vec<&str> = all(re!(r"[a-z]+|\d+"), &stem)?.into_iter()
@@ -222,7 +232,34 @@ pub fn items(text: &str, vocabulary: &[String]) -> anyhow::Result<BTreeMap<Strin
             }
         }
     }
+    for n in named {
+        add(n);
+    }
     Ok(got)
+}
+
+const GENERIC: [&str; 24] = ["final", "copy", "draft", "report", "document", "spreadsheet", "file", "notes", "summary", "plan", "data",
+    "list", "sheet", "pdf", "docx", "xlsx", "with", "from", "this", "that", "what", "have", "year", "month"];
+
+fn figure(n: &str) -> String {
+    let negative = n.starts_with("minus");
+    let digits: String = n.chars().filter(|c| c.is_ascii_digit() || *c == '.').collect();
+    let digits = if digits.contains('.') { digits.trim_end_matches('0').trim_end_matches('.') } else { &digits };
+    format!("{}{digits}", if negative { "-" } else { "" })
+}
+
+/// The material words in the order they were said. "From March to April" and "from April to March" count the same and
+/// mean the opposite.
+pub fn sequence(text: &str) -> anyhow::Result<Vec<String>> {
+    let c = canonical(text)?;
+    Ok(all(re!(r"(?:\bminus [₹$]?\s?)?\d+(?:\.\d+)?|\b(?:q[1-4]|january|february|march|april|june|july|august|september|october|november|december|more|less|higher|lower|greater|smaller|before|after|from|to|than|minus)\b"), &c)?
+        .into_iter().map(|t| if t.ends_with(|ch: char| ch.is_ascii_digit()) && !t.starts_with('q') { figure(t) } else { t.to_string() }).collect())
+}
+
+/// Words that look like the name of a person or place: capitalised away from the start of a sentence.
+pub fn names(text: &str) -> anyhow::Result<Vec<String>> {
+    Ok(all(re!(r"(?<=[\p{L}\p{N},;:] )\p{Lu}\p{Ll}{2,}"), text)?.into_iter()
+        .map(str::to_lowercase).filter(|w| !MONTHS.contains(&w.as_str())).collect())
 }
 
 pub struct Assessment {
@@ -247,12 +284,26 @@ pub fn assess(text: &str, alternative: Option<&str>, heard_words: &[(String, f64
         let b = items(alternative, vocabulary)?;
         mine = missing(&a, &b);
         theirs = missing(&b, &a);
+        // A name one reading has and the other does not contain at all, in any capitalisation.
+        let plain = |t: &str| t.to_lowercase().split(|c: char| !c.is_alphanumeric()).map(str::to_string).collect::<Vec<_>>();
+        let (spoken, other) = (plain(text), plain(alternative));
+        mine.extend(names(text)?.into_iter().filter(|n| !other.contains(n)));
+        theirs.extend(names(alternative)?.into_iter().filter(|n| !spoken.contains(n)));
+        if mine.is_empty() && theirs.is_empty() {
+            let (x, y) = (sequence(text)?, sequence(alternative)?);
+            // Only when the same material things were said: a difference in their number is found above.
+            let sorted = |v: &[String]| { let mut v = v.to_vec(); v.sort(); v };
+            if x != y && sorted(&x) == sorted(&y) {
+                (mine, theirs) = (x, y);
+            }
+        }
         if !mine.is_empty() || !theirs.is_empty() {
             risks.push("two recognizers disagree".to_string());
         }
     }
     for (w, p) in heard_words {
-        if *p < LOW_CONFIDENCE && !items(w, &[])?.is_empty() {
+        let named = names(text)?.iter().any(|n| w.to_lowercase().trim_matches(|c: char| !c.is_alphanumeric()) == n);
+        if *p < LOW_CONFIDENCE && (named || !items(w, &[])?.is_empty()) {
             risks.push(format!("unsure of '{}'", words(w)));
             break;
         }

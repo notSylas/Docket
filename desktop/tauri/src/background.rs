@@ -48,11 +48,23 @@ pub fn start(app: &tauri::App) {
         api.prevent_close();
         let _ = hidden.hide();
         // A closed window never leaves the microphone on.
-        tauri::async_runtime::spawn(async { let _ = voice::voice_stop().await; });
-        if !told.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            let _ = local::notify("Still running so reminders reach you. The microphone is off. Open or quit from the icon at the top of the screen.".into());
-        }
+        // Only what was confirmed is claimed; a microphone that could not be turned off is said every time.
+        let first = !told.swap(true, std::sync::atomic::Ordering::Relaxed);
+        std::thread::spawn(move || {
+            let off = voice::quiet().is_ok();
+            if first || !off {
+                let _ = local::notify(closing_words(off).into());
+            }
+        });
     });
+}
+
+fn closing_words(microphone_off: bool) -> &'static str {
+    if microphone_off {
+        "Still running so reminders reach you. The microphone is off. Open or quit from the icon at the top of the screen."
+    } else {
+        "Voice could not be turned off: the microphone may still be listening. Open Kivon, or stop the voice program where you started it."
+    }
 }
 
 /// Bring the window back, from wherever it went.
@@ -68,7 +80,13 @@ pub fn quit(app: &tauri::AppHandle) {
     window::keep();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let _ = voice::voice_stop().await;
+        let _ = crate::work(|| {
+            if voice::quiet().is_err() {
+                let _ = local::notify(closing_words(false).into());
+            }
+            Ok(())
+        })
+        .await;
         app.exit(0);
     });
 }
@@ -99,9 +117,7 @@ fn tray(app: &tauri::App) -> tauri::Result<Tray> {
             // Stopping the program closes the microphone; one started elsewhere can only be asked to stop listening.
             "mute" => {
                 tauri::async_runtime::spawn(async {
-                    if voice::voice_stop().await.is_err() {
-                        let _ = local::voice_command("mode off".into());
-                    }
+                    let _ = crate::work(voice::quiet).await;
                 });
             }
             "quit" => quit(app),

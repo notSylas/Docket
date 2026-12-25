@@ -142,7 +142,9 @@ impl DocketApp {
                     ui.horizontal(|ui| {
                         for (label, verb) in [("Accept", "accept"), ("Discard", "reject")] {
                             if ui.add_enabled(enabled, egui::Button::new(label)).clicked() {
-                                ask = Some((verb, text(p, "id").into(), None));
+                                // Agreement is bound to exactly what is shown here.
+                                let shown = (verb == "accept").then(|| text(p, "digest").to_string());
+                                ask = Some((verb, text(p, "id").into(), shown));
                             }
                         }
                     });

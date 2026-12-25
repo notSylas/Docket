@@ -33,7 +33,7 @@ elif [ "$what" = type ]; then
   cd "$vr" && .venv-kivon/bin/python -m kivon.cli --socket "$sock" ${rest[@]+"${rest[@]}"}
 else
   cfg() { "$vr/.venv-kivon/bin/python" -c "import tomllib,sys;c=tomllib.load(open('$vr/kivon/kivon.toml','rb'));print(c[sys.argv[1]][sys.argv[2]])" "$1" "$2"; }
-  "$vr/runtime/target/release/docket-voice-rd" talk --log "$vr/sessions/kivon.jsonl" --socket "$sock" --hands-free \
+  "$vr/runtime/target/release/docket-voice-rd" talk --answerer docket --log "$vr/sessions/kivon.jsonl" --socket "$sock" --hands-free \
     --assistant "$(cfg identity name)" --tts "$(cfg identity voice_engine)" --voice "$(cfg identity voice)" \
     --wake "$wake" --wake-names "$("$vr/.venv-kivon/bin/python" -c "import tomllib;print(','.join(tomllib.load(open('$vr/kivon/kivon.toml','rb'))['identity']['wake_names']))")" --sleep-after "$(cfg conversation sleep_after_s)" ${rest[@]+"${rest[@]}"}
 fi

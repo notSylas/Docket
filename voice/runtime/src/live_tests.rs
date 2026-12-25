@@ -57,7 +57,7 @@ impl Answerer for Brain {
         self.asked.lock().unwrap().push(q.to_string());
         on(Progress::Phase(docket_proto::api::Phase::Retrieving));
         Ok(Outcome { meta: json!({}), verified: Some(Box::new(AskResult { answer: "The notice period is thirty days.".into(), ..Default::default() })),
-                     approvals: self.approvals.clone(), asks: false })
+                     approvals: self.approvals.clone(), asks: false, said: String::new() })
     }
 }
 
@@ -70,7 +70,7 @@ fn core(brain: Brain) -> Option<Arc<Core>> {
         confirm_rounds: Default::default(), sleep: AtomicBool::new(false), last_sources: Mutex::new(vec![]), proactivity: "off".into(),
         offer: Mutex::new(None), offered: Mutex::new(vec![]), last_result: Mutex::new(None), voiced: Default::default(),
         assistant: "Docket".into(), wake_names: vec![], spot_names: vec![], hearing: AtomicBool::new(false),
-        named_interrupt: Default::default(), pressed: Default::default(), doubtful: Default::default(), deafen: Default::default(), push_to_talk: Default::default(),
+        named_interrupt: Default::default(), pressed: Default::default(), doubtful: Default::default(), deafen: Default::default(), cut_off: Default::default(), push_to_talk: Default::default(),
         clarifying: Default::default(), chiming: Default::default(), speak_replies: AtomicBool::new(true), wait_playback: true, capture: None,
     }))
 }
@@ -109,9 +109,11 @@ fn a_spoken_turn_walks_the_phases_stamps_every_stage_and_returns_to_listening() 
     assert!(!played.is_empty(), "the answer was spoken");
     assert_eq!(ev.phase(), Phase::Listening);
     assert_eq!(ev.rejected_transitions(), 0, "every step the production path takes is legal");
-    for stage in ["asr", "intent", "llm_first_token", "tts_first_audio"] {
+    for stage in ["asr", "intent", "tts_first_audio"] {
         assert!(record["stages_ms"][stage].is_number(), "{stage} missing: {record}");
     }
+    // This answerer reports only a phase: that is not a first token.
+    assert!(record["stages_ms"]["llm_first_token"].is_null(), "{record}");
     assert_eq!(out["interrupted"], json!(false));
 }
 
@@ -248,7 +250,7 @@ mod control_loop {
         fn audio(&self, frames: usize, voiced: bool) {
             for _ in 0..frames {
                 let (level, prob) = if voiced { (0.2, 0.99) } else { (0.0, 0.0) };
-                self.frames.send(Frame { pcm: vec![level; 512], prob, captured: Instant::now(), spot: vec![], spot2: vec![] }).unwrap();
+                self.frames.send(Frame { pcm: vec![level; 512], prob, captured: Instant::now(), spot: vec![], spot2: vec![], echo_ok: true }).unwrap();
             }
         }
         fn utterance(&self) {
@@ -306,6 +308,56 @@ mod control_loop {
         l.within(1000, "\"no_speech\"");
         std::thread::sleep(Duration::from_millis(300));
         assert!(l.core.voiced.lock().unwrap().iter().any(|s| s.contains("only heard silence")));
+        assert_eq!(l.count(SENT), 0);
+    }
+
+    #[test]
+    fn a_held_press_is_not_sent_by_a_pause_only_by_letting_go() {
+        let Some(l) = start("hold", Slow::new(ASK, 10), Slow::new(ASK, 10), None) else { return };
+        for c in ["mode ptt", "ptt hold"] {
+            l.cmds.send(c.into()).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        l.audio(40, true);
+        l.audio(150, false); // nearly five seconds of thinking
+        std::thread::sleep(Duration::from_millis(600));
+        assert_eq!(l.count(SENT), 0, "sent while still held");
+        l.cmds.send("ptt end".into()).unwrap();
+        l.within(2000, SENT);
+    }
+
+    #[test]
+    fn pressing_send_gets_quiet_speech_tried_like_waiting_does() {
+        let Some(l) = start("quiet", Slow::new(ASK, 10), Slow::new(ASK, 10), None) else { return };
+        for c in ["mode ptt", "ptt start"] {
+            l.cmds.send(c.into()).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        for _ in 0..40 {
+            l.frames.send(Frame { pcm: vec![0.02; 512], prob: 0.1, captured: Instant::now(), spot: vec![], spot2: vec![], echo_ok: true }).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        l.cmds.send("ptt end".into()).unwrap();
+        l.within(2000, SENT);
+    }
+
+    #[test]
+    fn a_request_cut_at_the_length_limit_says_so_in_every_mode() {
+        let Some(l) = start("long", Slow::new(ASK, 10), Slow::new(ASK, 10), None) else { return };
+        l.audio((16000usize * 30).div_ceil(512), true);
+        l.audio(30, false);
+        l.within(5000, "30 second limit");
+    }
+
+    #[test]
+    fn a_reading_that_takes_too_long_is_said_not_dropped_silently() {
+        let Some(l) = start("late", Slow::new(ASK, 12_000), Slow::new(ASK, 12_000), None) else { return };
+        l.utterance();
+        let from = Instant::now();
+        while !l.core.voiced.lock().unwrap().iter().any(|s| s.contains("make that out")) {
+            assert!(from.elapsed() < Duration::from_secs(11), "nothing was said");
+            std::thread::sleep(Duration::from_millis(50));
+        }
         assert_eq!(l.count(SENT), 0);
     }
 
@@ -416,4 +468,200 @@ mod control_loop {
         let done = rx.recv_timeout(Duration::from_secs(2)).expect("the worker still answers");
         assert!(jobs.accept(done).is_none(), "late reading accepted");
     }
+}
+
+/// Calls "stop" (not talking over it) while the approval question is still being synthesized.
+struct StopWhileSpeaking(Arc<Mutex<Option<Arc<Player>>>>);
+impl TtsEngine for StopWhileSpeaking {
+    fn name(&self) -> String {
+        "scripted".into()
+    }
+    fn rate(&self) -> u32 {
+        16000
+    }
+    fn synthesize(&self, text: &str, _c: &Cancel, sink: &mut dyn FnMut(&[f32]) -> bool) -> anyhow::Result<()> {
+        // The prompt has its own level: the reply before it may already have been played when the stop lands.
+        let prompt = text.contains("approval");
+        if prompt {
+            self.0.lock().unwrap().as_ref().unwrap().flush_all();
+        }
+        sink(&vec![if prompt { 0.8 } else { 0.3 }; 1600]);
+        Ok(())
+    }
+}
+
+#[test]
+fn a_stop_during_synthesis_keeps_the_approval_prompt_from_being_queued() {
+    let slot: Arc<Mutex<Option<Arc<Player>>>> = Default::default();
+    let Some(mut core) = core(Brain { approvals: vec!["Task 3 is waiting for your approval.".into()], asked: Mutex::default() }) else { return };
+    Arc::get_mut(&mut core).unwrap().tts = Box::new(StopWhileSpeaking(slot.clone()));
+    *slot.lock().unwrap() = Some(core.player.clone());
+    let turn = core.events.new_turn();
+    core.events.begin_turn(turn.id);
+    let stop = Arc::new(AtomicBool::new(false));
+    let spk = speaker(core.player.clone(), stop.clone());
+    run_turn(&core, &turn, Input::Text("run the report".into()), false).unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    stop.store(true, Ordering::SeqCst);
+    let played = spk.join().unwrap();
+    assert!(played.iter().all(|v| (*v - 0.8).abs() > 0.01), "the stopped prompt was spoken");
+    assert_eq!(core.player.protected_queued(), 0);
+}
+
+/// Streams `drafted` while "writing", then publishes `answer`.
+struct Drafting {
+    drafted: &'static str,
+    answer: &'static str,
+}
+impl Answerer for Drafting {
+    fn owns_conversation(&self) -> bool {
+        true
+    }
+    fn answer(&self, _h: &[(String, String)], _q: &str, _c: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+        on(Progress::Token(self.drafted));
+        Ok(Outcome { verified: Some(Box::new(AskResult { answer: self.answer.into(), ..Default::default() })), said: self.drafted.into(), ..Default::default() })
+    }
+}
+
+fn spoken_for(core: &Arc<Core>, input: Input) -> Vec<String> {
+    let turn = core.events.new_turn();
+    core.events.begin_turn(turn.id);
+    let stop = Arc::new(AtomicBool::new(false));
+    let spk = speaker(core.player.clone(), stop.clone());
+    let out = run_turn(core, &turn, input, false).unwrap();
+    stop.store(true, Ordering::SeqCst);
+    spk.join().unwrap();
+    out["spoken"].as_array().into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect()
+}
+
+#[test]
+fn a_drafted_reply_is_spoken_once_and_a_withdrawn_one_is_corrected() {
+    for (answer, expected) in [("Rain is likely. Take a coat.", vec!["Rain is likely.", "Take a coat."]),
+                               ("Rain is likely.", vec!["Rain is likely."]),
+                               ("I don't have a forecast.", vec!["Rain is likely.", "Let me correct that.", "I don't have a forecast."])] {
+        let Some(mut core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+        Arc::get_mut(&mut core).unwrap().brain = Box::new(Drafting { drafted: "Rain is likely.", answer });
+        assert_eq!(spoken_for(&core, Input::Text("will it rain".into())), expected);
+    }
+}
+
+struct Broken;
+impl SttEngine for Broken {
+    fn name(&self) -> String {
+        "broken".into()
+    }
+    fn transcribe(&self, _pcm: &[f32], _c: &Cancel) -> anyhow::Result<Transcript> {
+        anyhow::bail!("helper gone")
+    }
+}
+
+#[test]
+fn a_working_second_recogniser_is_asked_about_and_a_stale_question_is_dropped() {
+    let Some(mut core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+    {
+        let c = Arc::get_mut(&mut core).unwrap();
+        (c.stt, c.checker, c.confirm) = (Box::new(Broken), Some(Box::new(Stt("what is the notice period")) as Box<dyn SttEngine>), Confirm::Risky);
+    }
+    spoken_for(&core, Input::Audio(vec![0.1; 16000 * 3], Instant::now()));
+    let mut waiting = core.awaiting.lock().unwrap().take().expect("the surviving reading is confirmed, not sent");
+    assert_eq!(waiting.proposed, "what is the notice period");
+    assert!(waiting.current(&core));
+    waiting.context = "other documents".into();
+    assert!(!waiting.current(&core));
+}
+
+/// Turns spoken replies off while the first piece is being synthesized, and notes whether it was told to carry on.
+struct Silenced(Arc<Mutex<Option<Arc<Core>>>>, Arc<Mutex<Vec<bool>>>);
+impl TtsEngine for Silenced {
+    fn name(&self) -> String {
+        "scripted".into()
+    }
+    fn rate(&self) -> u32 {
+        16000
+    }
+    fn synthesize(&self, _t: &str, _c: &Cancel, sink: &mut dyn FnMut(&[f32]) -> bool) -> anyhow::Result<()> {
+        if let Some(core) = self.0.lock().unwrap().as_ref() {
+            core.speak_replies.store(false, Ordering::SeqCst);
+        }
+        self.1.lock().unwrap().push(sink(&[0.5; 1600]));
+        Ok(())
+    }
+}
+
+#[test]
+fn turning_spoken_replies_off_stops_the_synthesis_in_progress() {
+    let (slot, told): (Arc<Mutex<Option<Arc<Core>>>>, Arc<Mutex<Vec<bool>>>) = Default::default();
+    let Some(mut core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+    Arc::get_mut(&mut core).unwrap().tts = Box::new(Silenced(slot.clone(), told.clone()));
+    *slot.lock().unwrap() = Some(core.clone());
+    let turn = core.events.new_turn();
+    core.events.begin_turn(turn.id);
+    let stop = Arc::new(AtomicBool::new(false));
+    let spk = speaker(core.player.clone(), stop.clone());
+    crate::pipeline::say_now(&core, &turn, "A long reply.").unwrap();
+    stop.store(true, Ordering::SeqCst);
+    spk.join().unwrap();
+    slot.lock().unwrap().take();
+    assert_eq!(*told.lock().unwrap(), [false]);
+    assert_eq!(core.player.queued(), 0);
+}
+
+/// Notes what it was told the recogniser delivered, request by request.
+struct Heard(Arc<Mutex<Vec<bool>>>);
+impl Answerer for Heard {
+    fn owns_conversation(&self) -> bool {
+        true
+    }
+    fn heard(&self, heard: Option<serde_json::Value>) {
+        self.0.lock().unwrap().push(heard.is_some());
+    }
+    fn answer(&self, _h: &[(String, String)], _q: &str, _c: &Cancel, _on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+        Ok(Outcome::default())
+    }
+}
+
+#[test]
+fn what_was_heard_is_attached_only_to_the_request_it_belongs_to() {
+    let told: Arc<Mutex<Vec<bool>>> = Default::default();
+    let Some(mut core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+    Arc::get_mut(&mut core).unwrap().brain = Box::new(Heard(told.clone()));
+    let stop = Arc::new(AtomicBool::new(false));
+    let spk = speaker(core.player.clone(), stop.clone());
+    for input in [Input::Audio(vec![0.1; 16000], Instant::now()), Input::Text("and last year?".into())] {
+        let turn = core.events.new_turn();
+        core.events.begin_turn(turn.id);
+        run_turn(&core, &turn, input, false).unwrap();
+    }
+    stop.store(true, Ordering::SeqCst);
+    spk.join().unwrap();
+    assert_eq!(*told.lock().unwrap(), [true, false]);
+}
+
+/// A second recogniser, another model, that hears nothing.
+struct Silent;
+impl SttEngine for Silent {
+    fn name(&self) -> String {
+        "another".into()
+    }
+    fn transcribe(&self, _p: &[f32], _c: &Cancel) -> anyhow::Result<Transcript> {
+        Ok(Transcript::default())
+    }
+}
+
+#[test]
+fn words_the_second_recogniser_did_not_hear_at_all_are_asked_about() {
+    let Some(mut core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+    {
+        let c = Arc::get_mut(&mut core).unwrap();
+        c.checker = Some(Box::new(Silent));
+        c.confirm = Confirm::Risky;
+    }
+    let turn = core.events.new_turn();
+    core.events.begin_turn(turn.id);
+    let stop = Arc::new(AtomicBool::new(false));
+    let spk = speaker(core.player.clone(), stop.clone());
+    run_turn(&core, &turn, Input::Audio(vec![0.1; 16000], Instant::now()), false).unwrap();
+    stop.store(true, Ordering::SeqCst);
+    spk.join().unwrap();
+    assert!(core.awaiting.lock().unwrap().is_some(), "sent without asking");
 }
