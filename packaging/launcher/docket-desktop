@@ -64,6 +64,10 @@ if [ "${DOCKET_NO_WINDOW:-0}" = 1 ]; then
   while [ -z "$DAEMON_PID" ] || kill -0 "$DAEMON_PID" 2>/dev/null; do sleep 1 & wait $!; done
   exit 1
 fi
+# A window already open (perhaps hidden in the tray) is brought forward; the service opens no second one.
+if docket_http GET /v1/kernel/approver 2>/dev/null | grep -q '"open":true'; then
+  exec "$PREFIX/bin/docket-kivon" --show
+fi
 # The service starts the window itself (it hands the window its private approval channel) and we wait until it is closed.
 BEFORE=" $(window_pids | tr '\n' ' ') "
 docket_http POST /v1/kernel/approver >/dev/null || docket_fail "the window could not be started (see $STATE/docketd.log)."
