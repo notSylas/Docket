@@ -58,8 +58,18 @@ pub fn result_of(turn: &Value) -> Option<AskResult> {
     if matches!(status, "superseded" | "cancelled" | "running") {
         return None;
     }
-    serde_json::from_value(json!({"answer": turn["answer"].as_str().unwrap_or(""), "abstained": status == "abstained",
-                                  "citations": if turn["citations"].is_array() { turn["citations"].clone() } else { json!([]) }})).ok()
+    let mut result = json!({"answer": turn["answer"].as_str().unwrap_or(""), "abstained": status == "abstained",
+                            "citations": if turn["citations"].is_array() { turn["citations"].clone() } else { json!([]) }});
+    // What is wrong with the answer is said aloud too.
+    for key in ["warning_codes", "completeness", "abstention_reason"] {
+        if !turn[key].is_null() {
+            result[key] = turn[key].clone();
+        }
+    }
+    if turn["outcome"] == "partial" && turn["completeness"].is_null() {
+        result["completeness"] = json!({"status": "incomplete"});
+    }
+    serde_json::from_value(result).ok()
 }
 
 /// Notices that ask for approval are kept apart: they are spoken as uninterruptible prompts, not appended to the answer.
@@ -185,6 +195,8 @@ mod tests {
         for quiet in ["superseded", "cancelled"] {
             assert!(result_of(&json!({"status": quiet, "answer": "old"})).is_none());
         }
+        let part = result_of(&json!({"status": "answered", "outcome": "partial", "answer": "Ten."})).unwrap();
+        assert_eq!(part.completeness.unwrap().status, "incomplete");
         let r = result_of(&json!({"status": "needs_clarification", "answer": "Which month?"})).unwrap();
         assert_eq!((r.answer.as_str(), r.abstained), ("Which month?", false));
         assert!(result_of(&json!({"status": "abstained", "answer": "I don't know."})).unwrap().abstained);

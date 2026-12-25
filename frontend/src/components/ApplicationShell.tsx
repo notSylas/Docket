@@ -209,6 +209,8 @@ export function ApplicationShell() {
   const taken = voice.running && voice.heard?.outcome === 'taken' ? voice.heard.at : 0;
   const answering = voice.running && (voice.state === 'processing' || voice.state === 'speaking');
   const shownFor = useRef(0);
+  const busy = useRef(state.busy);
+  busy.current = state.busy;
   useEffect(() => {
     if (!taken || !ready || state.busy !== null) return;
     let live = true;
@@ -218,13 +220,15 @@ export function ApplicationShell() {
         const id = c?.current;
         if (!id) return;
         const { turns } = await bridge.openConversation(id);
-        if (!live) return;
+        if (!live || busy.current !== null) return;
         dispatch({ type: 'loaded', conversation: id, turns });
         // Brought forward once, when it is said; finishing the reply does not pull the person back from where they went.
         if (shownFor.current !== taken) { shownFor.current = taken; dispatch({ type: 'panel', panel: 'conversation' }); }
+        // The answer may be saved while it is still being read out: look again until it is there.
+        if (turns.at(-1)?.status === 'running') timer = window.setTimeout(show, 800);
       } catch (e) { setProblem(String(e)); }
     };
-    const timer = window.setTimeout(show, answering ? 600 : 100);
+    let timer = window.setTimeout(show, answering ? 600 : 100);
     return () => { live = false; clearTimeout(timer); };
   }, [taken, answering]);
 
@@ -350,7 +354,7 @@ export function ApplicationShell() {
         </nav>
         <div className="tools">
           <span className={`local${lookup ? ' online' : ''}`} tabIndex={0} data-tip={lookup ? 'Live questions are sent to search engines. Documents and mail are not.' : 'Nothing you ask leaves this computer.'}>{!ready ? 'Connecting' : lookup ? 'Internet on' : 'On-device'}</span>
-          <button aria-label="New conversation" data-tip="New conversation" onClick={startNew} disabled={!ready}><Plus /></button>
+          <button aria-label="New conversation" data-tip={state.busy !== null ? 'Stop the current answer first' : 'New conversation'} onClick={startNew} disabled={!ready || state.busy !== null}><Plus /></button>
           <button onClick={() => open('history')} aria-label="Earlier conversations" data-tip="Earlier conversations" aria-expanded={state.panel === 'history'} disabled={!ready}><HistoryIcon /></button>
           <button onClick={() => { setSection('general'); toggle('settings'); }} aria-label="Settings" data-tip="Settings" aria-expanded={settings}><SettingsIcon /></button>
         </div>

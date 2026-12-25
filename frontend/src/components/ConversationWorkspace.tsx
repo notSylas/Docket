@@ -27,7 +27,7 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
         <article className="turn" key={t.requestId}>
           <p className="said">{t.question}</p>
           {t.stages.length > 0 && !t.done && <ul className="stages">{t.stages.map((s, i) => <li key={i} className={i === t.stages.length - 1 ? 'now' : ''}>{i === t.stages.length - 1 ? <Dots order={s.includes('internet') ? 'diagonal' : 'ring'} /> : '✓'} {s}</li>)}</ul>}
-          {t.answer && <Answer text={t.answer} arriving={arrived.current.has(t.requestId)} />}
+          {t.answer && <Answer text={t.answer} arriving={arrived.current.has(t.requestId)} failed={t.outcome === 'infrastructure_failure'} />}
           {t.grounding === 'web' && t.done && (
             <div className="status">Looked up on the internet.{t.citations.map(c => <div key={c.label} className="passage">{c.label} {c.source_display_name}</div>)}</div>
           )}

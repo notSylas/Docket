@@ -164,3 +164,21 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .asking strong{display:block;font-weight:500;font-size:17px;margin:4px 0 10px}
 .asking .buttons{display:flex;flex-wrap:wrap;gap:8px}
 .asking button{min-height:36px;border:0;border-radius:10px;background:#ffffff17}
+
+/* Formatted answers */
+.turn .answer{align-self:stretch}
+.turn .answer>*{margin:0 0 10px}
+.turn .answer>:last-child{margin-bottom:0}
+.turn .answer h4{font-size:16px;font-weight:600}
+.turn .answer ul,.turn .answer ol{padding-left:22px}
+.turn .answer blockquote{padding-left:12px;border-left:2px solid var(--line);color:var(--muted)}
+.turn .answer pre{padding:12px;border-radius:10px;background:#00000040;font-size:13px;white-space:pre-wrap}
+.turn .answer .tablewrap{overflow-x:auto}
+.turn .answer table{border-collapse:collapse;font-size:14px}
+.turn .answer th,.turn .answer td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+
+/* An answer that cannot be relied on, or did not happen, says so where it is seen */
+.turn .status.outcome-partial,.turn .status.outcome-insufficient_evidence,.turn .status.outcome-unsupported_operation,.turn .status.outcome-authorization_failure,.turn .status.outcome-infrastructure_failure{margin-top:10px;padding:9px 12px;border:1px solid #f5b54166;border-radius:10px;background:#f5b5411a;color:var(--text);font-size:13.5px}
+.turn .status.outcome-partial::before,.turn .status.outcome-insufficient_evidence::before,.turn .status.outcome-unsupported_operation::before,.turn .status.outcome-authorization_failure::before,.turn .status.outcome-infrastructure_failure::before{content:"⚠ ";color:#f5b541}
+.turn .status.outcome-authorization_failure,.turn .status.outcome-infrastructure_failure{border-color:#ff6b6b66;background:#ff6b6b1a}
+.turn .answer.failed{font-size:13.5px;color:var(--muted)}

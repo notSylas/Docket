@@ -110,6 +110,7 @@ export function VoiceSettings({ voice, readiness, send, problem }: { voice: Voic
       </Row>
       {voice.running && voice.error && <p className="note" role="alert">{voice.error.message}</p>}
       {!voice.running && voice.problem && <p className="note" role="alert">{voice.problem}</p>}
+      {failure && <p className="note" role="alert">{failure}</p>}
       {voice.running && <LevelMeter source="in" label="Microphone level" />}
 
       <h3>Listening mode</h3>

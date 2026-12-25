@@ -451,7 +451,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 phase: if recognising { Some("transcribing") } else if listening && capture && speaking_now { Some("speech") } else { None },
                 fault,
                 heard: core.events.heard.lock().unwrap().clone(),
-                partial: ptt.is_some().then(|| preview.text()).filter(|t| !t.is_empty()),
+                partial: (ptt.is_some() || open || taken).then(|| preview.text()).filter(|t| !t.is_empty()),
                 asking: core.awaiting.lock().unwrap().as_ref().map(|p| (p.proposed.clone(), p.alternative.clone())),
             };
             if publisher.set(state, mode) {
