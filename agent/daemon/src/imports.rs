@@ -7,8 +7,11 @@
 //! go to the subprocess through a private manifest file and never come back.
 
 use crate::config::Config;
+use crate::inference::Endpoint;
+use crate::ingest::native;
 use crate::ingest::preflight;
 use crate::ingest::recovery::{self, Recovery};
+use crate::kernel::embed::Embedder;
 use docket_proto::import::{
     ImportFile, ImportFileState, ImportState, ImportStatus, MAX_IMPORT_FILES, MAX_IMPORT_PATH_BYTES,
 };
@@ -16,6 +19,7 @@ use serde::Deserialize;
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, BufReader};
@@ -25,6 +29,7 @@ use tracing::{info, warn};
 const RETAINED: usize = 16;
 const KILL_AFTER: Duration = Duration::from_secs(15);
 const MAX_EVENT_BYTES: usize = 64 * 1024;
+const EMBED_TIMEOUT: Duration = Duration::from_secs(300);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum StartError {
@@ -47,6 +52,8 @@ struct Job {
     status: ImportStatus,
     pid: Option<u32>,
     cancel: bool,
+    /// The same request, for a native import, which has no process to signal.
+    stop: Arc<AtomicBool>,
     /// Final subprocess report, held until the child exits and the slot is free.
     outcome: Option<ImportState>,
     /// Indices into `status.files` of the accepted files, in processing order.
@@ -71,6 +78,8 @@ pub struct Imports {
     recovery: Arc<tokio::sync::Mutex<()>>,
     /// Refuse hopeless imports natively.
     preflight: bool,
+    /// Import text, Markdown and CSV files in the daemon.
+    native: bool,
 }
 
 #[derive(Deserialize)]
@@ -135,6 +144,7 @@ impl Imports {
             boot,
             recovery: Arc::default(),
             preflight: std::env::var("DOCKET_IMPORT_PREFLIGHT").is_ok_and(|v| v == "rust"),
+            native: native::enabled(|name| std::env::var(name).ok()),
         }
     }
 
@@ -278,6 +288,7 @@ impl Imports {
                     },
                     pid: None,
                     cancel: false,
+                    stop: Arc::default(),
                     outcome: None,
                     accepted: vec![],
                 },
@@ -355,7 +366,69 @@ impl Imports {
             .unwrap_or(false)
     }
 
+    /// Import in the daemon when it can, else start the import process.
     async fn spawn(&self, id: &str, paths: &[String]) -> Result<(), StartError> {
+        let data_dir = self.cfg.data_dir.as_deref();
+        let Some(data_dir) = data_dir.filter(|_| self.native && native::handles(paths)) else {
+            return self.spawn_python(id, paths).await;
+        };
+        let (this, id, paths) = (self.clone(), id.to_string(), paths.to_vec());
+        let data_dir = data_dir.to_path_buf();
+        tokio::spawn(async move {
+            let (worker, job, chosen) = (this.clone(), id.clone(), paths.clone());
+            let ran =
+                tokio::task::spawn_blocking(move || worker.run_native(&job, &data_dir, &chosen));
+            match ran.await {
+                Ok(Ok(finished)) => this.conclude(&id, finished, None),
+                Ok(Err(reason)) => {
+                    info!(target: "docketd::import", reason, "import left to the backend");
+                    if this.cancel_requested(&id) {
+                        this.conclude(&id, false, None);
+                    } else if this.spawn_python(&id, &paths).await.is_err() {
+                        this.fail(&id, "The import could not be started.");
+                    }
+                }
+                Err(_) => this.conclude(&id, false, None),
+            }
+        });
+        Ok(())
+    }
+
+    /// Runs on a blocking thread. `Ok` says whether a final event was reported.
+    fn run_native(
+        &self,
+        id: &str,
+        data_dir: &std::path::Path,
+        paths: &[String],
+    ) -> Result<bool, &'static str> {
+        let vars = std::env::vars_os()
+            .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)));
+        let settings = native::Settings::from_vars(data_dir, vars).map_err(|u| u.0)?;
+        let endpoint =
+            Endpoint::from_vars(&|name| std::env::var(name).ok().filter(|v| !v.trim().is_empty()))
+                .map_err(|_| "inference_settings")?;
+        let stop = self
+            .inner
+            .lock()
+            .ok()
+            .and_then(|g| g.jobs.get(id).map(|j| j.stop.clone()))
+            .ok_or("job")?;
+        let runtime = tokio::runtime::Handle::current();
+        let model = settings.embed_model.clone();
+        let mut embed = |texts: &[String]| embed(&runtime, &endpoint, &model, texts);
+        let mut finished = false;
+        let mut emit = |event: serde_json::Value| {
+            if let Ok(event) = serde_json::from_value::<Event>(event) {
+                finished |= self.apply(id, event);
+            }
+        };
+        match native::run(&settings, paths, &mut embed, &mut emit, &stop) {
+            native::Outcome::Done => Ok(finished),
+            native::Outcome::Fallback(reason) => Err(reason),
+        }
+    }
+
+    async fn spawn_python(&self, id: &str, paths: &[String]) -> Result<(), StartError> {
         let manifest = write_manifest(id, paths).map_err(|_| StartError::Spawn)?;
         let Some((exe, args)) = self.cfg.import_cmd.split_first() else {
             return Err(StartError::Spawn);
@@ -612,6 +685,7 @@ impl Imports {
                 return CancelOutcome::Already(ImportState::Cancelling);
             }
             job.cancel = true;
+            job.stop.store(true, Ordering::SeqCst);
             job.status.state = ImportState::Cancelling;
             job.pid
         };
@@ -668,6 +742,30 @@ impl Imports {
             let _ = self.cancel(&id);
         }
     }
+}
+
+/// `embed_texts`: a request that fails is tried three times.
+fn embed(
+    runtime: &tokio::runtime::Handle,
+    endpoint: &Endpoint,
+    model: &str,
+    texts: &[String],
+) -> Result<Vec<Vec<f32>>, String> {
+    let body = serde_json::json!({"model": model, "input": texts}).to_string();
+    for attempt in 0..3u32 {
+        if attempt > 0 {
+            std::thread::sleep(Duration::from_millis(500 << (attempt - 1)));
+        }
+        let reply = runtime.block_on(async {
+            tokio::time::timeout(EMBED_TIMEOUT, endpoint.post("/api/embed", &body, 64 << 20)).await
+        });
+        if let Ok(Ok(raw)) = reply {
+            if let Some(vectors) = Embedder::vectors(&raw, texts.len()) {
+                return Ok(vectors);
+            }
+        }
+    }
+    Err("The embedding model did not answer. Check that Ollama is running, then retry.".into())
 }
 
 /// Files still waiting or running when an import ends were not imported.

@@ -1972,6 +1972,7 @@ name = "docket-knowledge"
 version = "0.1.0"
 dependencies = [
  "arrow-array",
+ "arrow-schema",
  "chrono",
  "docket-core",
  "fancy-regex 0.14.0",
@@ -1989,6 +1990,7 @@ dependencies = [
  "tokenizers",
  "tokio",
  "tracing",
+ "unicode-normalization",
 ]
 
 [[package]]

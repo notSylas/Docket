@@ -21,6 +21,7 @@ rusqlite = { version = "0.37", features = ["bundled"] }
 lance = { version = "=12.0.0", default-features = false }
 lance-datafusion = { version = "=12.0.0", default-features = false }
 arrow-array = "58"
+arrow-schema = "58"
 futures-util = "0.3"
 # Only the age argument of Lance's old-version cleanup.
 chrono = { version = "0.4", default-features = false }
@@ -33,6 +34,8 @@ sha2 = "0.10"
 libloading = "0.8"
 # Resource limits for the isolated PDF helper (already in the workspace lock).
 libc = "0.2"
+# The tokenizer's NFC step when native import counts tokens (already in the workspace lock).
+unicode-normalization = "0.1"
 # Look-around is needed to read the same printed numbers and table identifiers as the Python patterns.
 fancy-regex = "0.14"
 # Excel and PowerPoint import (`office`): the zip entries and their XML. Both already in the workspace lock.
