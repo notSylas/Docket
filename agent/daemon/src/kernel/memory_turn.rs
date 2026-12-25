@@ -1130,6 +1130,11 @@ impl Run<'_> {
                     .iter()
                     .any(|p| s.to_lowercase().starts_with(p))
         });
+        // "My dentist is Dr Rao" is offered for saving here: a model answers it with small talk and keeps nothing.
+        let stated = stated.or_else(|| {
+            (!said.ends_with('?') && !execute::is_question(&said) && names_someone(words))
+                .then(|| said.trim_end_matches(['.', '!']))
+        });
         let preference = stated.is_none()
             && (words.starts_with("i prefer ")
                 || words.strip_prefix("call me ").is_some_and(is_a_name))
@@ -1990,4 +1995,19 @@ pub(super) async fn test_consent(
         Json(body),
     )
         .into_response()
+}
+
+/// "my accountant is called Priya", "my landlord is Mr Osei": someone in the user's life and their name, briefly.
+fn names_someone(words: &str) -> bool {
+    const ROLES: [&str; 18] = [
+        "accountant", "dentist", "doctor", "lawyer", "solicitor", "landlord", "manager", "boss",
+        "partner", "wife", "husband", "sister", "brother", "mother", "father", "assistant", "vet",
+        "plumber",
+    ];
+    let w: Vec<&str> = words.split(' ').collect();
+    w.len() <= 8
+        && matches!(w.as_slice(), ["my", role, "is", ..] | ["my", role, "name", "is", ..] if ROLES.contains(role))
+        && !["not", "away", "late", "busy", "here", "coming", "going", "very", "so", "a", "an", "the"]
+            .iter()
+            .any(|no| w.get(3) == Some(no))
 }

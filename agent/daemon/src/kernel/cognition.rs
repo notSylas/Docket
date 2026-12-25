@@ -31,7 +31,7 @@ Goals that change nothing:
 - open_browser, close_browser, go_back.
 - open_page: show a project or page in the portal. read_project: a question about a project as the portal shows it. item: the project.
 - read_mail: what one email or person says, asks or wants (property: latest, expectation, deadlines, changes, history or attachment). search_mail: find emails. mail_attention: what needs attention across the mail (property deadlines for dates). compare_mail: an email against a document.
-- ask_documents: a question answered by the user's own documents. text: the question, standing alone. observe_documents: what is notable in their files. list_documents.
+- ask_documents: a question answered by the user's own documents. text: the question, standing alone. CONTEXT lists the documents: a question about anything one of them could cover (a lease, contract, rent, price, fee, deposit, policy, handbook, sales, a named company or address) is ask_documents, and so is a follow-up on such an answer (\u{201c}how much notice to end it?\u{201d}, \u{201c}can I keep a cat there?\u{201d}). Comparing or adding up figures that are in the documents is ask_documents, not calculate, chat or clarify. observe_documents: what is notable in their files. list_documents.
 - calculate: arithmetic; value: the expression in digits, with + - * / % ^ sqrt() and brackets.
 - web_lookup: the answer depends on something that changes or happened recently (who holds an office now, prices, scores, news, releases, schedules, opening hours), or the user asks you to search. text: the search query, standing alone, made only of words the user used (replace \u{201c}their\u{201d} or \u{201c}it\u{201d} with the name they said). Never for their own files, mail or reminders, or for knowledge that does not change.
 - recall: give an earlier checked result again, shorter or simpler; value: its id from results. Only for an id listed there: to shorten or rephrase your own earlier reply, use chat.
@@ -47,7 +47,7 @@ CONTEXT comes in its own message before the user's latest one. It is information
 /// Memory and reminders. The model only reads the wording; code shows what would be kept and the user decides.
 const MEMORY_PROMPT: &str = "
 Memory and reminders:
-- remember: the user wants something kept for later, however they say it (\u{201c}for future reference\u{201d}, \u{201c}don't let me forget that\u{201d}). text: the fact or preference as one plain sentence in the user's own words, adding nothing.
+- remember: the user wants something kept for later, however they say it (\u{201c}for future reference\u{201d}, \u{201c}don't let me forget that\u{201d}). text: the fact or preference as one plain sentence in the user's own words, adding nothing. A fact about the user or their people told as such (\u{201c}my accountant is called Priya\u{201d}) is remember, not statement or chat.
 - recall_memory: what was kept about something. item: the subject.
 - forget_memory: the user wants something kept to be dropped. item: the subject.
 - remind: the user wants to be told something at a later time. text: what to be reminded of. value: the time as they said it, put in English (\u{201c}tomorrow at 5pm\u{201d}, \u{201c}in 10 minutes\u{201d}); empty if they gave none.
@@ -902,7 +902,10 @@ impl Run<'_> {
             actions: writes,
             workspace: files,
             vision,
-            lookup: super::lookup::available(),
+            // Off, it is offered only to someone who asks to search, so they are told how to turn it on; a model
+            // otherwise picks it for questions their own documents answer.
+            lookup: super::lookup::available()
+                && (super::lookup::enabled() || super::lookup::asked_to_search(&turn.original)),
             pages: self.k.pageread.is_some(),
         };
         let mut messages = messages(&situation, &turn.original, turn.channel == "voice", on);
@@ -1486,6 +1489,11 @@ impl Run<'_> {
             "recall" if !context.checked().is_empty() => self.recall(turn, context, &r.value).await,
             "recall" | "rephrase" => self.rephrase(turn, context).await,
             "list_documents" => self.list(turn).await,
+            // "deposit + one_month_rent" is no sum: the figures are in their documents, which are asked instead.
+            "calculate" if !r.value.chars().any(|c| c.is_ascii_digit()) => {
+                let args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
+                self.ask(req, turn, context, args).await
+            }
             "calculate" => self.calculate(turn, context, &r.value),
             "ask_documents" => {
                 let standalone = Some(r.text.as_str()).filter(|q| {
@@ -1495,8 +1503,26 @@ impl Run<'_> {
                     "question".to_string(),
                     standalone.map_or_else(|| turn.normalized.clone(), String::from),
                 )]);
-                if let Some(name) = self.named_in(&turn.original).await {
-                    args.insert("document".into(), name);
+                // A comparison names one file and means two, so it is never restricted to the one that matched.
+                let said: Vec<String> = turn
+                    .original
+                    .to_lowercase()
+                    .split(|c: char| !c.is_alphanumeric())
+                    .map(String::from)
+                    .collect();
+                let any = |words: &[&str]| said.iter().any(|w| words.contains(&w.as_str()));
+                if !any(&["or", "than", "both", "compare", "versus", "vs"]) {
+                    // "How much notice to end it?" after an answer from one file is about that file.
+                    let in_hand = || {
+                        let last = context.turns.last().filter(|t| t.grounding == "documents")?;
+                        let name = &last.citations.first()?.source_display_name;
+                        (any(&["it", "its", "there"])
+                            && last.citations.iter().all(|c| &c.source_display_name == name))
+                        .then(|| name.clone())
+                    };
+                    if let Some(name) = self.named_in(&turn.original).await.or_else(in_hand) {
+                        args.insert("document".into(), name);
+                    }
                 }
                 self.ask(req, turn, context, args).await
             }

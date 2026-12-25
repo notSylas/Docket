@@ -90,12 +90,27 @@ impl Run<'_> {
             .into_iter()
             .filter(|s| s.id != self.conv && !s.damaged && !self.k.earlier(&s.id, &self.session).is_empty())
             .collect();
-        let words = super::cognition::distinctive(about);
+        let mut words = super::cognition::distinctive(about);
+        // The model often leaves the subject out; what was typed still has it.
+        if words.is_empty() {
+            const ASKING: [&str; 14] = [
+                "carry", "chat", "conversation", "talk", "talking", "yesterday", "were", "what",
+                "continue", "pick", "back", "earlier", "last", "discussion",
+            ];
+            words = super::cognition::distinctive(&turn.original);
+            words.retain(|w| !ASKING.contains(&w.as_str()) && w != "lets");
+        }
         // Newest first already; among those naming the subject equally often, the newest wins.
         let found = if words.is_empty() {
             others.first()
         } else {
             let score = |id: &str, title: &str| {
+                // A conversation that began by asking for another one is not about what its title names.
+                let title = if title.to_lowercase().contains("carry on") {
+                    ""
+                } else {
+                    title
+                };
                 let held = self
                     .k
                     .earlier(id, &self.session)
@@ -103,7 +118,15 @@ impl Run<'_> {
                     .map(|t| format!("{} {}", t.original, t.answer))
                     .fold(title.to_string(), |a, b| a + " " + &b)
                     .to_lowercase();
-                words.iter().filter(|w| held.contains(w.as_str())).count()
+                // Whole words: "rent" is not in "current".
+                let held: Vec<&str> = held.split(|c: char| !c.is_alphanumeric()).collect();
+                words
+                    .iter()
+                    .filter(|w| {
+                        held.iter()
+                            .any(|h| *h == w.as_str() || h.strip_suffix('s') == Some(w.as_str()))
+                    })
+                    .count()
             };
             others
                 .iter()

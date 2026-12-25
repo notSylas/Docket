@@ -333,7 +333,7 @@ fn personal(t: &str) -> bool {
 }
 
 /// The person said in words to go to the internet.
-fn asked_to_search(text: &str) -> bool {
+pub(super) fn asked_to_search(text: &str) -> bool {
     let t = words(text);
     [
         " search the web ",

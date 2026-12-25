@@ -528,7 +528,9 @@ impl Run<'_> {
             .collect();
         let many = everything && matches!(verb, "cancel" | "pause" | "resume");
         if found.is_empty() || found.len() > 1 && !many {
-            let text = if found.is_empty() {
+            let text = if found.is_empty() && verb == "move" && !self.unconfirmed_jobs().is_empty() {
+                "That one isn't set yet, so there is nothing to move. Ask for it again with the new time, or say “schedule it” to keep the old one.".to_string()
+            } else if found.is_empty() {
                 "I have nothing scheduled that matches.".to_string()
             } else {
                 format!(
