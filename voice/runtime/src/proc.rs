@@ -61,35 +61,113 @@ pub fn spawn(cmd: Command) -> std::io::Result<Child> {
 }
 
 pub struct Server {
-    child: Child,
+    child: Mutex<Child>,
     pub port: u16,
+    name: String,
+    /// How to start it again.
+    program: std::ffi::OsString,
+    args: Vec<std::ffi::OsString>,
+    envs: Vec<(std::ffi::OsString, Option<std::ffi::OsString>)>,
+    dir: Option<std::path::PathBuf>,
+    restarts: Mutex<Vec<Instant>>,
+}
+
+/// A helper that keeps dying is left dead: this many restarts in this long.
+const RESTARTS: usize = 3;
+const RESTART_WINDOW: Duration = Duration::from_secs(600);
+
+fn launch(mut cmd: Command, port: u16, name: &str) -> anyhow::Result<Child> {
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).env("DOCKET_VOICE_TOKEN", helper_token());
+    HELPER_PORTS.lock().unwrap().push(port);
+    let mut child = spawn(cmd).map_err(|e| anyhow::anyhow!("{name}: {e}"))?;
+    let t0 = Instant::now();
+    loop {
+        if let Some(st) = child.try_wait()? {
+            anyhow::bail!("{name} exited during startup: {st}");
+        }
+        if TcpStream::connect(("127.0.0.1", port)).is_ok() && crate::http::request(port, "GET", "/", "text/plain", b"", None).is_ok() {
+            return Ok(child);
+        }
+        if t0.elapsed() > Duration::from_secs(90) {
+            let _ = child.kill();
+            let _ = child.wait();
+            anyhow::bail!("{name} did not become ready");
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 impl Server {
-    pub fn start(mut cmd: Command, port: u16, name: &str) -> anyhow::Result<Self> {
-        cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).env("DOCKET_VOICE_TOKEN", helper_token());
-        HELPER_PORTS.lock().unwrap().push(port);
-        let mut child = spawn(cmd).map_err(|e| anyhow::anyhow!("{name}: {e}"))?;
-        let t0 = Instant::now();
-        loop {
-            if let Some(st) = child.try_wait()? {
-                anyhow::bail!("{name} exited during startup: {st}");
-            }
-            if TcpStream::connect(("127.0.0.1", port)).is_ok() && crate::http::request(port, "GET", "/", "text/plain", b"", None).is_ok() {
-                return Ok(Server { child, port });
-            }
-            if t0.elapsed() > Duration::from_secs(90) {
-                let _ = child.kill();
-                anyhow::bail!("{name} did not become ready");
-            }
-            std::thread::sleep(Duration::from_millis(50));
+    pub fn start(cmd: Command, port: u16, name: &str) -> anyhow::Result<Self> {
+        let program = cmd.get_program().to_owned();
+        let args = cmd.get_args().map(Into::into).collect();
+        let envs = cmd.get_envs().map(|(k, v)| (k.to_owned(), v.map(Into::into))).collect();
+        let dir = cmd.get_current_dir().map(Into::into);
+        let child = Mutex::new(launch(cmd, port, name)?);
+        Ok(Server { child, port, name: name.to_string(), program, args, envs, dir, restarts: Mutex::default() })
+    }
+
+    /// Start the helper again if it has stopped. Said before every request, so a crash costs one slow reply and not the session.
+    pub fn revive(&self) -> anyhow::Result<()> {
+        let mut child = self.child.lock().unwrap();
+        let Some(status) = child.try_wait()? else { return Ok(()) };
+        let mut restarts = self.restarts.lock().unwrap();
+        restarts.retain(|t| t.elapsed() < RESTART_WINDOW);
+        anyhow::ensure!(restarts.len() < RESTARTS, "{} keeps stopping ({status}); restart voice", self.name);
+        restarts.push(Instant::now());
+        eprintln!("{} stopped ({status}); starting it again", self.name);
+        let mut cmd = Command::new(&self.program);
+        cmd.args(&self.args);
+        for (k, v) in &self.envs {
+            match v {
+                Some(v) => cmd.env(k, v),
+                None => cmd.env_remove(k),
+            };
         }
+        if let Some(d) = &self.dir {
+            cmd.current_dir(d);
+        }
+        *child = launch(cmd, self.port, &self.name)?;
+        Ok(())
     }
 }
 
 impl Drop for Server {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        let child = self.child.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stopped_helper_is_started_again_a_bounded_number_of_times() {
+        let python = "/usr/bin/python3";
+        if !std::path::Path::new(python).is_file() {
+            return;
+        }
+        let port = free_port().unwrap();
+        let empty = std::env::temp_dir().join(format!("voice-helper-{port}"));
+        std::fs::create_dir_all(&empty).unwrap();
+        let mut cmd = Command::new(python);
+        cmd.args(["-I", "-m", "http.server", "--bind", "127.0.0.1", &port.to_string(), "--directory"]).arg(&empty);
+        let server = Server::start(cmd, port, "helper").unwrap();
+        let kill = || {
+            let mut child = server.child.lock().unwrap();
+            let _ = child.kill();
+            let _ = child.wait();
+        };
+        for _ in 0..RESTARTS {
+            kill();
+            server.revive().unwrap();
+            assert!(TcpStream::connect(("127.0.0.1", port)).is_ok());
+        }
+        kill();
+        assert!(server.revive().is_err());
+        let _ = std::fs::remove_dir(&empty);
     }
 }

@@ -26,6 +26,22 @@ pub fn pulse_devices(kind: &str) -> anyhow::Result<Vec<(String, String)>> {
     Ok(found)
 }
 
+/// The capture streams of process `pid` in `pactl list source-outputs`.
+fn streams_of(listing: &str, pid: u32) -> Vec<String> {
+    let ours = format!("application.process.id = \"{pid}\"");
+    listing.split("Source Output #").skip(1).filter(|block| block.lines().any(|l| l.trim() == ours))
+        .filter_map(|block| block.lines().next().map(|n| n.trim().to_string())).collect()
+}
+
+/// Move this program's capture back to `source`. False when that could not be done, and nothing should then be taken as heard
+/// from the chosen microphone.
+pub fn reclaim(source: &str) -> bool {
+    let pactl = |args: &[&str]| Command::new("pactl").env("LC_ALL", "C").args(args).output().ok().filter(|o| o.status.success());
+    let Some(listing) = pactl(&["list", "source-outputs"]) else { return false };
+    let ours = streams_of(&String::from_utf8_lossy(&listing.stdout), std::process::id());
+    !ours.is_empty() && ours.iter().all(|stream| pactl(&["move-source-output", stream, source]).is_some())
+}
+
 /// The device meant by `wanted`: an exact identifier or description first, else the one that contains it. None when
 /// nothing matches, which is what an unplugged device looks like.
 fn pick<'a>(all: &'a [(String, String)], wanted: &str) -> Result<Option<&'a (String, String)>, usize> {
@@ -121,5 +137,16 @@ mod tests {
         assert_eq!(super::pick(&all, "two").unwrap().unwrap().0, "usb.2");
         assert!(super::pick(&all, "headset").unwrap().is_none());
         assert_eq!(super::pick(&all, "mic").unwrap_err(), 2);
+    }
+}
+
+#[cfg(test)]
+mod reclaim_tests {
+    #[test]
+    fn only_our_own_capture_streams_are_moved() {
+        let listing = "Source Output #41\n\tSource: 2\n\tProperties:\n\t\tapplication.process.id = \"100\"\n\nSource Output #57\n\tSource: 3\n\tProperties:\n\t\tapplication.process.id = \"1000\"\n";
+        assert_eq!(super::streams_of(listing, 100), ["41"]);
+        assert_eq!(super::streams_of(listing, 1000), ["57"]);
+        assert!(super::streams_of(listing, 1).is_empty());
     }
 }

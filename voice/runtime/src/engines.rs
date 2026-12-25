@@ -144,13 +144,28 @@ impl WhisperServer {
             Some(why) => eprintln!("speech recognition: using a CPU recogniser because {why}"),
         }
         // Parakeet first: measured more accurate and faster on the CPU than small.en, which misheard "data import".
-        if root.join("models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt").is_file() {
+        if Self::has_parakeet(root) {
             match Self::parakeet(root) {
                 Ok(s) => return Ok(s),
                 Err(e) => eprintln!("speech recognition: Parakeet failed to start ({e}); using small.en"),
             }
         }
         Self::start(root, CPU_STT)
+    }
+
+    fn has_parakeet(root: &Path) -> bool {
+        root.join("models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt").is_file()
+    }
+
+    /// Whether starting `name` is expected to load Parakeet, so that the checker need not load a second copy of it.
+    pub fn expects_parakeet(root: &Path, name: &str) -> bool {
+        let hip = root.join("build/whisper.cpp/build-hip/bin/whisper-server");
+        let gpu = gpu_stt_blocker(hip.is_file(), root.join("models/whisper").join(GPU_STT).is_file(), free_vram()).is_none();
+        name == "parakeet" || (name == "auto" && !gpu && Self::has_parakeet(root))
+    }
+
+    pub fn is_parakeet(&self) -> bool {
+        self.model.starts_with("parakeet")
     }
 
     /// Parakeet behind the same /inference protocol (tools/parakeet_server.py).
@@ -190,6 +205,7 @@ impl SttEngine for WhisperServer {
         body.extend(crate::dsp::wav_bytes(pcm, 16000));
         write!(body, "\r\n--{B}--\r\n")?;
         let mut out = String::new();
+        self.server.revive()?;
         http::request(self.server.port, "POST", "/inference", &format!("multipart/form-data; boundary={B}"), &body, Some(cancel))?
             .read_to_string(&mut out)?;
         let v: Value = serde_json::from_str(&out)?;
@@ -215,6 +231,16 @@ fn join_pieces(pieces: Vec<(String, f64)>) -> Vec<(String, f64)> {
     out
 }
 
+/// One loaded recogniser serving two roles.
+impl<T: SttEngine> SttEngine for std::sync::Arc<T> {
+    fn name(&self) -> String {
+        (**self).name()
+    }
+    fn transcribe(&self, pcm: &[f32], cancel: &Cancel) -> anyhow::Result<Transcript> {
+        (**self).transcribe(pcm, cancel)
+    }
+}
+
 /// Smart Turn: has the speaker finished? (tools/turn_server.py). Used only to wait longer, never to cut anyone off.
 pub struct TurnModel(Server);
 
@@ -232,6 +258,7 @@ impl TurnModel {
         let mut body = format!("--{B}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"u.wav\"\r\n\r\n").into_bytes();
         body.extend(crate::dsp::wav_bytes(pcm, 16000));
         let mut out = String::new();
+        self.0.revive()?;
         http::request(self.0.port, "POST", "/inference", &format!("multipart/form-data; boundary={B}"), &body, Some(cancel))?.read_to_string(&mut out)?;
         serde_json::from_str::<Value>(&out)?["complete"].as_f64().ok_or_else(|| anyhow::anyhow!("no probability from the turn model"))
     }
@@ -277,6 +304,7 @@ impl StreamServer {
     pub fn feed(&self, utterance: u64, pcm: &[f32]) -> anyhow::Result<String> {
         let body: Vec<u8> = pcm.iter().flat_map(|x| ((x.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()).collect();
         let mut reply = String::new();
+        self.server.revive()?;
         http::request(self.server.port, "POST", &format!("/feed?utterance={utterance}"), "application/octet-stream", &body, None)?
             .read_to_string(&mut reply)?;
         Ok(serde_json::from_str::<Value>(&reply)?["text"].as_str().unwrap_or("").to_string())
@@ -394,6 +422,7 @@ impl TtsEngine for HttpTts {
         if let Some(v) = &self.voice_field {
             form += &format!("&voice_url={}", urlencode(v));
         }
+        self.server.revive()?;
         let mut body = http::request(self.server.port, "POST", "/tts", "application/x-www-form-urlencoded", form.as_bytes(), Some(cancel))?;
         read_speech(&mut body, self.gain, cancel, sink)
     }
@@ -457,6 +486,39 @@ fn read_speech(body: &mut dyn Read, gain: f32, cancel: &Cancel, sink: &mut dyn F
         if !pcm.is_empty() && !sink(&pcm) {
             return Ok(());
         }
+    }
+}
+
+type LoadTts = Box<dyn Fn() -> anyhow::Result<Box<dyn TtsEngine>> + Send + Sync>;
+
+/// A speaking voice loaded only when something is first to be said: with spoken replies off, voice works without one.
+pub struct LazyTts {
+    load: LoadTts,
+    loaded: std::sync::Mutex<Option<std::sync::Arc<Box<dyn TtsEngine>>>>,
+}
+
+impl LazyTts {
+    pub fn new(load: LoadTts) -> Self {
+        LazyTts { load, loaded: Default::default() }
+    }
+}
+
+impl TtsEngine for LazyTts {
+    fn name(&self) -> String {
+        "loaded when first needed".into()
+    }
+    fn rate(&self) -> u32 {
+        24000
+    }
+    fn synthesize(&self, text: &str, cancel: &Cancel, sink: &mut dyn FnMut(&[f32]) -> bool) -> anyhow::Result<()> {
+        let engine = {
+            let mut loaded = self.loaded.lock().unwrap();
+            match loaded.as_ref() {
+                Some(e) => e.clone(),
+                None => loaded.insert(std::sync::Arc::new((self.load)()?)).clone(),
+            }
+        };
+        engine.synthesize(text, cancel, sink)
     }
 }
 
@@ -537,6 +599,29 @@ mod stt_choice_tests {
         assert!(authorized_ledger(None, Some("3".into())).is_err());
         assert!(authorized_ledger(Some("x.jsonl".into()), Some("many".into())).is_err());
         assert_eq!(authorized_ledger(Some("x.jsonl".into()), Some("3".into())).unwrap().1, 3);
+    }
+
+    #[test]
+    fn a_voice_that_is_not_needed_is_not_loaded() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        struct Said;
+        impl TtsEngine for Said {
+            fn name(&self) -> String { "said".into() }
+            fn rate(&self) -> u32 { 24000 }
+            fn synthesize(&self, _: &str, _: &Cancel, sink: &mut dyn FnMut(&[f32]) -> bool) -> anyhow::Result<()> { sink(&[0.0]); Ok(()) }
+        }
+        let loads = std::sync::Arc::new(AtomicUsize::new(0));
+        let count = loads.clone();
+        let lazy = LazyTts::new(Box::new(move || match count.fetch_add(1, Ordering::SeqCst) {
+            0 => anyhow::bail!("not installed yet"),
+            _ => Ok(Box::new(Said) as Box<dyn TtsEngine>),
+        }));
+        assert_eq!(loads.load(Ordering::SeqCst), 0);
+        let say = || lazy.synthesize("x", &Cancel::default(), &mut |_| true);
+        assert!(say().is_err(), "a failed load is reported");
+        say().unwrap();
+        say().unwrap();
+        assert_eq!(loads.load(Ordering::SeqCst), 2, "tried again, then kept");
     }
 
     #[test]

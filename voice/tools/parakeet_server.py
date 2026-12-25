@@ -44,4 +44,4 @@ if __name__ == "__main__":
                 out = json.dumps({"text": transcribe(rec, body[start:end])}).encode()
             self.reply(200, out)
 
-    ls.Server(port, H).serve_forever()
+    ls.Server(port, H, workers=2).serve_forever()    # may serve both as recogniser and as checker

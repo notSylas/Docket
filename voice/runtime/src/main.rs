@@ -1639,16 +1639,30 @@ fn run() -> anyhow::Result<()> {
     // The speech engines load side by side: one after another, the first press waited for the sum of them.
     let loading = Instant::now();
     let prompt = (args.get("wake", "off") == "on" && args.get("stt-prompt", "off") == "on").then(|| format!("Hey {}.", args.get("assistant", "Docket")));
+    // One Parakeet serves both roles when it is what the recogniser resolves to (V39).
+    let check_with = args.get("stt-check", "parakeet");
+    let share = check_with == "parakeet" && engines::WhisperServer::expects_parakeet(&root, args.get("stt", "auto"));
+    let speaking = args.get("speak", "on") != "off";
     let (stt, checker, tts) = std::thread::scope(|scope| {
         let stt = scope.spawn(|| engines::WhisperServer::named(&root, args.get("stt", "auto")));
-        let checker = scope.spawn(|| match args.get("stt-check", "parakeet") {
+        let checker = scope.spawn(|| match check_with {
             "off" => Ok(None),
+            _ if share => Ok(None),
             name => engines::WhisperServer::named(&root, name).map(Some),
         });
-        let tts = start_tts(&root, &args);
+        let tts = if speaking {
+            start_tts(&root, &args).map(|t| Box::new(t) as Box<dyn engines::TtsEngine>)
+        } else {
+            let (root, later) = (root.clone(), Args { cmd: args.cmd.clone(), opts: args.opts.clone(), rest: Vec::new() });
+            Ok(Box::new(engines::LazyTts::new(Box::new(move || Ok(Box::new(start_tts(&root, &later)?) as Box<dyn engines::TtsEngine>)))) as _)
+        };
         (stt.join().expect("recogniser loader"), checker.join().expect("checker loader"), tts)
     });
-    let (stt, checker, tts) = (stt?.with_prompt(prompt), checker?, tts?);
+    let (stt, mut checker, tts) = (Arc::new(stt?.with_prompt(prompt)), checker?.map(Arc::new), tts?);
+    if share {
+        // The recogniser fell back to something else: the checker is loaded after all.
+        checker = Some(if stt.is_parakeet() { stt.clone() } else { Arc::new(engines::WhisperServer::named(&root, "parakeet")?) });
+    }
     eprintln!("Speech engines ready in {:.1} s", loading.elapsed().as_secs_f64());
     let core = Arc::new(Core {
         root: root.clone(),
@@ -1658,7 +1672,7 @@ fn run() -> anyhow::Result<()> {
         // The assistant's name is given to whisper as its initial prompt so that it is spelled the same way each time.
         stt: Box::new(stt),
         checker: checker.map(|c| Box::new(c) as Box<dyn engines::SttEngine>),
-        tts: Box::new(tts),
+        tts,
         brain,
         confirm,
         awaiting: Mutex::new(None),
@@ -1779,7 +1793,12 @@ fn run() -> anyhow::Result<()> {
         std::thread::spawn(move || loop {
             std::thread::sleep(Duration::from_secs(1));
             let Ok(sources) = mic::pulse_devices("sources") else { continue };
-            let missing = !sources.iter().any(|(n, _)| *n == name);
+            let mut missing = !sources.iter().any(|(n, _)| *n == name);
+            // The sound server moved our stream to another microphone when this one left; it is brought back before anything
+            // is listened to again.
+            if !missing && gone.load(Ordering::Relaxed) {
+                missing = !mic::reclaim(&name);
+            }
             if gone.swap(missing, Ordering::Relaxed) != missing {
                 let (event, message) = if missing {
                     ("audio_lost", "The chosen microphone was removed. KIVON is not listening until it is back.")
