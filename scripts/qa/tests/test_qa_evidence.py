@@ -107,6 +107,20 @@ class Skipped(unittest.TestCase):  # EVAL-46
             self.assertEqual(qalib.counts(text, 0)[1:], (ran, not_run), text)
 
 
+class Parity(unittest.TestCase):  # EVAL-39
+    def test_a_stale_export_is_reported_and_the_file_left_as_it_was(self):
+        import parity_check
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "gen.py").write_text("open('out.json', 'w').write('new')\n")
+            (root / "out.json").write_text("old")
+            problems = parity_check.check(root, {"gen.py": ("out.json",)})
+            self.assertIn("out.json", problems[0])
+            self.assertEqual((root / "out.json").read_text(), "old")
+            (root / "out.json").write_text("new")
+            self.assertEqual(parity_check.check(root, {"gen.py": ("out.json",)}), [])
+
+
 class Resume(unittest.TestCase):  # EVAL-53
     def test_a_resumed_follow_up_stays_in_its_conversation(self):
         real_run = load("qa_real_run", QA / "intelligence/real_run.py")

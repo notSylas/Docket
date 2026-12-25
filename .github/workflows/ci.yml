@@ -47,6 +47,8 @@ jobs:
       - name: "Unit tests (CPU lane, GPU and integration tests deselected)"
         working-directory: agent/python
         run: PYTHONPATH="$GITHUB_WORKSPACE/scripts/alpha" python -m pytest tests/unit -m "not gpu and not integration" -q
+      - name: The Python expectations the Rust tests read are current
+        run: PYTHONPATH="$PWD/scripts/alpha:$PWD/agent/python/src" python scripts/qa/parity_check.py
 
   rust-workspace:
     runs-on: ubuntu-24.04
@@ -56,7 +58,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.98.1
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
@@ -80,8 +82,7 @@ jobs:
           mkdir -p computer-control/visual/vendor/usr/bin
           cp /usr/bin/Xvfb computer-control/visual/vendor/usr/bin/Xvfb
           python -m venv agent/python/.venv
-          grep -v '^regex==' packaging/requirements-lock-cpu.txt > "$RUNNER_TEMP/constraints.txt"
-          agent/python/.venv/bin/pip install -e agent/python -c "$RUNNER_TEMP/constraints.txt" \
+          agent/python/.venv/bin/pip install -e agent/python -c packaging/requirements-lock-cpu.txt \
             --extra-index-url https://download.pytorch.org/whl/cpu
           agent/python/.venv/bin/docket models install --profile documents --yes
       - name: cargo test --workspace (locked dependencies)
@@ -94,7 +95,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.98.1
       - name: Computer-control engine tests (simulated application)
         run: cargo test --locked --manifest-path computer-control/Cargo.toml
 
@@ -104,12 +105,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24.21.0"
       - name: System libraries for Tauri
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.98.1
       - name: Web window unit tests, type check and bundle
         run: |
           npm --prefix frontend ci
@@ -126,7 +127,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libasound2-dev libspeexdsp-dev libwebrtc-audio-processing-dev pkg-config
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.98.1
       - name: Voice runtime tests (simulated recogniser, speech and echo; no audio device)
         run: cargo test --release --locked --manifest-path voice/runtime/Cargo.toml
         env:
@@ -141,14 +142,17 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: agent/python/pyproject.toml
-      - uses: dtolnay/rust-toolchain@stable
+          cache-dependency-path: |
+            agent/python/pyproject.toml
+            packaging/requirements-lock-cpu.txt
+      - uses: dtolnay/rust-toolchain@1.98.1
       - uses: Swatinem/rust-cache@v2
       - name: Worker environment
         run: |
           python -m venv .venv-ci
           .venv-ci/bin/python -m pip install --upgrade pip
-          .venv-ci/bin/python -m pip install -e "agent/python[dev]"
+          .venv-ci/bin/python -m pip install -e "agent/python[dev]" -c packaging/requirements-lock-cpu.txt \
+            --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Build the service
         run: cargo build --locked -p docketd
       - name: QA gates, core profile and release settings (a missing prerequisite fails)

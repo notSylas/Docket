@@ -1,5 +1,5 @@
 """The mandatory workflow runs every shipped component's tests, or says in so many words that it does not."""
-import pathlib, re, subprocess, unittest
+import json, pathlib, re, subprocess, sys, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CI = (ROOT / ".github/workflows/ci.yml").read_text()
@@ -35,6 +35,30 @@ def uncovered(workflow):
     missing += [m for m in separate_workspaces()
                 if not re.search(rf"cargo test[^\n]*--manifest-path {re.escape(m)}", run)]
     return missing + [n for n in NOT_COVERED if n not in declared]
+
+
+CHECKS = json.loads((ROOT / "scripts/ci_checks.json").read_text())["checks"]
+sys.path.insert(0, str(ROOT / "scripts"))
+import ci_run  # noqa: E402
+
+
+class Manifest(unittest.TestCase):
+    def test_the_hosted_workflow_runs_every_check_of_the_shared_manifest(self):
+        # the workflow may call the same interpreter by its path inside an environment
+        run = "\n".join(l for l in CI.splitlines() if not l.lstrip().startswith("#")).replace(".venv-ci/bin/python", "python")
+        self.assertEqual([c["command"] for c in CHECKS if c["command"] not in run], [])
+
+    def test_the_local_runner_fails_on_a_failing_or_missing_command(self):
+        passing = {"lane": "a", "command": "python -c \"\""}
+        for bad in ("python -c \"raise SystemExit(1)\"", "no-such-tool --version"):
+            self.assertEqual(ci_run.main([], [passing, {"lane": "a", "command": bad}], ROOT), 1, bad)
+        self.assertEqual(ci_run.main([], [passing], ROOT), 0)
+        self.assertEqual(ci_run.main(["nope"], [passing], ROOT), 2)
+
+    def test_toolchains_are_pinned(self):
+        self.assertNotRegex(CI, r"rust-toolchain@(stable|beta|nightly)\b")
+        for version in re.findall(r'node-version: "([^"]*)"', CI):
+            self.assertRegex(version, r"^\d+\.\d+\.\d+$")
 
 
 class Coverage(unittest.TestCase):
