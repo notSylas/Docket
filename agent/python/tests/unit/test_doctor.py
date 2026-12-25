@@ -124,3 +124,14 @@ def test_tags_transport_uses_only_get_with_no_proxy_and_no_redirect(monkeypatch)
     assert seen == {"url": "http://localhost:11434/api/tags", "method": "GET", "timeout": 1.5}
     with pytest.raises(ValueError):
         doctor._NoRedirect().redirect_request(None, None, 302, "", {}, "http://outside.test")
+
+
+def test_small_machines_and_blocked_sandboxes_are_warned_about_but_never_block(tmp_path, monkeypatch):
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text("MemTotal:        8000000 kB\n")
+    assert doctor.memory_check(str(meminfo)).status == "WARN"
+    meminfo.write_text("MemTotal:       32000000 kB\n")
+    assert doctor.memory_check(str(meminfo)).status == "OK"
+    monkeypatch.setattr(doctor.shutil, "which", lambda name: "/usr/bin/bwrap")
+    refused = lambda *a, **k: type("Done", (), {"returncode": 1})()
+    assert doctor.sandbox_check(refused).status == "WARN"

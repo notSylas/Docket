@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import sqlite3
+import subprocess
 import sys
 import urllib.parse
 import urllib.request
@@ -189,6 +190,37 @@ def _portability_checks() -> list[Check]:
             for f in findings if f["level"] == "warning"]
 
 
+# Recommended, not measured minimums: the two default models are about 10 GB and are held in memory while answering.
+RECOMMENDED_RAM_GIB = 16
+
+
+def memory_check(meminfo: str = "/proc/meminfo") -> Check | None:
+    try:
+        total = next(int(line.split()[1]) for line in Path(meminfo).read_text().splitlines() if line.startswith("MemTotal:"))
+    except (OSError, StopIteration, ValueError, IndexError):
+        return None
+    gib = total / 1024**2
+    low = gib < RECOMMENDED_RAM_GIB - 1  # the kernel keeps some of the fitted memory to itself
+    return Check("Memory", "WARN" if low else "OK", f"{gib:.0f} GiB of memory.",
+                 f"Answers will be slow or fail with the default models: {RECOMMENDED_RAM_GIB} GB or more, or a graphics card "
+                 "with 12 GB, is recommended. A smaller model can be chosen." if low else "")
+
+
+def sandbox_check(run=subprocess.run) -> Check | None:
+    """Whether the sandbox tool can be used. Ubuntu 24.04 restricts it unless an AppArmor profile allows it."""
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        return Check("Sandbox", "WARN", "bubblewrap is not installed, so sandboxed features are refused.",
+                     "Install the bubblewrap package.")
+    try:
+        works = run([bwrap, "--unshare-user", "--ro-bind", "/", "/", "true"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        works = False
+    return Check("Sandbox", "OK" if works else "WARN",
+                 "bubblewrap can start a sandbox." if works else "This system does not let bubblewrap start a sandbox, so sandboxed features are refused.",
+                 "" if works else "Add an AppArmor profile that allows /usr/bin/bwrap to create user namespaces; do not turn the system protection off.")
+
+
 def checks(settings, *, tags_fetcher=None, environment=None, terminal=None) -> list[Check]:
     """Never constructs AppContext, a database writer, or an inference gateway."""
     env = os.environ if environment is None else environment
@@ -210,6 +242,7 @@ def checks(settings, *, tags_fetcher=None, environment=None, terminal=None) -> l
         out.append(Check("Disk space", "BLOCK", "Free space could not be checked.", "Check the data drive is mounted and accessible."))
     out.extend(_provider_checks(settings, env, tags_fetcher))
     out.extend(_portability_checks())
+    out.extend(c for c in (memory_check(), sandbox_check()) if c is not None)
     try:
         manifest = read_manifest(settings.index_manifest_path)
         if manifest is None:
