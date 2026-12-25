@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from pathlib import Path
 from statistics import median
 
+from docket.documents import sandbox
 from docket.intelligence.query import table_rows
 from docket.intelligence.tables.units import cell_text, fold, is_missing
 
@@ -76,6 +78,49 @@ def damaged_reason(table: dict, row: dict) -> str | None:
 
 
 class PageText:
+    """`_PdfText` of one original, asked in the document sandbox: PDFium is never loaded into this process."""
+
+    def __init__(self, data: bytes):
+        self._data = data
+        self._known: dict[tuple, object] = {}
+
+    def _ask(self, method: str, *args):
+        key = (method, repr(args))
+        if key not in self._known:
+            self._known[key] = sandbox.call(_ask_page, Path("original.pdf"), method, list(args), data=self._data)
+        return self._known[key]
+
+    def close(self) -> None:
+        self._known.clear()
+
+    def size(self, page_number: int) -> tuple[float, float]:
+        return self._ask("size", page_number)
+
+    @property
+    def page_count(self) -> int:
+        return self._ask("count")
+
+    def within(self, page_number: int, box: dict) -> str:
+        return self._ask("within", page_number, box)
+
+    def centred(self, page_number: int) -> list[tuple[str, float, float]]:
+        return self._ask("centred", page_number)
+
+
+def _ask_page(path: Path, method: str, args: list):
+    """Runs inside the sandbox."""
+    pages = _PdfText(path.read_bytes())
+    try:
+        if method == "count":
+            return pages.page_count
+        if method == "centred":
+            return _centred(pages, *args)
+        return getattr(pages, method)(*args)
+    finally:
+        pages.close()
+
+
+class _PdfText:
     """The text layer of a PDF, read by region."""
 
     def __init__(self, data: bytes):
@@ -143,14 +188,14 @@ def _text_centred_in(self, page_number: int, box: dict) -> str:
     """The text of the characters whose CENTRE lies in ``box`` (padded), in reading order. A character that merely touches the
     box (the descender of a letter in the line above, a header's "y" over a tightly packed first row) is not part of the cell
     it overlaps; reading by intersection made such a row disagree with its own page."""
-    height = self._pages[page_number][1] if page_number in self._pages else self._pdf[page_number - 1].get_height()
+    height = self.size(page_number)[1]
     if box.get("origin") == "TOPLEFT":
         bottom, top = height - box["b"], height - box["t"]
     else:
         bottom, top = box["b"], box["t"]
     left, right = box["l"] - _BOX_PADDING, box["r"] + _BOX_PADDING
     low, high = bottom - _BOX_PADDING, top + _BOX_PADDING
-    return "".join(ch for ch, cx, cy in _centred(self, page_number) if left <= cx <= right and low <= cy <= high)
+    return "".join(ch for ch, cx, cy in self.centred(page_number) if left <= cx <= right and low <= cy <= high)
 
 
 PageText.text_centred_in = _text_centred_in  # type: ignore[attr-defined]

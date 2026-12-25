@@ -511,6 +511,7 @@ class IngestionPipeline:
         """Free the parse workers' memory once a run ends (restart is lazy)."""
         if self._parse_pool is not None:
             self._parse_pool.shutdown_workers()
+        sandbox.shutdown()
 
     # -- internal helpers ---------------------------------------------------
 
