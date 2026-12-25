@@ -70,7 +70,7 @@ fn core(brain: Brain) -> Option<Arc<Core>> {
         confirm_rounds: Default::default(), sleep: AtomicBool::new(false), last_sources: Mutex::new(vec![]), proactivity: "off".into(),
         offer: Mutex::new(None), offered: Mutex::new(vec![]), last_result: Mutex::new(None), voiced: Default::default(),
         assistant: "Docket".into(), wake_names: vec![], spot_names: vec![], hearing: AtomicBool::new(false),
-        named_interrupt: Default::default(), wait_playback: true, capture: None,
+        named_interrupt: Default::default(), pressed: Default::default(), doubtful: Default::default(), wait_playback: true, capture: None,
     }))
 }
 
@@ -291,6 +291,21 @@ mod control_loop {
             assert!(from.elapsed() < Duration::from_secs(2), "the recogniser was never asked");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn a_press_that_hears_nothing_says_so_and_sends_nothing() {
+        let Some(l) = start("nothing", Slow::new(ASK, 10), Slow::new(ASK, 10), None) else { return };
+        for c in ["mode ptt", "ptt start"] {
+            l.cmds.send(c.into()).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        l.audio(10, false);
+        l.cmds.send("ptt end".into()).unwrap();
+        l.within(1000, "\"no_speech\"");
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(l.core.voiced.lock().unwrap().iter().any(|s| s.contains("only heard silence")));
+        assert_eq!(l.count(SENT), 0);
     }
 
     #[test]

@@ -57,6 +57,10 @@ pub struct Core {
     pub hearing: AtomicBool,
     /// Set when the wake name cut into a reply: the next recording begins with the tail of that reply, up to the name.
     pub named_interrupt: AtomicBool,
+    /// The request being turned into words was asked for with a press: if nothing comes of it, say so.
+    pub pressed: AtomicBool,
+    /// The detector never counted it as speech: whatever is recognised is asked about, never sent as it is.
+    pub doubtful: AtomicBool,
     /// Batch runs do not wait for the loudspeaker.
     pub wait_playback: bool,
     /// When set, the synthesized audio (at the engine's rate) is collected for checking.
@@ -99,6 +103,8 @@ enum Say {
     /// A verified answer: every sentence must pass, or none is read.
     Answer { sentences: Vec<String>, labels: Vec<String> },
 }
+
+pub const NOT_CAUGHT: &str = "I didn't catch that.";
 
 const WITHHELD: &str = "Part of this answer is shown on screen only.";
 
@@ -349,6 +355,8 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
     let submitted = Instant::now();
     let ev = &core.events;
     let mut t = serde_json::Map::new();
+    let pressed = core.pressed.swap(false, Ordering::SeqCst);
+    let doubtful = core.doubtful.swap(false, Ordering::SeqCst);
     let (question, origin) = match input {
         Input::Text(q) => (q, submitted),
         Input::Phrase(p) => {
@@ -389,8 +397,14 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             let strip = |t: &str| crate::wake::parse(t, &core.wake_names).filter(|w| !w.command.is_empty());
             let woke = strip(&raw);
             let heard = woke.as_ref().map(|w| w.command.clone()).unwrap_or_else(|| raw.clone());
+            // A very quiet recording that reads as a filler phrase is noise, not a request.
+            let heard = if doubtful && is_silence_filler(&heard) { String::new() } else { heard };
             if heard.trim().is_empty() {
                 ev.note_heard("no_speech", "");
+                if pressed {
+                    say_now(core, turn, NOT_CAUGHT)?;
+                    return Ok(Value::Object(t));
+                }
             } else {
                 ev.note_heard("taken", heard.trim());
             }
@@ -493,6 +507,9 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             let mut risks: Vec<String> = fix["risks"].as_array().into_iter().flatten().filter_map(|r| r.as_str().map(String::from)).collect();
             if let Some(why) = discarded {
                 risks.push(why.into());
+            }
+            if doubtful {
+                risks.push("very quiet or unclear".into());
             }
             if held_sent && looks_unfinished(&text) {
                 risks.push("the sentence sounded unfinished".into());

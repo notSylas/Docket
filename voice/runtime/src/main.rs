@@ -186,7 +186,19 @@ fn is_acknowledgment(heard: &str, offering: bool) -> bool {
 /// unused one stays open.
 const PTT_END_FRAMES: u32 = 56;
 const PTT_OPEN_FRAMES: u32 = 94;
+/// A finished question is sent sooner (about 1.2 s).
+const PTT_CLEAR_FRAMES: u32 = 38;
 const PTT_GIVE_UP: Duration = Duration::from_secs(10);
+
+const NEARLY_FULL: &str = "Five seconds left before this is sent.";
+
+fn unix_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+fn heard_at(core: &Core) -> Option<u64> {
+    core.events.heard.lock().unwrap().as_ref().map(|h| h.0)
+}
 
 /// How long a notice stays in the state file.
 const NOTICE_FOR: Duration = Duration::from_secs(30);
@@ -242,6 +254,45 @@ fn fallback_notice(mic: bool, speaker: bool) -> Option<String> {
         (true, true) => "microphone and speaker",
     };
     Some(format!("Your chosen {what} is not connected, so I am using the system default."))
+}
+
+/// How long "not heard" and a failed request stay on screen. A taken request stays: the window loads it from this.
+const MISSED_FOR: Duration = Duration::from_secs(8);
+const FAILED_FOR: Duration = Duration::from_secs(20);
+
+/// The quiet that sends a push-to-talk request, judged from the provisional words.
+fn ptt_end_frames(preview: &str) -> u32 {
+    // "What was the revenue in" is unfinished too: the hands-free wording check knows the words no sentence stops on.
+    if ends_open(preview) || (!preview.trim().is_empty() && turn_policy::wording(preview) == turn_policy::Wording::Open) {
+        PTT_OPEN_FRAMES
+    } else if preview.trim_end().ends_with('?') && turn_policy::wording(preview) == turn_policy::Wording::Closed {
+        PTT_CLEAR_FRAMES
+    } else {
+        PTT_END_FRAMES
+    }
+}
+
+/// Speech that reached us in standby is worth a "you were not heard" only when it addressed us by name. Ordinary talk in
+/// the room, and anything said while push-to-talk is working, is not a mistake of the person's.
+fn near_miss(mode: Mode, said: &str, names: &[String]) -> bool {
+    mode == Mode::Wake && wake::after_name(said, names).is_some()
+}
+
+/// The end of a long provisional text: the newest words are the ones being checked.
+fn tail(text: String) -> String {
+    let n = text.chars().count();
+    if n <= 300 { text } else { text.chars().skip(n - 300).collect() }
+}
+
+/// A press that produced nothing to send: what to say about it, judged from what the microphone delivered.
+fn nothing_heard(levels: &frontend::Levels) -> &'static str {
+    if levels.frames > 0 && levels.peak < 1e-4 {
+        "I only heard silence. Check the microphone."
+    } else if levels.loudest_dbfs < -48.0 {
+        "I didn't hear anything. The microphone may be very quiet."
+    } else {
+        pipeline::NOT_CAUGHT
+    }
 }
 
 /// No sentence ends on an article or a conjunction.
@@ -372,6 +423,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
         std::fs::create_dir_all(d)?;
     }
     let (mut muted, mut heard_count) = (false, 0u32);
+    // What was on screen when speech was handed over, kept until the final words replace it (and `heard` as it then was).
+    let mut sent_words: Option<(String, Option<u64>)> = None;
+    let mut failed_since: Option<Instant> = None;
     // Provisional text while the person is still speaking (see `preview`). Never submitted, never acted on.
     let partials = hands_free && args.get("partials", "off") == "on" && core.checker.is_some();
     let stream = if partials && args.get("stream-stt", "auto") != "off" {
@@ -495,6 +549,17 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             } else {
                 State::Standby
             };
+            if core.events.fault.lock().unwrap().as_ref().is_some_and(|f| f.0 == "turn_failed") {
+                if failed_since.get_or_insert(now).elapsed() > FAILED_FOR {
+                    core.events.fault.lock().unwrap().take_if(|f| f.0 == "turn_failed");
+                }
+            } else {
+                failed_since = None;
+            }
+            // Gone once the final words are in, or nothing is left that could produce them.
+            if sent_words.as_ref().is_some_and(|(_, before)| *before != heard_at(&core) || (active.is_none() && jobs.utterance.is_none() && held.is_none())) {
+                sent_words = None;
+            }
             let capture = frame_at.is_some_and(|t| now.duration_since(t) < Duration::from_millis(600));
             // Never "listening" without audio arriving.
             let state = if state == State::Activated && !capture { State::Standby } else { state };
@@ -513,8 +578,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 output_db: (output > 0.001).then(|| (20.0 * output.log10()).round() as i32),
                 phase: if recognising { Some("transcribing") } else if listening && capture && speaking_now { Some("speech") } else { None },
                 fault,
-                heard: core.events.heard.lock().unwrap().clone(),
-                partial: (ptt.is_some() || open || taken).then(|| preview.text()).filter(|t| !t.is_empty()),
+                heard: core.events.heard.lock().unwrap().clone().filter(|(at, outcome, _)| *outcome == "taken" || unix_ms().saturating_sub(*at) < MISSED_FOR.as_millis() as u64),
+                partial: (ptt.is_some() || open || taken).then(|| preview.text()).filter(|t| !t.is_empty())
+                    .or_else(|| sent_words.as_ref().map(|(t, _)| t.clone()).filter(|t| !t.is_empty())).map(tail),
                 asking: core.awaiting.lock().unwrap().as_ref().map(|p| (p.proposed.clone(), p.alternative.clone())),
                 notice: core.events.notice.lock().unwrap().as_ref().filter(|(at, _)| at.elapsed() < NOTICE_FOR).map(|(_, text)| text.clone()),
             };
@@ -597,17 +663,21 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         if let Some(mut l) = ptt.take() {
                             core.events.emit(0, "ptt", json!({"down": false}));
                             let levels = l.levels;
+                            sent_words = Some((preview.text(), heard_at(&core)));
+                            preview.reset();
                             match l.take() {
                                 Some((a, t)) => {
                                     heard_count += 1;
                                     heard(&core, &keep, heard_count, &a, &levels);
                                     core.events.stamp_at(session::Stage::SpeechEnd, t);
                                     core.events.stamp(session::Stage::EndpointDecided);
+                                    core.pressed.store(true, Ordering::SeqCst);
                                     active = Some(start_turn(&core, Input::Audio(a, t)));
                                 }
                                 None => {
                                     core.events.note_heard("no_speech", "");
                                     core.events.emit(0, "no_speech", levels.json());
+                                    active = Some(start_turn(&core, Input::Phrase(nothing_heard(&levels))));
                                 }
                             }
                             ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
@@ -770,7 +840,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                 let follows = (mode == Mode::Wake).then(|| wake::wake(said, &names)).flatten();
                                 if follows.is_none() {
                                     core.events.speech_dropped();
-                                    core.events.note_heard("not_addressed", "");
+                                    if near_miss(mode, said, &names) {
+                                        core.events.note_heard("not_addressed", "");
+                                    }
                                     core.events.emit(0, "ignored", json!({"why": "standby", "seconds": piece.len() as f64 / 16000.0}));
                                     if std::env::var_os("DOCKET_VOICE_DEBUG").is_some() {
                                         eprintln!("ignored in standby: {said:?}");
@@ -876,9 +948,15 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 }
                 if let Some(l) = ptt.as_mut() {
                     let heard_now = l.push(f);
+                    if l.nearly_full() {
+                        let mut notice = core.events.notice.lock().unwrap();
+                        if !notice.as_ref().is_some_and(|(at, n)| n == NEARLY_FULL && at.elapsed() < NOTICE_FOR) {
+                            *notice = Some((Instant::now(), NEARLY_FULL.to_string()));
+                        }
+                    }
                     if partials && l.end.speaking {
                         // "What was the revenue in…" is not finished: wait longer before sending it.
-                        l.end.cfg.end_frames = if preview.ends_open() { PTT_OPEN_FRAMES } else { PTT_END_FRAMES };
+                        l.end.cfg.end_frames = ptt_end_frames(&preview.text());
                         preview.maybe(&core, l.snapshot(Preview::WINDOW));
                     }
                     // A pause after speech sends it; a request never begun is given up after a while.
@@ -889,6 +967,14 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     let given_up = said.is_none() && !l.end.speaking && ptt_since.elapsed() > PTT_GIVE_UP;
                     if said.is_some() || given_up {
                         let levels = l.levels;
+                        if l.truncated {
+                            core.events.say_on_screen("That was sent at the 30 second limit.");
+                        }
+                        // Sound the detector never counted as speech is still tried, and asked about before it is sent.
+                        let quiet = (given_up && levels.loudest_dbfs > -48.0).then(|| l.take_anyway()).flatten();
+                        core.doubtful.store(quiet.is_some(), Ordering::SeqCst);
+                        let said = said.or(quiet);
+                        sent_words = Some((preview.text(), heard_at(&core)));
                         ptt = None;
                         preview.reset();
                         core.events.emit(0, "ptt", json!({"down": false, "by": "pause"}));
@@ -898,11 +984,13 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                 heard(&core, &keep, heard_count, &a, &levels);
                                 core.events.stamp_at(session::Stage::SpeechEnd, t);
                                 core.events.stamp(session::Stage::EndpointDecided);
+                                core.pressed.store(true, Ordering::SeqCst);
                                 active = Some(start_turn(&core, Input::Audio(a, t)));
                             }
                             None => {
                                 core.events.note_heard("no_speech", "");
                                 core.events.emit(0, "no_speech", levels.json());
+                                active = Some(start_turn(&core, Input::Phrase(nothing_heard(&levels))));
                             }
                         }
                         ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
@@ -1063,6 +1151,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         core.events.stamp_at(session::Stage::SpeechEnd, t);
                         core.events.stamp(session::Stage::EndpointDecided);
                         let mut shown_open = preview.ends_open();
+                        sent_words = Some((preview.text(), heard_at(&core)));
                         preview.reset();
                         let levels = l.levels;
                         let mut awake = std::mem::take(&mut taken) || continuous || activated_until.is_some() || held.is_some();
@@ -1435,6 +1524,8 @@ fn run() -> anyhow::Result<()> {
         spot_names: wake_names(&args),
         hearing: AtomicBool::new(false),
         named_interrupt: Default::default(),
+        pressed: Default::default(),
+        doubtful: Default::default(),
         wait_playback: args.cmd != "batch",
         capture: (args.cmd == "batch").then(|| Mutex::new(Vec::new())),
         history: Mutex::new(Vec::new()),
@@ -1662,6 +1753,31 @@ mod overlap_tests {
         for person in ["stop", "what is the notice period in the supplier agreement", "one moment, what about April", "what was the revenue in April", "how much was March"] {
             assert!(!pipeline::is_own_voice(person, &said), "{person}");
         }
+    }
+
+    #[test]
+    fn the_pause_that_sends_follows_the_words() {
+        assert!(super::ptt_end_frames("what was the revenue in March?") < super::ptt_end_frames("what was the revenue in March"));
+        assert!(super::ptt_end_frames("what was the revenue in") > super::ptt_end_frames("what was the revenue in March"));
+        assert_eq!(super::ptt_end_frames("who did we sign with?"), super::PTT_END_FRAMES);
+        assert_eq!(super::ptt_end_frames(""), super::PTT_END_FRAMES);
+    }
+
+    #[test]
+    fn ordinary_talk_is_not_reported_as_a_missed_request() {
+        use crate::listening::Mode;
+        let names = ["kivon".to_string()];
+        assert!(super::near_miss(Mode::Wake, "Kivon, what was revenue?", &names));
+        assert!(!super::near_miss(Mode::Wake, "we should have lunch", &names));
+        assert!(!super::near_miss(Mode::Ptt, "Kivon, what was revenue?", &names));
+    }
+
+    #[test]
+    fn a_press_with_nothing_heard_says_why() {
+        let silent = crate::frontend::Levels { frames: 100, peak: 0.0, loudest_dbfs: -90.0, ..Default::default() };
+        assert!(super::nothing_heard(&silent).contains("silence"));
+        let loud = crate::frontend::Levels { frames: 100, peak: 0.3, loudest_dbfs: -12.0, ..Default::default() };
+        assert_eq!(super::nothing_heard(&loud), super::pipeline::NOT_CAUGHT);
     }
 
     #[test]
