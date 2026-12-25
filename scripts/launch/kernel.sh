@@ -250,7 +250,8 @@ fi
 if [ "$acts" = 1 ]; then
   export DOCKET_KERNEL_ACTIONS=on
   if [ -n "${KERNEL_APPROVAL_TEST:-}" ]; then
-    export DOCKET_KERNEL_APPROVAL=http-test
+    # the service accepts socket approval only in an isolated run, which refuses default and installed paths
+    export DOCKET_KERNEL_APPROVAL=http-test DOCKET_ISOLATED=1
     echo "kernel: TEST MODE - any local process can approve actions. Fixtures only." >&2
   else
     # Only the window the service itself starts can approve; it inherits this environment.
