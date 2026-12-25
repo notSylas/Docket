@@ -12,7 +12,7 @@ POST /__mode   {"real": bool, "category": str, "backend": "ollama"|"llamacpp", "
 POST /__script {"replies": [str, ...], "worker": [str | {"text": str, "delay": seconds}, ...]}   (planner and other calls, scripted mode only)
 GET  /__state
 """
-import http.client, json, os, select, socket, sys, threading, time
+import fcntl, http.client, json, os, select, socket, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CAPS = json.loads(os.environ.get("DOCKET_GATE_CAPS") or "{}")
@@ -26,13 +26,40 @@ SERVE = "--serve" in sys.argv
 if SERVE:
     mode.update(real=True, category="use", backend="llamacpp", upstream_model="qwen4")
     CAPS["use"], used["use"] = 10**9, 0
-try:
-    for line in open(LEDGER):
-        r = json.loads(line)
-        if r.get("event") == "attempt":
-            used[r["category"]] = used.get(r["category"], 0) + 1
-except FileNotFoundError:
-    pass
+def spent():
+    """Attempts per category in the ledger, whichever gate process made them."""
+    counts = {}
+    try:
+        with open(LEDGER) as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("event") == "attempt":
+                    counts[r["category"]] = counts.get(r["category"], 0) + 1
+    except FileNotFoundError:
+        pass
+    return counts
+
+
+used.update(spent())
+
+
+def reserve(category, row):
+    """Takes one call from the allowance and writes it down as one step, under a lock every gate on this ledger shares.
+    Returns the attempt number, or None when the allowance is used up."""
+    with lock, open(LEDGER + ".lock", "a") as guard:
+        fcntl.flock(guard, fcntl.LOCK_EX)
+        counts = spent()
+        used.update(counts)
+        if counts.get(category, 0) >= CAPS.get(category, 0):
+            return None
+        n = sum(counts.values()) + 1
+        with open(LEDGER, "a") as f:
+            f.write(json.dumps({"event": "attempt", "n": n, "category": category, **row}) + "\n")
+        used[category] = counts.get(category, 0) + 1
+        return n
 
 
 def record(path, row):
@@ -139,13 +166,10 @@ class H(BaseHTTPRequestHandler):
                 text = text["text"]
             return self.send(200, self.shaped({"message": {"role": "assistant", "content": text}, "done": True, "done_reason": "stop", "prompt_eval_count": 0, "eval_count": 0}))
         m = dict(mode)
-        with lock:
-            cat = m["category"]
-            if used.get(cat, 0) >= CAPS.get(cat, 0):
-                return self.send(429, {"error": f"the {cat} allowance is used up"})
-            used[cat] = used.get(cat, 0) + 1
-            n = sum(used.values())
-        record(LEDGER, {"event": "attempt", "n": n, "category": cat, "backend": m["backend"], "model": m["upstream_model"] or body.get("model"), "reasoning": m["reasoning"], "t": time.time()})
+        cat = m["category"]
+        n = reserve(cat, {"backend": m["backend"], "model": m["upstream_model"] or body.get("model"), "reasoning": m["reasoning"], "t": time.time()})
+        if n is None:
+            return self.send(429, {"error": f"the {cat} allowance is used up"})
         t0 = time.time()
         row = {"event": "done", "n": n}
         try:
