@@ -6,6 +6,15 @@ pub fn words(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut word = String::new();
     for (i, &c) in chars.iter().enumerate() {
+        // the "s" of a possessive, already dropped with its apostrophe
+        if c == 's'
+            && i > 0
+            && matches!(chars[i - 1], '\'' | '’')
+            && word.is_empty()
+            && !chars.get(i + 1).is_some_and(|n| n.is_alphanumeric())
+        {
+            continue;
+        }
         let joins_digits = matches!(c, ',' | '.' | '-')
             && i > 0
             && chars[i - 1].is_ascii_digit()
@@ -20,9 +29,6 @@ pub fn words(text: &str) -> Vec<String> {
             && !chars.get(i + 2).is_some_and(|n| n.is_alphanumeric())
         {
             flush(&mut out, &mut word);
-            continue;
-        }
-        if c == 's' && i > 0 && matches!(chars[i - 1], '\'' | '’') && word.is_empty() {
             continue;
         }
         flush(&mut out, &mut word);

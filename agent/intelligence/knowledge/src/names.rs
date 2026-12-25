@@ -19,15 +19,19 @@ pub(crate) fn available(
     boundary: &Boundary,
 ) -> Result<Vec<DocumentName>> {
     let now = eligible(connection, data_dir)?;
+    let allowed: BTreeSet<&str> = boundary.version_ids.iter().map(String::as_str).collect();
+    // only the versions asked about are read
     let mut statement = connection
-        .prepare("SELECT id, content_hash FROM evidence_versions")
+        .prepare(
+            "SELECT id, content_hash FROM evidence_versions WHERE id IN (SELECT value FROM json_each(?1))",
+        )
         .map_err(storage)?;
+    let wanted = serde_json::to_string(&allowed).map_err(storage)?;
     let hashes: HashMap<String, Option<String>> = statement
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .query_map([wanted], |r| Ok((r.get(0)?, r.get(1)?)))
         .map_err(storage)?
         .collect::<std::result::Result<_, _>>()
         .map_err(storage)?;
-    let allowed: BTreeSet<&str> = boundary.version_ids.iter().map(String::as_str).collect();
     Ok(now
         .versions
         .iter()

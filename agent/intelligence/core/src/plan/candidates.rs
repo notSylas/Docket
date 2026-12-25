@@ -254,6 +254,75 @@ pub(super) struct Named {
     pub rows: BTreeSet<usize>,
     pub said: String,
     pub period: Option<Period>,
+    /// A quarter or half read from its month rows: it has a figure only as a total of them.
+    pub summed: bool,
+}
+
+/// A period as written in an answer: "February", "Q1", "2025".
+fn as_said(words: &[String]) -> String {
+    words
+        .iter()
+        .map(|w| {
+            let named = period::month_number(w).is_some() || w.starts_with(['q', 'h']);
+            let mut chars = w.chars();
+            match chars.next().filter(|_| named) {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => w.clone(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The months a quarter or half year is made of.
+fn months_of(part: Part) -> Option<std::ops::RangeInclusive<u8>> {
+    match part {
+        Part::Quarter(q) => Some(q * 3 - 2..=q * 3),
+        Part::Half(h) => Some(h * 6 - 5..=h * 6),
+        _ => None,
+    }
+}
+
+/// Whether two words differ by one letter typed wrong, left out, added or swapped with its neighbour.
+fn one_slip(a: &str, b: &str) -> bool {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let start = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let end = a[start..]
+        .iter()
+        .rev()
+        .zip(b[start..].iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
+    let (x, y) = (&a[start..a.len() - end], &b[start..b.len() - end]);
+    match (x.len(), y.len()) {
+        (1, 0) | (0, 1) | (1, 1) => true,
+        (2, 2) => x[0] == y[1] && x[1] == y[0],
+        _ => false,
+    }
+}
+
+/// The reason with the row name or heading the unknown word was probably meant to be.
+fn suggesting(why: String, view: &View, word: &str) -> String {
+    if word.len() < 4 || word.chars().any(|c| c.is_ascii_digit()) {
+        return why;
+    }
+    let rows = view.table.rows.iter().flat_map(|row| {
+        (0..view.columns.len())
+            .filter(|&c| view.columns[c].kind == Kind::Label)
+            .map(move |c| cell(row, c))
+    });
+    let mut printed = view
+        .table
+        .info
+        .columns
+        .iter()
+        .map(String::as_str)
+        .chain(rows)
+        .flat_map(|t| t.split_whitespace());
+    match printed.find(|p| one_slip(&p.to_lowercase(), word)) {
+        Some(meant) => format!("{why}; did you mean {:?}?", clean(meant)),
+        None => why,
+    }
 }
 
 /// Rows the question names by a printed value. Longer values claim their words first.
@@ -296,6 +365,7 @@ fn named_values(view: &View, asked: &[String], claimed: &mut [bool]) -> Result<V
                 rows,
                 said: text,
                 period: None,
+                summed: false,
             });
         } else if let Some(other) = found
             .iter()
@@ -336,7 +406,7 @@ fn named_periods(
             at += 1;
             continue;
         };
-        let said = asked[at..at + used].join(" ");
+        let said = as_said(&asked[at..at + used]);
         let mut rows = BTreeSet::new();
         let mut years = BTreeSet::new();
         let mut column = None;
@@ -366,6 +436,40 @@ fn named_periods(
             }
             if column.is_some() {
                 break;
+            }
+        }
+        // a quarter or half over monthly rows, only when every one of its months is there
+        let mut summed = false;
+        if let Some(months) = months_of(wanted.part).filter(|_| column.is_none()) {
+            for &c in &columns {
+                let mut seen = BTreeSet::new();
+                for (i, row) in view.table.rows.iter().enumerate() {
+                    let Some(held) = view
+                        .operand_period(row, c)
+                        .filter(|_| !view.total_label(row))
+                    else {
+                        continue;
+                    };
+                    let same_year =
+                        held.year == wanted.year || held.year.is_none() || wanted.year.is_none();
+                    match held.part {
+                        Part::Month(m) if months.contains(&m) && same_year => {
+                            rows.insert(i);
+                            years.extend(held.year);
+                            undated |= held.year.is_none();
+                            seen.insert(m);
+                        }
+                        _ => {}
+                    }
+                }
+                if seen.len() == months.clone().count() {
+                    column = Some(c);
+                    summed = true;
+                    break;
+                }
+                rows.clear();
+                years.clear();
+                undated = false;
             }
         }
         // a year the rows do not carry must be one the file or a heading names, and no other
@@ -399,6 +503,7 @@ fn named_periods(
                 year: wanted.year.or_else(|| years.first().copied()),
                 part: wanted.part,
             }),
+            summed,
         });
         at += used;
     }
@@ -690,6 +795,12 @@ fn read(asked: &[String], table: &Table) -> Reading {
             nothing(score)
         };
     }
+    // why a period was not read says more than that one of its words matched nothing
+    if let Err(why) = &periods {
+        if engaged && (numeric || !measures.is_empty()) {
+            return outcome(Outcome::Clarify(why.clone()));
+        }
+    }
     let conditional = |i: usize| {
         let mut before = i;
         while before > 0 && matches!(asked[before - 1].as_str(), "the" | "a" | "an") {
@@ -700,9 +811,10 @@ fn read(asked: &[String], table: &Table) -> Reading {
     let has_digit = |i: usize| asked[i].chars().any(|c| c.is_ascii_digit());
     if let Some(&i) = unknown.iter().find(|&&i| has_digit(i) || conditional(i)) {
         return if engaged && numeric_or_rows(&cues, &values, &periods) {
-            outcome(Outcome::Clarify(format!(
-                "nothing in the table matches {:?}",
-                asked[i]
+            outcome(Outcome::Clarify(suggesting(
+                format!("nothing in the table matches {:?}", asked[i]),
+                &view,
+                &asked[i],
             )))
         } else {
             nothing(score)
@@ -718,6 +830,18 @@ fn read(asked: &[String], table: &Table) -> Reading {
             }
         }
     };
+    if let Some(part) = periods.iter().find(|p| p.summed) {
+        if !cues.sum {
+            return if engaged {
+                outcome(Outcome::Clarify(format!(
+                    "the table lists months; ask for the total to add up {}",
+                    part.said
+                )))
+            } else {
+                nothing(score)
+            };
+        }
+    }
     if !unknown.is_empty() {
         // an enumerated reading would drop the condition or the grouping
         if measures.is_empty()
@@ -737,9 +861,10 @@ fn read(asked: &[String], table: &Table) -> Reading {
             };
         }
         return if !measures.is_empty() && numeric {
-            outcome(Outcome::Clarify(format!(
-                "{:?} is not something the table states",
-                asked[unknown[0]]
+            outcome(Outcome::Clarify(suggesting(
+                format!("{:?} is not something the table states", asked[unknown[0]]),
+                &view,
+                &asked[unknown[0]],
             )))
         } else {
             nothing(score)
@@ -877,9 +1002,15 @@ fn read(asked: &[String], table: &Table) -> Reading {
                 Operation::Count | Operation::Argmax | Operation::Argmin
             ) && repeats(&view, asked, &plan.cells) =>
         {
-            outcome(Outcome::Unsupported(
-                "grouping rows is not supported".into(),
-            ))
+            outcome(if plan.operation == Operation::Count {
+                Outcome::Unsupported("grouping rows is not supported".into())
+            } else {
+                Outcome::Unsupported(
+                    "rows repeat for what you named: ask for the highest or lowest total per group, or name the \
+single row you mean"
+                        .into(),
+                )
+            })
         }
         Ok(plan) => outcome(match view.unreadable() {
             Some(why) => Outcome::Unsupported(why),
@@ -1024,6 +1155,7 @@ fn expand_range(view: &View, periods: &mut Vec<Named>) -> Result<(), Outcome> {
         rows,
         said,
         period: None,
+        summed: false,
     }];
     Ok(())
 }

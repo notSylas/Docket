@@ -235,7 +235,21 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
                 line(text, of(std::slice::from_ref(&result.lineage[i])));
             }
         }
-        Count => line(format!("Count of rows{where_}: {value}"), all.clone()),
+        Count => {
+            let rows = if value == "1" { "row" } else { "rows" };
+            line(
+                format!(
+                    "{} {rows}{}.",
+                    grouped(value),
+                    if where_.is_empty() {
+                        " in the table".to_string()
+                    } else {
+                        where_.clone()
+                    }
+                ),
+                all.clone(),
+            )
+        }
         Group => {
             let Some((by, aggregate, pick)) = plan.grouping else {
                 return Phrased {
@@ -346,11 +360,11 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
         }
         _ => {
             let word = match plan.operation {
-                Sum => "Sum",
-                Average => "Average",
-                Min => "Lowest",
-                Max => "Highest",
-                _ => "Result",
+                Sum => "total",
+                Average => "average",
+                Min => "lowest",
+                Max => "highest",
+                _ => "result",
             };
             let holders: Vec<String> = result
                 .winners
@@ -363,12 +377,13 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
             } else {
                 format!(", for {}", holders.join(", "))
             };
+            let read = plan.cells.len() / columns_read.len().max(1);
             line(
                 format!(
-                    "{word} of {} over {} rows{where_}: {}{approx}{holders}",
+                    "The {word} {}{where_} is {}{approx}{holders} ({read} {}).",
                     columns_read.join(" and "),
-                    plan.cells.len() / columns_read.len().max(1),
-                    amount(shown, &result.unit)
+                    amount(shown, &result.unit),
+                    if read == 1 { "row" } else { "rows" }
                 ),
                 all.clone(),
             );

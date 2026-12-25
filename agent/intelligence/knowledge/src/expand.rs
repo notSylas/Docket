@@ -230,11 +230,15 @@ fn units_naming(
     let mut statement = connection
         .prepare_cached(
             "SELECT id, evidence_version_id, heading, locator_json FROM evidence_units \
-             WHERE locator_json LIKE ?1 OR heading LIKE ?1",
+             WHERE evidence_version_id IN (SELECT value FROM json_each(?2)) \
+             AND (locator_json LIKE ?1 OR heading LIKE ?1)",
         )
         .map_err(storage)?;
     let mut rows = statement
-        .query([format!("%{identifier}%")])
+        .query([
+            format!("%{identifier}%"),
+            serde_json::to_string(ready).map_err(storage)?,
+        ])
         .map_err(storage)?;
     let mut units = Vec::new();
     while let Some(row) = rows.next().map_err(storage)? {

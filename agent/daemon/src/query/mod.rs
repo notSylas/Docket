@@ -16,6 +16,7 @@
 //! | `planner` | routing through `docket_core::plan`: prose, a table figure, clarification or unsupported |
 //! | `prose` | prompt, generation, publication |
 //! | `structured` | exact execution of a planned operation and its citations |
+//! | `turn` | what one turn learns about its own shortfalls; the opt-in diagnostic trace |
 //! | `publish` | the fail-closed checks on a generated draft |
 //! | `respond` | the reply in the worker's `query.ask` shape |
 //! | `model` | `ModelProvider` over the daemon's Ollama clients |
@@ -36,6 +37,7 @@ pub mod respond;
 pub mod retrieve;
 pub mod run;
 pub mod structured;
+pub mod turn;
 
 #[cfg(test)]
 mod context_parity;
@@ -45,6 +47,8 @@ pub(crate) mod fakes;
 mod flow_tests;
 #[cfg(test)]
 mod focus_tests;
+#[cfg(test)]
+mod shortfall_tests;
 #[cfg(test)]
 mod tests;
 
@@ -87,8 +91,16 @@ fn native_from_env() -> Result<NativeQuery, String> {
     let data_dir = std::env::var_os("DOCKET_DATA_DIR")
         .filter(|v| !v.is_empty())
         .ok_or("DOCKET_DATA_DIR must name the library for native questions")?;
+    let model = model::OllamaProvider::from_env()?;
+    let settings = library::Settings::from_vars(
+        |name| std::env::var(name).ok().filter(|v| !v.trim().is_empty()),
+        model.embed_model(),
+    )?;
     Ok(NativeQuery {
-        knowledge: Some(Arc::new(library::OnDemandLibrary::new(data_dir.into()))),
-        model: Arc::new(model::OllamaProvider::from_env()?),
+        knowledge: Some(Arc::new(library::OnDemandLibrary::with(
+            data_dir.into(),
+            settings,
+        ))),
+        model: Arc::new(model),
     })
 }

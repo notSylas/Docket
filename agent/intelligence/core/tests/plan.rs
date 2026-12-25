@@ -259,7 +259,7 @@ fn phrases_the_verified_figure_with_its_passages() {
     assert_eq!(said.chunk_ids, ["s.csv-c0", "s.csv-c1"]);
     assert_eq!(
         said.lines[0].text,
-        "Sum of Sales (USD) over 2 rows: 2,150 USD"
+        "The total Sales (USD) is 2,150 USD (2 rows)."
     );
     assert!(said.lines[1]
         .text

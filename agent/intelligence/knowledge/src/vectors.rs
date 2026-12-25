@@ -1,8 +1,10 @@
 //! The vector leg over the LanceDB table Python writes (a Lance dataset), with the same prefilter, over-fetch and exact eligibility check
 //! as `knowledge/retrieval/hybrid.py`. The table is opened per question and only read.
 
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::collections::{BTreeSet, HashMap};
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use arrow_array::{Array, Float32Array, RecordBatch, StringArray};
 use docket_core::query::QueryError;
@@ -33,6 +35,34 @@ pub(crate) fn index_space(data_dir: &Path) -> Result<Option<IndexSpace>> {
     }
 }
 
+/// Open datasets by folder, with the folder's inode so that a rebuilt table is opened afresh.
+static DATASETS: LazyLock<Mutex<HashMap<PathBuf, (u64, Dataset)>>> = LazyLock::new(Mutex::default);
+const DATASETS_KEPT: usize = 4;
+
+/// The dataset as of its latest committed version. A handle already open keeps its metadata and index caches.
+async fn latest(directory: &Path, uri: &str) -> Result<Dataset> {
+    let inode = std::fs::metadata(directory).map_err(storage)?.ino();
+    let kept = || DATASETS.lock().unwrap_or_else(PoisonError::into_inner);
+    let held = kept()
+        .get(directory)
+        .filter(|(then, _)| *then == inode)
+        .map(|(_, d)| d.clone());
+    let refreshed = match held {
+        Some(mut dataset) => dataset.checkout_latest().await.ok().map(|()| dataset),
+        None => None,
+    };
+    let dataset = match refreshed {
+        Some(dataset) => dataset,
+        None => Dataset::open(uri).await.map_err(storage)?,
+    };
+    let mut all = kept();
+    if all.len() >= DATASETS_KEPT && !all.contains_key(directory) {
+        all.clear();
+    }
+    all.insert(directory.to_path_buf(), (inode, dataset.clone()));
+    Ok(dataset)
+}
+
 /// `None` when nothing has been embedded yet.
 pub(crate) async fn open(data_dir: &Path) -> Result<Option<Dataset>> {
     let directory = data_dir.join("lancedb").join("chunks.lance");
@@ -42,7 +72,7 @@ pub(crate) async fn open(data_dir: &Path) -> Result<Option<Dataset>> {
     let uri = directory
         .to_str()
         .ok_or_else(|| storage("the data folder path is not UTF-8"))?;
-    let dataset = Dataset::open(uri).await.map_err(storage)?;
+    let dataset = latest(&directory, uri).await?;
     if dataset.schema().field("evidence_version_id").is_none() {
         // Python upgrades such a table when it next opens it; a read-only layer must not.
         return Err(QueryError::Unsupported(
@@ -102,10 +132,14 @@ impl Search<'_> {
         let mut fetch = self.limit.max(1) * OVERFETCH;
         for _ in 0..MAX_ROUNDS {
             let hits = self.nearest(filter.as_deref(), fetch, true).await?;
-            let exhausted = hits.len() < fetch;
+            // an approximate index can return fewer than it was asked for while eligible rows remain
+            let underfilled = hits.len() < fetch;
             let good: Vec<String> = self.permitted(hits);
-            if good.len() >= self.limit || exhausted {
+            if good.len() >= self.limit {
                 return Ok(good.into_iter().take(self.limit).collect());
+            }
+            if underfilled {
+                break;
             }
             fetch *= WIDEN;
         }
@@ -141,6 +175,9 @@ impl Search<'_> {
         scan.nearest("vector", &question, limit).map_err(storage)?;
         if tuned {
             scan.nprobes(self.nprobes).refine(self.refine_factor);
+        } else {
+            // the fallback compares every permitted row; the approximate index is not consulted
+            scan.use_index(false);
         }
         if let Some(filter) = filter {
             scan.filter(filter).map_err(storage)?;

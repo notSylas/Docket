@@ -5,10 +5,11 @@
 use std::collections::HashMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use docket_core::query::TableInfo;
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::Connection;
 
 use crate::storage::{storage, Result};
 use crate::tables;
@@ -23,20 +24,18 @@ struct Stamp {
 }
 
 const REMEMBERED: usize = 4096;
-type Index = HashMap<PathBuf, (Stamp, Arc<Vec<TableInfo>>)>;
+struct Entry {
+    stamp: Stamp,
+    tables: Arc<Vec<TableInfo>>,
+    used: u64,
+}
+type Index = HashMap<PathBuf, Entry>;
 static INDEX: LazyLock<Mutex<Index>> = LazyLock::new(Mutex::default);
+static CLOCK: AtomicU64 = AtomicU64::new(0);
 
-fn stamp(connection: &Connection, path: &Path, version: &str) -> Result<Option<Stamp>> {
-    let identity: Option<(String, String)> = connection
-        .query_row(
-            "SELECT content_hash, source_id FROM evidence_versions WHERE id = ?1",
-            [version],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )
-        .optional()
-        .map_err(storage)?;
+fn stamp(identity: Option<(String, String)>, path: &Path) -> Option<Stamp> {
     let file = std::fs::metadata(path).ok();
-    Ok(identity
+    identity
         .zip(file)
         .map(|((content_hash, source_id), file)| Stamp {
             content_hash,
@@ -44,7 +43,74 @@ fn stamp(connection: &Connection, path: &Path, version: &str) -> Result<Option<S
             inode: file.ino(),
             bytes: file.len(),
             modified: (file.mtime(), file.mtime_nsec()),
-        }))
+        })
+}
+
+/// Room for one more: the longest unused quarter goes, never everything, so a library larger than the cache does not
+/// flush it on every pass.
+fn make_room(index: &mut Index, capacity: usize) {
+    if index.len() < capacity {
+        return;
+    }
+    let mut used: Vec<u64> = index.values().map(|e| e.used).collect();
+    used.sort_unstable();
+    let oldest_kept = used[(capacity / 4).min(used.len() - 1)];
+    index.retain(|_, e| e.used > oldest_kept);
+}
+
+fn index() -> std::sync::MutexGuard<'static, Index> {
+    INDEX.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn listed_with(
+    connection: &Connection,
+    data_dir: &Path,
+    version: &str,
+    identity: Option<(String, String)>,
+) -> Result<Arc<Vec<TableInfo>>> {
+    let path = tables::record_path(data_dir, version);
+    let Some(now) = stamp(identity, &path) else {
+        return Ok(Arc::default());
+    };
+    let used = CLOCK.fetch_add(1, Ordering::Relaxed);
+    if let Some(entry) = index().get_mut(&path) {
+        if entry.stamp == now {
+            entry.used = used;
+            return Ok(entry.tables.clone());
+        }
+    }
+    let found = Arc::new(match tables::record(connection, data_dir, version)? {
+        Some(record) => tables::infos(&record, version)?,
+        None => vec![],
+    });
+    let mut index = index();
+    make_room(&mut index, REMEMBERED);
+    index.insert(
+        path,
+        Entry {
+            stamp: now,
+            tables: found.clone(),
+            used,
+        },
+    );
+    Ok(found)
+}
+
+fn identities(
+    connection: &Connection,
+    versions: &[&str],
+) -> Result<HashMap<String, (String, String)>> {
+    let mut statement = connection
+        .prepare_cached(
+            "SELECT id, content_hash, source_id FROM evidence_versions \
+             WHERE id IN (SELECT value FROM json_each(?1))",
+        )
+        .map_err(storage)?;
+    let wanted = serde_json::to_string(versions).map_err(storage)?;
+    let rows = statement
+        .query_map([wanted], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))
+        .map_err(storage)?;
+    rows.collect::<std::result::Result<_, _>>().map_err(storage)
 }
 
 /// The tables of one version the caller has already found eligible; none when it has no matching record.
@@ -53,31 +119,49 @@ pub(crate) fn listed(
     data_dir: &Path,
     version: &str,
 ) -> Result<Arc<Vec<TableInfo>>> {
-    let path = tables::record_path(data_dir, version);
-    let Some(now) = stamp(connection, &path, version)? else {
-        return Ok(Arc::default());
-    };
-    let index = || INDEX.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((then, found)) = index().get(&path) {
-        if *then == now {
-            return Ok(found.clone());
-        }
-    }
-    let found = Arc::new(match tables::record(connection, data_dir, version)? {
-        Some(record) => tables::infos(&record, version)?,
-        None => vec![],
-    });
-    let mut index = index();
-    if index.len() >= REMEMBERED {
-        index.clear();
-    }
-    index.insert(path, (now, found.clone()));
-    Ok(found)
+    let identity = identities(connection, &[version])?.remove(version);
+    listed_with(connection, data_dir, version, identity)
+}
+
+/// [`listed`] for several versions with one query for their identities.
+pub(crate) fn listed_all(
+    connection: &Connection,
+    data_dir: &Path,
+    versions: &[&str],
+) -> Result<Vec<Arc<Vec<TableInfo>>>> {
+    let mut identities = identities(connection, versions)?;
+    versions
+        .iter()
+        .map(|v| listed_with(connection, data_dir, v, identities.remove(*v)))
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_cache_drops_the_longest_unused_and_keeps_the_rest() {
+        let entry = |used| Entry {
+            stamp: Stamp {
+                content_hash: String::new(),
+                source_id: String::new(),
+                inode: 0,
+                bytes: 0,
+                modified: (0, 0),
+            },
+            tables: Arc::default(),
+            used,
+        };
+        let mut index: Index = (0..8u64)
+            .map(|i| (PathBuf::from(i.to_string()), entry(i)))
+            .collect();
+        make_room(&mut index, 8);
+        assert_eq!(index.len(), 5);
+        assert!(!index.contains_key(Path::new("0")) && index.contains_key(Path::new("7")));
+        make_room(&mut index, 8);
+        assert_eq!(index.len(), 5);
+    }
 
     #[test]
     fn a_rewritten_record_or_another_content_is_read_again() {

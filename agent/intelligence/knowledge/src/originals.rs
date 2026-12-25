@@ -161,6 +161,29 @@ pub(crate) fn notes(
     Ok(out)
 }
 
+/// `(amending, amended)`. A library that records no kind of link records no amendment.
+pub(crate) fn amendments(
+    connection: &Connection,
+    version_ids: &[String],
+) -> Result<Vec<(String, String)>> {
+    let Ok(mut statement) = connection.prepare(
+        "SELECT o.evidence_version_id FROM documents d JOIN documents o ON o.id = d.supersedes_document_id \
+         WHERE d.evidence_version_id = ?1 AND d.supersedes_kind = 'amends'",
+    ) else {
+        return Ok(vec![]);
+    };
+    let mut out = vec![];
+    for id in version_ids {
+        let older: Option<String> = statement
+            .query_row([id], |r| r.get(0))
+            .optional()
+            .map_err(storage)?
+            .flatten();
+        out.extend(older.map(|o| (id.clone(), o)));
+    }
+    Ok(out)
+}
+
 pub(crate) fn versions(
     connection: &Connection,
     version_ids: &[String],
