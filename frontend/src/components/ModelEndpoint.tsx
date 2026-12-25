@@ -26,15 +26,15 @@ export function ModelEndpoint() {
   const differs = mismatch && endpoint.saved !== null;
   return (
     <div className="endpoint">
-      <Row title="Server address" help="The model server on this computer. Questions and passages from your documents are sent to it." />
+      <Row title="Model server address" help="Where the model runs. Your questions and passages from your documents are sent to it. Leave it unless someone set up another one." />
       <form onSubmit={save}>
-        <input value={text} onChange={e => { setText(e.target.value); setSaved(false); setError(''); }} spellCheck={false} autoComplete="off" aria-label="Model endpoint address" />
+        <input value={text} onChange={e => { setText(e.target.value); setSaved(false); setError(''); }} spellCheck={false} autoComplete="off" aria-label="Model server address" />
         <button type="submit" className="secondary">Save address</button>
       </form>
       {error && <p className="note" role="alert">{error}</p>}
-      {saved && !differs && <p className="note">Saved. {endpoint?.running ? 'The running service already uses this address.' : 'It applies when the service starts.'}</p>}
-      {mismatch && !differs && <p className="note">The running service uses {endpoint.running}, set in its environment. Nothing has been saved here.</p>}
-      {differs && <p className="note">{saved ? 'Saved. ' : ''}The running service keeps its old address, {endpoint.running}. The saved address applies when the service next starts: close Docket and start it again. If it still differs then, OLLAMA_HOST set in the environment is overriding it.</p>}
+      {saved && !differs && <p className="note">Saved. {endpoint?.running ? 'Kivon already uses this address.' : 'It applies when Kivon next starts.'}</p>}
+      {mismatch && !differs && <p className="note">Kivon is using {endpoint.running}, set elsewhere on this computer. Nothing has been saved here.</p>}
+      {differs && <p className="note">{saved ? 'Saved. ' : ''}Kivon is still using {endpoint.running}. The saved address applies when you quit Kivon and open it again; if it still differs then, a setting on this computer is overriding it.</p>}
     </div>
   );
 }

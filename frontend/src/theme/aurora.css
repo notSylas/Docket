@@ -58,7 +58,6 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .caption{margin-top:4px;color:#e4e6f2;text-shadow:0 1px 8px #000}
 .choose,.heard{color:var(--text);background:#04050aaa;border-radius:12px;padding:4px 12px}
 .heard{font-size:16px;margin:0}
-.banner{position:relative;z-index:1;padding:4px;font-size:10px;opacity:.7}
 
 .turn{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:28px}
 .turn .said{align-self:flex-end;max-width:80%;margin:0 0 14px;padding:10px 16px;border:0;border-radius:20px 20px 6px 20px;background:#ffffff14;font-size:15px}
@@ -87,16 +86,14 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 .tip.shown{opacity:1}
 
 @media(max-height:700px){.headline{font-size:36px}.chips{margin-top:14px}.dock button{width:44px;height:44px}.dock button.main,.dock button.main:hover{width:60px;height:60px}}
-@media(max-height:600px){header{height:54px}.headline{font-size:28px}.hint{display:none}.banner{display:none}}
+@media(max-height:600px){header{height:54px}.headline{font-size:28px}.hint{display:none}}
 @media(max-width:760px){.brand{font-size:0;flex:1}.local{display:none}.tabs button{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){.page,.word,.dots i{animation:none!important}}
 /* Controls and words stay readable when the light is at its brightest, and the light runs to the bottom edge. */
 .dock button:not(.main){background:#04050a99;color:var(--text)}
 .dock button[aria-pressed=true]{background:#ffffff38}
 .caption{background:#04050ab3;border-radius:20px;padding:2px 12px;text-shadow:none}
-.banner{position:absolute;left:0;right:0;bottom:0}
-#app .center{padding-bottom:26px}
-.banner{color:#fff;opacity:.9;text-shadow:0 1px 3px #000,0 0 6px #000}
+#app .center{padding-bottom:14px}
 
 /* Settings: a window over the app with its sections down the side. Flat rows, one left edge, one right edge. */
 .veil{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:#000a;animation:veil .2s ease both}
@@ -255,3 +252,19 @@ header{height:64px;border-bottom:0;gap:14px;padding:0 24px}
 /* Edges that can be seen, and controls that answer the pointer. */
 :root{--line:#ffffff33;--border:#ffffff33}
 .past>button:last-child{opacity:.75}
+
+kbd{font:12px ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 7px;flex-shrink:0}
+.advanced{margin-top:18px}
+.advanced summary,.settings-body details summary{cursor:pointer;color:var(--muted);font-size:13px}
+.settings-body details code{user-select:all;overflow-wrap:anywhere}
+.setting .acts,.setting>button{opacity:1}
+/* First run */
+.welcome{width:min(100%,760px);flex-shrink:0;margin:22px 0 8px;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:#10121be6}
+.welcome h2{margin:0 0 10px;font-size:16px;font-weight:600}
+.welcome ol{list-style:none;margin:0;padding:0}
+.welcome li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #ffffff12;font-size:14px}
+.welcome li small{display:block;color:var(--muted);font-size:12.5px}
+.welcome li button,.welcome>button{flex-shrink:0;min-height:34px;border:0;border-radius:8px;background:#ffffff17;font-size:13.5px}
+.welcome p{color:var(--muted);font-size:12.5px;margin:10px 0}
+.recovery details{margin-top:10px;font-size:13px}
+.recovery summary{cursor:pointer}

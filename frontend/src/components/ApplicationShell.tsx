@@ -21,6 +21,7 @@ import { Toasts, useToasts } from './Toasts.tsx';
 import { Tooltip } from './Tooltip.tsx';
 import { useVoice } from './useVoice.ts';
 import { VoiceSettings } from './VoiceSettings.tsx';
+import { Welcome } from './Welcome.tsx';
 
 const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
   conversation: ['Conversation', 'With Kivon, on this computer'], history: ['Conversations', 'Saved on this computer'],
@@ -42,13 +43,15 @@ export function ApplicationShell() {
   const [activity, setActivity] = useState<Activity | null>(null);
   const [activityError, setActivityError] = useState('');
   const [motion, setMotion] = useState<Motion>(savedMotion);
-  useEffect(() => { localStorage.setItem(MOTION_KEY, motion); }, [motion]);
+  useEffect(() => { localStorage.setItem(MOTION_KEY, motion); setLowered(false); }, [motion]);
   const [lowered, setLowered] = useState(false);
   const [systemReduced, setSystemReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [suspended, setSuspended] = useState(document.hidden);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [readinessProblem, setReadinessProblem] = useState('');
   const [problem, setProblem] = useState('');
+  const [welcomed, setWelcomed] = useState(() => localStorage.getItem('docket.welcomed') === 'yes');
+  useEffect(() => { localStorage.setItem('docket.welcomed', welcomed ? 'yes' : 'no'); }, [welcomed]);
   const [section, setSection] = useState<SettingsSection>('general');
   const [sounds, setSounds] = useState(() => localStorage.getItem('docket.sounds') !== 'no');
   useEffect(() => { localStorage.setItem('docket.sounds', sounds ? 'yes' : 'no'); }, [sounds]);
@@ -378,7 +381,7 @@ export function ApplicationShell() {
   const listed = history?.conversations.filter(c => !going.includes(c.id) && (c.title || 'New conversation').toLowerCase().includes(search.trim().toLowerCase())) ?? [];
 
   return (
-    <div id="app" style={zoom === 1 ? undefined : { zoom, height: `calc(100dvh / ${zoom})` }} className={[mode, reduced && 'reduced', low && 'low', suspended && 'suspended', motion === 'full' && 'motion-full'].filter(Boolean).join(' ')}>
+    <div id="app" style={zoom === 1 ? undefined : { zoom, height: `calc(100dvh / ${zoom})` }} className={[mode, reduced && 'reduced', low && 'low', suspended && 'suspended'].filter(Boolean).join(' ')}>
       <header inert={settings}>
         <div className="brand"><div className="mark" />KIVON</div>
         <nav className="tabs" aria-label="Primary" data-at={tab}>
@@ -419,6 +422,7 @@ export function ApplicationShell() {
                 </div>
               </div>
             )}
+            {ready && !welcomed && !chatting && <Welcome readiness={readiness} documents={documents.length > 0} onDocuments={() => open('library')} onVoice={() => open('voice')} onDone={() => setWelcomed(true)} />}
             {!ready && status && !connecting && <RecoveryState problem={status.problem ?? ''} />}
             {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} busy={state.busy !== null} onRetry={send} onEdit={q => write(q, 'add')} onLookup={lookup === false ? lookUp : undefined} onEvidence={(taskId, chunkId, chunks) => dispatch({ type: 'evidence', taskId, chunkId, chunks })} /></div>}
           </div>
@@ -481,13 +485,13 @@ export function ApplicationShell() {
       </main>
       {settings && (
         <SettingsDialog section={state.panel === 'voice' ? 'voice' : section} onSection={showSection} onClose={() => dispatch({ type: 'panel', panel: '' })}
-          status={status} motion={motion} onMotion={setMotion} lowered={lowered} sounds={sounds} onSounds={setSounds}
-          voice={<VoiceSettings voice={voice} readiness={readiness} send={talk.choose} problem={talk.problem} />}
+          status={status} motion={motion} onMotion={setMotion} lowered={lowered} systemReduced={systemReduced} zoom={zoom} onZoom={setZoom} sounds={sounds} onSounds={setSounds}
+          onWelcome={() => { setWelcomed(false); dispatch({ type: 'panel', panel: '' }); }}
+          voice={<VoiceSettings voice={voice} readiness={readiness} send={talk.choose} problem={talk.problem} kept={talk.kept} autostart={talk.autostart} onAutostart={talk.setAutostart} onStart={talk.start} />}
           models={<ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />} />
       )}
       <Toasts toasts={toasts} drop={drop} />
       <Tooltip />
-      <div className="banner">Experimental · test data only</div>
     </div>
   );
 }

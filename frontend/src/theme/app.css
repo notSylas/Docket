@@ -13,7 +13,6 @@
 .passage{white-space:pre-wrap;overflow-wrap:anywhere}
 .context{opacity:.62}
 .document .eyebrow{color:#536479}
-.banner{font-size:11px;color:var(--muted);text-align:center;padding:8px;flex-shrink:0;letter-spacing:.02em}
 .recovery{margin:auto;max-width:520px;text-align:center;color:var(--muted)}
 .recovery code{display:block;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--text);user-select:all;overflow-wrap:anywhere}
 .dock button:disabled{opacity:.35}
