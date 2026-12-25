@@ -29,7 +29,7 @@ from pathlib import Path
 
 from sqlalchemy import select, text
 
-from docket.core.db.models import EvidenceVersion, Source, VersionStatus
+from docket.core.db.models import Chunk, EvidenceVersion, Source, VersionStatus
 from docket.core.writer_lock import lock_for_sessions
 from docket.knowledge.evidence.references import count_blob_references, delete_blob_references_for
 from docket.knowledge.evidence.structure_store import delete_structures
@@ -134,6 +134,8 @@ def _looks_like_id(value: str) -> bool:
 
 
 def _carry_out(context, journal: Path) -> RemovalResult:
+    from docket.operations.feedback import FeedbackStore
+
     entry = json.loads(journal.read_text())
     source_id, path, managed = entry["source_id"], entry["path"], entry["managed"]
     name = os.path.basename(path)
@@ -157,18 +159,22 @@ def _carry_out(context, journal: Path) -> RemovalResult:
         session.execute(text("DELETE FROM ingest_queue WHERE source_id = :s AND file_path = :p"), {"s": source_id, "p": path})
         session.commit()
         version_ids = sorted(set(entry["version_ids"]) | {v.id for v in versions})
+        chunk_ids = set(entry.get("chunk_ids", []))
+        if version_ids:
+            chunk_ids.update(session.execute(select(Chunk.id).where(Chunk.evidence_version_id.in_(version_ids))).scalars())
         hashes = set(entry["hashes"])
         for version in versions:
             hashes.add(version.content_hash)
             if version.page_images_json:
                 hashes.update(json.loads(version.page_images_json).values())
-    entry |= {"version_ids": version_ids, "hashes": sorted(hashes)}
+    entry |= {"version_ids": version_ids, "hashes": sorted(hashes), "chunk_ids": sorted(chunk_ids)}
     _write_journal(journal, entry)  # so a later attempt still knows what to destroy once the rows are gone
 
     # Step 3: indexes (FTS, vectors, page images), then rows, then bytes.
     for version_id in version_ids:
         context.index_manager.delete_version(version_id)
     delete_structures(context.store, version_ids)
+    FeedbackStore(context.settings.data_dir).purge(version_ids, chunk_ids)
     from docket.knowledge.documents.builder import delete_for_version
     from docket.knowledge.documents.kag import gc_orphan_entities
 
