@@ -29,8 +29,11 @@ const UNPROVEN: [&str; 4] = [
     "figure_withheld",
     "claim_omitted",
 ];
-const NUM_CTX: usize = 8192;
-const ANSWER_RESERVE: usize = 1024;
+/// `(window, longest answer)`: `DOCKET_NUM_CTX` and `DOCKET_NUM_PREDICT`, as every model call here uses them.
+fn limits() -> (usize, usize) {
+    let (ctx, predict) = crate::inference::limits();
+    (ctx as usize, predict as usize)
+}
 
 /// Room kept for the words of a second request.
 const REPAIR_RESERVE: usize = 256;
@@ -63,7 +66,7 @@ fn repair_prompt(request: &Generation, draft: &str, instruction: &str) -> String
         .strip_suffix("\n\nAnswer:")
         .unwrap_or(&request.prompt);
     let with = format!("{asked}\n\nAnswer: {draft}{instruction}\n\nAnswer:");
-    if tokens(&request.system) + tokens(&with) <= NUM_CTX - ANSWER_RESERVE {
+    if tokens(&request.system) + tokens(&with) <= limits().0 - limits().1 {
         with
     } else {
         format!("{asked}{instruction}\n\nAnswer:")
@@ -122,7 +125,7 @@ pub fn prompt(
     for passage in passages {
         let text = block(screener, passage);
         let with = used + tokens(&text) + 1;
-        if with > NUM_CTX - ANSWER_RESERVE - REPAIR_RESERVE {
+        if with > limits().0 - limits().1 - REPAIR_RESERVE {
             continue;
         }
         used = with;
@@ -144,7 +147,7 @@ pub fn prompt(
             system,
             prompt,
             schema: None,
-            max_tokens: ANSWER_RESERVE as u32,
+            max_tokens: limits().1 as u32,
         },
         kept,
     ))

@@ -23,7 +23,7 @@ impl Embedder {
 
     /// Unit vectors, one per text. `None` when the model is not there: the caller carries on with words alone.
     pub async fn embed(&self, texts: &[String]) -> Option<Vec<Vec<f32>>> {
-        let body = serde_json::json!({"model": self.name, "input": texts, "keep_alive": "10m"})
+        let body = serde_json::json!({"model": self.name, "input": texts, "keep_alive": crate::inference::embed_keep_alive()})
             .to_string();
         let head = format!("POST /api/embed HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", self.addr, body.len());
         let call = async {

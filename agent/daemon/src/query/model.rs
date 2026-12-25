@@ -154,7 +154,7 @@ impl OllamaProvider {
     }
 
     async fn request_vector(&self, text: &str) -> Result<Vec<f32>, QueryError> {
-        let body = json!({"model": self.embed_model, "input": [text], "keep_alive": "10m"});
+        let body = json!({"model": self.embed_model, "input": [text], "keep_alive": crate::inference::embed_keep_alive()});
         let body = body.to_string();
         let call = self.endpoint.post("/api/embed", &body, 8 << 20);
         let raw = tokio::time::timeout(self.embed_timeout(), call)
@@ -211,10 +211,12 @@ impl ModelProvider for OllamaProvider {
             let fault: Mutex<Option<Fault>> = Mutex::new(None);
             let cut = AtomicBool::new(false);
             let started = Instant::now();
+            // What the server counted: the words read and written.
+            let counted = Mutex::new((None, None));
             // The caller cancels by dropping this future, which closes the connection.
             let reply = self
                 .model
-                .chat_over(
+                .chat_over_full(
                     messages,
                     request.schema.clone(),
                     request.max_tokens,
@@ -234,13 +236,21 @@ impl ModelProvider for OllamaProvider {
                     },
                 )
                 .await;
+            let reply = reply.map(|r| {
+                *counted.lock().unwrap_or_else(|p| p.into_inner()) =
+                    (r.prompt_tokens, r.output_tokens);
+                r.text
+            });
+            let (prompt_tokens, output_tokens) =
+                counted.into_inner().unwrap_or_else(|p| p.into_inner());
             let cut = cut.into_inner();
             if request.schema.is_none() && request.max_tokens > SHORT_REPLY_TOKENS {
                 turn::note(|n| n.truncated = cut);
             }
             turn::trace("generation", || {
                 json!({"system": request.system, "prompt": request.prompt, "reply": reply.as_ref().ok(),
-                    "cut_at_limit": cut, "seconds": started.elapsed().as_secs_f64()})
+                    "cut_at_limit": cut,
+                    "prompt_tokens": prompt_tokens, "output_tokens": output_tokens, "seconds": started.elapsed().as_secs_f64()})
             });
             reply.map_err(|e| {
                 let fault = fault.into_inner().unwrap_or_else(|p| p.into_inner());

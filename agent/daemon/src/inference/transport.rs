@@ -52,6 +52,26 @@ fn down<T>(with: impl FnOnce(&mut Refusals) -> T) -> T {
     with(held.get_or_insert_default())
 }
 
+/// This server refused several connections a moment ago; nothing is tried until the pause is over.
+pub(crate) fn refused_lately(key: &(String, u16)) -> bool {
+    down(|d| {
+        d.get(key)
+            .is_some_and(|(n, at)| *n >= TRIP && at.elapsed() < COOLDOWN)
+    })
+}
+
+/// Record whether the server took a connection.
+pub(crate) fn connected(key: (String, u16), taken: bool) {
+    down(|d| {
+        if taken {
+            d.remove(&key);
+        } else {
+            let entry = d.entry(key).or_insert((0, Instant::now()));
+            *entry = (entry.0.saturating_add(1), Instant::now());
+        }
+    });
+}
+
 /// The status of a raw HTTP reply.
 pub fn http_status(raw: &[u8]) -> Option<u16> {
     let line = raw.split(|b| *b == b'\r').next()?;
@@ -70,10 +90,7 @@ impl Endpoint {
 
     /// The server refused several connections a moment ago; nothing is tried until the pause is over.
     pub fn unavailable(&self) -> bool {
-        down(|d| {
-            d.get(&self.key())
-                .is_some_and(|(n, at)| *n >= TRIP && at.elapsed() < COOLDOWN)
-        })
+        refused_lately(&self.key())
     }
 
     /// A connection that records whether the server takes any.
@@ -81,17 +98,9 @@ impl Endpoint {
         if self.unavailable() {
             return Err(Fault::Dropped);
         }
-        let connected = self.connect().await;
-        down(|d| match &connected {
-            Ok(_) => {
-                d.remove(&self.key());
-            }
-            Err(_) => {
-                let entry = d.entry(self.key()).or_insert((0, Instant::now()));
-                *entry = (entry.0.saturating_add(1), Instant::now());
-            }
-        });
-        connected.map_err(|_| Fault::Dropped)
+        let taken = self.connect().await;
+        connected(self.key(), taken.is_ok());
+        taken.map_err(|_| Fault::Dropped)
     }
 
     fn token(&self) -> Result<Option<String>, Fault> {

@@ -22,9 +22,6 @@ pub enum ModelError {
     Busy,
 }
 
-/// The context window asked of the model on every call.
-pub const NUM_CTX: u32 = 8192;
-
 /// One finished call: the text, why it ended and what the service counted.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Reply {
@@ -225,24 +222,6 @@ impl Model {
         reply.finish()
     }
 
-    /// `chat_over_full`, for callers that need only the text.
-    pub(crate) async fn chat_over<F, Fut>(
-        &self,
-        messages: Value,
-        schema: Option<Value>,
-        max_tokens: u32,
-        cancel: &CancelToken,
-        send: F,
-    ) -> Result<String, ModelError>
-    where
-        F: Fn(String) -> Fut,
-        Fut: std::future::Future<Output = Result<Vec<u8>, bool>>,
-    {
-        self.chat_over_full(messages, schema, max_tokens, cancel, send)
-            .await
-            .map(|r| r.text)
-    }
-
     /// `chat` over the caller's transport: the same request, counter, cap, timeout, repeats and cancellation. `send`
     /// posts the body and returns the raw HTTP reply, or `Err` with whether asking again could help.
     pub(crate) async fn chat_over_full<F, Fut>(
@@ -268,11 +247,12 @@ impl Model {
                 .map(|m| estimate_tokens(m["content"].as_str().unwrap_or("")) + 4)
                 .sum()
         });
-        if prompt + 256 > NUM_CTX as usize {
+        let num_ctx = crate::inference::limits().0;
+        if prompt + 256 > num_ctx as usize {
             return Err(ModelError::TooLong);
         }
         let mut body = json!({"model": self.name, "messages": messages, "stream": false, "think": think, "keep_alive": keep_alive(),
-                              "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": NUM_CTX, "num_predict": max_tokens}});
+                              "options": {"temperature": self.temperature, "seed": self.seed, "num_ctx": num_ctx, "num_predict": max_tokens}});
         if let Some(s) = schema {
             body["format"] = s;
         }
@@ -295,7 +275,7 @@ impl Model {
             };
             match sent {
                 // A prompt that filled the window was cut by the service, instructions first.
-                Attempt::Text(r) if r.prompt_tokens.is_some_and(|n| n + 8 >= NUM_CTX.into()) => {
+                Attempt::Text(r) if r.prompt_tokens.is_some_and(|n| n + 8 >= num_ctx.into()) => {
                     return Err(ModelError::TooLong)
                 }
                 Attempt::Text(r) => return Ok(r),
@@ -314,7 +294,14 @@ impl Model {
     }
 
     async fn post(&self, body: &str) -> Result<tokio::net::TcpStream, bool> {
-        let Ok(mut s) = tokio::net::TcpStream::connect(self.addr).await else {
+        // A server that just refused several connections is not tried again for a few seconds.
+        let server = (self.addr.ip().to_string(), self.addr.port());
+        if crate::inference::refused_lately(&server) {
+            return Err(true);
+        }
+        let taken = tokio::net::TcpStream::connect(self.addr).await;
+        crate::inference::connected(server, taken.is_ok());
+        let Ok(mut s) = taken else {
             return Err(true);
         };
         let head = format!("POST /api/chat HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", self.addr, body.len());
@@ -529,6 +516,29 @@ pub(super) fn body_of(raw: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn a_server_that_keeps_refusing_is_left_alone_for_a_moment() {
+        let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = free.local_addr().unwrap();
+        drop(free);
+        let model = Model {
+            addr,
+            name: "none".into(),
+            gen_log: None,
+            gen_cap: None,
+            timeout: Duration::from_secs(5),
+            retry: Retry::NONE,
+            temperature: 0.0,
+            seed: 7,
+        };
+        for _ in 0..3 {
+            assert!(model.post("{}").await.is_err());
+        }
+        // Listening again, and still not tried until the pause is over.
+        let _listening = std::net::TcpListener::bind(addr).unwrap();
+        assert!(model.post("{}").await.is_err());
+    }
+
     use super::*;
 
     #[test]
