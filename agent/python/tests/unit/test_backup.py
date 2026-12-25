@@ -114,7 +114,8 @@ def test_force_retains_previous_and_refuses_nonempty(library, tmp_path):
     assert (target / "old.txt").read_bytes() == b"old bytes"
     previous = snapshots.restore(target, snapshot, force=True)
     assert (previous / "old.txt").read_bytes() == b"old bytes"
-    assert not (target / "old.txt").exists()
+    assert (target / "old.txt").read_bytes() == b"old bytes"  # not in the backup, so carried over
+    assert not previous.name.startswith(".")
 
 
 def test_interrupted_backup_never_publishes_partial(library, tmp_path, monkeypatch):
@@ -455,3 +456,124 @@ def test_zip_round_trip_with_stored_originals(library, tmp_path):
         infos = [i for i in z.infolist() if "/objects/" in i.filename]
         assert infos and all(i.compress_type == zipfile.ZIP_STORED for i in infos)
     snapshots.restore(tmp_path / "restored", destination)
+
+
+# -- everything the person owns, not only the document index ------------------------------------------
+
+_RECORDS = ("conversations/c1.json", "memory/records/m1.json", "schedule/jobs/j1.json", "work/t1.json",
+            "actions/a1.json", "vault.check")
+
+
+def _write(root, *names, text="x"):
+    for name in names:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
+@pytest.mark.parametrize("suffix", ["", ".zip"])
+@pytest.mark.parametrize("records", ["kernel", ".kernel/records"])
+def test_backup_holds_records_and_copies_but_no_runtime_or_browser_data(library, tmp_path, records, suffix):
+    root = library.settings.data_dir
+    wanted = [f"{records}/{name}" for name in _RECORDS] + ["imports/report.txt", "connectors/a/mail/inbox/1.eml",
+                                                           snapshots.MARKER]
+    _write(root, *wanted, text="sealed bytes, copied as they are")
+    skipped = [f"{records}/web/profile/Cookies", f"{records}/actions/owner.lock", "imports/.import-1.tmp",
+               ".kernel/docketd.log"]
+    _write(root, *skipped)
+    (root / records / "web" / "SingletonLock").symlink_to("nowhere")  # a browser profile holds links
+    saved = snapshots.backup(root, tmp_path / ("snap" + suffix))
+    summary = snapshots.describe_backup(saved)
+    for part in ("1 conversations", "1 saved memories", "1 reminders", "1 imported files", "1 mail messages",
+                 "same key", "Not included"):
+        assert part in summary
+    target = tmp_path / "restored"
+    snapshots.restore(target, saved)
+    for name in wanted:
+        assert (target / name).read_text() == "sealed bytes, copied as they are", name
+        assert (target / name).stat().st_mode & 0o077 == 0 or name == snapshots.MARKER
+    for name in skipped:
+        assert not (target / name).exists(), name
+
+
+def test_a_link_among_the_records_is_refused(library, tmp_path):
+    root = library.settings.data_dir
+    (root / "imports").mkdir()
+    (root / "imports" / "outside").symlink_to(tmp_path)
+    with pytest.raises(snapshots.BackupError, match="symbolic link"):
+        snapshots.backup(root, tmp_path / "snap")
+    assert not (tmp_path / "snap").exists()
+
+
+def test_restoring_a_backup_without_records_keeps_the_current_ones(library, tmp_path):
+    root = library.settings.data_dir
+    old = snapshots.backup(root, tmp_path / "old")  # taken before there were any conversations
+    _write(root, ".kernel/records/conversations/c1.json", ".kernel/records/vault.check", "imports/report.txt",
+           ".kernel/model")
+    kept = []
+    previous = snapshots.restore(root, old, force=True, kept=kept)
+    assert {".kernel/records", "imports"} <= set(kept)
+    for name in (".kernel/records/conversations/c1.json", "imports/report.txt", ".kernel/model"):
+        assert (root / name).exists() and (previous / name).exists(), name
+
+
+def test_restore_replaces_what_the_backup_holds_and_keeps_the_newer_copy_aside(library, tmp_path):
+    root = library.settings.data_dir
+    _write(root, "kernel/conversations/old.json", "kernel/web/state")
+    saved = snapshots.backup(root, tmp_path / "snap")
+    _write(root, "kernel/conversations/new.json", "kernel/vault.check")
+    previous = snapshots.restore(root, saved, force=True)
+    assert (root / "kernel/conversations/old.json").exists()
+    assert not (root / "kernel/conversations/new.json").exists()
+    assert (previous / "kernel/conversations/new.json").exists()
+    assert (root / "kernel/web/state").exists()  # not in any backup, so it follows the library
+    assert (root / "kernel/vault.check").exists()  # a sealed library stays sealed
+
+
+def test_restore_elsewhere_points_imported_documents_at_the_new_folder(library, tmp_path):
+    root = library.settings.data_dir
+    (root / "imports").mkdir()
+    (root / "imports" / "note.txt").write_text("The depot opens at nine.\n")
+    source = library.source_manager.register_source(root / "imports")
+    library.pipeline.run_ingestion_for_source(source.id)
+    saved = snapshots.backup(root, tmp_path / "snap")
+    target = tmp_path / "elsewhere"
+    snapshots.restore(target, saved)
+    with sqlite3.connect(target / "docket.sqlite3") as db:
+        paths = [row[0] for row in db.execute("SELECT path FROM sources")]
+        files = [row[0] for row in db.execute("SELECT file_path FROM evidence_versions") if row[0]]
+    assert str(target / "imports") in paths and str(root / "imports") not in paths
+    assert str(target / "imports" / "note.txt") in files
+
+
+def test_restore_refused_while_the_service_runs_on_the_library(library, tmp_path):
+    root = library.settings.data_dir
+    saved = snapshots.backup(root, tmp_path / "snap")
+    service = subprocess.Popen(["docketd", "30"], executable="/bin/sleep",
+                               env={**os.environ, "DOCKET_DATA_DIR": str(root)})
+    try:
+        with pytest.raises(snapshots.BackupError, match="running"):
+            snapshots.restore(root, saved, force=True)
+    finally:
+        service.kill()
+        service.wait(timeout=5)
+    snapshots.restore(root, saved, force=True)
+
+
+def test_the_command_uses_the_library_the_window_opened(tmp_path, monkeypatch):
+    from docket.core.config import Settings, default_data_dir
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.delenv("DOCKET_DATA_DIR")
+    standard = tmp_path / "home" / ".local" / "share" / "docket"
+    assert Settings().data_dir == standard
+    window = tmp_path / "docket-product"
+    pointer = tmp_path / "config" / "docket" / "library"
+    pointer.parent.mkdir(parents=True)
+    pointer.write_text(f"{window}\n")
+    assert default_data_dir() == standard  # a folder that is gone is not followed
+    window.mkdir()
+    assert Settings().data_dir == window
+    monkeypatch.setenv("DOCKET_DATA_DIR", str(tmp_path / "chosen"))
+    assert Settings().data_dir == tmp_path / "chosen"

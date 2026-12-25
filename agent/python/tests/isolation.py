@@ -43,6 +43,7 @@ def isolate() -> Path:
         "DOCKET_DATA_DIR": str(scratch / "data"),
         "DOCKET_SOCKET": str(scratch / "runtime" / "docketd.sock"),
         "XDG_RUNTIME_DIR": str(scratch / "runtime"),
+        "XDG_CONFIG_HOME": str(scratch / "config"),
         "DOCKET_WORKER_CMD": "/bin/false",
         "DOCKET_IMPORT_CMD": "/bin/false",
         "PATH": f"{blocked}{os.pathsep}{os.environ.get('PATH', os.defpath)}",

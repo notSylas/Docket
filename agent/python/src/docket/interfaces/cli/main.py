@@ -534,14 +534,17 @@ def backup_command(
 ) -> None:
     """Save a verified snapshot of this local library."""
     from docket.core.config import Settings
-    from docket.operations.backup import BackupError, backup
+    from docket.operations.backup import BackupError, backup, describe_backup
 
+    library = Settings().data_dir
+    typer.echo(f"Library: {library}")
     try:
-        saved = backup(Settings().data_dir, destination, reuse_from=incremental_from)
+        saved = backup(library, destination, reuse_from=incremental_from)
     except BackupError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from None
     typer.echo(f"Library backup saved to {saved}")
+    typer.echo(describe_backup(saved))
 
 
 @app.command("restore")
@@ -551,14 +554,20 @@ def restore_command(
 ) -> None:
     """Verify and restore a local library snapshot."""
     from docket.core.config import Settings
-    from docket.operations.backup import BackupError, restore
+    from docket.operations.backup import BackupError, contents, restore
 
+    library, kept = Settings().data_dir, []
+    typer.echo(f"Library: {library}")
     try:
-        previous = restore(Settings().data_dir, path, force=force)
+        previous = restore(library, path, force=force, kept=kept)
     except BackupError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from None
     typer.echo(f"Library restored. Previous data kept at {previous}")
+    typer.echo(f"That folder holds: {contents(previous)}.")
+    typer.echo(f"The restored library holds: {contents(library)}.")
+    if kept:
+        typer.echo(f"Carried over because the backup does not have it: {', '.join(kept)}.")
     typer.echo("Restart any other Docket windows to use the restored library.")
 
 
