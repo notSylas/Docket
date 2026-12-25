@@ -21,6 +21,9 @@ pub fn classify(question: &str) -> Intent {
         r"|\bimpact of\b|\beffect(?:s)? of\b|\bhow does .+ affect\b|\brelationship between\b",
         r"|\btrace\b|\bdownstream of\b|\ball instances of\b|\bevery time\b|\beach place where\b|\blist all\b",
         r"|\bacross\b|\bthroughout\b|\bin every document\b|\bwhich sources\b",
+        r"|\bdiffers? from\b|^is\s+.+?\s+or\s+.+?\s+(?:better|worse|cheaper|longer|shorter|higher|lower|preferable)\b",
+        r"|\bwhich\s+(?:\w+\s+){0,3}(?:more|less|better|worse|longer|shorter|higher|lower)\b[^,:]*[,:].+\bor\b",
+        r"|\bwhat are all\b|\b(?:list|give me|show me)\s+(?:all|every)\b",
     ));
     // one quantity measured between or across two points, or a named law: a single fact, not a comparison
     let single_quantity = re!(concat!(

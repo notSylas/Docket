@@ -59,17 +59,60 @@ pub fn text_need(question: &str, tables: &[Table]) -> Option<TextNeed> {
     })
 }
 
+/// Whether a rewording of a follow-up is a faithful one: it holds every word of substance the person typed, and every
+/// such word it adds was said earlier in the conversation. So it can neither drop a condition nor bring in another
+/// measure, period or name.
+pub fn faithful(question: &str, reworded: &str, earlier: &str) -> bool {
+    let substance = |text: &str| -> Vec<String> {
+        words(text)
+            .into_iter()
+            .filter(|w| !super::intent::filler(w))
+            .filter(|w| {
+                !matches!(
+                    w.as_str(),
+                    "about" | "also" | "then" | "now" | "so" | "but" | "too"
+                )
+            })
+            .collect()
+    };
+    let (typed, new, before) = (substance(question), substance(reworded), substance(earlier));
+    let holds = |held: &[String], w: &String| held.iter().any(|h| same(h, w));
+    typed.iter().all(|w| holds(&new, w))
+        && new.iter().all(|w| holds(&typed, w) || holds(&before, w))
+}
+
 impl TextNeed {
+    /// For a question the tables could only ask back about: one passage of text states every word they left unexplained,
+    /// two or more of them. The measure need not be repeated there ("gym membership cost" against "Gym membership is 30
+    /// a month").
+    pub fn subject_met_by(&self, passages: &[Passage]) -> Option<Vec<Passage>> {
+        if self.unaccounted.len() < 2 {
+            return None;
+        }
+        let text: Vec<&Passage> = passages.iter().filter(|p| self.is_text(p)).collect();
+        let states = |p: &&Passage| {
+            let held = words(&format!("{} {}", p.source_name, p.text));
+            (!self.numeric || p.text.bytes().any(|b| b.is_ascii_digit()))
+                && self
+                    .unaccounted
+                    .iter()
+                    .all(|w| held.iter().any(|h| same(h, w)))
+        };
+        text.iter()
+            .any(states)
+            .then(|| text.into_iter().cloned().collect())
+    }
+
+    /// Not a table file, and not a document whose own table the question is about.
+    fn is_text(&self, passage: &Passage) -> bool {
+        let name = passage.source_name.to_lowercase();
+        !TABULAR.iter().any(|s| name.ends_with(s)) && !self.engaged.contains(&passage.version_id)
+    }
+
     /// The retrieved passages of text documents, when together they state every word the tables left unexplained, each
     /// contributing one also naming the measure. `None` when the text does not hold what was asked.
     pub fn met_by(&self, passages: &[Passage]) -> Option<Vec<Passage>> {
-        let text: Vec<&Passage> = passages
-            .iter()
-            .filter(|p| {
-                let name = p.source_name.to_lowercase();
-                !TABULAR.iter().any(|s| name.ends_with(s)) && !self.engaged.contains(&p.version_id)
-            })
-            .collect();
+        let text: Vec<&Passage> = passages.iter().filter(|p| self.is_text(p)).collect();
         let mut stated = BTreeSet::new();
         for passage in &text {
             let held = words(&format!("{} {}", passage.source_name, passage.text));

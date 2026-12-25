@@ -1,10 +1,16 @@
 //! Routing through `docket_core::plan`: which figure the question asks for over the stored tables inside its boundary, if
 //! any. A model may only choose among the readings the planner enumerated.
 
-use super::context::Focus;
+use super::context::{history_block, Focus};
 use super::retrieve;
-use docket_core::plan::{accept, decide, headerless_scope, shortlist, text_need, Decision, Plan};
+use super::turn;
+use docket_core::plan::{
+    accept, decide, faithful, headerless_scope, shortlist, text_need, Decision, Plan,
+};
 use docket_core::query::{Knowledge, ModelProvider, Passage, QueryError, Table};
+use docket_proto::api::Turn;
+
+const SUGGESTED_COLUMNS: usize = 8;
 
 pub enum Route {
     /// Not a question about figures in these tables: answer from retrieved passages.
@@ -27,13 +33,67 @@ fn agree(a: &Decision, b: &Decision) -> bool {
     }
 }
 
-/// `standalone` is a follow-up reworded by the model from history. It never chooses the figure: when it reads differently
-/// from the question the person wrote, they are asked to say what they mean.
+/// What the question is asked back with: the reason as a sentence, and what the tables offer.
+fn ask_back(why: &str, tables: &[Table]) -> String {
+    let mut chars = why.chars();
+    let why = chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().collect::<String>() + chars.as_str()
+    });
+    let mut columns: Vec<&str> = vec![];
+    for column in tables.iter().flat_map(|t| &t.info.columns) {
+        if columns.len() < SUGGESTED_COLUMNS
+            && !column.is_empty()
+            && !columns.contains(&column.as_str())
+        {
+            columns.push(column);
+        }
+    }
+    let end = if why.ends_with(['?', '.']) { "" } else { "." };
+    let offered = if columns.is_empty() {
+        String::new()
+    } else {
+        format!(" The columns are: {}.", columns.join(", "))
+    };
+    format!("{why}{end} Name the column, rows and period as the file prints them.{offered}")
+}
+
+/// Retrieved text that states what the tables leave unexplained, if the question is not about a table.
+async fn from_text(
+    knowledge: &dyn Knowledge,
+    model: &dyn ModelProvider,
+    question: &str,
+    standalone: Option<&str>,
+    focus: &Focus,
+    tables: &[Table],
+    decision: &Decision,
+) -> Result<Option<Vec<Passage>>, QueryError> {
+    // a question the tables cannot fully read may be one the text answers
+    if !matches!(decision, Decision::Clarify(_) | Decision::Choose(_)) {
+        return Ok(None);
+    }
+    let Some(need) = text_need(question, tables) else {
+        return Ok(None);
+    };
+    let found = retrieve::search(knowledge, model, question, standalone, focus).await?;
+    Ok(found.and_then(|found| {
+        need.met_by(&found).or_else(|| {
+            // only a question the tables would ask back about: never a reading they offer, never a refusal
+            matches!(decision, Decision::Clarify(_))
+                .then(|| need.subject_met_by(&found))
+                .flatten()
+        })
+    }))
+}
+
+/// `standalone` is a follow-up reworded by the model from history. Where the person's own words give a figure, it may
+/// not change it. Where they give none ("and the South?"), its reading is used only if it is [`faithful`] to what was
+/// typed and said before, and the reply says how the question was read.
 pub async fn route(
     knowledge: &dyn Knowledge,
     model: &dyn ModelProvider,
     question: &str,
     standalone: Option<&str>,
+    history: &[Turn],
     focus: &Focus,
 ) -> Result<Route, QueryError> {
     let boundary = &focus.boundary;
@@ -53,22 +113,44 @@ pub async fn route(
         tables.push(table);
     }
     let mut decision = decide(question, &tables);
-    // a question the tables cannot fully read may be one the text answers
-    if matches!(decision, Decision::Clarify(_) | Decision::Choose(_)) {
-        if let Some(need) = text_need(question, &tables) {
-            let found = retrieve::search(knowledge, model, question, standalone, focus).await?;
-            if let Some(passages) = found.and_then(|found| need.met_by(&found)) {
-                return Ok(Route::Text(passages));
-            }
-        }
+    if let Some(passages) = from_text(
+        knowledge, model, question, standalone, focus, &tables, &decision,
+    )
+    .await?
+    {
+        return Ok(Route::Text(passages));
     }
     if let Some(reworded) = standalone {
-        if !agree(&decision, &decide(reworded, &tables)) {
-            decision = Decision::Clarify(
-                "name the column, the rows and the period you mean in the question itself".into(),
-            );
+        let second = decide(reworded, &tables);
+        if !agree(&decision, &second) {
+            decision = match (decision, second) {
+                (first @ Decision::Plan(_), second) if !matches!(second, Decision::Plan(_)) => {
+                    first
+                }
+                (first, second @ Decision::Plan(_))
+                    if !matches!(first, Decision::Plan(_))
+                        && faithful(question, reworded, &history_block(history)) =>
+                {
+                    turn::note(|n| n.read_as = Some(reworded.to_string()));
+                    second
+                }
+                // a calculation is never answered from prose
+                (Decision::NotApplicable, second @ Decision::Unsupported(_)) => second,
+                (first, second) => {
+                    if matches!(first, Decision::NotApplicable) {
+                        let text =
+                            from_text(knowledge, model, reworded, None, focus, &tables, &second)
+                                .await?;
+                        if let Some(passages) = text {
+                            return Ok(Route::Text(passages));
+                        }
+                    }
+                    Decision::Clarify("this follow-up can be read in more than one way".into())
+                }
+            };
         }
     }
+    turn::trace("plan", || serde_json::json!(format!("{decision:?}")));
     if let Decision::Choose(selection) = decision {
         let reply = model.generate(&selection.request()).await?;
         decision = accept(&selection, &reply)?;
@@ -84,7 +166,7 @@ pub async fn route(
     Ok(match decision {
         Decision::NotApplicable => headerless_scope(question, &tables, &boundary.version_ids)
             .map_or(Route::Prose, Route::Unsupported),
-        Decision::Clarify(text) => Route::Clarify(text),
+        Decision::Clarify(text) => Route::Clarify(ask_back(&text, &tables)),
         Decision::Unsupported(text) => Route::Unsupported(text),
         Decision::Choose(_) => Route::Unsupported("no single reading could be chosen".into()),
         Decision::Plan(plan) => match tables

@@ -153,6 +153,19 @@ pub enum QueryError {
     Model(String),
 }
 
+/// A citation tag of an earlier answer, found again in storage.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Cited {
+    /// The id prefix the tag printed.
+    pub prefix: String,
+    pub version_id: String,
+}
+
+/// Several wordings of one question and, where it could be embedded, each wording's vector.
+pub type Wording<'w> = (&'w str, Option<&'w [f32]>);
+
+const WORDING_RRF_K: f64 = 60.0;
+
 pub type Pending<'a, T> = Pin<Box<dyn Future<Output = Result<T, QueryError>> + Send + 'a>>;
 
 /// Read-only access to the indexed library.
@@ -166,6 +179,36 @@ pub trait Knowledge: Send + Sync {
         boundary: &'a Boundary,
         limit: usize,
     ) -> Pending<'a, Vec<Passage>>;
+    /// Every wording's results fused before the final cut. This default only sees each wording's own top `limit`; a
+    /// library that can fuse its candidate pools should override it.
+    fn search_queries<'a>(
+        &'a self,
+        wordings: &'a [Wording<'a>],
+        boundary: &'a Boundary,
+        limit: usize,
+    ) -> Pending<'a, Vec<Passage>> {
+        Box::pin(async move {
+            let mut ranked: Vec<(Passage, f64)> = vec![];
+            for (question, vector) in wordings {
+                let found = self.search(question, *vector, boundary, limit).await?;
+                if wordings.len() == 1 {
+                    return Ok(found);
+                }
+                for (rank, passage) in found.into_iter().enumerate() {
+                    let score = 1.0 / (WORDING_RRF_K + rank as f64);
+                    match ranked
+                        .iter_mut()
+                        .find(|(p, _)| p.chunk_id == passage.chunk_id)
+                    {
+                        Some(entry) => entry.1 += score,
+                        None => ranked.push((passage, score)),
+                    }
+                }
+            }
+            ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
+            Ok(ranked.into_iter().take(limit).map(|(p, _)| p).collect())
+        })
+    }
     fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>>;
     fn table<'a>(&'a self, table_id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table>;
 
@@ -208,6 +251,25 @@ pub trait Knowledge: Send + Sync {
         &'a self,
         _version_ids: &'a [String],
     ) -> Pending<'a, Vec<VersionRecord>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// The version behind each citation tag's id prefix, whether or not it may still be read: the caller checks that
+    /// against its boundary. A prefix that matches no passage, or passages of several versions, is left out.
+    fn cited_versions<'a>(&'a self, _prefixes: &'a [String]) -> Pending<'a, Vec<Cited>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// `(amending version, amended version)` among the links recorded for these authorized versions. An amendment does
+    /// not replace what it amends.
+    fn amendments<'a>(&'a self, _version_ids: &'a [String]) -> Pending<'a, Vec<(String, String)>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+    /// For each of these passages that stops inside a sentence, the passage that follows it in the same version, inside
+    /// the boundary: `(chunk id it follows, next passage)`.
+    fn continuations<'a>(
+        &'a self,
+        _chunk_ids: &'a [String],
+        _boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<(String, Passage)>> {
         Box::pin(async { Ok(vec![]) })
     }
     /// `(version id, caveat)` for each of these authorized versions whose original file is no longer the indexed one.

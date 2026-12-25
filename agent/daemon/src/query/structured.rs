@@ -29,6 +29,17 @@ fn label(table: &Table, chunk: &str) -> String {
     format!("[{} #{short}]", table.info.source_name)
 }
 
+const WITHHELD: &str = "(withheld)";
+
+/// A cell or heading as an excerpt shows it: one that reads as an instruction is left out on its own.
+fn shown(text: &str) -> &str {
+    if showable(text) {
+        text
+    } else {
+        WITHHELD
+    }
+}
+
 /// The passage behind a citation as the table prints it: each of its rows with the column names.
 fn printed(table: &Table, chunk: &str) -> String {
     table
@@ -44,7 +55,7 @@ fn printed(table: &Table, chunk: &str) -> String {
                 .columns
                 .iter()
                 .zip(&r.cells)
-                .map(|(c, v)| format!("{c}: {v}"))
+                .map(|(c, v)| format!("{}: {}", shown(c), shown(v)))
                 .collect::<Vec<_>>()
                 .join("; ")
         })
@@ -79,13 +90,8 @@ pub fn answer(plan: &Plan, table: &Table, boundary: &Boundary) -> Reply {
             "a passage the computation cites is not one of the table's",
         );
     }
-    if !phrased.lines.iter().all(|l| showable(&l.text))
-        || !phrased
-            .chunk_ids
-            .iter()
-            .all(|c| showable(&printed(table, c)))
-        || !table.info.columns.iter().all(|c| showable(c))
-    {
+    // The lines are what is stated; cells and columns they do not use are only excerpted, and redacted there.
+    if !phrased.lines.iter().all(|l| showable(&l.text)) || !showable(&table.info.source_name) {
         return refused(
             RefusalCode::InvalidPlan,
             "the table holds instruction-like text, so nothing is shown from it",
@@ -119,7 +125,13 @@ pub fn answer(plan: &Plan, table: &Table, boundary: &Boundary) -> Reply {
         .iter()
         .take(MAX_CITED_ROWS - cited.len())
         .collect();
-    let heading_text = |column: usize| table.info.columns.get(column).cloned().unwrap_or_default();
+    let heading_text = |column: usize| {
+        table
+            .info
+            .columns
+            .get(column)
+            .map_or_else(String::new, |c| shown(c).to_string())
+    };
     if !headings.is_empty() {
         let tags: Vec<String> = headings.iter().map(|(_, c)| label(table, c)).collect();
         if let Some(footer) = lines

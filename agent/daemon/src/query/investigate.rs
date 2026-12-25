@@ -13,16 +13,23 @@ const MAX_PASSAGES: usize = 18;
 const PER_STEP: usize = 6;
 const SWEEP: usize = 48;
 const PER_DOCUMENT: usize = 2;
+const SWEEP_ROUNDS: usize = 3;
 
 /// Said under a list, which retrieval cannot prove complete.
 pub const LIST_NOTE: &str = "Note: this lists what the retrieved passages show; it does not establish that there is nothing \
 else in the documents.";
 
+/// The wording asks for every one of something, or how many there are.
 pub fn asks_for_a_list(question: &str) -> bool {
     is_match(
-        re!(
-            r"(?i)\blist all\b|\ball instances of\b|\bevery time\b|\beach place where\b|\bin every document\b"
-        ),
+        re!(concat!(
+            r"(?i)\blist all\b|\ball instances of\b|\bevery time\b|\beach place where\b|\bin every document\b",
+            r"|\bwhat are all\b|\bwho are all\b|\bwhich are all\b",
+            r"|\b(?:list|give me|show me|name|tell me)\s+(?:all|every|each)\b",
+            r"|\b(?:list|name)\s+the\s+\w+s\b",
+            r"|\bhow many\s+(?!days?\b|weeks?\b|months?\b|years?\b|hours?\b|minutes?\b|times\b)",
+            r"(?:\w+\s+)?\w+s\s+(?:are there|are (?:listed|named|mentioned)|do we (?:have|use))\b",
+        )),
         question,
     )
 }
@@ -52,6 +59,13 @@ fn sub_queries(question: &str) -> Vec<String> {
         )
     };
     for two_sided in [
+        re!(r"(?i)\bhow (?:does|do|did)\s+(.+?)\s+differ from\s+(.+)$"),
+        re!(
+            r"(?i)\bwhich\s+(?:\w+\s+){0,3}(?:more|less|better|worse|longer|shorter|higher|lower)\b[^,:]*[,:]\s*(.+?)\s+or\s+(.+)$"
+        ),
+        re!(
+            r"(?i)^is\s+(.+?)\s+or\s+(.+?)\s+(?:better|worse|cheaper|longer|shorter|higher|lower|preferable)\b"
+        ),
         re!(r"(?i)\bcompar(?:e|ison of)\s+(.+?)\s+(?:with|to|and|against|versus|vs\.?)\s+(.+)$"),
         re!(r"(?i)\b(?:differences?|relationship) between\s+(.+?)\s+and\s+(.+)$"),
         re!(r"(?i)\bhow (?:does|do|did)\s+(.+?)\s+affect\s+(.+)$"),
@@ -107,11 +121,9 @@ async fn search(
     within: &Boundary,
     limit: usize,
 ) -> Result<Vec<Passage>, QueryError> {
-    let vector = model
-        .embed(&docket_knowledge::embedding_text(query))
-        .await?;
+    let vector = super::retrieve::vector(model, query).await?;
     let found = knowledge
-        .search(query, Some(&vector), within, limit)
+        .search(query, vector.as_deref(), within, limit)
         .await?;
     if found
         .iter()
@@ -155,14 +167,24 @@ pub async fn extend(
         steps.push(search(knowledge, model, &query, &within, PER_STEP).await?);
     }
     if broad(question) {
-        let within = readable(knowledge, scope, focus, &steps).await?;
+        let mut within = readable(knowledge, scope, focus, &steps).await?;
         let mut held: BTreeMap<String, usize> = BTreeMap::new();
-        let mut swept = search(knowledge, model, question, &within, SWEEP).await?;
-        swept.retain(|p| {
-            let taken = held.entry(p.version_id.clone()).or_default();
-            *taken += 1;
-            *taken <= PER_DOCUMENT
-        });
+        let mut swept = vec![];
+        // a document with many matching passages fills the pool: search again without the documents already covered
+        for _ in 0..SWEEP_ROUNDS {
+            let mut found = search(knowledge, model, question, &within, SWEEP).await?;
+            let filled = found.len() == SWEEP;
+            found.retain(|p| {
+                let taken = held.entry(p.version_id.clone()).or_default();
+                *taken += 1;
+                *taken <= PER_DOCUMENT
+            });
+            swept.extend(found);
+            within.version_ids.retain(|v| !held.contains_key(v));
+            if !filled || held.len() >= MAX_PASSAGES || within.version_ids.is_empty() {
+                break;
+            }
+        }
         steps.push(swept);
     }
     readable(knowledge, scope, focus, &steps).await?;
@@ -173,6 +195,35 @@ pub async fn extend(
 mod tests {
     use super::super::fakes::{passage, Library, Script};
     use super::*;
+
+    #[test]
+    fn comparisons_and_lists_are_recognised_in_ordinary_wording() {
+        for (question, sides) in [
+            ("How does plan A differ from plan B?", ["plan A", "plan B"]),
+            (
+                "Which costs more, the X100 or the X200?",
+                ["the X100", "the X200"],
+            ),
+            ("Is Leeds or York better for storage?", ["Leeds", "York"]),
+        ] {
+            assert_eq!(sub_queries(question), sides, "{question}");
+            assert_eq!(classify(question), Intent::Investigation, "{question}");
+        }
+        for listed in [
+            "What are all the notice periods?",
+            "How many suppliers are there?",
+            "Give me every penalty",
+        ] {
+            assert!(asks_for_a_list(listed), "{listed}");
+        }
+        for one in [
+            "How many days of leave do staff get?",
+            "What is the notice period?",
+            "Is it late or not?",
+        ] {
+            assert!(!asks_for_a_list(one), "{one}");
+        }
+    }
 
     #[test]
     fn the_wording_names_the_steps() {

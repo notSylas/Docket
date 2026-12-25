@@ -3,9 +3,11 @@
 //! it (`intelligence/query/service.py`, `_query_signals` and `_named_source_gap`).
 
 use super::publish::citations::ABSTENTION;
-use super::publish::text::{re, replace_all};
+use super::publish::showable;
+use super::publish::text::{is_match, re, replace_all};
 use super::respond::{Outcome, Reply};
 use super::retrieve::TOP_K;
+use super::turn;
 use docket_core::query::{
     Boundary, DocumentName, Generation, Knowledge, ModelProvider, QueryError, ScopeRequest,
 };
@@ -16,6 +18,12 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) const UNAVAILABLE: &str =
     "A file you named is not available to search (it was removed, replaced by a newer version, or \
 is not ready), so no other file was searched.";
+const DIFFERENT_FILES: &str =
+    "Several different files have the name you used, so none of them was chosen. Select the \
+one you mean, or rename one of them.";
+const OUTSIDE: &str = "Not every file you named is inside the selected scope, so nothing was searched. Choose a wider \
+scope, or name only files inside it.";
+const MAX_SUGGESTIONS: usize = 3;
 const TOO_MANY: &str = "Too many files were named to compare in one answer. Name fewer files, or ask about them one at a \
 time.";
 
@@ -41,15 +49,74 @@ fn by_name(files: &[DocumentName]) -> BTreeMap<String, Vec<&DocumentName>> {
     found
 }
 
-/// One name carried by different files with different content is not one document.
+/// One name carried by different content is not one document, in one folder source or across several: a replaced
+/// version is not eligible, so two live contents under one name are two files.
 fn ambiguous(versions: &[&DocumentName], allowed: &BTreeSet<&str>) -> bool {
-    let live: Vec<_> = versions
+    let contents: BTreeSet<&str> = versions
         .iter()
         .filter(|v| allowed.contains(v.version_id.as_str()))
+        .map(|v| v.content_hash.as_str())
         .collect();
-    let sources: BTreeSet<&str> = versions.iter().map(|v| v.source_id.as_str()).collect();
-    let contents: BTreeSet<&str> = live.iter().map(|v| v.content_hash.as_str()).collect();
-    sources.len() > 1 && contents.len() > 1
+    contents.len() > 1
+}
+
+/// Characters to change one name into the other.
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.chars().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, y) in b.iter().enumerate() {
+            let next = (diagonal + usize::from(x != *y))
+                .min(row[j] + 1)
+                .min(row[j + 1] + 1);
+            diagonal = row[j + 1];
+            row[j + 1] = next;
+        }
+    }
+    row[b.len()]
+}
+
+/// A name the library never held: say so, with the files whose names are closest. Nothing else is searched instead.
+fn never_held(
+    unknown: &str,
+    files: &BTreeMap<String, Vec<&DocumentName>>,
+    allowed: &BTreeSet<&str>,
+) -> String {
+    let stem = |name: &str| name.rsplit_once('.').map_or(name, |p| p.0).to_string();
+    let words = |name: &str| -> BTreeSet<String> {
+        stem(name)
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.len() >= 4)
+            .map(str::to_string)
+            .collect()
+    };
+    let asked = words(unknown);
+    let mut close: Vec<(usize, &str)> = files
+        .iter()
+        .filter(|(_, v)| v.iter().any(|f| allowed.contains(f.version_id.as_str())))
+        .filter_map(|(name, v)| {
+            let apart = distance(&stem(unknown), &stem(name));
+            let near = apart <= 3 || !words(name).is_disjoint(&asked);
+            near.then(|| (apart, v[0].name.as_str()))
+        })
+        .collect();
+    close.sort_unstable();
+    close.truncate(MAX_SUGGESTIONS);
+    let suggested = if close.is_empty() {
+        "Check the name in your library.".to_string()
+    } else {
+        let names: Vec<&str> = close.iter().map(|c| c.1).collect();
+        format!("Did you mean {}?", names.join(", "))
+    };
+    let text =
+        format!("No file named {unknown} is in your library, so nothing was searched. {suggested}");
+    if showable(&text) {
+        text
+    } else {
+        "No file by that name is in your library, so nothing was searched.".to_string()
+    }
 }
 
 pub(super) fn refuse<T>(text: impl Into<String>, reason: &'static str) -> Result<T, Box<Reply>> {
@@ -100,17 +167,31 @@ fn narrow(
             .map(|f| f.version_id.clone())
             .collect()
     };
-    let gap = named
-        .iter()
-        .any(|n| !n.unavailable.is_empty() || !n.unknown.is_empty());
+    // What the person wrote decides. The rewrite speaks only when the question names no file, and a name it alone
+    // holds that the library never had is its own invention.
+    let written = named.first().filter(|n| {
+        !n.available.is_empty()
+            || !n.unavailable.is_empty()
+            || !n.unknown.is_empty()
+            || n.single.is_some()
+    });
+    let named: &[Named] = match written {
+        Some(own) => std::slice::from_ref(own),
+        None => named,
+    };
+    if named.iter().any(|n| !n.unavailable.is_empty()) {
+        return refuse(UNAVAILABLE, "SOURCE_UNAVAILABLE");
+    }
+    if let Some(unknown) = written.and_then(|n| n.unknown.first()) {
+        return refuse(never_held(unknown, files, &allowed), "SOURCE_UNAVAILABLE");
+    }
     let mentioned: BTreeSet<&String> = named.iter().flat_map(|n| &n.available).collect();
     let unclear = mentioned
         .iter()
         .any(|name| files.get(*name).is_some_and(|v| ambiguous(v, &allowed)));
-    if gap || unclear {
-        return refuse(UNAVAILABLE, "SOURCE_UNAVAILABLE");
+    if unclear {
+        return refuse(DIFFERENT_FILES, "SOURCE_UNAVAILABLE");
     }
-    // the question's own names win over the rewrite's
     let listed = named.iter().map(|n| &n.available).find(|a| !a.is_empty());
     let several = listed.filter(|a| a.len() >= 2);
     let chosen: Vec<&String> = match several {
@@ -142,8 +223,10 @@ fn narrow(
                 group.retain(|v| allowed.contains(v.as_str()));
                 group
             })
-            .filter(|g| !g.is_empty())
             .collect();
+        if groups.iter().any(Vec::is_empty) {
+            return refuse(OUTSIDE, "NO_EVIDENCE");
+        }
         if groups.len() > TOP_K {
             return refuse(TOO_MANY, "CONTEXT_BUDGET_EXCEEDED");
         }
@@ -176,6 +259,10 @@ const MAX_CHARS: usize = 6000;
 const MAX_REWRITE_CHARS: usize = 300;
 const REWRITE_ENABLED_ENV: &str = "DOCKET_REWRITE_ENABLED";
 const REWRITE_TOKENS: u32 = 128;
+/// The rewrite is optional: the question as written is searched when it takes longer.
+const REWRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+/// A question this short is read in the light of what came before.
+const SELF_CONTAINED_WORDS: usize = 6;
 const REWRITE_SYSTEM: &str = include_str!("prompts/rewrite.txt");
 
 /// The most recent turns within both limits, order kept; a single oversized last turn keeps its question.
@@ -242,8 +329,22 @@ pub fn usable_rewrite(reply: &str, question: &str) -> Option<String> {
     usable.then(|| candidate.to_string())
 }
 
-/// The follow-up as a standalone search query, or `None` when there is no history, the rewrite is switched off
-/// (`DOCKET_REWRITE_ENABLED`) or the rewrite is unusable.
+/// Whether the question leans on the conversation: it is short, opens like a continuation, or refers back. A longer
+/// question that does neither is searched as written, without a model call.
+fn leans_on_history(question: &str) -> bool {
+    question.split_whitespace().count() < SELF_CONTAINED_WORDS
+        || is_match(
+            re!(concat!(
+                r"(?i)^\s*(?:and|but|so|or|also|then|now|what about|how about|same)\b",
+                r"|\b(?:it|its|that|this|these|those|they|them|their|he|she|him|his|her|there|one|ones|same|other",
+                r"|others|else|again|too|instead|latter|former|above|previous|earlier|as well)\b",
+            )),
+            question,
+        )
+}
+
+/// The follow-up as a standalone search query, or `None` when there is no history, the question stands on its own, the
+/// rewrite is switched off (`DOCKET_REWRITE_ENABLED`) or the rewrite is unusable (which the turn records).
 pub async fn standalone(
     model: &dyn ModelProvider,
     question: &str,
@@ -253,7 +354,7 @@ pub async fn standalone(
         .ok()
         .and_then(|v| crate::inference::boolean(&v))
         .unwrap_or(true);
-    if history.is_empty() || !enabled {
+    if history.is_empty() || !enabled || !leans_on_history(question) {
         return Ok(None);
     }
     let request = Generation {
@@ -262,9 +363,32 @@ pub async fn standalone(
         schema: None,
         max_tokens: REWRITE_TOKENS,
     };
-    match model.generate(&request).await {
-        Ok(reply) => Ok(usable_rewrite(&reply, question)),
-        Err(stop @ (QueryError::Cancelled | QueryError::TimedOut)) => Err(stop),
-        Err(_) => Ok(None),
+    let failed = |why: &str| {
+        turn::note(|n| n.rewrite_failed = true);
+        turn::trace("rewrite_failed", || serde_json::json!(why));
+    };
+    match tokio::time::timeout(REWRITE_TIMEOUT, model.generate(&request)).await {
+        Ok(Ok(reply)) => {
+            // a model that adds a remark after the query has still written the query
+            let line = reply.trim().lines().next().unwrap_or_default().trim();
+            let usable = usable_rewrite(line, question).filter(|l| !l.ends_with(':'));
+            if usable.is_none() && line != question.trim() {
+                failed("unusable reply");
+            }
+            turn::trace(
+                "rewrite",
+                || serde_json::json!({"reply": reply, "used": usable}),
+            );
+            Ok(usable)
+        }
+        Ok(Err(stop @ (QueryError::Cancelled | QueryError::TimedOut))) => Err(stop),
+        Ok(Err(_)) => {
+            failed("the model did not answer");
+            Ok(None)
+        }
+        Err(_) => {
+            failed("too slow");
+            Ok(None)
+        }
     }
 }

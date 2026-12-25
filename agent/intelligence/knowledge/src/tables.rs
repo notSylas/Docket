@@ -13,6 +13,8 @@ use crate::storage::{storage, Result};
 
 const SCHEMA: &str = "docket.structure";
 const SCHEMA_VERSION: u32 = 1;
+/// The builder whose headings and units this layer reads (`documents/structure/build.py`, `import/structure.rs`).
+const BUILDER_VERSION: &str = "5";
 
 pub(crate) fn record_path(data_dir: &Path, version: &str) -> PathBuf {
     data_dir.join(format!(
@@ -53,6 +55,9 @@ pub(crate) fn record(
     };
     let identity = &record["identity"];
     let matches = record["schema"] == SCHEMA
+        && record["schema_version"]
+            .as_u64()
+            .is_none_or(|v| v == u64::from(SCHEMA_VERSION))
         && identity["content_hash"] == content_hash.as_str()
         && identity["source_id"] == source_id.as_str();
     Ok(matches.then_some(record))
@@ -165,12 +170,18 @@ pub(crate) fn table(
                 "the table's passages were re-chunked since it was recorded".into(),
             ));
         }
-        let cells = list(row, "cells");
+        // indexed once per row: a wide table is not searched cell by cell
+        let mut cells: HashMap<&str, &Value> = HashMap::new();
+        for cell in list(row, "cells") {
+            if let Some(column) = cell["column_id"].as_str() {
+                cells.entry(column).or_insert(cell);
+            }
+        }
         let first = passages.first().and_then(Value::as_str);
         let mut values = Vec::with_capacity(columns.len());
         let mut citing = Vec::with_capacity(columns.len());
         for column in columns {
-            let cell = cells.iter().find(|cell| cell["column_id"] == column["id"]);
+            let cell = column["id"].as_str().and_then(|id| cells.get(id));
             values.push(cell.map_or_else(String::new, |c| {
                 text(c.get("joined_value").unwrap_or(&c["value"]))
             }));
@@ -196,7 +207,17 @@ pub(crate) fn table(
     let plain_spreadsheet = plain(record, table) && !has_context(connection, version)?;
     // Nothing may be computed from a table with unnamed columns. It is still returned, so that the planner can tell a
     // question about it from one that only shares the library with it.
-    let file = if table["header_basis"] == "none" {
+    let stale = record["builder_version"]
+        .as_str()
+        .is_some_and(|v| v != BUILDER_VERSION);
+    let file = if stale {
+        Some(FileReading {
+            refused: Some(
+                "this table was read by an older version of Docket; re-index the file to compute over it".into(),
+            ),
+            ..FileReading::default()
+        })
+    } else if table["header_basis"] == "none" {
         Some(FileReading {
             refused: Some("the table has no header that can be read reliably".into()),
             headerless: true,

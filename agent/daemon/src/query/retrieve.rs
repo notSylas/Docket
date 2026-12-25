@@ -4,19 +4,21 @@
 
 use super::context::Focus;
 use super::publish::subject;
-use docket_core::query::{Boundary, Knowledge, ModelProvider, Passage, QueryError};
+use super::turn;
+use docket_core::query::{Boundary, Knowledge, ModelProvider, Passage, QueryError, Wording};
 use docket_knowledge::references::{asks_document_metadata, front_matter, identifiers, mentions};
+use serde_json::json;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::future::Future;
 
 pub const TOP_K: usize = 12;
-const RRF_K: f64 = 60.0;
 const FRONT_PASSAGES: usize = 2;
 const MAX_FRONT_DOCUMENTS: usize = 3;
 const PASSAGES_PER_IDENTIFIER: usize = 2;
 const MAX_IDENTIFIER_PASSAGES: usize = 6;
 const PASSAGES_READ_FOR_IDENTIFIERS: usize = 5;
+const PASSAGES_CONTINUED: usize = 4;
 
 /// A passage of a version outside the boundary stops the question: the library broke its contract.
 fn inside(passages: Vec<Passage>, boundary: &Boundary) -> Result<Vec<Passage>, QueryError> {
@@ -29,38 +31,70 @@ fn inside(passages: Vec<Passage>, boundary: &Boundary) -> Result<Vec<Passage>, Q
     Ok(passages)
 }
 
+/// The question's vector, or `None` when the embedding model cannot give one: the words are then searched alone,
+/// inside the same boundary, and the reply says so.
+pub(super) async fn vector(
+    model: &dyn ModelProvider,
+    text: &str,
+) -> Result<Option<Vec<f32>>, QueryError> {
+    match model.embed(&docket_knowledge::embedding_text(text)).await {
+        Ok(vector) => Ok(Some(vector)),
+        Err(QueryError::Model(reason)) => {
+            turn::note(|n| n.keyword_only = true);
+            turn::trace("embedding_unavailable", || json!(reason));
+            Ok(None)
+        }
+        Err(other) => Err(other),
+    }
+}
+
+/// A wording and its vector.
+type Query<'a> = (&'a str, Option<Vec<f32>>);
+
 /// Fused over the wordings, best first.
 async fn ranked(
     knowledge: &dyn Knowledge,
-    queries: &[(&str, Vec<f32>)],
+    queries: &[Query<'_>],
     boundary: &Boundary,
     limit: usize,
 ) -> Result<Vec<Passage>, QueryError> {
-    let mut ranked: Vec<(Passage, f64)> = vec![];
-    for (query, vector) in queries {
-        let found = knowledge
-            .search(query, Some(vector), boundary, limit)
-            .await?;
-        for (rank, passage) in inside(found, boundary)?.into_iter().enumerate() {
-            let score = 1.0 / (RRF_K + rank as f64);
-            match ranked
-                .iter_mut()
-                .find(|(p, _)| p.chunk_id == passage.chunk_id)
-            {
-                Some(entry) => entry.1 += score,
-                None => ranked.push((passage, score)),
-            }
+    let wordings: Vec<Wording> = queries.iter().map(|(q, v)| (*q, v.as_deref())).collect();
+    inside(
+        knowledge.search_queries(&wordings, boundary, limit).await?,
+        boundary,
+    )
+}
+
+/// The rest of a sentence a retrieved passage breaks off in, directly after it.
+async fn with_continuations(
+    knowledge: &dyn Knowledge,
+    boundary: &Boundary,
+    mut passages: Vec<Passage>,
+) -> Result<Vec<Passage>, QueryError> {
+    let ids: Vec<String> = passages
+        .iter()
+        .take(PASSAGES_CONTINUED)
+        .map(|p| p.chunk_id.clone())
+        .collect();
+    for (after, next) in knowledge.continuations(&ids, boundary).await? {
+        if !boundary.version_ids.contains(&next.version_id) {
+            return Err(QueryError::Unauthorized);
+        }
+        if passages.iter().any(|p| p.chunk_id == next.chunk_id) {
+            continue;
+        }
+        if let Some(at) = passages.iter().position(|p| p.chunk_id == after) {
+            passages.insert(at + 1, next);
         }
     }
-    ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
-    Ok(ranked.into_iter().take(limit).map(|(p, _)| p).collect())
+    Ok(passages)
 }
 
 /// Every group holds at least one passage, and the best of each comes first so that fitting the prompt keeps it. `None`
 /// when a required document has nothing retrievable: a partial comparison is never offered as complete.
 async fn represented(
     knowledge: &dyn Knowledge,
-    queries: &[(&str, Vec<f32>)],
+    queries: &[Query<'_>],
     focus: &Focus,
     mut passages: Vec<Passage>,
 ) -> Result<Option<Vec<Passage>>, QueryError> {
@@ -324,27 +358,35 @@ async fn fresh(
     standalone: Option<&str>,
     focus: &Focus,
 ) -> Result<Found, QueryError> {
-    let mut queries = vec![];
-    for query in std::iter::once(question).chain(standalone) {
-        let vector = model
-            .embed(&docket_knowledge::embedding_text(query))
-            .await?;
-        queries.push((query, vector));
-    }
+    // the two wordings are embedded side by side
+    let queries = match standalone {
+        Some(reworded) => {
+            let (first, second) = tokio::join!(vector(model, question), vector(model, reworded));
+            vec![(question, first?), (reworded, second?)]
+        }
+        None => vec![(question, vector(model, question).await?)],
+    };
     let found = ranked(knowledge, &queries, &focus.boundary, TOP_K).await?;
     let Some(found) = represented(knowledge, &queries, focus, found).await? else {
         return Ok(None);
     };
     let found = with_front_matter(knowledge, question, focus, found).await?;
     let found = with_identifiers(knowledge, question, &focus.boundary, found).await?;
-    subjects_first(
+    let found = subjects_first(
         knowledge,
         standalone.unwrap_or(question),
         &focus.boundary,
         found,
     )
-    .await
-    .map(Some)
+    .await?;
+    let found = with_continuations(knowledge, &focus.boundary, found).await?;
+    turn::trace("retrieved", || {
+        json!(found
+            .iter()
+            .map(|p| json!({"chunk": p.chunk_id, "version": p.version_id, "score": p.score, "text": p.text}))
+            .collect::<Vec<_>>())
+    });
+    Ok(Some(found))
 }
 
 #[cfg(test)]
