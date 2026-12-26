@@ -1514,11 +1514,18 @@ impl Run<'_> {
                 if !any(&["or", "than", "both", "compare", "versus", "vs"]) {
                     // "How much notice to end it?" after an answer from one file is about that file.
                     let in_hand = || {
-                        let last = context.turns.last().filter(|t| t.grounding == "documents")?;
+                        if !any(&["it", "its", "there"]) {
+                            return None;
+                        }
+                        let Some(last) = context.turns.last().filter(|t| t.grounding == "documents")
+                        else {
+                            return self.k.resumed_file(&context.turns, &self.session);
+                        };
                         let name = &last.citations.first()?.source_display_name;
-                        (any(&["it", "its", "there"])
-                            && last.citations.iter().all(|c| &c.source_display_name == name))
-                        .then(|| name.clone())
+                        last.citations
+                            .iter()
+                            .all(|c| &c.source_display_name == name)
+                            .then(|| name.clone())
                     };
                     if let Some(name) = self.named_in(&turn.original).await.or_else(in_hand) {
                         args.insert("document".into(), name);

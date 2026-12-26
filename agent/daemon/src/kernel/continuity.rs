@@ -62,6 +62,25 @@ impl Kernel {
         turns.into_iter().map(words_only).collect()
     }
 
+    /// The one file the last document answer of a resumed conversation cited, when `turns` ends at picking it up. Only
+    /// its name is taken: the file is found and its access checked again for the question that follows.
+    pub(super) fn resumed_file(&self, turns: &[Turn], session: &str) -> Option<String> {
+        let id = turns
+            .last()?
+            .notes
+            .iter()
+            .find_map(|n| n.strip_prefix(RESUMED))?;
+        let c = self.store.load(id).filter(|c| c.session == session)?;
+        let last = c.turns.into_iter().rev().find(|t| {
+            !t.unpublished && !t.revoked && t.grounding == "documents" && !t.citations.is_empty()
+        })?;
+        let name = &last.citations.first()?.source_display_name;
+        last.citations
+            .iter()
+            .all(|c| &c.source_display_name == name)
+            .then(|| name.clone())
+    }
+
     /// `turns`, with the conversation this one carries on (the last one picked up) in front of them. Read from the store
     /// each time, so what has since been deleted or forgotten is gone.
     pub(super) fn with_earlier(&self, turns: Vec<Turn>, session: &str) -> Vec<Turn> {
