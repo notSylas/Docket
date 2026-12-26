@@ -1240,31 +1240,27 @@ fn establish(
     })
 }
 
-/// A comparison or sum the draft drew, answered from the cited passages' own sentences.
-pub(super) fn concluded(question: &str, answer: &str, cited: &[Support]) -> Option<super::conclusion::Drawn> {
-    let claims: Vec<String> = answer
-        .lines()
-        .flat_map(|l| {
-            sentence_spans(l)
-                .into_iter()
-                .map(move |(a, b)| plain(&l[a..b]))
-        })
-        .collect();
-    let facts: Vec<super::conclusion::Fact> = cited
+/// Every sentence of the passages as a computation may read it. Tables are left to the table path.
+pub(super) fn facts(passages: &[Support]) -> Vec<super::conclusion::Fact> {
+    passages
         .iter()
-        .flat_map(|c| {
-            let about = context(c).into_iter().collect::<Vec<_>>().join(" ");
-            sentences(c)
-                .into_iter()
-                .map(move |s| super::conclusion::Fact {
-                    text: s.to_string(),
-                    about: about.clone(),
-                    chunk_id: c.chunk_id.clone(),
-                    label: c.label.clone(),
-                })
+        .filter(|c| {
+            !c.text.lines().any(|l| {
+                l.trim_start().starts_with('|') || is_match(re!(r"^Sheet: .*\| Row: \d+"), l)
+            })
         })
-        .collect();
-    super::conclusion::drawn(question, &claims, &facts)
+        .flat_map(|c| {
+            let about = context(c).join(" ");
+            let found = sentences(c);
+            (0..found.len()).map(move |n| super::conclusion::Fact {
+                text: found[n].clone(),
+                about: about.clone(),
+                chunk_id: c.chunk_id.clone(),
+                label: c.label.clone(),
+                excepted: excepted(found.get(n + 1).map_or("", String::as_str)),
+            })
+        })
+        .collect()
 }
 
 /// The arithmetic the core recomputed over printed figures, written out. It claims the sum, not that these are the right figures.

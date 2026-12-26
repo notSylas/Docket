@@ -25,6 +25,11 @@ static SPELLINGS: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
         (r"(?i)\bper cent\b", "percent"),
         (r"(?i)\be-mail\b", "email"),
         (r"(?i)\bprior to\b", "before"),
+        (r"(?i)\bterminate(s)?\b", "end$1"),
+        (r"(?i)\bterminated\b", "ended"),
+        (r"(?i)\beither side\b", "either party"),
+        (r"(?i)\bpayable (on|within)\b", "due $1"),
+        (r"(?i)\bpermitted\b", "allowed"),
         (r"(?i)\bin order to\b", "to"),
         (r"(?i)\bhand(s|ed)? in\b", "submit$1"),
         (r"(?i)\bsubmitsed\b|\bsubmited\b", "submitted"),
@@ -167,6 +172,22 @@ fn rewrites(text: &str) -> Vec<String> {
             out.push(format!("{} {}", &m[2], &m[1]));
         }
     }
+    // "No pets are allowed except ..." = "Pets are not allowed except ..."
+    if let Ok(Some(m)) = re!(r"(?i)^no ([a-z]+(?: [a-z]+)?) (is|are) allowed\b(.*)$").captures(text)
+    {
+        out.push(format!("{} {} not allowed{}", &m[1], &m[2], &m[3]));
+    }
+    // "Either party may end this contract with ..." = "This contract can be ended by either party with ..."
+    if let Ok(Some(m)) = re!(
+        r"(?i)^either party (can|must) end ((?:this|the) [a-z]+)((?: (?:with|by|on|after) .*)?)$"
+    )
+    .captures(text)
+    {
+        out.push(format!(
+            "{} {} be ended by either party{}",
+            &m[2], &m[1], &m[3]
+        ));
+    }
     // "Loans are approved by Maria Lopez" = "Maria Lopez approves loans"
     if let Ok(Some(m)) = re!(
         r"^([A-Za-z][\w '-]*?) (is|are|was|were) ([a-z]+?)(d|ed) by ((?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December)[A-Z][\w.'-]*(?: [A-Z][\w.'-]*)*|[Tt]he (?:[a-z]+ )?(?:manager|officer|team|director|committee|board|lead|head|department|supervisor))((?: (?:in|for|within|on|at|per|before|after|upto) .*)?)$"
@@ -268,6 +289,88 @@ fn unattributed(claim: &str, around: &[String]) -> String {
     claim.to_string()
 }
 
+/// Shorter statements a sentence also makes: it without a closing remark on payment or coverage ("..., due on the first
+/// of each month"), and each of its two predicates on its own. Applied to the source only, never to a claim. Nothing is
+/// dropped from a sentence that denies, limits or conditions anything, or if what is dropped gives the period.
+fn entailed(sentence: &str) -> Vec<String> {
+    let sentence = sentence.trim().trim_end_matches('.');
+    if is_match(
+        re!(
+            r"(?i)\b(?:no|not|never|none|nor|only|if|unless|except|but|or|subject|provided|without|when|until|where|while|up to|at least|at most|may|can|might|would|could)\b|n't\b"
+        ),
+        sentence,
+    ) {
+        return vec![];
+    }
+    let period = |text: &str| -> BTreeSet<String> {
+        same_words(text)
+            .to_lowercase()
+            .split("per ")
+            .skip(1)
+            .filter_map(|p| p.split(|c: char| !c.is_alphabetic()).next())
+            .map(str::to_string)
+            .chain(
+                ["monthly", "annual", "weekly", "daily"]
+                    .iter()
+                    .filter(|w| text.to_lowercase().contains(*w))
+                    .map(|w| {
+                        match *w {
+                            "monthly" => "month",
+                            "annual" => "year",
+                            "weekly" => "week",
+                            _ => "day",
+                        }
+                        .to_string()
+                    }),
+            )
+            .collect()
+    };
+    let keeps = |head: &str, tail: &str| period(tail).is_subset(&period(head));
+    let mut out = vec![];
+    if let Ok(Some(m)) =
+        re!(r"(?i)^(.+?), ((?:due|payable|paid|invoiced|including)\b.*)$").captures(sentence)
+    {
+        if keeps(&m[1], &m[2]) {
+            out.push(m[1].to_string());
+        }
+    }
+    if let Ok(Some(m)) = re!(
+        r"(?i)^((.+?) (?:is|are) .+?) and ((?:is|are) (?:returned|refunded|payable|due|paid)\b.*)$"
+    )
+    .captures(sentence)
+    {
+        if keeps(&m[1], &m[3]) && simple(&m[2]) {
+            out.push(m[1].to_string());
+            out.push(format!("{} {}", &m[2], &m[3]));
+        }
+    }
+    out
+}
+
+/// "The rent for 12 Quay Street is ..." of a passage headed "Lease: 12 Quay Street": the place is the passage's own, when
+/// it has one heading and that heading names it.
+fn unplaced(claim: &str, passage: &Support) -> String {
+    let mut headings = passage.text.lines().filter(|l| l.starts_with('#'));
+    let (Some(heading), None) = (headings.next(), headings.next()) else {
+        return claim.to_string();
+    };
+    // a heading run together with its section's text names too much to go by
+    if heading.len() > 80 {
+        return claim.to_string();
+    }
+    let named = tokens(heading);
+    let place = re!(
+        r" (?:for|at|of) (?:the )?((?:\d+[a-z]?|[A-Z][\w']*)(?: [A-Z][\w']*)+)(?: (?:property|lease|contract|agreement))?"
+    );
+    match place.captures(claim) {
+        Ok(Some(m)) if tokens(&m[1]).iter().all(|t| named.contains(t)) => {
+            let whole = m.get(0).map_or("", |g| g.as_str());
+            claim.replacen(whole, "", 1)
+        }
+        _ => claim.to_string(),
+    }
+}
+
 /// `claim` is a whole sentence of the passage in other words, and the sentence after it does not take it back.
 pub fn restated(claim: &str, passage: &Support, around: &[String]) -> bool {
     let people = |text: &str| {
@@ -277,14 +380,23 @@ pub fn restated(claim: &str, passage: &Support, around: &[String]) -> bool {
             same_people(text)
         }
     };
-    let want = forms(&people(&unattributed(claim, around)));
+    // ", and it is due" says what ", due" says
+    let claim = replace_all(
+        re!(r"(?i),? and (?:it|which) is (?=(?:due|payable|paid)\b)"),
+        &unattributed(claim, around),
+        ", ",
+    );
+    let mut want = forms(&people(&claim));
+    want.extend(forms(&people(&unplaced(&claim, passage))));
     if want.iter().all(|f| f.len() < 3) {
         return false;
     }
     let found = sentences(passage);
     found.iter().enumerate().any(|(i, sentence)| {
         !excepted(found.get(i + 1).map_or("", String::as_str))
-            && forms(&people(sentence)).iter().any(|f| want.contains(f))
+            && std::iter::once(sentence.clone())
+                .chain(entailed(sentence))
+                .any(|s| forms(&people(&s)).iter().any(|f| want.contains(f)))
     })
 }
 
