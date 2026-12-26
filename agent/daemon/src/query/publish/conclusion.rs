@@ -513,6 +513,12 @@ fn parse(question: &str) -> Option<Question> {
         let out = plain(Ask::Gap { word: None }, listed(&m[1]), every)?;
         return (out.sides.len() == 2).then_some(out);
     }
+    if let Some(m) = caught(re!(
+        r"(?i)^compare (.+?) (?:with|to|and|against) (.+?),? and (?:explain|tell me|show me|say) (?:what )?the difference$"
+    )) {
+        let sides = [&m[1], &m[2]].into_iter().map(Side::new).collect();
+        return plain(Ask::Gap { word: None }, sides, every);
+    }
     let how = fancy_regex::Regex::new(&format!(
         r"(?i)^(?:by )?how (?:much|many [a-z]+) ({UP}|{DOWN}) (?:is|are|does|do) (.+?) (?:(?:cost|last|take) )?than (.+)$"
     ))

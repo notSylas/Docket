@@ -706,7 +706,11 @@ impl Run<'_> {
                     .map(|a| clip(&a.brief, 200));
                 // An answer that may quote a file goes to the model as a note that it was shown, never as its words.
                 let did = brief.unwrap_or_else(|| {
-                    if t.source_account
+                    // A window's own text is read from an application: the model is told only that it was looked at.
+                    if t.path == "computer" {
+                        "looked at or prepared something in a window".to_string()
+                    } else if t
+                        .source_account
                         .as_deref()
                         .is_some_and(|a| a.starts_with("workspace:"))
                     {

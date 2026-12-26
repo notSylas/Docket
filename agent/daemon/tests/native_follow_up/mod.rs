@@ -6,7 +6,7 @@ use docketd::query::{NativeQuery, QueryExecution};
 
 #[path = "../../src/query/fakes.rs"]
 #[allow(dead_code)]
-mod fakes;
+pub(super) mod fakes;
 
 const MONTHS: [&str; 7] = [
     "January", "February", "March", "April", "May", "June", "July",

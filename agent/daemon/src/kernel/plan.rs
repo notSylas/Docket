@@ -201,6 +201,21 @@ fn one_request(said: &str, parts: &[Vec<String>]) -> Option<&'static str> {
         if telling(p) && parts[..i].iter().any(|q| wondering(q)) {
             return Some("it asks about doing something");
         }
+        // "Explain why." has nothing of its own to explain: it is about the request before it.
+        let mut rest = p
+            .iter()
+            .map(String::as_str)
+            .skip_while(|w| matches!(*w, "and" | "then" | "also" | "please"));
+        if matches!(rest.next(), Some("explain" | "why"))
+            && rest.all(|w| {
+                matches!(
+                    w,
+                    "why" | "how" | "it" | "that" | "this" | "the" | "difference" | "please"
+                )
+            })
+        {
+            return Some("it asks to explain the request before it");
+        }
         let t = format!(" {} ", p.join(" "));
         // One comparison: the later words only make sense with the things the earlier ones named.
         let compares = [
@@ -812,6 +827,8 @@ mod tests {
             "what is the rent and the deposit?",
             "compare the rent in the old lease and the new lease",
             "what is the rent in each lease and which is cheaper?",
+            "Which lease is cheaper? Explain why.",
+            "what is the rent and explain the difference",
             "which lease is cheaper and by how much?",
             "what is the rent here and how much more is it than last year?",
             "what happens if I cancel the lease and send them the keys?",
