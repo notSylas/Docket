@@ -131,16 +131,22 @@ fn grants_from(events: &[TaskEventBody]) -> GrantState {
     }) else {
         return GrantState::None;
     };
-    if r.abstained || r.citations.is_empty() {
+    // The sources under an unverified calculation can be opened like any other.
+    let cited = match &r.unverified {
+        Some(u) => &u.citations,
+        None if !r.abstained => &r.citations,
+        None => return GrantState::None,
+    };
+    if cited.is_empty() {
         return GrantState::None;
     }
     let mut seen: HashMap<&str, usize> = HashMap::new();
-    for c in &r.citations {
+    for c in cited {
         *seen.entry(c.chunk_id.as_str()).or_insert(0) += 1;
     }
     let mut any_valid = false;
     let mut map = HashMap::new();
-    for c in &r.citations {
+    for c in cited {
         let (Some(src), Some(ver)) = (c.source_id.as_deref(), c.evidence_version_id.as_deref())
         else {
             continue;

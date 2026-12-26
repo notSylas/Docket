@@ -1291,6 +1291,8 @@ pub fn outcome_view(r: &AskResult) -> OutcomeView {
         Some("complete") => ("Library response", OutcomeTone::Complete, None, true),
         Some("partial") => ("Partial answer", OutcomeTone::Caution,
             Some("Only part of what you asked is established by the documents. Check the sources before relying on it.".into()), true),
+        Some("unverified_calculation") => (docket_proto::turn::UNVERIFIED_LABEL, OutcomeTone::Caution,
+            Some("No check confirms this result. Read the source sentences before relying on it.".into()), true),
         Some("clarification_required") => ("Needs clarification", OutcomeTone::Caution,
             Some("Docket needs one more detail before it can answer.".into()), true),
         Some("insufficient_evidence") => ("Insufficient evidence", OutcomeTone::Caution, None, false),

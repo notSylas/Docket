@@ -156,12 +156,29 @@ pub struct AskResult {
     /// citations, not in them, so that clients that build a `Citation` themselves are unaffected.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub citation_documents: BTreeMap<String, String>,
+    /// The model's refused calculation or comparison, labelled. The rest of this result is what it would be without
+    /// it, so a reader that ignores the field shows and records only checked text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unverified: Option<Box<Unverified>>,
+}
+
+/// An answer that may be shown only as it stands: its first line is [`crate::turn::UNVERIFIED_LABEL`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Unverified {
+    pub answer: String,
+    pub citations: Vec<Citation>,
 }
 
 impl AskResult {
     /// The worker states each citation's document identity inside the citation; read it from the raw reply.
     pub fn adopt_documents(&mut self, raw: &serde_json::Value) {
-        for c in raw["citations"].as_array().into_iter().flatten() {
+        let shown = raw["unverified"]["citations"].as_array();
+        for c in raw["citations"]
+            .as_array()
+            .into_iter()
+            .chain(shown)
+            .flatten()
+        {
             if let (Some(chunk), Some(document)) =
                 (c["chunk_id"].as_str(), c["document_id"].as_str())
             {
@@ -295,6 +312,10 @@ impl AskResult {
                 "claim_unsupported" | "claim_unverified" | "uncited_answer"
             )
         });
+        // What may not be read, or could not be checked, is not shown unverified either.
+        if authorization || unavailable || self.carries_unsupported_figure() {
+            self.unverified = None;
+        }
         if authorization || unavailable || unsupported_claim {
             let outcome = if authorization {
                 "authorization_failure"

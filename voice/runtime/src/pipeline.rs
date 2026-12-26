@@ -839,7 +839,8 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                         let mut plan = speech_plan::plan(rest.as_ref().unwrap_or(r));
                         // What is said is composed from the verified answer (inventories, lists, refusals, long answers); the screen
                         // keeps the whole of it. A computed difference has its own exact wording, and a warned answer is read in full.
-                        if !drafted && !r.answer.contains("Difference (first minus second)") && speech_plan::page_summary(r).is_none() {
+                        if !drafted && !r.answer.contains("Difference (first minus second)") && speech_plan::page_summary(r).is_none()
+                            && speech_plan::unverified_summary(r).is_none() {
                             let warned = !r.warning_codes.is_empty() || r.completeness.as_ref().is_some_and(|c| c.status != "verified");
                             {
                                 let v = wording::handle(&json!({"op": "compose", "question": question, "answer": r.answer,

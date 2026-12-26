@@ -1166,7 +1166,7 @@ pub(super) fn asks_for_wording(said: &str) -> bool {
 
 /// A chat reply that says it did, is doing or will do something in the world, which a chat reply never can. In a reply to
 /// a request for wording, only what is said before the draft itself counts.
-pub(super) fn claims_action(text: &str, wording: bool) -> bool {
+pub(crate) fn claims_action(text: &str, wording: bool) -> bool {
     let low = text.to_lowercase().replace('\u{2019}', "'");
     let salutation = |l: &str| {
         [

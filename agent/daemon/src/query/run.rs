@@ -96,6 +96,9 @@ const CLOSEST_FILES: usize = 3;
 /// nothing here is a claim about a document.
 fn said_about(mut reply: Reply) -> Reply {
     turn::read(|n| {
+        if n.truncated {
+            reply.unverified = None;
+        }
         if n.truncated && !reply.abstained {
             reply.outcome = Outcome::Partial;
             reply.warnings.push("answer_truncated");
@@ -507,6 +510,7 @@ impl Turn<'_> {
             groups: &focus.groups,
             boundary: &focus.boundary,
             period_open: focus.documents.is_empty(),
+            unverified_calc: self.native.unverified_calc,
         };
         let reply = prose::answer_timed(
             ask,
@@ -525,22 +529,30 @@ impl Turn<'_> {
         .await?;
         // The person's own wording, never a rewrite, decides whether one reading was picked for them.
         let reply = super::referent::review(&self.question.text, reply);
-        contradiction::review(self.knowledge, reply, passages).await
+        let mut reply = contradiction::review(self.knowledge, reply, passages).await?;
+        if reply.outcome == Outcome::ClarificationRequired
+            || reply.violations.contains(&docket_core::audit::CONFLICT)
+        {
+            reply.unverified = None;
+        }
+        Ok(reply)
     }
 
     /// Everything read must still be readable when the answer is released. A reply without citations that is not the
     /// fixed abstention (a clarification) may name anything that was read, so all of it must still be readable.
     async fn still_authorized(&self, reply: &Reply, read: &Boundary) -> Result<bool, QueryError> {
-        if reply.citations.is_empty() && reply.answer == ABSTENTION {
+        if reply.citations.is_empty() && reply.answer == ABSTENTION && reply.unverified.is_none() {
             return Ok(true);
         }
         let now = self.knowledge.boundary(&self.question.scope).await?;
         let readable = |version: &String| now.version_ids.contains(version);
-        Ok(if reply.citations.is_empty() {
-            read.version_ids.iter().all(readable)
-        } else {
-            reply.citations.iter().all(|c| readable(&c.version_id))
-        })
+        let shown = reply.unverified.iter().flat_map(|u| &u.citations);
+        Ok(shown.clone().all(|c| readable(&c.version_id))
+            && if reply.citations.is_empty() {
+                read.version_ids.iter().all(readable)
+            } else {
+                reply.citations.iter().all(|c| readable(&c.version_id))
+            })
     }
 
     async fn answer(&self) -> Result<Value, QueryError> {

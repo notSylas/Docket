@@ -208,6 +208,7 @@ else
   fi
 fi
 search_first="${KERNEL_SEARCH_FIRST:-${DOCKET_SEARCH_FIRST:-}}"
+unverified_calc="${KERNEL_UNVERIFIED_CALC:-${DOCKET_UNVERIFIED_CALC:-}}"
 for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
 exports="$("$cli" env "$SETTINGS")" || die "could not read $SETTINGS"
 eval "$exports"
@@ -232,6 +233,7 @@ elif [ -n "$model_addr" ]; then export DOCKET_KERNEL_MODEL_ADDR="$model_addr" DO
 # is started only when something needs it (on_demand). A remote model server is used only with its own opt-in (and HTTPS unless the second one is given).
 export DOCKET_QUERY_EXECUTION="${KERNEL_QUERY_EXECUTION:-rust}"
 [ -z "$search_first" ] || export DOCKET_SEARCH_FIRST="$search_first"
+[ -z "$unverified_calc" ] || export DOCKET_UNVERIFIED_CALC="$unverified_calc"
 if [ "$DOCKET_QUERY_EXECUTION" = rust ]; then export DOCKET_WORKER_LIFECYCLE="${KERNEL_WORKER_LIFECYCLE:-on_demand}"
 elif [ -n "${KERNEL_WORKER_LIFECYCLE:-}" ]; then export DOCKET_WORKER_LIFECYCLE="$KERNEL_WORKER_LIFECYCLE"; fi
 # Always stated, so that what was decided here is what runs (the saved file is read again by the service).

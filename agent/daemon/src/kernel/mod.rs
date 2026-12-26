@@ -25,6 +25,9 @@ mod draft;
 pub mod embed;
 pub mod envelope;
 pub mod execute;
+pub(crate) use execute::claims_action;
+pub(crate) use semantics::asks_to_compute as semantics_asks_to_compute;
+
 mod followup;
 mod fsafe;
 pub(crate) mod gate;
@@ -70,9 +73,10 @@ use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use docket_proto::api::{AskRequest, AskResult, Scope};
+use docket_proto::api::{AskRequest, AskResult, Scope, Unverified};
 use docket_proto::documents::{DocumentStatus, DocumentsResponse};
 use docket_proto::task::{CancelSource, TaskEventBody};
+use docket_proto::turn::{AnswerOutcome, UNVERIFIED_GROUNDING};
 use model::ModelError;
 pub(crate) use model::{body_of, Reply};
 pub use model::{Model, Retry};
@@ -609,6 +613,21 @@ impl Context {
             .filter_map(|t| t.action.as_ref().map(|a| (t, a)))
             .collect()
     }
+}
+
+const UNVERIFIED_NOTE: &str = "(an unverified AI calculation was shown; ask again to see it)";
+
+/// A turn as later turns may read it.
+fn unread(mut t: Turn) -> Turn {
+    if t.grounding == UNVERIFIED_GROUNDING {
+        t.answer = UNVERIFIED_NOTE.into();
+        t.citations.clear();
+        if let Some(a) = &mut t.action {
+            a.values.clear();
+            a.evidence.clear();
+        }
+    }
+    t
 }
 
 const RECALL_LEAD: &str = "From the checked results in this conversation:\n";
@@ -1673,9 +1692,21 @@ impl Kernel {
             })
             .map(|t| (t.id.clone(), t.original.clone()))
             .collect();
+        // An unverified calculation is for the person to read, never for a later turn or a model: what follows sees that
+        // one was shown, and none of its words, figures or sources.
+        let unverified: Vec<String> = c
+            .turns
+            .iter()
+            .filter(|t| t.grounding == UNVERIFIED_GROUNDING)
+            .filter_map(|t| t.action.as_ref().map(|a| a.id.clone()))
+            .collect();
+        followup
+            .bound
+            .retain(|b| !unverified.contains(&b.action_id));
         let turns: Vec<Turn> = c
             .turns
             .into_iter()
+            .map(unread)
             .take_while(|t| Some(t.id.as_str()) != before)
             .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
             .filter(|t| t.path != plan::PLAN)
@@ -2842,7 +2873,8 @@ impl Run<'_> {
         }
         turn.source_account = last.source_account.clone();
         turn.grounding = last.grounding.clone();
-        self.end(turn, Status::Answered, &last.answer);
+        let again = self.said(last);
+        self.end(turn, Status::Answered, &again);
     }
 
     /// Record the intent to run a tool before running it. False when nothing more may be dispatched.
@@ -3155,6 +3187,47 @@ impl Run<'_> {
         Asked::Ran(ran)
     }
 
+    /// An unverified calculation as a turn: its own outcome and grounding, so that nothing later reads it as checked.
+    /// No figure of it is recorded and no thread is noted; the evidence is kept only so that the answer is withdrawn when
+    /// a source is.
+    fn unverified(&self, turn: &mut Turn, shown: Unverified, r: &AskResult) -> String {
+        if let Some(a) = &mut turn.action {
+            a.values = vec![];
+            a.evidence = shown
+                .citations
+                .iter()
+                .filter_map(|c| {
+                    c.evidence_version_id.as_ref().map(|v| Evidence {
+                        chunk_id: c
+                            .resolved_chunk_id
+                            .clone()
+                            .unwrap_or_else(|| c.chunk_id.clone()),
+                        version_id: v.clone(),
+                        document_id: r.document_of(&c.chunk_id),
+                        name: c.source_display_name.clone(),
+                    })
+                })
+                .collect();
+        }
+        turn.drop_answer_details();
+        turn.citations = shown.citations;
+        turn.outcome = Some(AnswerOutcome::Unverified.as_str().into());
+        turn.grounding = UNVERIFIED_GROUNDING.into();
+        shown.answer
+    }
+
+    /// The words of a stored turn, where the context holds only a note that an unverified calculation was shown.
+    fn said(&self, t: &Turn) -> String {
+        if t.grounding != UNVERIFIED_GROUNDING {
+            return t.answer.clone();
+        }
+        self.k
+            .store
+            .load(&self.conv)
+            .and_then(|c| c.turns.into_iter().find(|s| s.id == t.id))
+            .map_or_else(|| t.answer.clone(), |s| s.answer)
+    }
+
     async fn ask(
         &mut self,
         req: &TurnRequest,
@@ -3451,7 +3524,17 @@ impl Run<'_> {
             None => None,
         };
         match result {
-            Some(r) => {
+            Some(mut r) => {
+                let offered = r.unverified.take();
+                // Only the person's own question shows an unverified calculation: a step of a plan or a task feeds what
+                // comes after it, and keeps the checked reply.
+                if let Some(u) =
+                    offered.filter(|_| !self.in_plan && !self.background && turn.step.is_none())
+                {
+                    turn.diagnostic_trace = r.diagnostic_trace.clone();
+                    let answer = self.unverified(turn, *u, &r);
+                    return self.finish(turn, Status::Answered, &answer);
+                }
                 turn.outcome = r.answer_outcome.clone();
                 turn.diagnostic_trace = r.diagnostic_trace.clone();
                 self.note_thread(req, turn, &question, &r, pinned).await;

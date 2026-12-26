@@ -1,5 +1,6 @@
 //! What is read aloud for a verified answer. Deterministic; the answer is never rewritten or summarised.
 use docket_proto::api::{AskResult, Phase};
+use docket_proto::turn::UNVERIFIED_LABEL;
 
 use crate::chunker::Chunker;
 use crate::wording::number::Dec;
@@ -222,6 +223,22 @@ pub fn preview_summary(answer: &str) -> Option<Vec<String>> {
     Some(out)
 }
 
+/// An unverified calculation: the label is heard first, then the model's answer; the source sentences stay on screen.
+pub fn unverified_summary(r: &AskResult) -> Option<Vec<String>> {
+    let rest = r.answer.strip_prefix(UNVERIFIED_LABEL)?;
+    let mut text = rest.split("\n\nFrom the files:").next().unwrap_or(rest).trim().to_string();
+    for l in r.citations.iter().map(|c| c.label.as_str()).filter(|l| !l.is_empty()) {
+        text = text.replace(l, "");
+    }
+    let mut c = Chunker::default();
+    let mut out = vec![format!("{UNVERIFIED_LABEL}.")];
+    out.extend(c.push(&text));
+    out.extend(c.finish());
+    out.retain(|s| s.chars().any(char::is_alphanumeric));
+    out.push("The source sentences are on screen.".into());
+    Some(out)
+}
+
 pub fn plan(r: &AskResult) -> Plan {
     let labels: Vec<String> = r.citations.iter().map(|c| c.label.clone()).filter(|l| !l.is_empty()).collect();
     let mut notices = Vec::new();
@@ -231,7 +248,7 @@ pub fn plan(r: &AskResult) -> Plan {
     if !r.warning_codes.is_empty() {
         notices.push(WARNINGS);
     }
-    if let Some(answer) = page_summary(r).or_else(|| preview_summary(&r.answer)) {
+    if let Some(answer) = unverified_summary(r).or_else(|| page_summary(r)).or_else(|| preview_summary(&r.answer)) {
         return Plan { answer, notices, labels };
     }
     if r.answer.lines().filter(|l| l.trim_start().starts_with('|')).count() > 1 {
@@ -292,6 +309,19 @@ mod tests {
         assert_eq!(spoken_difference_all(&bad).unwrap().len(), 3);
         // not a difference answer at all
         assert!(spoken_difference_all("The notice period is 45 days.").is_none());
+    }
+
+    #[test]
+    fn an_unverified_calculation_is_heard_with_its_label_first() {
+        let r = AskResult {
+            answer: format!("{UNVERIFIED_LABEL}\n\nThe total is 4,350 pounds [a.txt #c1].\n\nFrom the files:\n- a.txt: \"Rent is 1,450.\" [a.txt #c1]"),
+            citations: vec![Citation { label: "[a.txt #c1]".into(), ..Default::default() }],
+            ..Default::default()
+        };
+        let said = plan(&r).answer;
+        assert_eq!(said[0], "Calculated by the AI, not verified.");
+        assert!(said[1].starts_with("The total is 4,350 pounds"), "{said:?}");
+        assert_eq!(said.last().unwrap(), "The source sentences are on screen.");
     }
 
     use super::*;

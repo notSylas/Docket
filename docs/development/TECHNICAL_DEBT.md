@@ -164,3 +164,9 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
 - The desktop QA suites under `scripts/qa` were written for the chat window and were not run against the desk layout.
 - The service sends no distinct signal for an unreadable scanned page, an unreachable web page or an ignored instruction
   inside a source, and offers no picture of the screen it acts on, so the window has no dedicated screen for these.
+
+## Unverified calculations (26 December 2026)
+- `query/publish/unverified.rs` checks the arithmetic of a shown draft, not the reasoning: a first-year price stated as the
+  whole-term price can be shown, labelled. Its wording rules were widened on the sets they are measured on.
+- Not shown for planned steps, background tasks, the direct `/v1/ask` answer text (legacy window) or table-route refusals.
+- Rust only; the Python fallback still refuses.

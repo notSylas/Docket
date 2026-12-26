@@ -4875,3 +4875,43 @@ async fn a_daemon_that_dies_mid_change_is_reconciled_from_the_disk_and_never_rep
 }
 
 mod nexus;
+
+/// An unverified calculation is shown under its own outcome and grounding, and nothing later reads it as checked: no
+/// figure of it is recorded, and no later model request holds its words.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unverified_calculation_is_shown_and_never_counts_as_checked() {
+    let w = World::start().await;
+    w.will(ask_doc("What is the fee for 3 days altogether?"));
+    let r = w.say("c1", "What is the fee for 3 days altogether?").await;
+    assert!(
+        text(&r).starts_with("Calculated by the AI, not verified"),
+        "{r}"
+    );
+    assert_eq!(r["turn"]["outcome"], "unverified_calculation", "{r}");
+    assert_eq!(r["turn"]["grounding"], "unverified", "{r}");
+    assert_eq!(
+        r["turn"]["citations"][0]["source_display_name"], "fees.txt",
+        "{r}"
+    );
+    assert!(
+        r["turn"]["action"]["values"]
+            .as_array()
+            .is_none_or(|v| v.is_empty()),
+        "{r}"
+    );
+    w.will(reply("Noted."));
+    let before = w.model_calls().len();
+    let next = w
+        .say("c1", "Thanks, what about the weather in general?")
+        .await;
+    let later: String = w.model_calls()[before..]
+        .iter()
+        .map(Value::to_string)
+        .collect();
+    assert!(!later.contains("777"), "{later} {next}");
+    let again = w.say("c1", "Say that again.").await;
+    assert!(
+        !text(&again).contains("777") || text(&again).contains("not verified"),
+        "{again}"
+    );
+}
