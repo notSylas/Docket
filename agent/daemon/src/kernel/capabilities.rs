@@ -823,16 +823,16 @@ impl Run<'_> {
                         .collect::<Vec<_>>()
                         .join(" ")
                 );
-                let invented: Vec<String> = provenance::trace(&body, &source, &[])
-                    .into_iter()
-                    .filter(|(_, o)| *o == Origin::Unresolved)
-                    .map(|(a, _)| a)
-                    .collect();
+                // Or be in an answer the files gave earlier in this conversation, which the preview then says.
+                let findings = mail::findings(&context.turns);
+                let traced = provenance::trace(&body, &source, &findings);
+                let invented = traced.iter().any(|(_, o)| *o == Origin::Unresolved);
+                let (used, from_files) = mail::used_findings(&context.turns, &traced);
                 let stray = body.split_whitespace().any(|w| {
                     w.contains('@')
                         && !source.contains(w.trim_matches(|c: char| !c.is_alphanumeric()))
                 });
-                if !invented.is_empty() || stray {
+                if invented || stray {
                     turn.notes
                         .push("the draft added details nobody gave".into());
                     return self.end(turn, Status::NeedsClarification, "My draft would have added details you didn't give. What should the reply say?");
@@ -842,12 +842,13 @@ impl Run<'_> {
                     Arg::new(body.clone(), Origin::ModelProposed),
                 );
                 if self.dispatch(turn, tool, recorded) {
-                    self.publish_mail(
-                        turn,
-                        &mb,
-                        compose::preview(&thread, &body),
-                        Status::Answered,
-                    );
+                    let mut out = compose::preview(&thread, &body);
+                    out.text.push_str(&from_files);
+                    if let Some(a) = &mut turn.action {
+                        // Revoking a file the draft took a figure from takes the draft with it.
+                        a.derived_from = used;
+                    }
+                    self.publish_mail(turn, &mb, out, Status::Answered);
                 }
             }
             "mail.compare" => {

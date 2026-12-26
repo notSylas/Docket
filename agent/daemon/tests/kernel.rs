@@ -22,6 +22,7 @@ mod daily;
 mod flaws;
 mod followup;
 mod gmail_mock;
+mod mailvoice;
 mod mnemosyne;
 mod native_follow_up;
 mod renaissance;
