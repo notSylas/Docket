@@ -88,6 +88,7 @@ install -m 0755 "$HERE"/launcher/docket "$HERE"/launcher/docket-desktop "$HERE"/
 install -m 0644 "$HERE/launcher/docket-reaper.py" "$PREFIX/lib/docket-reaper.py"
 install -m 0755 "$HERE/uninstall.sh" "$PREFIX/bin/docket-uninstall"
 install -m 0644 "$HERE/launcher/docket-env.sh" "$PREFIX/lib/docket-env.sh"
+install -m 0644 "$HERE/launcher/docket-snapshot.sh" "$PREFIX/lib/docket-snapshot.sh"
 install -m 0644 "$HERE/share/docket.svg" "$HERE/share/kernel-settings.json" "$HERE/share/kivon.toml" "$HERE/share/keyring_key.py" "$PREFIX/share/"
 [ ! -d "$HERE/share/voice" ] || cp -a "$HERE/share/voice/." "$PREFIX/voice/"
 cp -a "$HERE/docs/." "$PREFIX/docs/"

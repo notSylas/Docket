@@ -9,6 +9,7 @@ use super::capabilities::MailArgs;
 use super::clarify::{self, Choice, Reply};
 use super::draft::Draft;
 use super::mail::{self, Found, Mailbox};
+use super::registry::{self, Need};
 use super::{clip, execute, semantics, workspace_turn, Context, Run, Status, Turn, TurnRequest};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -38,6 +39,7 @@ Goals that change nothing:
 - rephrase: your previous reply again but shorter, simpler, longer, in one sentence, or with one of its points expanded. Nothing new is looked up.
 - chat: greetings, general knowledge, explanations, opinions, writing something for them, and follow-ups on your own replies. text: the whole reply, direct and no longer than it needs to be; steps or a list only when they help. If it may have changed since you learned it, say so. Never state facts about the user's files or mail there, and never say something was sent or changed.
 - clarify: only when two different things or two different actions really fit. text: one question.
+- many_requests: the message holds two or more separate requests that must each be done, not one comparison and not one message with several details. text: each request on its own line, copied exactly from the user's words, in order.
 
 item: the project, person, email or document meant, by name. When the user says it, that, her or them, give the name of the thing in front of them in CONTEXT. Leave it empty if nothing there settles it.
 replaces: true only when this message corrects what was just prepared (\u{201c}no, I meant Cedar\u{201d}). Then repeat the earlier goal, property and value with the corrected part.
@@ -76,7 +78,7 @@ Longer jobs, only when the user asks for work across several sources, a report t
 - task_report: gather the workspace files on a topic into a written report. item: the topic.
 - task_update: look into a project first and then prepare a change to its record. item, property, value.";
 
-pub const GOALS: [&str; 60] = [
+pub const GOALS: [&str; 61] = [
     "web_lookup",
     "list_reminders",
     "change_reminder",
@@ -137,6 +139,7 @@ pub const GOALS: [&str; 60] = [
     "notices",
     "resume_conversation",
     "read_address",
+    "many_requests",
 ];
 /// Marks a clarification choice that is a library document rather than a workspace file.
 const LIBRARY: &str = "library:";
@@ -325,69 +328,16 @@ pub struct Enabled {
     pub vision: bool,
     pub lookup: bool,
     pub pages: bool,
+    /// The message may hold several requests, so the model may say so.
+    pub many: bool,
 }
 
 /// The goals on offer. One list, used for both the reply's schema and the prompt.
 fn offered(on: Enabled) -> Vec<&'static str> {
-    let Enabled {
-        mail,
-        web,
-        actions,
-        workspace,
-        vision,
-        lookup,
-        pages,
-    } = on;
     GOALS
         .iter()
         .copied()
-        .filter(|g| {
-            (lookup || *g != "web_lookup")
-                && (pages || *g != "read_address")
-                // A longer job needs somewhere to read from, and a report needs files.
-                && (workspace || *g != "task_report")
-                && (workspace || mail || web || *g != "task_check")
-                && (mail
-                || !matches!(
-                    *g,
-                    "send_reply"
-                        | "save_draft"
-                        | "draft_reply"
-                        | "read_mail"
-                        | "search_mail"
-                        | "mail_attention"
-                        | "compare_mail"
-                ))
-                && (web
-                    || !matches!(
-                        *g,
-                        "update_project"
-                            | "submit_form"
-                            | "open_browser"
-                            | "close_browser"
-                            | "go_back"
-                            | "open_page"
-                            | "read_project"
-                            | "page_look"
-                            | "switch_tab"
-                    ))
-                && (actions
-                    || !matches!(
-                        *g,
-                        "update_project"
-                            | "send_reply"
-                            | "save_draft"
-                            | "submit_form"
-                            | "describe_pending"
-                            | "change_status"
-                            | "cancel_pending"
-                    ) && !workspace_turn::is_change(g))
-                && (workspace || !workspace_turn::is_goal(g))
-                && (vision || *g != "look_at_view")
-                && (mail || *g != "task_followup")
-                && (web || *g != "watch")
-                && ((web && actions) || *g != "task_update")
-        })
+        .filter(|g| registry::missing(g, on).is_none() && (on.many || *g != "many_requests"))
         .collect()
 }
 
@@ -756,7 +706,11 @@ impl Run<'_> {
                     .map(|a| clip(&a.brief, 200));
                 // An answer that may quote a file goes to the model as a note that it was shown, never as its words.
                 let did = brief.unwrap_or_else(|| {
-                    if t.source_account
+                    // A window's own text is read from an application: the model is told only that it was looked at.
+                    if t.path == "computer" {
+                        "looked at or prepared something in a window".to_string()
+                    } else if t
+                        .source_account
                         .as_deref()
                         .is_some_and(|a| a.starts_with("workspace:"))
                     {
@@ -773,6 +727,9 @@ impl Run<'_> {
                     }
                 });
                 let did = match t.playback.as_ref().filter(|p| !p.completed) {
+                    Some(p) if p.spoken.trim().is_empty() => {
+                        format!("{did} (interrupted before any of it was heard)")
+                    }
                     Some(p) => {
                         let tail = p.spoken.chars().count().saturating_sub(120);
                         let tail: String = p.spoken.chars().skip(tail).collect();
@@ -907,6 +864,7 @@ impl Run<'_> {
             lookup: super::lookup::available()
                 && (super::lookup::enabled() || super::lookup::asked_to_search(&turn.original)),
             pages: self.k.pageread.is_some(),
+            many: !self.in_plan && super::plan::could_be_several(&turn.original),
         };
         let mut messages = messages(&situation, &turn.original, turn.channel == "voice", on);
         let mut reply_messages = reply_messages(
@@ -1097,6 +1055,17 @@ impl Run<'_> {
             }
         }
         turn.proposal = Some(r.recorded.clone());
+        if r.goal == "many_requests" {
+            let parts = super::plan::proposed(&turn.original, &r.text).filter(|_| on.many);
+            return match parts {
+                Some(parts) => Box::pin(self.run_plan(req, turn, parts)).await,
+                None => {
+                    turn.notes
+                        .push("the proposed split was not the user's own requests".into());
+                    self.end(turn, Status::NeedsClarification, "I couldn't split that into separate requests safely, so I haven't run any of them. Could you ask one at a time?")
+                }
+            };
+        }
         self.event(
             turn,
             "proposal",
@@ -1154,11 +1123,32 @@ impl Run<'_> {
                 );
             }
         }
+        // A goal with no other reading, whose part is not switched on here, is refused with the reason before anything
+        // runs. The others keep their own handlers, which may read them another way.
+        let here = self.k.enabled_for(&self.session);
+        if let Some(need) = registry::missing(&r.goal, here)
+            .filter(|n| matches!(n, Need::Mail) || r.goal == "open_browser" && *n == Need::Browser)
+        {
+            self.unavailable = true;
+            return self.end(
+                turn,
+                Status::Denied,
+                &format!("I can't do that here: {}. Nothing was run.", need.why_not()),
+            );
+        }
         self.reading = r.clone();
+        // A correction never withdraws what another request of the same message proposed.
+        let siblings: Vec<String> = turn.step.as_ref().map_or_else(Vec::new, |l| {
+            let held = self.k.store.load(&self.conv).map(|c| c.turns).unwrap_or_default();
+            held.into_iter()
+                .filter(|t| t.step.as_ref().is_some_and(|x| x.parent == l.parent))
+                .map(|t| t.id)
+                .collect()
+        });
         let waiting: Vec<String> = self
             .actions_here()
             .into_iter()
-            .filter(|a| a.state == State::AwaitingApproval)
+            .filter(|a| a.state == State::AwaitingApproval && !siblings.contains(&a.turn))
             .map(|a| a.id)
             .collect();
         let correction = r.replaces && changes(&r.goal);
@@ -1945,6 +1935,7 @@ mod flaw_tests {
             vision: false,
             lookup: false,
             pages: false,
+            many: false,
         };
         let goals = offered(none);
         for gone in [

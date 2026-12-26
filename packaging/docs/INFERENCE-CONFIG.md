@@ -18,8 +18,7 @@ In the desktop's Settings pick one of the installed models and a reasoning level
 and never executed; `DOCKET_CONFIG_FILE` names another file) and apply when the service next starts. A non-empty variable in the
 environment wins over the file. One model answers documents and plans the conversation; `DOCKET_KERNEL_MODEL` can override the
 planner. Capabilities come from the server: the `gpt-oss` family takes a level and cannot be switched off; other reasoning models
-are on (any level) or off (`auto`, `off`). Voice's direct Ollama answerer reads the same model and reasoning settings; `--llm NAME`
-overrides its model. With `DOCKET_ISOLATED=1`, only an explicitly named `DOCKET_CONFIG_FILE` is read or written.
+are on (any level) or off (`auto`, `off`). With `DOCKET_ISOLATED=1`, only an explicitly named `DOCKET_CONFIG_FILE` is read or written.
 
 ## A model server on another port or another local program
 `OLLAMA_HOST=http://127.0.0.1:PORT` (or `DOCKET_INFERENCE_HOST`). Use `DOCKET_INFERENCE_PROVIDER=openai_compatible` for a local

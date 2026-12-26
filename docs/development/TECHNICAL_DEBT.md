@@ -144,7 +144,7 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
 ## Tests still failing after the sprint of 26 December
 - `--test kernel`: two `nexus` cases on the isolated display; `--test pageread`: `only_an_address_the_user_typed_is_read...`.
   All three failed before the sprint; causes not investigated.
-- The voice program does not call `POST /v1/kernel/turns/heard`, so follow-ups do not know what was spoken or cut off.
+- (Resolved 26 December) Voice reports what was heard through `POST /v1/kernel/turns/heard`.
 - `./docket` launchers cannot turn page reading on (`DOCKET_KERNEL_PAGEREAD`).
 
 ## Real-model journeys, 26 December 2026 (qwen3.5:9b)

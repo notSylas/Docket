@@ -60,11 +60,11 @@ build_web() {
 cmd="${1:-help}"; shift || true
 profile="${DOCKET_PROFILE:-full}"; case "$profile" in full|core) ;; *) echo "kernel: unknown DOCKET_PROFILE '$profile' (use full or core)" >&2; exit 2 ;; esac
 data="${KERNEL_DATA:-$HOME/docket-kernel-scratch}"; sample=0; cap=""; genlog=""; mail=0; rest=(); gmail=""; gaccount=""
-web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic=""; speaker=""; encrypt=0; tts=""; vname=""; rate=""; wake=on; barge=0; vision=""; desk=0
+web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic=""; speaker=""; encrypt=0; tts=""; vname=""; rate=""; wake=on; barge=0; vision=""; desk=0; pages=0
 while [ $# -gt 0 ]; do case "$1" in
   --data) data="$2"; shift 2 ;; --mic) mic="$2"; shift 2 ;; --speaker) speaker="$2"; shift 2 ;; --tts) tts="$2"; shift 2 ;; --voice) vname="$2"; shift 2 ;;
   --rate) rate="$2"; shift 2 ;; --no-wake) wake=off; shift ;; --barge-in) barge=1; shift ;; --proactivity) shift 2 ;;
-  --encrypt) encrypt=1; shift ;; --sample) sample=1; shift ;; --mail) mail=1; shift ;; --web) web=1; shift ;; --site) site="$2"; shift 2 ;; --show-browser) show=1; shift ;; --vision) vision="$2"; shift 2 ;; --desk) desk=1; shift ;; --actions) acts=1; shift ;; --cognition) cog=1; shift ;; --workspace) wsp=1; cog=1; shift ;; --cap) cap="$2"; shift 2 ;; --gmail-client) gmail="$(realpath -m "$2")"; shift 2 ;; --gmail-account) gaccount="$2"; shift 2 ;; --gen-log) genlog="$2"; shift 2 ;;
+  --encrypt) encrypt=1; shift ;; --sample) sample=1; shift ;; --mail) mail=1; shift ;; --web) web=1; shift ;; --site) site="$2"; shift 2 ;; --show-browser) show=1; shift ;; --vision) vision="$2"; shift 2 ;; --desk) desk=1; shift ;; --actions) acts=1; shift ;; --pages) pages=1; shift ;; --cognition) cog=1; shift ;; --workspace) wsp=1; cog=1; shift ;; --cap) cap="$2"; shift 2 ;; --gmail-client) gmail="$(realpath -m "$2")"; shift 2 ;; --gmail-account) gaccount="$2"; shift 2 ;; --gen-log) genlog="$2"; shift 2 ;;
   *) rest+=("$1"); shift ;; esac; done
 data="$(realpath -m "$data")"; st="$data/.kernel"; sock="$st/d.sock"
 # The core profile has no voice, browser (or pictures of it) and no computer control (DOCKET_KERNEL_COMPUTER is cleared below).
@@ -130,6 +130,7 @@ up) alive && { run_app; exit $?; }
   [ "$desk" = 1 ] && args+=(--desk)
   [ "$acts" = 1 ] && args+=(--actions)
   [ "$cog" = 1 ] && args+=(--cognition)
+  [ "$pages" = 1 ] && args+=(--pages)
   [ "$wsp" = 1 ] && args+=(--workspace)
   [ "$encrypt" = 1 ] && args+=(--encrypt)
   "$here/kernel.sh" "${args[@]}" || exit 1
@@ -248,6 +249,12 @@ export DOCKET_LOOKUP_AUDIT="$repo/voice/data/kivon/outbound.jsonl"
 for o in "${KERNEL_OBSCURA:-}" "$repo"/../Artifacts/packages/obscura/*-docket*/obscura "$repo"/../Artifacts/packages/obscura/*/obscura; do
   [ -n "$o" ] && [ -x "$o" ] && { export DOCKET_KERNEL_PAGEREAD_OBSCURA="$(realpath "$o")"; break; }
 done
+# --pages: typed web addresses are read in the sandbox (they also need --cognition).
+if [ "$pages" = 1 ]; then
+  [ "$profile" != core ] || die "page reading is disabled by DOCKET_PROFILE=core"
+  [ -n "${DOCKET_KERNEL_PAGEREAD_OBSCURA:-}" ] || die "no Obscura binary found (set KERNEL_OBSCURA)"
+  export DOCKET_KERNEL_PAGEREAD=on
+fi
 export DOCKET_KERNEL=on DOCKET_KERNEL_DIR="$st/records" DOCKET_KERNEL_INTERPRET=on
 # Saved memory is also matched by meaning, with the embedding model the document library uses; never through the gate.
 [ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="${embed_model:-$DOCKET_DEFAULT_EMBED_MODEL}"

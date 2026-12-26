@@ -4,7 +4,6 @@ mod aecsim;
 mod audio;
 mod chunker;
 mod decide;
-mod docket;
 mod dsp;
 mod echo_ref;
 mod engines;
@@ -22,7 +21,6 @@ mod pipeline;
 mod probe;
 mod proc;
 mod session;
-mod settings;
 mod speech_plan;
 mod turn_policy;
 mod vad;
@@ -68,9 +66,9 @@ const HELP: &str = "docket-voice-rd <command> [options]
   devices  list microphones and speakers
   probe    for the desktop, JSON lines:  status | mic [--mic ID --speaker ID --seconds N] | speaker [--speaker ID]
   mic      live input level and speech detector:  --seconds N (default 10)  --keep DIR
- answering (default: kernel, the daemon's one conversation store; docket = legacy gateway):  --answerer kernel|docket|ollama  --conversation ID (join a named conversation; default: the session's current one, as the desktop)  --socket PATH (or DOCKET_SOCKET; never guessed)
-         scope, chosen here and never by voice:  --source NAME|ID  --documents ID,ID  --folder PATH (docket answerer only)
-         --proactivity off|low|balanced|high   how much KIVON may volunteer; offers only, never actions (default low)
+ answering: the daemon's agent kernel, in the one conversation store shared with the desktop.
+         --socket PATH (or DOCKET_SOCKET; never guessed)  --conversation ID (join a named conversation; default: the session's current one)
+         scope, chosen here and never by voice:  --source NAME|ID  --documents ID,ID
          --control FILE             commands from another program, one per line: m = mute/unmute, x = cancel, mode ..., ptt start|end
          --stt-prompt on            give the recognizer the assistant's name as a prompt (off by default: it invents text on weak speech)
          --input-wav FILE [--echo-gain G --echo-delay-ms N --tail S] (simulated room, no device)  --partials on|off          provisional text while you speak (needs the second recognizer; never acted on)
@@ -78,7 +76,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
          --os-echo-cancel           temporary PulseAudio/PipeWire WebRTC echo canceller, removed on exit
  audio:  --mic NAME           microphone, any part of its name (see devices)
          --speaker NAME       loudspeaker, likewise
- common: --assistant NAME  --tts supertonic|pocket|pocket-rust|pocket-7m|kokoro|kitten-mini|chatterbox-nano|chatterbox-turbo  --voice george  --rate 0.8..1.4 (kokoro, supertonic)  --llm NAME (ollama answerer; default: the configured model)
+ common: --assistant NAME  --tts supertonic|pocket|pocket-rust|pocket-7m|kokoro|kitten-mini|chatterbox-nano|chatterbox-turbo  --voice george  --rate 0.8..1.4 (kokoro, supertonic)
          --stt auto|ggml-*.bin|parakeet (its text is sent)   --stt-check parakeet|ggml-*.bin|off (second opinion)
          --gain 0..1  --input SUBSTR  --output SUBSTR  --log events.jsonl  --verbose";
 
@@ -167,13 +165,10 @@ struct Active {
 /// shorter sound is transcribed first, so that "mm-hmm" or a cough does not throw the answer away.
 const OVERLAP_VOICED_FRAMES: u32 = 20; // 32 ms each
 
-/// A listener's noise, not a request. "yes" and "sure" are a reply when the assistant has just offered something.
-fn is_acknowledgment(heard: &str, offering: bool) -> bool {
+/// A listener's noise, not a request.
+fn is_acknowledgment(heard: &str) -> bool {
     let words: String = heard.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
     let said = words.split_whitespace().collect::<Vec<_>>().join(" ");
-    if offering && matches!(said.as_str(), "yes" | "yeah" | "yep" | "sure" | "okay" | "ok") {
-        return false;
-    }
     // "Mm-hmm" is written many ways ("MMHM", "mhmm"); none of them is a word.
     // Every word built from m, h, u and e, with an m or h in it: "mhum", "mm hm", "hmmm", "memh".
     if said.split(' ').all(|w| w.chars().all(|c| matches!(c, 'm' | 'h' | 'u' | 'e' | 'a')) && w.matches(['m', 'h']).count() >= 2)
@@ -540,8 +535,8 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
         let now = Instant::now();
         if active.as_ref().is_some_and(|a| a.handle.is_finished()) {
             let _ = active.take().unwrap().handle.join();
-            // A question was asked or something offered: the answer may come without the wake phrase, for a while.
-            let asked = core.awaiting.lock().unwrap().is_some() || core.offer.lock().unwrap().is_some();
+            // A question was asked: the answer may come without the wake phrase, for a while.
+            let asked = core.awaiting.lock().unwrap().is_some();
             reply_until = asked.then(|| Instant::now() + listening::REPLY_WINDOW);
             // "Which month?" is answered without saying the name again. Not in push-to-talk, where nothing opens by itself.
             if core.clarifying.swap(false, Ordering::SeqCst) && mode == Mode::Wake {
@@ -958,9 +953,8 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         let said = over_reply.then_some(r.said).flatten();
                         if overlapped {
                             // A short sound over a reply: decide from its words whether it was meant for us.
-                            let offering = core.offer.lock().unwrap().is_some();
                             let own = said.as_deref().is_some_and(|s| own_voice(&core, s));
-                            if own || said.as_deref().is_some_and(|s| is_acknowledgment(s, offering) || pipeline::is_known_hallucination(s)) {
+                            if own || said.as_deref().is_some_and(|s| is_acknowledgment(s) || pipeline::is_known_hallucination(s)) {
                                 core.player.duck(false);
                                 core.events.emit(0, "overlap_ignored", json!({"text": said, "why": if own { "own voice" } else { "not a request" }}));
                                 put_back!();
@@ -1599,15 +1593,6 @@ fn run() -> anyhow::Result<()> {
     let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
     let socket = args.opts.get("socket").cloned().or_else(|| std::env::var("DOCKET_SOCKET").ok()).map(PathBuf::from);
     let brain: Box<dyn engines::Answerer> = match args.get("answerer", "kernel") {
-        "docket" => {
-            let socket = socket.clone().ok_or_else(|| anyhow::anyhow!("pass --socket or set DOCKET_SOCKET (the real daemon is never assumed)"))?;
-            let choice = docket::ScopeChoice { source: args.opts.get("source").map(String::as_str),
-                folder: args.opts.get("folder").map(String::as_str), documents: args.opts.get("documents").map(String::as_str) };
-            docket::set_record_socket(&socket);
-            let d = docket::DocketAnswerer::connect(&socket, choice)?;
-            eprintln!("Answering through docketd; scope: {}", d.describe_scope());
-            Box::new(d)
-        }
         "kernel" => {
             let socket = socket.clone().ok_or_else(|| anyhow::anyhow!("pass --socket or set DOCKET_SOCKET (the real daemon is never assumed)"))?;
             // The kernel has no folder scope. Refused rather than ignored: the person would believe it applied.
@@ -1617,8 +1602,7 @@ fn run() -> anyhow::Result<()> {
             eprintln!("Answering through the docketd agent kernel (the one conversation store shared with the desktop).");
             Box::new(k)
         }
-        "ollama" => Box::new(engines::Ollama::new(settings::model(args.opts.get("llm").map(String::as_str)), settings::reasoning())),
-        other => anyhow::bail!("unknown answerer {other}"),
+        other => anyhow::bail!("unknown answerer {other}: voice asks the daemon's agent kernel and nothing else"),
     };
     let confirm = match args.get("confirm", "risky") {
         _ if args.cmd != "talk" => Confirm::Never,
@@ -1691,10 +1675,6 @@ fn run() -> anyhow::Result<()> {
         confirm_rounds: std::sync::atomic::AtomicU32::new(0),
         sleep: AtomicBool::new(false),
         last_sources: Mutex::new(Vec::new()),
-        proactivity: match args.get("proactivity", "low") { p @ ("off" | "low" | "balanced" | "high") => p.to_string(), other => anyhow::bail!("--proactivity is off, low, balanced or high, not {other}") },
-        offer: Mutex::new(None),
-        offered: Mutex::new(Vec::new()),
-        last_result: Mutex::new(None),
         voiced: Default::default(),
         assistant: args.get("assistant", "Docket").to_string(),
         wake_names: if args.get("wake", "off") == "on" { wake_names(&args) } else { vec![] },
@@ -1711,7 +1691,6 @@ fn run() -> anyhow::Result<()> {
         speak_replies: AtomicBool::new(args.get("speak", "on") != "off"),
         wait_playback: args.cmd != "batch",
         capture: (args.cmd == "batch").then(|| Mutex::new(Vec::new())),
-        history: Mutex::new(Vec::new()),
     });
     events.emit(0, "session_start", json!({"stt": core.stt.name(), "tts": core.tts.name(), "output_rate": player.rate,
                                            "root": core.root.display().to_string()}));
@@ -1778,6 +1757,10 @@ fn run() -> anyhow::Result<()> {
             let (echo, delay, tail) = (args.num("echo-gain", 0.0)? as f32, args.num("echo-delay-ms", 80.0)? as u32, args.num("tail", 20.0)?);
             let (p, st, far) = (player.clone(), stats.clone(), far_tx.expect("made with the simulated room"));
             let marks = events.clone();
+            // A simulated session takes the window's control lines too, so that "stop" can be tested without a device.
+            if let Some(path) = args.opts.get("control") {
+                watch_control_file(path.clone(), qtx.clone());
+            }
             std::thread::spawn(move || {
                 // The recording's own timeline starts here; measurements are taken against this line.
                 marks.emit(0, "room_start", json!({}));
@@ -2021,12 +2004,11 @@ mod overlap_tests {
     #[test]
     fn listener_noises_do_not_cancel_but_requests_do() {
         for noise in ["Mm-hmm.", "MMHUM.", "Memh", "Memham.", "Okay.", "Yeah", "I see.", "", "Uh huh"] {
-            assert!(is_acknowledgment(noise, false), "{noise}");
+            assert!(is_acknowledgment(noise), "{noise}");
         }
         for request in ["Stop.", "Never mind", "No, April", "Wait", "What about costs?", "Thank you, that's enough"] {
-            assert!(!is_acknowledgment(request, false), "{request}");
+            assert!(!is_acknowledgment(request), "{request}");
         }
-        assert!(!is_acknowledgment("Yes.", true) && is_acknowledgment("Mm-hmm", true));
     }
 }
 

@@ -181,6 +181,50 @@ pub struct Turn {
     /// What a voice client reports it actually played of the reply.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback: Option<Box<Playback>>,
+    /// This turn is one request of a message that held several.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<Box<super::plan::Link>>,
+}
+
+impl Turn {
+    /// A request just accepted, with nothing yet decided about it.
+    pub fn new(id: String, request_id: String, said: &str, channel: &str) -> Self {
+        Turn {
+            id,
+            request_id,
+            original: said.into(),
+            normalized: said.split_whitespace().collect::<Vec<_>>().join(" "),
+            channel: channel.into(),
+            status: Status::Running,
+            proposal: None,
+            relation: String::new(),
+            refers_to: vec![],
+            path: "deterministic".into(),
+            action: None,
+            answer: String::new(),
+            grounding: "none".into(),
+            citations: vec![],
+            notes: vec![],
+            unpublished: false,
+            lookup_off: false,
+            revoked: false,
+            at_ms: now_ms(),
+            source_account: None,
+            heard: None,
+            clarification: None,
+            settles: None,
+            memories: vec![],
+            outcome: None,
+            abstention_reason: None,
+            warning_codes: vec![],
+            citation_violations: vec![],
+            completeness: None,
+            thread: None,
+            diagnostic_trace: None,
+            playback: None,
+            step: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

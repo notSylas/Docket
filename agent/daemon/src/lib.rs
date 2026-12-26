@@ -9,6 +9,7 @@ pub mod imports;
 pub mod inference;
 pub mod ingest;
 pub mod kernel;
+pub mod library_backup;
 pub mod library_reads;
 mod library_writes;
 mod lines;

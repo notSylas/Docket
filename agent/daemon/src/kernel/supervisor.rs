@@ -341,6 +341,7 @@ impl Kernel {
                 thread: None,
                 diagnostic_trace: None,
                 playback: None,
+                step: None,
             };
             if self
                 .store
@@ -378,6 +379,9 @@ impl Kernel {
                 draft: None,
                 background: true,
                 chosen: None,
+                in_plan: true,
+                unavailable: false,
+                steps: vec![],
                 reading: Reading::default(),
                 near: vec![],
                 authz: Default::default(),

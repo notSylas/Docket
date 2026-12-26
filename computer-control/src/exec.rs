@@ -102,6 +102,16 @@ fn expectation_met(exp: &Expectation, before: &Snapshot, now: &Snapshot) -> bool
         } => {
             matches!(find(node_id).as_slice(), [n] if n.role == *role && n.name == *name && n.visible)
         }
+        Expectation::WindowChanged { window_id } => {
+            let ids = |s: &Snapshot| {
+                s.roots
+                    .iter()
+                    .map(|r| r.window_id.clone())
+                    .collect::<BTreeSet<_>>()
+            };
+            let window = |s: &Snapshot| s.roots.iter().find(|r| &r.window_id == window_id).cloned();
+            ids(before) != ids(now) || window(before) != window(now)
+        }
         Expectation::WindowAppeared { role, name } => {
             let old: BTreeSet<&str> = before.roots.iter().map(|r| r.window_id.as_str()).collect();
             now.roots.iter().any(|r| {

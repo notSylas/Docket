@@ -103,6 +103,72 @@ fn an_omitted_qualifier_or_side_of_a_comparison_is_refused() {
     }
 }
 
+const LEASE: &str = "# Lease: 12 Quay Street\nThe landlord is M. Osei.\nThe monthly rent is 1,450 pounds, due on the first of each month.\nThe deposit is 2,900 pounds and is returned within 30 days of the lease ending.\nEither side may end the lease with three months' written notice after the first year.\nNo pets are allowed except assistance animals.";
+
+#[test]
+fn part_of_a_sentence_and_safe_synonyms_are_published() {
+    for answer in [
+        "The monthly rent is 1,450 pounds.",
+        "The monthly rent for 12 Quay Street is 1,450 pounds.",
+        "The monthly rent is 1,450 pounds, and it is due on the first of each month.",
+        "The deposit is 2,900 pounds.",
+        "The deposit is returned within 30 days of the lease ending.",
+        "Either party can terminate the lease with three months' written notice after the first year.",
+        "Pets are not allowed except assistance animals.",
+        "The landlord is M. Osei and the monthly rent is 1,450 pounds.",
+    ] {
+        assert!(published(LEASE, answer), "{answer}");
+    }
+}
+
+#[test]
+fn a_shortened_or_reworded_claim_that_changes_the_meaning_is_refused() {
+    for answer in [
+        // figures and names swapped
+        "The monthly rent is 2,900 pounds.",
+        "The deposit is 1,450 pounds.",
+        "The deposit is returned within 30 days of the lease starting.",
+        "The landlord is M. Smith.",
+        "The monthly rent for 14 Quay Street is 1,450 pounds.",
+        // negation and modality
+        "The monthly rent is not 1,450 pounds.",
+        "The deposit may be returned within 30 days of the lease ending.",
+        "The deposit is not returned within 30 days of the lease ending.",
+        "Either party must terminate the lease with three months' written notice after the first year.",
+        "Pets are allowed except assistance animals.",
+        "Pets are not allowed.",
+        // a dropped condition
+        "Either party can terminate the lease with three months' written notice.",
+        "No pets are allowed.",
+    ] {
+        assert!(!published(LEASE, answer), "{answer}");
+    }
+    for (text, answer) in [
+        ("The fee is 5 GBP, payable monthly.", "The fee is 5 GBP."),
+        ("The fee is 5 GBP, due if you cancel.", "The fee is 5 GBP."),
+        ("No fee is 5 GBP, including tax.", "A fee is 5 GBP."),
+        (
+            "The deposit is 100 pounds and is returned when the keys are handed in.",
+            "The deposit is returned.",
+        ),
+        (
+            "The deposit is 100 pounds, including fees. However, students pay nothing.",
+            "The deposit is 100 pounds.",
+        ),
+        (
+            "The fee may be 5 GBP, payable on arrival.",
+            "The fee may be 5 GBP.",
+        ),
+        // only the claim is short of the source, never the other way round
+        (
+            "The fee is 5 GBP.",
+            "The fee is 5 GBP, payable by the tenant.",
+        ),
+    ] {
+        assert!(!published(text, answer), "{answer}");
+    }
+}
+
 /// A01: a tokeniser that dropped non-Latin letters published any text around the right figure.
 #[test]
 fn a_fabrication_in_another_script_is_refused() {

@@ -1425,8 +1425,11 @@ impl Run<'_> {
         }
         let record = Record {
             id: self.k.id("act"),
-            // Workspace and application changes touch this computer; mail, portal and browser ones are fixtures.
-            real: tools::workspace_tool(tool),
+            // Workspace and application changes touch this computer, and so does input unless the desktop is simulated; mail,
+            // portal and browser ones are fixtures.
+            real: tools::workspace_tool(tool)
+                || tools::computer_tool(tool)
+                    && self.k.computer.as_ref().is_some_and(|c| !c.simulated()),
             tool: tool.into(),
             version: c.version,
             effect,

@@ -18,12 +18,7 @@ pub fn batch(core: &Arc<Core>, audio_out: Option<&str>) -> anyhow::Result<()> {
     for line in std::io::stdin().lock().lines() {
         let case: Value = serde_json::from_str(&line?)?;
         let id = case["id"].as_str().unwrap_or("case").to_string();
-        core.history.lock().unwrap().clear();
         core.awaiting.lock().unwrap().take();
-        for t in case["history"].as_array().into_iter().flatten() {
-            let s = |k: &str| t[k].as_str().unwrap_or("").to_string();
-            core.history.lock().unwrap().push((s("question"), s("answer")));
-        }
         if let Some(c) = &core.capture {
             c.lock().unwrap().clear();
         }
@@ -94,8 +89,7 @@ pub fn cancel_test(core: &Arc<Core>, cfg: CancelCfg) -> anyhow::Result<Value> {
     let mut rows = Vec::new();
     for rep in 0..cfg.repeats {
         for stage in ["recognition", "retrieval", "inference", "computation", "synthesis", "playback"] {
-            core.history.lock().unwrap().clear();
-            // Start from a warm, idle worker so the stage is reached the same way every time.
+                // Start from a warm, idle worker so the stage is reached the same way every time.
             let warm = core.events.new_turn();
             run_turn(core, &warm, Input::Text(cfg.follow_up.to_string()), false)?;
             let (tx, rx) = crossbeam_channel::unbounded();

@@ -4,6 +4,8 @@
 //! Which message is meant is settled from recorded entities and the user's own words. A message id written by a model is
 //! never a way to reach a message. Everything in a message is untrusted content: it is quoted, never obeyed.
 
+use super::provenance::Origin;
+use super::store::{Status, Turn};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -141,6 +143,55 @@ fn words(text: &str) -> Vec<String> {
 
 fn stem(w: &str) -> String {
     w.chars().take(5).collect()
+}
+
+/// Turns whose answer the files gave and the user was shown: what a draft may state besides the thread and the request.
+fn found_in_files(turns: &[Turn]) -> impl Iterator<Item = (&str, &Turn)> {
+    turns.iter().filter_map(|t| {
+        let checked = t.status == Status::Answered
+            && !t.unpublished
+            && !t.revoked
+            && matches!(t.grounding.as_str(), "documents" | "computed")
+            && !t.citations.is_empty();
+        t.action
+            .as_ref()
+            .filter(|_| checked)
+            .map(|a| (a.id.as_str(), t))
+    })
+}
+
+/// (action id, answer text) of each, oldest first, as `provenance::trace` reads them.
+pub(super) fn findings(turns: &[Turn]) -> Vec<(String, String)> {
+    found_in_files(turns)
+        .map(|(id, t)| (id.to_string(), t.answer.clone()))
+        .collect()
+}
+
+/// The actions a draft took something from, and the line telling the user which files that was.
+pub(super) fn used_findings(turns: &[Turn], traced: &[(String, Origin)]) -> (Vec<String>, String) {
+    let used: Vec<&str> = traced
+        .iter()
+        .filter_map(|(_, o)| match o {
+            Origin::ContextReference { action } => Some(action.as_str()),
+            _ => None,
+        })
+        .collect();
+    let (mut ids, mut names) = (vec![], Vec::<&str>::new());
+    for (id, t) in found_in_files(turns).filter(|(id, _)| used.contains(id)) {
+        ids.push(id.to_string());
+        names.extend(t.citations.iter().map(|c| c.source_display_name.as_str()));
+    }
+    names.sort_unstable();
+    names.dedup();
+    let note = if names.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n\n(Figures or dates in this draft come from your files: {}. Check them before sending.)",
+            names.join(", ")
+        )
+    };
+    (ids, note)
 }
 
 /// Words that ask for mail without saying which.
