@@ -8,7 +8,8 @@ use super::publish::{notes as answer_notes, originals};
 use super::request::Question;
 use super::respond::{Outcome, Reply};
 use super::{
-    context, contradiction, discussed, investigate, prose, retrieve, structured, turn, NativeQuery,
+    context, contradiction, discussed, documents, investigate, prose, retrieve, structured, turn,
+    NativeQuery,
 };
 use crate::worker::CancelToken;
 use docket_core::plan::{calculates, one_row};
@@ -448,6 +449,19 @@ impl Turn<'_> {
             passages,
         )
         .await?;
+        // a figure worked out from several rows is never left to the model, so no further passages are sought for it
+        let passages = if self.native.document_first && !calculates(wording) {
+            documents::extend(
+                self.knowledge,
+                self.native.model.as_ref(),
+                wording,
+                focus,
+                passages,
+            )
+            .await?
+        } else {
+            passages
+        };
         let mut reply = self.prose(history, &passages, standalone, focus).await?;
         if !reply.abstained && investigate::asks_for_a_list(wording) {
             let documents: std::collections::BTreeSet<&str> =

@@ -74,6 +74,7 @@ async fn run_switched(
         knowledge: Some(library),
         model,
         search_first,
+        document_first: false,
     };
     let tasks = Tasks::new(
         registry.clone(),
@@ -317,6 +318,7 @@ async fn access_revoked_during_generation_releases_nothing() {
             library: lib,
         }),
         search_first: false,
+        document_first: false,
     };
     let reply = native
         .run(
@@ -570,6 +572,7 @@ async fn the_ollama_provider_answers_and_counts_each_generation_before_sending_i
         knowledge: Some(library()),
         model: Arc::new(provider),
         search_first: false,
+        document_first: false,
     };
     let ask_once = || async {
         native

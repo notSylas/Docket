@@ -234,6 +234,15 @@ pub trait Knowledge: Send + Sync {
     fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
         Box::pin(async { Ok(vec![]) })
     }
+    /// The few documents inside the boundary the question most likely means, best first, each as the versions holding
+    /// it. Empty when nothing in the question tells one document from the rest.
+    fn likely_documents<'a>(
+        &'a self,
+        _question: &'a str,
+        _boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<Vec<String>>> {
+        Box::pin(async { Ok(vec![]) })
+    }
     /// The first passages of every version in the boundary, in position order.
     fn openings<'a>(&'a self, _boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {
         Box::pin(async { Ok(vec![]) })

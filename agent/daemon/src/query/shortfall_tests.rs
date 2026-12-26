@@ -43,6 +43,7 @@ async fn ask(library: Library, model: Faulty, question: &str) -> Value {
         knowledge: Some(Arc::new(library)),
         model: Arc::new(model),
         search_first: false,
+        document_first: false,
     };
     let request = AskRequest {
         question: question.into(),
