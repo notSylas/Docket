@@ -7,8 +7,8 @@ flip them without re-importing settings.
 - DOCKET_ANN_NPROBES=<int>                  (default 50)
 - DOCKET_ANN_REFINE_FACTOR=<int>            (default 20)
 - DOCKET_COMPACT_AFTER_INGEST=true|false    (default true)
-- DOCKET_COMPACT_KEEP_HOURS=<int>           (default 1: old table versions younger
-  than this are kept, so an in-flight reader or a reindex undo still works)
+- DOCKET_COMPACT_KEEP_HOURS=<float>         (default 0: only the version before the
+  compaction is kept, for a reader still on it; more keeps every version that young)
 - DOCKET_COMPACT_EVERY_FILES=<int>          (default 500; 0 = only at the end of a
   run) compact/optimize the vector table every N ingested files so fragment and
   version counts stay bounded during long runs
@@ -49,11 +49,15 @@ def compact_after_ingest() -> bool:
     )
 
 
+#: Older versions are kept this long; anything above 0 keeps a full copy of the index per import.
+_KEEP_HOURS = 0.0
+
+
 def compact_keep_hours() -> float:
     try:
-        return max(0.0, float(os.environ.get("DOCKET_COMPACT_KEEP_HOURS", 1)))
+        return max(0.0, float(os.environ.get("DOCKET_COMPACT_KEEP_HOURS", _KEEP_HOURS)))
     except ValueError:
-        return 1.0
+        return _KEEP_HOURS
 
 
 #: Mid-run compactions drop table versions older than this many hours

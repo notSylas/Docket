@@ -103,6 +103,7 @@ fn quoted_list<'a>(values: impl IntoIterator<Item = &'a str>) -> String {
         .join(", ")
 }
 
+#[derive(Clone, Copy)]
 pub(crate) struct Search<'a> {
     pub dataset: &'a Dataset,
     pub vector: &'a [f32],
@@ -123,6 +124,25 @@ struct Hit {
 }
 
 impl Search<'_> {
+    /// [`Search::run`], once more on the latest version when the one opened could no longer be read: an import may
+    /// have compacted the table and dropped the files of an old version while it was being searched.
+    pub async fn run_current(&self, data_dir: &Path) -> Result<Vec<String>> {
+        match self.run().await {
+            Err(QueryError::Storage(_)) => match open(data_dir).await? {
+                Some(dataset) => {
+                    Search {
+                        dataset: &dataset,
+                        ..*self
+                    }
+                    .run()
+                    .await
+                }
+                None => Ok(Vec::new()),
+            },
+            other => other,
+        }
+    }
+
     /// Chunk ids by distance, nearest first; every one belongs to a servable version inside the scope.
     pub async fn run(&self) -> Result<Vec<String>> {
         if self.active_sources.is_empty() || self.scope.is_some_and(BTreeSet::is_empty) {

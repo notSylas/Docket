@@ -462,7 +462,7 @@ impl Library {
                     });
             async move {
                 match search {
-                    Some(search) => search.run().await.map(Some),
+                    Some(search) => search.run_current(&self.data_dir).await.map(Some),
                     None => Ok(None),
                 }
             }

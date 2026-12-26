@@ -893,13 +893,22 @@ impl Store {
         Ok(())
     }
 
-    /// Compact the vector table and drop versions older than `keep`. Best effort, as in Python.
+    /// Compact the vector table and drop its old versions. The version that was current until now stays, for a search
+    /// still reading it, and so does anything younger than `keep`; removing an old version only deletes index files no
+    /// kept version names. Best effort, as in Python: an interrupted pass is finished by the next one.
     pub fn maintain(&mut self, keep: Duration) {
         let done: std::result::Result<(), Failed> = self.runtime.block_on(async {
+            self.table.checkout_latest().await?;
+            let previous = self.table.version().version;
             lance::dataset::optimize::compact_files(&mut self.table, Default::default(), None)
                 .await?;
             let keep = chrono::Duration::from_std(keep)?;
-            self.table.cleanup_old_versions(keep, None, None).await?;
+            let policy = lance::dataset::cleanup::CleanupPolicy {
+                before_timestamp: Some(chrono::Utc::now() - keep),
+                before_version: Some(previous),
+                ..Default::default()
+            };
+            self.table.cleanup_with_policy(policy).await?;
             Ok(())
         });
         if done.is_err() {
