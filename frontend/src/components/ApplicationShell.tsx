@@ -392,7 +392,7 @@ export function ApplicationShell() {
             </button>
           )}
           {importing.running && (
-            <button className="chip" onClick={() => open('library')} data-tip="Adding documents">
+            <button className="chip adding" onClick={() => open('library')} data-tip="Adding documents">
               <span className="working">Adding {importing.progress ? `${importing.progress.done}/${importing.progress.total}` : '…'}</span>
             </button>
           )}

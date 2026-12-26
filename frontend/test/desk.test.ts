@@ -16,6 +16,8 @@ test('a figure is highlighted only where the passage really holds it', () => {
   assert.equal(found('It is 45%.', 'There are 45 units.'), null, 'a percentage is not a count');
   assert.equal(found('Notice is 3 days.', 'Unit 3 is let.'), null, 'a single digit needs the same word after it');
   assert.equal(found('Unit 12 has rent.', 'Unit 12 is let.', 'Rent for unit 12?'), null, 'a figure from the question proves nothing');
+  assert.equal(found('The rent for 4 Harbour Road is due.', 'Lease of 4 Harbour Road'), null, 'a house number is not an amount');
+  assert.equal(found('Notice is 3 months.', 'Give 3 months notice.')?.[0], '3');
   assert.equal(found('See [rent-1450.md]', 'Code 1450.'), null, 'the source label is not a claim');
 });
 

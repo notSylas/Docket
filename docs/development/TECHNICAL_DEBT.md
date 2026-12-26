@@ -159,3 +159,8 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
   one of the accepted forms; "which is cheaper" was still refused. Differences, averages and more than two sides are not
   covered. Each new form needs the same code checks behind it.
 - The check is Rust only; the Python fallback still quotes the passages.
+
+## Desk interface (26 December 2026)
+- The desktop QA suites under `scripts/qa` were written for the chat window and were not run against the desk layout.
+- The service sends no distinct signal for an unreadable scanned page, an unreachable web page or an ignored instruction
+  inside a source, and offers no picture of the screen it acts on, so the window has no dedicated screen for these.

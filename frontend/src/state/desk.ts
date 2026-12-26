@@ -64,7 +64,7 @@ export function troubleFor(t: Troubled): Trouble | null {
   if (t.status === 'abstained' || o === 'insufficient_evidence') {
     return t.abstentionReason === 'NO_EVIDENCE'
       ? { title: 'I didn’t find that in your files.', didNot: 'I have not guessed.', steps: ['library', 'edit'] }
-      : { title: 'I can’t back an answer up.', didNot: 'No answer was given. Judge the passages yourself.', steps: ['edit'] };
+      : { title: 'I can’t back an answer up.', didNot: t.citations?.length ? 'No answer was given. Judge the passages yourself.' : 'No answer was given.', steps: ['edit'] };
   }
   return null;
 }
@@ -91,10 +91,11 @@ function figures(text: string): Figure[] {
     };
   });
 }
+// A single digit is found everywhere (a house number, a clause): it counts only as an amount of the same thing.
+const UNITS = /^(day|week|month|year|hour|minute|pound|dollar|euro|rupee|percent|per|time|copie|copy|people|person|unit|item)s?$/;
 const same = (a: Figure, b: Figure) =>
   a.value === b.value && a.percent === b.percent && a.minus === b.minus && (!a.money || !b.money || a.money === b.money)
-  // A single digit is found everywhere: it counts only with the same word after it.
-  && (a.value.length > 1 || (a.next !== '' && a.next === b.next));
+  && (a.value.length > 1 || a.money !== '' || a.percent || (UNITS.test(a.next) && a.next === b.next));
 
 interface Word { word: string; from: number; to: number }
 const words = (text: string): Word[] => [...text.matchAll(/[\p{L}\p{N}]+(?:[,.’'][\p{L}\p{N}]+)*/gu)]

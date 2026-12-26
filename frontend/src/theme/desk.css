@@ -26,7 +26,10 @@ header{height:auto;min-height:60px;flex-wrap:wrap;gap:4px 16px;padding:6px clamp
 .tabs button{padding:0 12px;border-radius:22px;color:var(--muted);font-size:14px}
 .tabs button[aria-current],.tabs button[aria-expanded=true]{background:var(--panel);color:var(--text);text-decoration:underline;text-underline-offset:6px}
 .badge{display:inline-block;margin-left:6px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--warn);color:var(--bg);font-size:14px;font-weight:700;line-height:20px}
-@media(max-width:1060px){.tools .chip span:not(.working){display:none}.tools .chip{padding:0;width:44px}}
+/* reference.css hides button labels on narrow windows. Here they stay for screen readers, and the import count stays visible. */
+.tools button.chip span.working{display:inline}
+@media(max-width:1060px){.tools button.chip span:not(.working){display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tools .chip{position:relative;padding:0;width:44px}.tools .chip.adding{width:auto;padding:0 12px}}
 
 /* The desk. */
 #app .center{justify-content:flex-start;align-items:center;overflow:hidden;padding:0}
@@ -57,7 +60,7 @@ header{height:auto;min-height:60px;flex-wrap:wrap;gap:4px 16px;padding:6px clamp
 .answer.failed{color:var(--muted)}
 .answer.arriving{animation:arrive .18s ease-out both}
 @keyframes arrive{from{opacity:0}}
-.answer .src{font:14px Geist,ui-sans-serif,sans-serif;color:var(--muted)}
+.answer .src{display:inline-block;max-width:100%;font:14px/1.5 Geist,ui-sans-serif,sans-serif;color:var(--muted)}
 .answer .fig{border-bottom:2px solid var(--accent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .answer h4{font-size:1.05em;font-weight:700}
 .answer ul,.answer ol{padding-left:1.4em}
@@ -139,10 +142,10 @@ header{height:auto;min-height:60px;flex-wrap:wrap;gap:4px 16px;padding:6px clamp
 .deck>p{margin:0;text-align:center}
 .write{width:100%}
 .composer{width:100%;display:flex;align-items:flex-end;gap:8px;padding:2px 0 8px;background:none;border:0;border-bottom:2px solid var(--edge);border-radius:0}
-.composer:focus-within{border-color:var(--accent)}
+.composer:focus-within{border-color:var(--mark);box-shadow:0 2px 0 var(--mark)}
 .composer>button,.voice button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;flex-shrink:0;border:1px solid transparent}
 .composer textarea{flex:1 1 240px;min-width:0;min-height:44px;max-height:160px;resize:none;border:0;background:transparent;color:var(--text);padding:8px 4px;font:19px/1.45 var(--serif)}
-.composer textarea:focus-visible{outline:2px solid var(--mark);outline-offset:0;border-radius:6px}
+.composer textarea:focus-visible{outline:none}
 .composer textarea::placeholder{color:var(--muted);font-style:italic}
 .composer .send{background:var(--accent);color:var(--bg)}
 .composer .send:hover:not(:disabled){background:var(--text)}

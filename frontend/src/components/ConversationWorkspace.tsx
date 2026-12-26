@@ -90,18 +90,20 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
   if (turn && !turn.done) pending.current.add(turn.requestId);
   const arrived = !!turn?.done && pending.current.has(turn.requestId);
 
-  // What waits for approval belongs with the newest question; a proposal stays with the message that asked for it.
+  // What waits for approval belongs to the question that caused it: a proposal to the message that asked for it, an
+  // action to the question it was started by. The newest desk also shows what is still open from before, set apart.
+  const since = (a: ActionView) => !!turn?.at && (a.created_ms ?? 0) >= turn.at - 2000;
   const asked = turn?.done ? proposals.filter(p => turn.answer.includes(p.asks.trim())) : [];
-  const cards = latest ? proposals : asked;
-  // What is open, or was started by this question, is on the desk; older actions are folded away.
-  const here = (a: ActionView) => OPEN_ACTIONS.includes(a.state) || (!!turn?.at && (a.created_ms ?? 0) >= turn.at - 2000);
-  const open = latest ? actions.filter(here) : [];
-  const finished = latest ? actions.filter(a => !here(a)) : [];
-  const waiting = cards.length > 0 || open.some(a => a.state === 'awaiting_approval');
+  const own = latest ? actions.filter(since) : [];
+  const earlier = latest ? actions.filter(a => !since(a) && OPEN_ACTIONS.includes(a.state)) : [];
+  const others = latest ? proposals.filter(p => !asked.includes(p)) : [];
+  const finished = latest ? actions.filter(a => !since(a) && !OPEN_ACTIONS.includes(a.state)) : [];
+  const waiting = asked.length > 0 || own.some(a => a.state === 'awaiting_approval');
+  const open = own.length + asked.length + earlier.length + others.length;
 
   const onCard = turn?.status === 'needs_clarification' && asked.length > 0;
   const trouble = turn && !waiting ? troubleFor(turn) : null;
-  const unsettled = open.find(a => a.state === 'failed' || a.state === 'unknown_outcome');
+  const unsettled = own.find(a => a.state === 'failed' || a.state === 'unknown_outcome');
   const stamp: Stamp | null = waiting ? { tone: 'caution', text: 'Waiting for your approval' }
     : unsettled ? { tone: 'bad', text: unsettled.state === 'failed' ? 'Action failed' : 'Not confirmed' }
       : turn ? stampFor(turn) : null;
@@ -112,7 +114,7 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
   // Only an answer may be tied to words in a source: not a refusal, a question back or an unverified calculation.
   const mark = !!cited && answered && !unverified && (turn.outcome !== 'insufficient_evidence');
   const pick = cited ? (picked?.turn === cited.requestId ? picked.i : firstProof(cited)) : 0;
-  const aside = open.length > 0 || cards.length > 0 || !!cited;
+  const aside = open > 0 || !!cited;
   const on = `${turn?.requestId}:${pick}`;
   const quote = found.on === on ? found.quote : '';
   const size = !turn?.answer ? '' : turn.answer.length > 420 || /(^|\n)\s*(\||[-*] |\d+\. |```)/.test(turn.answer) ? 'long' : turn.answer.length > 140 ? 'medium' : 'short';
@@ -161,13 +163,16 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
         {finished.length > 0 && <details className="finished"><summary>{finished.length === 1 ? '1 finished action' : `${finished.length} finished actions`}</summary>{finished.map(a => <ActionPreview key={a.id} action={a} confirmation={confirmation} />)}</details>}
       </section>
       {aside && (
-        <aside className="proof-col" aria-label={waiting ? 'Waiting for you' : open.length ? 'Actions' : 'Proof'}>
-          {open.map(a => <ActionPreview key={a.id} action={a} confirmation={confirmation} />)}
-          {cards.map(p => <ProposalCard key={p.id} proposal={p} confirmation={confirmation} />)}
+        <aside className="proof-col" aria-label={waiting ? 'Waiting for you' : open ? 'Actions' : 'Proof'}>
+          {own.map(a => <ActionPreview key={a.id} action={a} confirmation={confirmation} />)}
+          {asked.map(p => <ProposalCard key={p.id} proposal={p} confirmation={confirmation} />)}
           {cited && (
             <Proof turn={cited} pick={pick} onPick={i => setPicked({ turn: cited.requestId, i })} stack={conflict && cited.citations.length < 4} mark={mark} onEvidence={onEvidence} onFound={q => setFound({ on, quote: q })}
               label={conflict ? 'The sources that disagree' : unverified ? 'Sources to check it against' : !answered ? 'Closest passages. They do not answer it' : cited.grounding === 'web' ? 'From the web page' : 'Source'} />
           )}
+          {earlier.length + others.length > 0 && <h2 className="proof-label">Still waiting from earlier</h2>}
+          {earlier.map(a => <ActionPreview key={a.id} action={a} confirmation={confirmation} />)}
+          {others.map(p => <ProposalCard key={p.id} proposal={p} confirmation={confirmation} />)}
         </aside>
       )}
       <Thread desk={desk} />

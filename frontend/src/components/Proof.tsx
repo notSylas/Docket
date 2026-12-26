@@ -33,12 +33,15 @@ function Page({ citation, name, turn, live, mark, onOpen, onFound }: { citation:
   // A source that can no longer be read is not shown from the stored copy.
   const gone = evidence && !passage && (evidence.message || evidence.status);
   const text = passage?.text ?? citation.excerpt ?? '';
-  const parts = present(text, citation.source_display_name, [passage?.heading]);
+  // The heading is already the title of the page. Words are looked for only in what is drawn below it, so that nothing
+  // is underlined in the answer without its highlight being there.
+  const parts = present(text, citation.source_display_name, [passage?.heading]).filter(p => !(p.heading && p.text === passage?.heading));
   let found: Found | null = null, at = -1;
-  if (mark) parts.some((p, i) => (found = locate(turn.answer, turn.question, p.text)) !== null && (at = i) >= 0);
-  const quote = gone || at < 0 ? '' : (found as Found | null)!.quote;
+  if (mark && !gone) parts.some((p, i) => !p.heading && (found = locate(turn.answer, turn.question, p.text)) !== null && (at = i) >= 0);
+  const quote = at < 0 ? '' : (found as Found | null)!.quote;
   useEffect(() => { onFound?.(quote); }, [quote]);
-  const where = passage?.page_start ? `Page ${passage.page_start}` : passage?.location;
+  // The service words a location with the label and the file name in front, which are already on the page.
+  const where = passage?.page_start ? `Page ${passage.page_start}` : passage?.location?.replace(/^Location:\s*/, '').replace(`${citation.source_display_name} > `, '');
   const around = [...(evidence?.context_before ?? []), ...(evidence?.context_after ?? [])];
   const context = (p: Passage) => <p key={p.chunk_id}>{p.text}</p>;
   const address = turn.grounding === 'web' ? /https?:\/\/\S+/.exec(citation.source_display_name)?.[0] : undefined;
