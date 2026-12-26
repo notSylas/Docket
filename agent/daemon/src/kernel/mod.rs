@@ -36,9 +36,11 @@ mod memory;
 mod memory_turn;
 mod model;
 pub mod pageread;
+mod plan;
 mod provenance;
 mod provider;
 mod referent;
+mod registry;
 mod schedule;
 mod schedule_turn;
 mod semantics;
@@ -1090,6 +1092,10 @@ impl Kernel {
             }
             Some(c) => {
                 if let Some(t) = c.turns.iter().find(|t| t.request_id == request) {
+                    let mut t = t.clone();
+                    if t.path == plan::PLAN {
+                        plan::compose(&mut t, &c.turns);
+                    }
                     return Ok(
                         json!({"conversation_id": conv, "turn": t, "duplicate": true, "answer_status": t.outcome}),
                     );
@@ -1125,47 +1131,16 @@ impl Kernel {
             }
             live.push(active.clone());
         }
-        let mut turn = Turn {
-            id: active.turn.clone(),
-            request_id: request,
-            original: req.utterance.clone(),
-            normalized: req
-                .utterance
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" "),
-            channel: req.channel.clone().unwrap_or_else(|| "typed".into()),
-            status: Status::Running,
-            proposal: None,
-            relation: String::new(),
-            refers_to: vec![],
-            path: "deterministic".into(),
-            action: None,
-            answer: String::new(),
-            grounding: "none".into(),
-            citations: vec![],
-            notes: vec![],
-            unpublished: false,
-            lookup_off: false,
-            revoked: false,
-            at_ms: store::now_ms(),
-            source_account: None,
-            heard: req
-                .heard
-                .as_ref()
-                .and_then(|h| serde_json::to_value(h).ok()),
-            clarification: None,
-            settles: None,
-            memories: vec![],
-            outcome: None,
-            abstention_reason: None,
-            warning_codes: vec![],
-            citation_violations: vec![],
-            completeness: None,
-            thread: None,
-            diagnostic_trace: None,
-            playback: None,
-        };
+        let mut turn = Turn::new(
+            active.turn.clone(),
+            request,
+            &req.utterance,
+            req.channel.as_deref().unwrap_or("typed"),
+        );
+        turn.heard = req
+            .heard
+            .as_ref()
+            .and_then(|h| serde_json::to_value(h).ok());
         // A secret somebody asked to have kept is refused before it is written anywhere.
         let secret = asks_to_keep_a_secret(&turn.original);
         if secret {
@@ -1210,6 +1185,9 @@ impl Kernel {
             reading: Default::default(),
             near: vec![],
             authz: Authz::of(&req),
+            in_plan: false,
+            unavailable: false,
+            steps: vec![],
         };
         let disconnects = self.mail.disconnects();
         run.send(
@@ -1238,23 +1216,9 @@ impl Kernel {
             );
         }
 
-        if active.superseded.load(Ordering::SeqCst) {
-            turn.status = Status::Superseded;
-            turn.answer.clear();
-            turn.citations.clear();
-            turn.drop_answer_details();
-            turn.unpublished = true;
-        }
-        // An explicit cancel is what the user asked for, whether or not a newer request also replaced this one.
-        if active.stop.is_cancelled() {
-            turn.status = Status::Cancelled;
-            turn.answer = "That was cancelled, so there is no answer.".into();
-            turn.citations.clear();
-            turn.drop_answer_details();
-            turn.unpublished = true;
-        }
         let events = std::mem::take(&mut run.events);
         let calls = run.calls;
+        let steps = std::mem::take(&mut run.steps);
         {
             let mut map = lock(&self.active);
             if let Some(live) = map.get_mut(&conv) {
@@ -1264,60 +1228,16 @@ impl Kernel {
                 }
             }
         }
-        if turn.status == Status::Superseded || turn.status == Status::Cancelled {
-            if let Some(a) = &mut turn.action {
-                a.status = turn.status;
-            }
-        }
-        // A proposal nobody was shown is not left waiting for approval.
-        if let (Some(a), true) = (
-            &self.actions,
-            matches!(turn.status, Status::Superseded | Status::Cancelled),
-        ) {
-            for r in a
-                .journal
-                .list(Some(&conv))
-                .into_iter()
-                .filter(|r| r.turn == turn.id)
-            {
-                a.cancel(&r.id);
-            }
-        }
-        let waiting = self.awaits_yes(&session, &turn);
-        if self
-            .store
-            .amend(&conv, |c| {
-                // Looked at under the store's lock: a disconnect either shows here or erases this turn after it is written.
-                if self.mail.disconnects() != disconnects
-                    && turn
-                        .source_account
-                        .as_deref()
-                        .is_some_and(|a| a.contains('@'))
-                {
-                    store::erase(&mut turn);
-                    turn.notes.clear();
-                    turn.status = Status::Failed;
-                    turn.answer = "The mail account was disconnected, so I haven't used it.".into();
-                }
-                // The closed outcome is recorded with the turn, so a reloaded conversation shows the same status.
-                turn.outcome = envelope::final_outcome(&turn).map(|o| o.as_str().to_string());
-                // A change that only waits for the owner's yes has not failed to be answered: it carries no outcome.
-                if turn.status == Status::NeedsClarification && waiting {
-                    turn.outcome = None;
-                }
-                // The status is never more favourable than the outcome: an answer the engine called insufficient, unsupported or
-                // a clarification is not stored as an answered turn.
-                turn.status = envelope::reconcile(turn.status, turn.outcome.as_deref());
-                if let Some(a) = &mut turn.action {
-                    a.status = envelope::reconcile(a.status, turn.outcome.as_deref());
-                }
-                if let Some(t) = c.turns.iter_mut().find(|t| t.id == turn.id) {
-                    *t = turn.clone();
-                }
-            })
-            .is_err()
-        {
+        if !self.close_turn(&active, &conv, &session, &mut turn, disconnects) {
             return Err("the result could not be recorded");
+        }
+        if turn.path == plan::PLAN {
+            if turn.unpublished {
+                self.withdraw_steps(&conv, &session, &turn.id);
+            }
+            if let Some(c) = self.store.load(&conv) {
+                plan::compose(&mut turn, &c.turns);
+            }
         }
         // The envelope records this turn by reference (ids, the authoritative store, the scope the client chose).
         let mut envelope =
@@ -1347,6 +1267,7 @@ impl Kernel {
         envelope.tool_results = turn
             .action
             .iter()
+            .chain(&steps)
             .map(|a| docket_proto::turn::ToolResult {
                 tool: a.tool.clone(),
                 status: format!("{:?}", a.status).to_lowercase(),
@@ -1382,6 +1303,114 @@ impl Kernel {
         Ok(
             json!({"notices": notices, "conversation_id": conv, "turn": turn, "events": events, "model_calls": calls, "elapsed_ms": started.elapsed().as_millis() as u64, "answer_status": envelope.outcome, "envelope": envelope}),
         )
+    }
+
+    /// Close one turn: what a stop or a newer request did to it, what is left waiting, and its record. False when it
+    /// could not be written.
+    fn close_turn(
+        &self,
+        active: &Active,
+        conv: &str,
+        session: &str,
+        turn: &mut Turn,
+        disconnects: u64,
+    ) -> bool {
+        if active.superseded.load(Ordering::SeqCst) {
+            turn.status = Status::Superseded;
+            turn.answer.clear();
+            turn.citations.clear();
+            turn.drop_answer_details();
+            turn.unpublished = true;
+        }
+        // An explicit cancel is what the user asked for, whether or not a newer request also replaced this one.
+        if active.stop.is_cancelled() {
+            turn.status = Status::Cancelled;
+            turn.answer = "That was cancelled, so there is no answer.".into();
+            turn.citations.clear();
+            turn.drop_answer_details();
+            turn.unpublished = true;
+        }
+        if turn.status == Status::Superseded || turn.status == Status::Cancelled {
+            if let Some(a) = &mut turn.action {
+                a.status = turn.status;
+            }
+        }
+        // A proposal nobody was shown is not left waiting for approval.
+        if let (Some(a), true) = (
+            &self.actions,
+            matches!(turn.status, Status::Superseded | Status::Cancelled),
+        ) {
+            for r in a
+                .journal
+                .list(Some(conv))
+                .into_iter()
+                .filter(|r| r.turn == turn.id)
+            {
+                a.cancel(&r.id);
+            }
+        }
+        let waiting = self.awaits_yes(session, turn);
+        self.store
+            .amend(conv, |c| {
+                // Looked at under the store's lock: a disconnect either shows here or erases this turn after it is written.
+                if self.mail.disconnects() != disconnects
+                    && turn
+                        .source_account
+                        .as_deref()
+                        .is_some_and(|a| a.contains('@'))
+                {
+                    store::erase(turn);
+                    turn.notes.clear();
+                    turn.status = Status::Failed;
+                    turn.answer = "The mail account was disconnected, so I haven't used it.".into();
+                }
+                // The closed outcome is recorded with the turn, so a reloaded conversation shows the same status.
+                if turn.path != plan::PLAN {
+                    turn.outcome = envelope::final_outcome(turn).map(|o| o.as_str().to_string());
+                }
+                // A change that only waits for the owner's yes has not failed to be answered: it carries no outcome.
+                if turn.status == Status::NeedsClarification && waiting {
+                    turn.outcome = None;
+                }
+                // The status is never more favourable than the outcome: an answer the engine called insufficient, unsupported or
+                // a clarification is not stored as an answered turn.
+                turn.status = envelope::reconcile(turn.status, turn.outcome.as_deref());
+                if let Some(a) = &mut turn.action {
+                    a.status = envelope::reconcile(a.status, turn.outcome.as_deref());
+                }
+                if let Some(t) = c.turns.iter_mut().find(|t| t.id == turn.id) {
+                    *t = turn.clone();
+                }
+            })
+            .is_ok()
+    }
+
+    /// Nobody was shown what the steps of a stopped or replaced message found: none of it is kept or left waiting.
+    fn withdraw_steps(&self, conv: &str, session: &str, parent: &str) {
+        let of = |t: &Turn| t.step.as_ref().is_some_and(|l| l.parent == parent);
+        let Some(c) = self.store.load(conv) else {
+            return;
+        };
+        let mine: Vec<&Turn> = c.turns.iter().filter(|t| of(t)).collect();
+        if let Some(a) = &self.actions {
+            for r in a.journal.list(Some(conv)) {
+                if mine.iter().any(|t| t.id == r.turn) {
+                    a.cancel(&r.id);
+                }
+            }
+        }
+        if let Some(held) = lock(&self.pending_memory).get_mut(session) {
+            held.retain(|p| !mine.iter().any(|t| t.memories.contains(&p.id)));
+        }
+        self.save_pending();
+        let _ = self.store.amend(conv, |c| {
+            for t in c.turns.iter_mut().filter(|t| of(t)) {
+                t.unpublished = true;
+                t.citations.clear();
+                t.drop_answer_details();
+                t.answer.clear();
+            }
+        });
     }
 
     /// The newer request replaces this one: its answer is never published, and its execution is cancelled, running or
@@ -1627,6 +1656,7 @@ impl Kernel {
             .take_while(|t| Some(t.id.as_str()) != before)
             .filter(|t| {
                 !t.unpublished
+                    && t.path != plan::PLAN
                     && !t.original.is_empty()
                     && matches!(t.status, Status::Answered | Status::Abstained)
                     && (t.revoked
@@ -1641,6 +1671,7 @@ impl Kernel {
             .into_iter()
             .take_while(|t| Some(t.id.as_str()) != before)
             .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
+            .filter(|t| t.path != plan::PLAN)
             .filter(|t| {
                 t.action.as_ref().is_none_or(|a| {
                     !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))
@@ -1788,6 +1819,12 @@ struct Run<'a> {
     near: Vec<memory::Record>,
     /// The client's own selection: bounds every library listing, name and candidate this turn may use.
     authz: Authz,
+    /// A step of a plan (or of a task) is not planned again.
+    in_plan: bool,
+    /// The request was refused because a part it needs is not switched on.
+    unavailable: bool,
+    /// The actions the steps of this turn's plan ran.
+    steps: Vec<Action>,
 }
 
 /// The documents a turn is authorized to see. Empty means the whole library, still limited to what the worker lists as ready.
@@ -2172,6 +2209,22 @@ impl Run<'_> {
                 let heard = said.trim_end_matches(['.', '!', '?', ',']);
                 return self.end(turn, Status::NeedsClarification, &format!("I think I heard \u{201c}{heard}\u{201d}. Did you mean that, or something else?"));
             }
+        }
+        if let Some(answer) = self.k.capability_answer(&said, &self.session) {
+            return self.end(turn, Status::Answered, &answer);
+        }
+        // Several requests in one message become a plan, unless the message answers a question of ours.
+        if !self.in_plan
+            && context
+                .open_choice()
+                .is_none_or(|(_, c)| clarify::read(&c, &turn.original) == clarify::Reply::NotAnAnswer)
+        {
+            if let Some(parts) = plan::split(&turn.original) {
+                return Box::pin(self.run_plan(req, turn, parts)).await;
+            }
+        }
+        if self.which_of_the_answers(turn, &context) {
+            return;
         }
         if semantics::repeat_request(&said) {
             return self.repeat(turn, &context).await;
@@ -2735,6 +2788,26 @@ impl Run<'_> {
                 "I haven't said anything in this conversation yet.",
             );
         };
+        // After a message with several requests, all of its answers are given again, not only the last one.
+        if let Some(parent) = last.step.as_ref().map(|l| l.parent.clone()) {
+            let stored = self.k.store.load(&self.conv);
+            let shown: Vec<Turn> = stored.as_ref().map_or_else(Vec::new, |c| {
+                c.turns
+                    .iter()
+                    .filter(|t| context.turns.iter().any(|x| x.id == t.id))
+                    .cloned()
+                    .collect()
+            });
+            if let Some(mut whole) = stored.and_then(|c| c.turns.into_iter().find(|t| t.id == parent))
+            {
+                plan::compose(&mut whole, &shown);
+                if !whole.answer.is_empty() {
+                    turn.source_account = shown.iter().find_map(|t| t.source_account.clone());
+                    turn.citations = whole.citations;
+                    return self.end(turn, Status::Answered, &whole.answer);
+                }
+            }
+        }
         if matches!(
             last.grounding.as_str(),
             "documents" | "computed" | "email" | "web"
@@ -3777,6 +3850,12 @@ async fn get_conversation(
             t.drop_answer_details();
         }
     }
+    // A message with several requests is shown once, with its steps' answers as they stand now.
+    let steps = now.turns.clone();
+    for t in now.turns.iter_mut().filter(|t| t.path == plan::PLAN) {
+        plan::compose(t, &steps);
+    }
+    now.turns.retain(|t| t.step.is_none());
     Json(now).into_response()
 }
 

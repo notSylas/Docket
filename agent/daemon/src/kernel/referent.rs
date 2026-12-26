@@ -90,6 +90,11 @@ fn period_follow_up(utterance: &str, w: &[String]) -> bool {
             .any(|a| a.contains('.'))
 }
 
+/// Whether the words say what they are about by themselves, so that a pointing word in them is not left open.
+pub fn names_something(utterance: &str) -> bool {
+    super::provenance::anchors(utterance).iter().any(|a| a.contains('.'))
+}
+
 /// The distinct standalone questions the last published document turn of the thread resolved, oldest first.
 pub fn antecedents(turns: &[Turn]) -> Vec<(String, String)> {
     let last = turns
