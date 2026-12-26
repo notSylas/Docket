@@ -27,7 +27,7 @@ export interface Conversation { turns: TurnRecord[] }
 export interface Status { ready: boolean; problem?: string | null; approvals: boolean; about?: Record<string, unknown> | null; status?: Record<string, unknown> | null }
 export interface ActionView {
   id: string; tool: string; state: string; target: string; conversation: string; preview: [string, string][];
-  expires_in_ms: number; report?: unknown; simulated?: boolean;
+  expires_in_ms: number; report?: unknown; simulated?: boolean; created_ms?: number;
 }
 /** Something to be remembered, forgotten or scheduled, waiting for the native confirmation. */
 export interface Proposal { id: string; conversation: string; kind: string; asks: string; expires_in_ms?: number }

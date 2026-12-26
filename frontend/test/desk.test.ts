@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { locate, stampFor, troubleFor, UNVERIFIED_LABEL } from '../src/state/desk.ts';
+
+const lease = 'The lease starts in March. The monthly rent is 1,450 pounds, due on the first of each month. The deposit is 2,900 pounds.';
+const found = (answer: string, passage = lease, question = 'How much is the rent?') => {
+  const f = locate(answer, question, passage);
+  return f && [f.quote, passage.slice(f.from, f.to)];
+};
+
+test('a figure is highlighted only where the passage really holds it', () => {
+  assert.deepEqual(found('It is 1,450 pounds a month. [Lease.md]'), ['1,450', 'The monthly rent is 1,450 pounds, due on the first of each month.']);
+  assert.equal(found('It is 1,500 pounds.'), null);
+  assert.equal(found('It is 450 pounds.'), null, 'part of a larger number is not the number');
+  assert.equal(found('It is £1,450.', 'The rent is $1,450.'), null, 'another currency');
+  assert.equal(found('It is 45%.', 'There are 45 units.'), null, 'a percentage is not a count');
+  assert.equal(found('Notice is 3 days.', 'Unit 3 is let.'), null, 'a single digit needs the same word after it');
+  assert.equal(found('Unit 12 has rent.', 'Unit 12 is let.', 'Rent for unit 12?'), null, 'a figure from the question proves nothing');
+  assert.equal(found('See [rent-1450.md]', 'Code 1450.'), null, 'the source label is not a claim');
+});
+
+test('number words and quoted runs are found; short overlaps are not', () => {
+  assert.deepEqual(found('Three months, in writing.', 'Either side may end it with three months’ notice.'), ['Three months', 'Either side may end it with three months’ notice.']);
+  assert.equal(found('Either side may end the lease with notice.', 'Either side may end the lease with written notice.')?.[0], 'Either side may end the lease with');
+  assert.equal(found('The rent is due.', 'The rent is paid.'), null);
+});
+
+const turn = (over: object) => ({ done: true, status: 'answered', outcome: 'complete', grounding: 'documents', citations: [{ label: 'a', source_display_name: 'a.md', chunk_id: 'c' }], ...over });
+
+test('only a complete, checked answer is stamped as found', () => {
+  assert.deepEqual(stampFor(turn({})), { tone: 'ok', text: 'Found in your file' });
+  for (const over of [{ outcome: 'partial' }, { outcome: null }, { status: 'abstained', outcome: 'insufficient_evidence' }, { status: 'failed', outcome: 'complete' },
+    { outcome: 'unverified_calculation', grounding: 'unverified' }, { grounding: 'unverified' }, { grounding: 'model', outcome: null }, { grounding: 'web', outcome: null },
+    { outcome: 'something_new' }, { citations: [] }, { citations: [{ label: 'a', source_display_name: 'a.md', chunk_id: 'c', note: 'the original changed' }] }]) {
+    assert.notEqual(stampFor(turn(over))?.tone, 'ok', JSON.stringify(over));
+  }
+  assert.equal(stampFor(turn({ outcome: 'unverified_calculation' }))?.text, UNVERIFIED_LABEL);
+  assert.equal(stampFor(turn({ done: false })), null);
+});
+
+test('each failure the service reports has its own screen, and a good answer has none', () => {
+  const title = (over: object) => troubleFor(turn(over))?.title;
+  assert.equal(title({}), undefined);
+  assert.equal(title({ outcome: 'partial' }), undefined);
+  assert.match(title({ status: 'abstained', outcome: 'insufficient_evidence', abstentionReason: 'NO_EVIDENCE' })!, /didn’t find/);
+  assert.match(title({ status: 'abstained', outcome: 'insufficient_evidence' })!, /back an answer up/);
+  assert.match(title({ outcome: 'partial', violations: ['source_conflict'] })!, /disagree/);
+  assert.match(title({ status: 'needs_clarification', outcome: null })!, /which you mean/);
+  assert.match(title({ status: 'denied', outcome: null })!, /not allowed/);
+  assert.match(title({ status: 'failed', outcome: 'infrastructure_failure' })!, /couldn’t finish/);
+  assert.match(title({ status: 'cancelled', outcome: 'cancelled' })!, /Stopped/);
+  assert.match(title({ outcome: 'unsupported_operation', status: 'abstained' })!, /can’t do that/);
+  assert.equal(title({ grounding: 'unverified', outcome: 'unverified_calculation' }), undefined);
+});

@@ -1,0 +1,316 @@
+/* The desk: the question and its answer on the left, what it was taken from on the right, one line to ask on below.
+   Replaces the Aurora look. Geist is bundled (OFL, licence in ./fonts): the window loads nothing from a network. */
+@font-face{font-family:'Geist';font-style:normal;font-weight:300 600;font-display:swap;src:url(./fonts/geist-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Geist';font-style:normal;font-weight:300 600;font-display:swap;src:url(./fonts/geist-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* --line is for decoration only; --edge marks where a control is (3:1 or better on the background). */
+:root{--bg:#0d181f;--deep:#132129;--panel:#1d2e3b;--surface:#1d2e3b;--line:#4f5c64;--border:#4f5c64;--edge:#718089;--text:#ede7da;--accent:#d8cdbc;--muted:#a3adb0;--warn:#e0a84e;--bad:#f2968c;--ink:#1d2e3b;--ink-soft:#4f5c64;--mark:#e9c98a;--serif:Georgia,"Iowan Old Style","Times New Roman","DejaVu Serif",serif}
+body{font-family:Geist,ui-sans-serif,system-ui,sans-serif}
+#app{background:var(--bg);min-height:0}
+#app:before{display:none}
+button.primary,.drawer-content button.primary,.drawer-content .buttons button.primary{background:var(--accent);color:var(--bg)}
+button,select,summary{min-height:44px}
+button{min-width:44px}
+button:hover:not(:disabled){background:#ede7da12;border-color:var(--edge)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+summary{cursor:pointer;display:list-item;line-height:44px}
+.sr-only{min-width:0;min-height:0}
+
+header{height:auto;min-height:60px;flex-wrap:wrap;gap:4px 16px;padding:6px clamp(12px,3vw,40px)}
+.brand{flex:1;justify-content:flex-start;padding:0 4px;border:0;font-size:14px;letter-spacing:.35em;font-weight:600;color:var(--text)}
+.tools{gap:8px;flex-wrap:wrap}
+.tools .chip{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;padding:0 14px;border:1px solid var(--line);border-radius:24px;font-size:14px;color:var(--muted)}
+.tools .chip .icon{width:17px;height:17px}
+.tools .chip.mic.live{color:var(--text);border-color:var(--accent);background:var(--panel)}
+.tools .chip.net.online{color:var(--warn);border-color:var(--warn)}
+.tabs{display:flex;flex-wrap:wrap;gap:2px}
+.tabs button{padding:0 12px;border-radius:22px;color:var(--muted);font-size:14px}
+.tabs button[aria-current],.tabs button[aria-expanded=true]{background:var(--panel);color:var(--text);text-decoration:underline;text-underline-offset:6px}
+.badge{display:inline-block;margin-left:6px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--warn);color:var(--bg);font-size:14px;font-weight:700;line-height:20px}
+@media(max-width:1060px){.tools .chip span:not(.working){display:none}.tools .chip{padding:0;width:44px}}
+
+/* The desk. */
+#app .center{justify-content:flex-start;align-items:center;overflow:hidden;padding:0}
+.flow{flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;container-type:inline-size;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.hero,.desk{margin:auto 0;flex-shrink:0}
+.hero{width:min(100%,900px);padding:24px clamp(20px,5vw,64px)}
+.desk{position:relative;width:min(100%,1880px);display:grid;grid-template-columns:minmax(0,860px);justify-content:center;align-items:center;gap:32px;padding:28px clamp(20px,5vw,112px)}
+.said-col,.proof-col{min-width:0}
+.proof-col{display:flex;flex-direction:column;gap:14px;width:100%;max-width:760px}
+@container (min-width:900px){
+  .desk.has-proof{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(56px,6vw,132px)}
+  .desk.has-proof:has(.said-answer.long){align-items:start}
+}
+.turn{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin:0}
+.turn .said{margin:0;padding:0;border:0;background:none;width:auto;max-width:100%;color:var(--muted);font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.headline{margin:0;font:400 clamp(30px,3vw,52px)/1.2 var(--serif);letter-spacing:0;text-align:left;text-wrap:balance;color:var(--text)}
+.headline.bad{color:var(--bad)}
+.under{margin:0;color:var(--muted);font-size:16px;line-height:1.6;max-width:62ch}
+.said-answer{align-self:stretch}
+.turn .answer,.answer{margin:0;overflow-wrap:anywhere;color:var(--text)}
+.answer>*{margin:0 0 .6em}
+.answer>:last-child{margin-bottom:0}
+.answer p,.answer li,.answer blockquote,.answer td{white-space:pre-wrap}
+.said-answer.short .answer{font:400 clamp(30px,2.7vw,56px)/1.35 var(--serif)}
+.said-answer.medium .answer{font:400 clamp(21px,1.6vw,30px)/1.55 var(--serif)}
+.said-answer.long .answer,.drafting .answer{font:400 clamp(17px,1.05vw,20px)/1.7 var(--serif)}
+.said-answer.under .answer{font:400 16px/1.65 var(--serif)}
+.answer.failed{color:var(--muted)}
+.answer.arriving{animation:arrive .18s ease-out both}
+@keyframes arrive{from{opacity:0}}
+.answer .src{font:14px Geist,ui-sans-serif,sans-serif;color:var(--muted)}
+.answer .fig{border-bottom:2px solid var(--accent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.answer h4{font-size:1.05em;font-weight:700}
+.answer ul,.answer ol{padding-left:1.4em}
+.answer blockquote{padding-left:14px;border-left:2px solid var(--line);color:var(--accent)}
+.answer pre{padding:14px;border-radius:10px;background:#00000040;font-size:14px;white-space:pre-wrap}
+.answer .tablewrap{overflow-x:auto;max-width:100%}
+.answer .tablewrap:focus-visible{outline:2px solid var(--mark)}
+.answer table{border-collapse:collapse;font:15px/1.5 Geist,ui-sans-serif,sans-serif}
+.answer th,.answer td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+.answer td{overflow-wrap:anywhere;min-width:8ch}
+.answer th{overflow-wrap:normal}
+.stamp{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 14px;border:2px solid currentColor;border-radius:6px;font-size:14px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;line-height:1.4}
+.stamp.ok{color:var(--accent)}.stamp.plain{color:var(--muted)}.stamp.caution{color:var(--warn)}.stamp.bad{color:var(--bad)}
+.turn .status,.status{margin:0;font-size:15px;color:var(--muted)}
+.details{margin:0;padding-left:20px;color:var(--text);font-size:14px}
+.drafting{display:flex;flex-direction:column;align-items:flex-start;gap:12px;align-self:stretch}
+.working-now{display:flex;align-items:center;gap:12px;margin:0;font:italic 22px/1.5 var(--serif);color:var(--accent)}
+.working-now i{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.elapsed{color:var(--muted);font:14px Geist,sans-serif;font-variant-numeric:tabular-nums}
+.next,.fix .pair,.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips{margin-top:24px}
+.hero>.under,.hero>.live,.hero>.next,.hero>.working-now,.hero>progress{margin-top:16px}
+.next button,.chips button,.fix button{padding:0 20px;border:1px solid var(--edge);border-radius:24px;font-size:15px}
+.next button:first-child{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.next button:first-child:hover:not(:disabled){background:var(--text)}
+.reading{width:min(100%,420px);height:8px;accent-color:var(--accent)}
+.live{margin:0;font:400 20px/1.5 var(--serif);color:var(--text)}
+.acts{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-left:-10px;opacity:1}
+.acts button{display:flex;align-items:center;gap:8px;padding:0 10px;font-size:14px;color:var(--muted);border-radius:10px}
+.acts button .icon{width:16px;height:16px}
+.acts time{font-size:14px;color:var(--muted);margin-left:8px}
+.consent{padding:14px 16px;border:1px solid var(--warn);border-radius:10px;font-size:15px}
+.consent p{margin:0 0 10px}
+.finished{margin-top:16px}
+.finished summary{color:var(--muted);font-size:14px}
+
+/* The proof: a passage on a page, its place in the file, and the line that was found in it. */
+.proof-label{margin:0;font-size:14px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.sources{display:flex;flex-wrap:wrap;gap:8px}
+.sources button{display:flex;gap:8px;align-items:center;max-width:100%;padding:4px 14px;border:1px solid var(--edge);border-radius:22px;font-size:14px;color:var(--muted);text-align:left;overflow-wrap:anywhere}
+.sources button[aria-pressed=true]{background:var(--panel);border:2px solid var(--accent);color:var(--text)}
+.paper{background:var(--text);color:var(--ink);border-radius:6px;padding:clamp(20px,2.6vw,44px);font:16px/1.85 var(--serif);box-shadow:0 24px 60px #0007;overflow-wrap:anywhere}
+.paper h3{margin:0;font-size:20px;line-height:1.35}
+.paper h4{margin:12px 0 4px;font-size:17px}
+.paper .from{margin:4px 0 16px;font:14px/1.5 Geist,ui-sans-serif,sans-serif;color:var(--ink-soft)}
+.paper p{margin:0 0 12px;white-space:pre-wrap}
+.paper mark{background:var(--mark);color:#0d181f;padding:2px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.paper details{color:var(--ink-soft);font-size:15px}
+.paper summary{font:14px/44px Geist,ui-sans-serif,sans-serif}
+.paper .warning{font:14px/1.5 Geist,sans-serif;border-left:3px solid #8a5a0c;padding-left:10px}
+.paper-acts{display:flex;flex-wrap:wrap;gap:8px}
+.paper-acts button,.card button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;border:1px solid var(--ink-soft);border-radius:24px;color:var(--ink);font:14px Geist,ui-sans-serif,sans-serif}
+.paper-acts button:hover:not(:disabled),.card button:hover:not(:disabled){background:#1d2e3b14;border-color:var(--ink)}
+.threadline{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.threadline path{fill:none;stroke:var(--mark);stroke-width:1.5}
+.threadline circle{fill:var(--mark)}
+
+/* Something to approve, and how it ended. */
+.card,.item.card{background:var(--text);color:var(--ink);border:0;border-radius:6px;padding:clamp(18px,2vw,32px);overflow-wrap:anywhere;box-shadow:0 18px 44px #0006}
+.card:focus-within{outline:2px solid var(--mark)}
+.card .headline{font-size:26px;color:var(--ink);margin-bottom:8px}
+.card .headline.bad{color:#9c2b20}
+.card .tag{color:var(--ink);border-color:var(--ink-soft);font-size:14px}
+.card strong{font-size:17px}
+.card .small,.card .preview dt{color:var(--ink-soft)}
+.card .report{border-top:1px solid #1d2e3b33;padding-top:10px}
+.card p{color:var(--ink);font-size:15px}
+.card .buttons.decide{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap;margin-top:18px}
+.card button.primary,.drawer-content .card button.primary{background:var(--ink);border-color:var(--ink);color:var(--text);font-weight:600}
+.card button.primary:hover:not(:disabled){background:#0d181f}
+.card button:focus-visible{outline-color:var(--ink)}
+.preview dt{font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:12px}
+.preview dd{margin:2px 0 0;white-space:pre-wrap;font-size:15px}
+
+/* Below the desk: notices, earlier questions and the line to ask on. */
+.deck{width:min(100%,900px);display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:6px;padding:4px clamp(12px,3vw,24px) 14px;max-height:60%;overflow-y:auto;scrollbar-width:thin}
+.deck>*{flex-shrink:0}
+.deck>p{margin:0;text-align:center}
+.write{width:100%}
+.composer{width:100%;display:flex;align-items:flex-end;gap:8px;padding:2px 0 8px;background:none;border:0;border-bottom:2px solid var(--edge);border-radius:0}
+.composer:focus-within{border-color:var(--accent)}
+.composer>button,.voice button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;flex-shrink:0;border:1px solid transparent}
+.composer textarea{flex:1 1 240px;min-width:0;min-height:44px;max-height:160px;resize:none;border:0;background:transparent;color:var(--text);padding:8px 4px;font:19px/1.45 var(--serif)}
+.composer textarea:focus-visible{outline:2px solid var(--mark);outline-offset:0;border-radius:6px}
+.composer textarea::placeholder{color:var(--muted);font-style:italic}
+.composer .send{background:var(--accent);color:var(--bg)}
+.composer .send:hover:not(:disabled){background:var(--text)}
+.composer .send:disabled{background:none;border-color:var(--line);color:var(--muted)}
+.voice{display:flex;gap:6px}
+.voice button{border-color:var(--edge)}
+.voice button.main{border-color:var(--accent)}
+.voice button[aria-pressed=true],.voice button.sending{background:var(--accent);color:var(--bg)}
+.voice button.main[aria-pressed=true]:not(.sending){outline:2px solid var(--mark);outline-offset:2px}
+.waves{display:block;flex:1 1 200px;min-width:60px;width:0;height:44px}
+.voice-state{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;align-items:baseline;font-size:14px}
+.voice-state .live{font-size:17px;overflow-wrap:anywhere}
+.caption{margin:0;font-size:14px;color:var(--muted);text-align:center}
+.heard{font-size:15px;text-align:center;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.heard.missed{border-color:var(--warn)}
+.limit{margin:4px 0 0;text-align:center}
+.past-questions{display:flex;justify-content:center;align-items:flex-end;gap:4px 18px;width:100%}
+.past-questions button{flex:0 1 190px;min-width:44px;max-width:190px;padding:4px 4px 0;border:0;border-top:3px solid var(--panel);border-radius:0;font-size:14px;color:var(--muted)}
+.past-questions button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.past-questions button[aria-current]{border-top-color:var(--accent);color:var(--text);font-weight:600}
+.past-questions .every{display:flex;flex:1 1 auto;flex-direction:column;width:min(100%,620px);max-height:30vh;overflow-y:auto}
+.past-questions .every button{max-width:none;flex:none;text-align:left;border-top-width:1px;padding:0 10px}
+.past-questions .every button[aria-current]{border-left:3px solid var(--accent)}
+.past-questions .more{flex:none;border-top-color:transparent;text-decoration:underline}
+.asking{width:100%;background:var(--panel);border:1px solid var(--warn);border-radius:12px;padding:14px 16px}
+.asking p{margin:0;color:var(--muted);font-size:14px}
+.asking strong{display:block;font-weight:500;font-size:17px;margin:4px 0 10px}
+.asking .buttons{display:flex;flex-wrap:wrap;gap:8px}
+.asking button{border:1px solid var(--edge);border-radius:22px}
+.notice-line{display:flex;align-items:center;flex-wrap:wrap;gap:10px;max-width:100%;padding:4px 8px 4px 14px;border:1px solid var(--line);border-radius:10px;background:var(--deep);font-size:14px;overflow-wrap:anywhere}
+.notice-line.bad{border-color:var(--bad)}
+.notice-line>span{min-width:0;flex:1}
+.notice-line button{flex-shrink:0;border:1px solid var(--edge);border-radius:22px;font-size:14px}
+.notice-line details{color:var(--muted)}
+.scope{display:flex;gap:10px;align-items:flex-start;justify-content:center;flex-wrap:wrap;font-size:14px;max-width:100%}
+.scope summary{overflow-wrap:anywhere}
+.scope ul{list-style:none;margin:6px 0 2px;padding:0;max-height:120px;overflow:auto}
+.scope li{display:flex;gap:8px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
+.scope>button{text-decoration:underline;border:0}
+.modelhelp{width:100%;flex-shrink:0;padding:14px 18px;border:1px solid var(--bad);border-radius:12px;background:var(--deep);font-size:14px;text-align:left;overflow-wrap:anywhere}
+.flow>.modelhelp,.flow>.welcome,.flow>.recovery{width:min(calc(100% - 32px),820px)}
+.flow>.modelhelp{margin-top:14px}
+.deck>.modelhelp{max-height:34vh;overflow:auto}
+.modelhelp h2{margin:0 0 4px;font:400 24px/1.3 var(--serif)}
+.modelhelp p{margin:0 0 8px;color:var(--muted)}
+.way{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}
+.way code{user-select:text;padding:5px 10px;border-radius:7px;background:#ede7da12;font-size:14px}
+.way select{min-width:0;max-width:100%;padding:0 10px;border:1px solid var(--edge);border-radius:8px;background:var(--bg);color:var(--text)}
+.way button,.modelhelp button{padding:3px 16px;border:1px solid var(--edge);border-radius:22px;font-size:14px}
+.welcome{width:min(100%,820px);flex-shrink:0;margin:0 0 16px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
+.welcome h2{margin:0 0 6px;font:400 22px var(--serif)}
+.welcome ol{list-style:none;margin:0;padding:0}
+.welcome li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.welcome li small{display:block;color:var(--muted);font-size:14px}
+.welcome li button,.welcome>button{flex-shrink:0;border:1px solid var(--edge);border-radius:22px;font-size:14px}
+.welcome p{color:var(--muted);font-size:14px;margin:10px 0}
+.recovery{margin:0 auto 16px}
+.recovery details{margin-top:10px;font-size:14px}
+/* A short window, or large text: the desk keeps the room, the extras give it up. */
+@media(max-height:620px){header{min-height:48px;padding-top:2px;padding-bottom:2px}.desk,.hero{padding-top:12px;padding-bottom:12px}.caption{display:none}.deck{padding-bottom:6px;max-height:55%}.past-questions .every{max-height:22vh}}
+
+/* Pages (library, activity, history, source) slide in over the desk. */
+.page{position:absolute;inset:0;z-index:4;background:var(--bg);display:flex;justify-content:center;animation:page .18s ease-out both}
+@keyframes page{from{opacity:0;transform:translateX(24px)}}
+.page-inner{width:min(100%,860px);display:flex;flex-direction:column;min-height:0}
+.drawer-head{border-bottom:0;padding:14px 26px 0}
+.drawer-head h2,.page .drawer-head h2{font:400 32px/1.25 var(--serif);letter-spacing:0}
+.drawer-content{padding-top:18px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.item,.file{border-radius:10px;background:var(--deep);border-color:var(--line)}
+.drawer-content .field input,.drawer-content .field select,.drawer-content .field textarea,.field input,.field textarea,.field select{background:var(--bg);border-color:var(--edge)}
+.search{border-radius:30px;border-color:var(--edge);min-height:44px}
+.dialog{background:var(--panel);border-color:var(--line)}
+.document{background:var(--text);color:var(--ink);font-family:var(--serif)}
+.document p,.document .eyebrow{color:var(--ink)}
+.document mark{background:var(--mark);color:#0d181f}
+.document .context{opacity:1}
+.document .context p{color:var(--ink-soft)}
+.section .small,.drawer-content .section p.small{flex-basis:100%;margin:0;align-self:center}
+.drawer-content .buttons{display:flex;gap:8px;flex-wrap:wrap}
+.drawer-content .buttons.centred{justify-content:center}
+.drawer-content .buttons button,.drawer-content .row button{border:1px solid var(--edge);border-radius:22px}
+.drawer-content progress{width:100%;height:8px;margin-top:10px;accent-color:var(--accent)}
+.findrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.findrow .search{flex:1;margin:0;min-width:0;padding:10px 16px}
+.findrow select{border-radius:22px;border:1px solid var(--edge);background:var(--bg);color:var(--text);padding:0 12px}
+.choose{min-height:44px;align-items:center!important}
+.choose input{width:22px;height:22px;margin:0!important}
+.group{margin:16px 0 4px}
+.past{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.past .historyrow{flex:1;min-width:0;padding:10px;border-radius:8px}
+.past .historyrow strong{font-weight:400;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.past>button:last-child{padding:0;width:44px;height:44px;flex-shrink:0}
+
+/* Settings: a window over the app with its sections down the side. Flat rows, one left edge, one right edge. */
+.veil{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:#000a;animation:veil .2s ease both}
+@keyframes veil{from{opacity:0}}
+.settings{width:min(100%,940px);height:min(100%,660px);display:grid;grid-template:"head head" auto "nav body" minmax(0,1fr)/212px minmax(0,1fr);background:var(--deep);border:1px solid #ffffff1a;border-radius:16px;overflow:hidden;box-shadow:0 30px 90px #000c;animation:pop .25s cubic-bezier(.2,.9,.3,1.15) both;outline:0}
+@keyframes pop{from{transform:scale(.97);opacity:0}}
+.settings-head{grid-area:head;display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px 20px;border-bottom:1px solid #ffffff14}
+.settings-head h2{font-size:15px;font-weight:600}
+.settings-head button{padding:0;width:44px;height:44px}
+.settings nav{grid-area:nav;display:flex;flex-direction:column;gap:2px;padding:10px;border-right:1px solid #ffffff14;overflow:auto}
+.settings nav button{display:flex;align-items:center;gap:11px;padding:0 10px;min-height:44px;border-radius:8px;font-size:14px;color:var(--text);text-align:left;white-space:nowrap}
+.settings nav button[aria-current]{background:#ffffff17;color:#fff}
+.settings nav svg{width:18px;height:18px;flex-shrink:0}
+.settings-body.drawer-content{grid-area:body;padding:6px 26px 26px;overflow:auto}
+.settings-body h3{font-size:15px;font-weight:600;margin:22px 0 4px}
+.settings-body h3:first-child{margin-top:12px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:52px;padding:9px 0;border-bottom:1px solid #ffffff12}
+.setting .what{min-width:0}
+.setting strong{display:block;font-size:14px;font-weight:400}
+.setting small{display:block;color:var(--muted);font-size:14px;line-height:1.5;margin-top:1px;overflow-wrap:anywhere}
+.setting .value{color:var(--muted);flex-shrink:0;font-size:14px}
+.pair{display:flex;gap:8px;flex-shrink:0}
+.settings-body button.secondary,.segments button{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#ffffff17;font-size:14px;flex-shrink:0}
+.settings-body button.secondary:hover:not(:disabled){background:#ffffff26}
+.settings-body .buttons{margin-top:12px}
+.setting select{appearance:none;-webkit-appearance:none;max-width:330px;min-width:0;min-height:44px;padding:0 30px 0 12px;border:0;border-radius:8px;color:var(--text);text-align:right;text-overflow:ellipsis;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%239a9db0' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center}
+.setting select:hover{background-color:#ffffff12}
+.setting select option{background:var(--deep)}
+.segments{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border-radius:11px;background:#ffffff0a;width:fit-content;margin-top:8px}
+.segments button{background:none}
+.settings-body .segments button[aria-pressed=true]{background:#ffffff22;border:0}
+.settings-body .note{color:var(--muted);font-size:14px;line-height:1.55;margin:8px 0}
+.settings-body .note[role=alert]{color:var(--warn)}
+.choice>button{margin:10px 0}
+.endpoint .setting{border:0;padding-bottom:2px}
+.endpoint form{display:flex;gap:8px;padding-bottom:12px;border-bottom:1px solid #ffffff12}
+.endpoint input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #ffffff1f;background:var(--bg);color:var(--text)}
+.settings-body .level{margin:10px 0}
+@media(max-width:700px){.veil{padding:8px}.settings{grid-template:"head" auto "nav" auto "body" minmax(0,1fr)/minmax(0,1fr)}.settings nav{flex-direction:row;border-right:0;border-bottom:1px solid #ffffff14;padding:6px}.settings nav svg{display:none}.settings-body.drawer-content{padding:4px 14px 20px}.setting select{max-width:220px}}
+.reduced .veil,.reduced .settings{animation:none}
+@media(prefers-reduced-motion:reduce){.veil,.settings{animation:none}}
+
+
+/* A switch is 44px to press; the track is drawn inside it. */
+.switch{appearance:none;-webkit-appearance:none;position:relative;flex-shrink:0;width:48px;height:44px;margin:0;cursor:pointer;background:transparent}
+.switch:before{content:'';position:absolute;top:9px;left:0;width:48px;height:26px;border-radius:13px;background:var(--line);border:1px solid var(--edge)}
+.switch:after{content:'';position:absolute;top:13px;left:4px;width:18px;height:18px;border-radius:50%;background:var(--text);transition:transform .2s}
+.switch:checked:before{background:var(--accent)}
+.switch:checked:after{transform:translateX(22px);background:var(--bg)}
+.switch:disabled{opacity:.4}
+kbd{font:14px ui-monospace,monospace;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 7px;flex-shrink:0}
+.advanced{margin-top:18px}
+.advanced summary,.settings-body details summary{color:var(--muted);font-size:14px}
+.settings-body details code{user-select:all;overflow-wrap:anywhere}
+.settings-body .modelhelp{margin:4px 0 12px}
+.settings-body .voice-samples button{font-size:14px}
+.setting select[aria-label="Answer model"]{width:310px;text-align:left}
+.choice>.pair{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.level .row{display:flex;justify-content:space-between;gap:12px}
+.quietmeter{width:min(100%,220px)}
+
+.toasts{position:fixed;z-index:15;right:18px;top:70px;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100% - 36px))}
+.toastline{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:10px;background:var(--text);color:var(--bg);font-size:15px;box-shadow:0 12px 36px #0009;overflow-wrap:anywhere;animation:pop .2s both}
+.toastline span{flex:1;min-width:0}
+.toastline button{color:var(--bg);font-weight:600;padding:0 10px}
+.toastline button.x{padding:0}
+.toastline button:hover:not(:disabled){background:#0d181f18}
+.toastline button:focus-visible{outline-color:var(--bg)}
+.tip{position:fixed;z-index:20;transform:translateX(-50%);padding:5px 10px;border-radius:7px;background:var(--text);color:var(--bg);font-size:14px;max-width:min(92vw,520px);width:max-content;pointer-events:none;opacity:0;transition:opacity .15s}
+.tip.shown{opacity:1}
+.dropzone{position:fixed;inset:10px;z-index:30;display:grid;place-items:center;border:2px dashed var(--accent);border-radius:18px;background:#0d181fee;pointer-events:none}
+.dropzone p{font:400 24px var(--serif);margin:0}
+/* The heading takes focus for screen readers; it is not a control, so no ring. */
+.panel-title h2:focus,.panel-title h2:focus-visible{outline:none;box-shadow:none}
+
+/* Nothing smaller than 14px. */
+.small,.tag,.eyebrow,.section-title,.field,.file small,.item p,.item button,.subnav button,.citation,.setting small,.historyrow small{font-size:14px!important}
+.reduced *,.reduced *:before,.reduced *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
