@@ -57,11 +57,11 @@ use std::sync::Arc;
 
 pub const EXECUTION_ENV: &str = "DOCKET_QUERY_EXECUTION";
 
-/// `on`: the library is searched before the route is settled. Off unless set, and then nothing differs.
+/// The library is searched before the route is settled. On unless set to `off`.
 pub const SEARCH_FIRST_ENV: &str = "DOCKET_SEARCH_FIRST";
 
 pub fn search_first() -> bool {
-    std::env::var(SEARCH_FIRST_ENV).is_ok_and(|v| v == "on")
+    std::env::var(SEARCH_FIRST_ENV).map_or(true, |v| v != "off")
 }
 
 /// The parts of a native question.

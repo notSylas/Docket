@@ -110,7 +110,7 @@ pub struct KernelConfig {
     pub interpret: bool,
     /// One semantic resolver instead of the planner and the wording rules in front of it.
     pub cognition: bool,
-    /// Look in the library before settling on a route that does not read it (`DOCKET_SEARCH_FIRST=on`).
+    /// Look in the library before settling on a route that does not read it (on unless `DOCKET_SEARCH_FIRST=off`).
     pub search_first: bool,
     /// A headless browser program for the isolated view of that mailbox.
     pub browser: Option<PathBuf>,

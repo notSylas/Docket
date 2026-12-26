@@ -106,7 +106,7 @@ KERNEL_VARS: tuple[KernelVar, ...] = (
 
 # Other variables that decide the path or the accounting. (name, meaning)
 RELATED_ENV = (
-    ("DOCKET_SEARCH_FIRST", "`on` searches the library before settling how a request is answered; off by default."),
+    ("DOCKET_SEARCH_FIRST", "The library is searched before settling how a request is answered; `off` turns this off. On by default."),
     ("DOCKET_DATA_DIR", "Library folder (Settings.data_dir)."),
     ("DOCKET_SOCKET", "Unix socket of the daemon."),
     ("DOCKET_WORKER_CMD", "Command the daemon runs as its document worker."),

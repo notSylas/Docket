@@ -344,7 +344,7 @@
  "related_env": [
   [
    "DOCKET_SEARCH_FIRST",
-   "`on` searches the library before settling how a request is answered; off by default."
+   "The library is searched before settling how a request is answered; `off` turns this off. On by default."
   ],
   [
    "DOCKET_DATA_DIR",
