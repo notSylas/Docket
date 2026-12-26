@@ -16,6 +16,7 @@
 #
 #   --demo       made-up mail, portal, workspace, test applications and sample documents, with changes switched on
 #                (each needs your approval). Without it: your conversation, documents you import, memory and reminders.
+#   --pages      read web addresses you type, in the sandbox (needs a built Obscura). Without --demo only.
 #   --qwen4      EXPERIMENTAL model (llama.cpp, with its picture projector) instead of the configured model on Ollama.
 #   --encrypt    seal conversations, memory, reminders, tasks and action records with a key in your desktop keyring.
 #                Once used for a data folder it stays on.
@@ -38,9 +39,9 @@ die() { echo "docket: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
 # As started, for a restart the window asks for: the saved choices are then read afresh.
 restart_env="$(export -p)"; restart_args=("$cmd" "$@")
-demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=(); gmail=()
+demo=0; qwen4=0; encrypt=0; pages=0; data=""; noapp=0; ui=egui; rest=(); gmail=()
 while [ $# -gt 0 ]; do case "$1" in
-  --demo) demo=1; shift ;; --qwen4) qwen4=1; shift ;; --encrypt) encrypt=1; shift ;; --data) data="${2:-}"; [ -n "$data" ] || die "--data needs a folder"; shift 2 ;;
+  --demo) demo=1; shift ;; --qwen4) qwen4=1; shift ;; --encrypt) encrypt=1; shift ;; --pages) pages=1; shift ;; --data) data="${2:-}"; [ -n "$data" ] || die "--data needs a folder"; shift 2 ;;
   --ui) ui="${2:-}"; shift 2 ;; --no-app) noapp=1; shift ;; --no-build) export KERNEL_BUILD=0; shift ;;
   --gmail-client|--gmail-account) [ -n "${2:-}" ] || die "$1 needs a value"; gmail+=("$1" "$2"); shift 2 ;; --rust-query) export KERNEL_QUERY_EXECUTION=rust; shift ;; --python-query) export KERNEL_QUERY_EXECUTION=python; shift ;;
   --ollama) [ -n "${2:-}" ] || die "--ollama needs an address"; export KERNEL_INFERENCE_HOST="$2"; shift 2 ;;
@@ -168,9 +169,11 @@ case "$state" in *": running"*) die "already running for $data (open it from the
 [ "$qwen4" = 1 ] && [ -n "${KERNEL_INFERENCE_HOST:-}" ] && die "--qwen4 runs its own server; --ollama cannot be combined with it"
 args=(start --data "$data")
 [ "$encrypt" = 1 ] && args+=(--encrypt)
+[ "$pages" = 1 ] && args+=(--pages)
 args+=("${gmail[@]}")
 [ -n "${KERNEL_CAP:-}" ] && args+=(--cap "$KERNEL_CAP")   # evaluation only: refuse generations beyond this
 if [ "$demo" = 1 ]; then
+  [ "$pages" = 0 ] || die "--pages cannot be combined with --demo"
   args+=(--sample --mail --web --actions --workspace)
   # Pictures: Qwen4 is given the picture itself; the default model reads text taken off it.
   [ -x "$repo/computer-control/visual/vendor/usr/bin/Xvfb" ] && desk=1 || desk=0
