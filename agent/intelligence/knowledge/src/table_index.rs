@@ -23,7 +23,7 @@ struct Stamp {
     modified: (i64, i64),
 }
 
-const REMEMBERED: usize = 4096;
+const REMEMBERED: usize = 16_384;
 struct Entry {
     stamp: Stamp,
     tables: Arc<Vec<TableInfo>>,

@@ -25,6 +25,7 @@ from docket.documents.parsing.recipes import (
     FAMILY_PPTX,
     FAMILY_TEXT,
     FAMILY_XLSX,
+    csv_recipe,
 )
 from docket.documents.parsing.text_family import TEXT_EXTENSIONS, chunk_text
 from docket.documents.parsing.xlsx_chunker import chunk_workbook
@@ -145,6 +146,8 @@ def extract(path: Path, settings) -> dict:
         raise ValueError(f"file too large ({size} bytes)")
     check_file_signature(path)
     parser, recipe = _parser_and_recipe(family, settings)
+    if path.suffix.lower() == ".csv":
+        recipe = csv_recipe(recipe)
     parsed = parser.parse("specialist", path)
     units, chunks, manifest = chunk_parsed(family, parsed, settings=settings, recipe=recipe)
     images = getattr(parsed, "page_images", None) or {}

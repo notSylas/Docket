@@ -161,8 +161,8 @@ def test_operands_citations_and_record(orders):
     cited = {e.chunk_id: e for e in result.evidence}
     for operand in result.operands:
         texts = {cited[c].text for c in operand.chunk_ids}
-        assert operand.original in texts and "North" in texts  # the value and why it counts
-    assert {"Amount (GBP)", "Region"} <= {e.text for e in result.evidence}  # headings
+        assert any(operand.original in t and "North" in t for t in texts)  # the value and why it counts
+    assert any(e.text.startswith("Columns: ") and "Amount (GBP)" in e.text for e in result.evidence)  # headings
     assert result.evidence_complete
     record = json.loads(json.dumps(result.to_record()))
     assert record["result"] == "1550.75" and record["unit"] == "GBP"
@@ -178,7 +178,7 @@ def test_maximum_names_and_cites_the_row_holding_it(orders):
     lib, versions = orders
     result = _run(lib, versions, "orders.csv", operation="max", column="Amount (GBP)")
     assert "for Order O-1001" in render(result)
-    assert "O-1001" in {e.text for e in result.evidence}
+    assert any("Order: O-1001;" in e.text for e in result.evidence)
 
 
 # -- refusals ----------------------------------------------------------------------

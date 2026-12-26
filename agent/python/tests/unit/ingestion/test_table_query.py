@@ -121,7 +121,7 @@ def test_a_computed_answer_is_cited_recorded_and_not_written_by_the_model(fx):
     assert [c["system"] for c in fx.gw.generate_calls] == [TABLE_PLAN_SYSTEM_PROMPT]  # no answering call
     assert result.citations and all(c.citation_label in result.answer for c in result.citations)
     resolved = EvidenceResolver(fx.env.session_factory).resolve_many([c.chunk_id for c in result.citations])
-    assert {"1,250.50", "300.25", "North"} <= {e.text for e in resolved}
+    assert all(any(v in e.text for e in resolved) for v in ("1,250.50", "300.25", "North"))
     assert {g.chunk_id for g in result.evidence_grants} == {c.chunk_id for c in result.citations}
 
 

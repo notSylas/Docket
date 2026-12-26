@@ -50,7 +50,7 @@ pub fn same(a: &str, b: &str) -> bool {
     a == b || singular(a) == singular(b)
 }
 
-fn singular(word: &str) -> &str {
+pub fn singular(word: &str) -> &str {
     if word.len() > 4 {
         for ending in ["ches", "shes", "sses", "xes"] {
             if word.ends_with(ending) {

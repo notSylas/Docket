@@ -146,8 +146,9 @@ def format_location(
         return text + part
     if "record" in locator:
         uncertain = " (text encoding uncertain: characters may be wrong)" if locator.get("lossy") else ""
-        return (f"Location: {_clean(file_name)} > Record {_clean(locator['record'])}, "
-                f"column {_clean(locator.get('column_name', locator.get('column')))}" + uncertain + part)
+        column = locator.get("column_name", locator.get("column"))  # absent on a whole-row passage
+        column = "" if column is None else f", column {_clean(column)}"
+        return f"Location: {_clean(file_name)} > Record {_clean(locator['record'])}{column}" + uncertain + part
     if "line_start" in locator or "block" in locator:
         trail = locator.get("heading_path", [])
         text = f"Location: {_clean(file_name)}"

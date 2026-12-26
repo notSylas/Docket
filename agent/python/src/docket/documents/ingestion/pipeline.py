@@ -188,6 +188,7 @@ from docket.documents.parsing.recipes import (
     DEFAULT_SPLITTER,
     xlsx_recipe as build_xlsx_recipe,
     text_recipe as build_text_recipe,
+    csv_recipe,
 )
 from docket.documents.parsing import fast_text
 from docket.documents.parsing.xlsx_wrapper import XlsxParser
@@ -545,6 +546,8 @@ class IngestionPipeline:
             and self._settings.pdf_table_repair
         ):
             return repaired_pdf_recipe(self._recipes[family])
+        if family == FAMILY_TEXT and path is not None and Path(path).suffix.lower() == ".csv":
+            return csv_recipe(self._recipes[family])
         return self._recipes[family]
 
     def _current_recipe_ids(self, file_path: str | None) -> list[set[str]]:
@@ -555,7 +558,7 @@ class IngestionPipeline:
         recipe = self._recipes[family]
         if family == FAMILY_DOCLING and file_path and Path(file_path).suffix.lower() == ".pdf":
             return [{known.id} for known in pdf_recipes(recipe)]
-        return [{recipe.id}]
+        return [{self._recipe_for(family, file_path).id}]
 
     def _try_clone_duplicate(self, source_id: str, path: Path, evidence_version) -> int | None:
         """If another READY version holds identical bytes (a copy under a
@@ -1290,7 +1293,7 @@ class IngestionPipeline:
             recipe = self.tier1_recipe()
         else:
             parsed = None
-            recipe = self._recipes[family]
+            recipe = self._recipe_for(family, path)
         if family == FAMILY_TEXT:
             check_file_signature(path)
         parser = self._family_parser(family)

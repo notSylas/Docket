@@ -184,21 +184,27 @@ def link_workbook(record: dict, chunks: list[StoredChunk]) -> None:
             row["coverage"] = 1.0 if row["passages"] else 0.0
 
 
+def csv_columns(locator: dict) -> list:
+    """The columns a CSV passage holds: a row passage lists them; a library indexed earlier has one cell per passage."""
+    return locator.get("columns") or ([locator["column"]] if "column" in locator else [])
+
+
 def link_csv(record: dict, chunks: list[StoredChunk]) -> None:
     by_cell: dict[tuple[int, int], list[str]] = defaultdict(list)
     for chunk in chunks:
         if "record" in chunk.locator:
-            by_cell[chunk.locator["record"], chunk.locator["column"]].append(chunk.chunk_id)
+            for column in csv_columns(chunk.locator):
+                by_cell[chunk.locator["record"], column].append(chunk.chunk_id)
     for table in record["tables"]:
         table["header_passages"] = []
         if table["header_basis"] == "first_record":
-            table["header_passages"] = [
+            table["header_passages"] = list(dict.fromkeys(
                 p for column in table["columns"] for p in by_cell.get((int(table.get("header_record") or 1), column["index"] + 1), [])
-            ]
+            ))
         for row in table["rows"]:
             filled = [c for c in row["cells"] if str(c["value"]).strip()]
             found = [by_cell.get((c["locator"]["record"], c["locator"]["column"]), []) for c in filled]
-            row["passages"] = [p for ids in found for p in ids]
+            row["passages"] = list(dict.fromkeys(p for ids in found for p in ids))
             row["coverage"] = round(sum(map(bool, found)) / len(filled), 4) if filled else 1.0
 
 

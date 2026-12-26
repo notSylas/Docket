@@ -174,9 +174,9 @@ def test_csv_values_headers_and_locators_match_the_file(structured):
     assert derived["Due date"] == {"type": "date", "date": "2026-04-01"}
     assert derived["Code"] is None  # a code is not a quantity
     locations = {e.location for e in row.evidence}
-    assert "Location: invoices.csv > Record 3, column Amount" in locations
-    assert "Location: invoices.csv > Record 1, column Amount" in locations  # its heading
-    assert {"(300)", "Brenmoor Co", "Amount"} <= {e.text for e in row.evidence}
+    assert "Location: invoices.csv > Record 3" in locations
+    assert "Location: invoices.csv > Record 1" in locations  # its heading
+    assert all(any(v in e.text for e in row.evidence) for v in ("Amount: (300)", "Customer: Brenmoor Co", "Columns: "))
 
     # The same number written another way matches; a near one does not.
     assert [r.values["Invoice"] for r in structured.reader.rows([version], where={"Amount": "1250.50"})] == ["INV-001"]

@@ -400,6 +400,7 @@ fn sales() -> Table {
             name: String::new(),
             columns: columns.map(String::from).to_vec(),
             row_count: rows.len(),
+            terms: Default::default(),
         },
         rows: rows
             .iter()

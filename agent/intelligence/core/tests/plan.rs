@@ -29,6 +29,7 @@ fn table(source: &str, csv: &str) -> Table {
             name: String::new(),
             columns,
             row_count: rows.len(),
+            terms: Default::default(),
         },
         rows,
         plain_spreadsheet: false,

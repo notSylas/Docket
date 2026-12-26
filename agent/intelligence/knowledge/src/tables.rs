@@ -1,9 +1,10 @@
 //! Stored structured tables (`evidence_store/structure/v1/<version>.json`), read as `StructureReader.record` reads them:
 //! the version must be in the boundary and current, and the record must belong to exactly that content.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+use docket_core::plan::{singular, words};
 use docket_core::query::{FileReading, QueryError, Row, Table, TableInfo};
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::Value;
@@ -11,6 +12,8 @@ use serde_json::Value;
 use crate::reading;
 use crate::storage::{storage, Result};
 
+const MAX_TERMS: usize = 4000;
+const MAX_TERM_BYTES: usize = 40;
 const SCHEMA: &str = "docket.structure";
 const SCHEMA_VERSION: u32 = 1;
 /// The builder whose headings and units this layer reads (`documents/structure/build.py`, `import/structure.rs`).
@@ -98,7 +101,28 @@ fn info(record: &Value, version: &str, position: usize, table: &Value) -> Result
             .map(|c| text(&c["name"]))
             .collect(),
         row_count: list(table, "rows").len(),
+        terms: std::sync::Arc::new(terms(table)),
     })
+}
+
+/// The words of the rows' values, bounded, for choosing which tables a question is worth loading. Numbers are left out
+/// unless they name a year: a figure is what a question asks for, not what it names a table by.
+fn terms(table: &Value) -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for row in list(table, "rows") {
+        for cell in list(row, "cells") {
+            for word in words(&text(cell.get("joined_value").unwrap_or(&cell["value"]))) {
+                let year = word.len() == 4 && (word.starts_with("19") || word.starts_with("20"));
+                if (year || word.chars().any(char::is_alphabetic)) && word.len() <= MAX_TERM_BYTES {
+                    found.insert(singular(&word).to_string());
+                }
+                if found.len() >= MAX_TERMS {
+                    return found;
+                }
+            }
+        }
+    }
+    found
 }
 
 pub(crate) fn infos(record: &Value, version: &str) -> Result<Vec<TableInfo>> {
@@ -109,8 +133,9 @@ pub(crate) fn infos(record: &Value, version: &str) -> Result<Vec<TableInfo>> {
         .collect()
 }
 
-/// Each passage of the version with the column it holds, when its locator names one (CSV).
-fn chunk_locators(connection: &Connection, version: &str) -> Result<HashMap<String, Option<u64>>> {
+/// Each passage of the version with the columns it holds, when its locator names them (CSV): a row passage lists them,
+/// a library indexed earlier has one cell per passage.
+fn chunk_locators(connection: &Connection, version: &str) -> Result<HashMap<String, Vec<u64>>> {
     let mut statement = connection
         .prepare(
             "SELECT c.id, u.locator_json FROM chunks c JOIN evidence_units u ON u.id = c.evidence_unit_id \
@@ -120,13 +145,20 @@ fn chunk_locators(connection: &Connection, version: &str) -> Result<HashMap<Stri
     let rows = statement
         .query_map([version], |r| {
             let locator: Option<String> = r.get(1)?;
-            let column = locator
-                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-                .and_then(|l| l["column"].as_u64());
-            Ok((r.get(0)?, column))
+            let locator = locator.and_then(|t| serde_json::from_str::<Value>(&t).ok());
+            let columns = locator.map_or_else(Vec::new, |l| match l["columns"].as_array() {
+                Some(columns) => columns.iter().filter_map(Value::as_u64).collect(),
+                None => l["column"].as_u64().into_iter().collect(),
+            });
+            Ok((r.get(0)?, columns))
         })
         .map_err(storage)?;
     rows.collect::<std::result::Result<_, _>>().map_err(storage)
+}
+
+/// Whether the passage holds column `number` (counted from 1).
+fn holds(chunks: &HashMap<String, Vec<u64>>, passage: &str, number: Option<u64>) -> bool {
+    number.is_some_and(|n| chunks.get(passage).is_some_and(|c| c.contains(&n)))
 }
 
 /// The named table of this record, rows as printed. `None` when the record does not hold it.
@@ -191,7 +223,7 @@ pub(crate) fn table(
                 passages
                     .iter()
                     .filter_map(Value::as_str)
-                    .find(|p| number.is_some() && chunks.get(*p).is_some_and(|c| *c == number))
+                    .find(|p| holds(&chunks, p, number))
                     .map(str::to_string)
             } else {
                 first.map(str::to_string)
@@ -263,7 +295,7 @@ pub(crate) fn headings(
             list(table, "header_passages")
                 .iter()
                 .filter_map(Value::as_str)
-                .find(|p| number.is_some() && chunks.get(*p).is_some_and(|c| *c == number))
+                .find(|p| holds(&chunks, p, number))
                 .map(str::to_string)
         })
         .collect())

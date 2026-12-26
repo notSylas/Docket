@@ -86,6 +86,10 @@ pub struct TableInfo {
     pub name: String,
     pub columns: Vec<String>,
     pub row_count: usize,
+    /// The words of the rows' printed values (folded to the singular), to choose which tables are worth loading. Held
+    /// beside the listing only; never sent anywhere.
+    #[serde(skip)]
+    pub terms: std::sync::Arc<std::collections::BTreeSet<String>>,
 }
 
 /// One row as printed, with the passage that cites it.

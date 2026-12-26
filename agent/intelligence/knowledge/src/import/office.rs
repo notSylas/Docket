@@ -76,7 +76,7 @@ pub(crate) fn prepare(
             content_hash: unit.content_hash,
             kind: unit.unit_kind,
             locator_json: unit.locator_json,
-            cell: None,
+            cells: None,
         });
     }
     Ok(Prepared {

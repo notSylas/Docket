@@ -747,7 +747,8 @@ impl Store {
             Structure::None => return Ok(()),
             Structure::Csv(sheet) => {
                 let cells: Vec<(String, u64, u64)> = units()
-                    .filter_map(|(unit, id)| unit.cell.map(|(r, c)| (id.clone(), r, c)))
+                    .filter_map(|(unit, id)| Some((id, unit.cells.as_ref()?)))
+                    .flat_map(|(id, (r, columns))| columns.iter().map(|c| (id.clone(), *r, *c)))
                     .collect();
                 let encoding = prepared.decoded.as_ref().map_or("", |d| d.encoding);
                 structure::record(&identity, encoding, sheet, &cells)
