@@ -147,3 +147,14 @@ async fn a_follow_up_straight_after_resuming_stays_with_the_file_that_was_cited(
         .await;
     assert!(w.asked().pop().unwrap()["scope"].is_null());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn figures_the_person_never_typed_are_looked_for_in_the_documents() {
+    let w = resolver(&[]).await;
+    let mut wanted = goal("calculate", "", "");
+    wanted["value"] = json!("min(deposit 2900, fee 3200)");
+    w.will(wanted);
+    let asked = "Which is cheaper, the Orchard deposit or the annual fee?";
+    w.say("c1", asked).await;
+    assert_eq!(w.asked()[0]["question"], asked);
+}

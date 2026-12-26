@@ -1480,7 +1480,13 @@ impl Run<'_> {
             "recall" | "rephrase" => self.rephrase(turn, context).await,
             "list_documents" => self.list(turn).await,
             // "deposit + one_month_rent" is no sum: the figures are in their documents, which are asked instead.
-            "calculate" if !r.value.chars().any(|c| c.is_ascii_digit()) => {
+            // No figure to work with, or nothing the calculator can read for a question that typed none: the figures
+            // are in the documents ("which is cheaper, the deposit or the fee?").
+            "calculate"
+                if !r.value.chars().any(|c| c.is_ascii_digit())
+                    || (super::tools::evaluate(&r.value).is_err()
+                        && !turn.original.chars().any(|c| c.is_ascii_digit())) =>
+            {
                 let args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
                 self.ask(req, turn, context, args).await
             }
