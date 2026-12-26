@@ -19,6 +19,7 @@ mod cognition;
 mod compare;
 mod compose;
 pub mod computer;
+mod computer_chat;
 mod continuity;
 mod draft;
 pub mod embed;
@@ -51,6 +52,7 @@ mod tools;
 mod vault;
 pub mod visual;
 pub mod web;
+mod webread;
 mod work;
 mod workflows;
 pub mod workspace;
@@ -2211,6 +2213,12 @@ impl Run<'_> {
             return;
         }
         if self.view_turn(req, turn, &context).await {
+            return;
+        }
+        if self.computer_turn(turn).await {
+            return;
+        }
+        if self.page_turn(req, turn, &context).await {
             return;
         }
 

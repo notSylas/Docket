@@ -5,6 +5,20 @@ Two backends: the simulated `fixture`, and `linux-atspi` (src/linux_atspi.rs + h
 explicitly named disposable display and session bus. It uses accessibility actions only (no XTEST, no synthetic input) and
 takes no screenshot. See NOTICE for the step-hygiene attribution.
 
+## From chat
+
+With computer control on, fixed wording is read by code (kernel/computer_chat.rs), never by a model: "which windows can you
+control", "use the X window", "what is in the window", "click Save", "tick the Agree box", "type \"...\" into the Name field",
+"select Beta in the list", "scroll down", "stop controlling the window", "cancel that". Looking needs a selected window;
+every input becomes a proposal for the approval control. It needs actions on, and for the real backend:
+
+    DOCKET_KERNEL_ACTIONS=on  DOCKET_KERNEL_COMPUTER=linux-atspi  DOCKET_COMPUTER_DISPOSABLE=1
+    DOCKET_COMPUTER_DISPLAY=:N (N >= 10)  DOCKET_COMPUTER_DBUS=unix:...  DOCKET_COMPUTER_APPS=name,name
+
+`scroll` is one unit (most of a page) and is checked by the next hidden row coming into view. A click whose effect cannot
+be named in advance declares `window_changed`, and its report says that only a change was seen. Vertical lists only; a
+window with several lists, or a list whose rows are not exposed as list items, is not scrolled.
+
 ## Model (from the OpenSky comparison)
 1. Whole-batch validation before any step (`validate`): every problem is listed, not the first.
 2. Target identification: stable node id plus the role and name the planner saw (identity predicate), bound to the snapshot hash.

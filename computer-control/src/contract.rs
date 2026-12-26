@@ -244,6 +244,11 @@ pub enum Expectation {
         role: Role,
         name: String,
     },
+    /// Something in this window changed, or a window opened or closed. For a click whose effect cannot be named in
+    /// advance: it shows the click did something, not that it did what was wanted.
+    WindowChanged {
+        window_id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
