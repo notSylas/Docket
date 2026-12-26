@@ -33,6 +33,7 @@ async fn native(
         model: engine.clone(),
         search_first: false,
         document_first: false,
+        unverified_calc: false,
     }));
     let World {
         dir,

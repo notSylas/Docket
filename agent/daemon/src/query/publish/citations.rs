@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 
 pub const ABSTENTION: &str = "I don't know based on the available evidence.";
 
-fn repair_bare(mut answer: String, offered: &[Passage]) -> String {
+pub(super) fn repair_bare(mut answer: String, offered: &[Passage]) -> String {
     for p in offered {
         let label = &p.citation_label;
         let Some(bare) = label.strip_prefix('[').and_then(|l| l.strip_suffix(']')) else {

@@ -7,9 +7,10 @@ use super::publish::completeness::{self, Report};
 use super::publish::screen::{self, Screener};
 use super::publish::subject::{self, Subject, Verdict};
 use super::publish::table_rows::{self, NamedRows};
+use super::publish::unverified;
 use super::publish::{citations, notes, period, range_clause, reattribution};
 use super::publish::{publish_screened, showable, Published};
-use super::respond::{Cite, Outcome, Reply};
+use super::respond::{Cite, Outcome, Reply, Unverified};
 use docket_core::plan::faithful;
 use docket_core::query::{
     Boundary, Generation, Knowledge, ModelProvider, Passage, PassageContext, QueryError,
@@ -175,20 +176,24 @@ fn without_thinking(text: &str) -> &str {
     }
 }
 
+fn cite(p: &Passage) -> Cite {
+    Cite {
+        label: p.citation_label.clone(),
+        source_display_name: p.source_name.clone(),
+        chunk_id: p.chunk_id.clone(),
+        text: p.text.clone(),
+        source_id: p.source_id.clone(),
+        version_id: p.version_id.clone(),
+        document_id: p.document_id.clone(),
+    }
+}
+
 fn reply(published: Published, offered: &[Passage]) -> Reply {
     let citations = published
         .cited
         .iter()
         .filter_map(|id| offered.iter().find(|p| p.chunk_id == *id))
-        .map(|p| Cite {
-            label: p.citation_label.clone(),
-            source_display_name: p.source_name.clone(),
-            chunk_id: p.chunk_id.clone(),
-            text: p.text.clone(),
-            source_id: p.source_id.clone(),
-            version_id: p.version_id.clone(),
-            document_id: p.document_id.clone(),
-        })
+        .map(cite)
         .collect();
     let outcome = if published.clarification {
         Outcome::ClarificationRequired
@@ -209,6 +214,7 @@ fn reply(published: Published, offered: &[Passage]) -> Reply {
         warnings: published.warnings,
         resolved_value: None,
         completeness: None,
+        unverified: None,
     }
 }
 
@@ -227,6 +233,8 @@ pub struct Ask<'a> {
     pub boundary: &'a Boundary,
     /// No file was named or selected, so same-named sheets of different years are all in view.
     pub period_open: bool,
+    /// A refused calculation is offered beside the reply (`publish::unverified`).
+    pub unverified_calc: bool,
 }
 
 /// What a draft is judged against, owned so that the checks run off the async threads.
@@ -373,6 +381,34 @@ anything else is about a different subject."
         }
     }
 
+    /// The first of the drafts that may be shown as an unverified calculation.
+    fn unverified(
+        &self,
+        screener: &Screener,
+        drafts: &[(String, Published)],
+    ) -> Option<Unverified> {
+        let held = unverified::Held {
+            question: &self.question,
+            offered: &self.offered,
+            boundary: &self.boundary,
+            versions: &self.versions,
+            subjects: &self.subjects,
+        };
+        drafts.iter().find_map(|(draft, published)| {
+            let shown =
+                unverified::offer(screener, &held, without_thinking(draft), published).ok()?;
+            Some(Unverified {
+                answer: shown.answer,
+                citations: self
+                    .offered
+                    .iter()
+                    .filter(|p| shown.cited.contains(&p.chunk_id))
+                    .map(cite)
+                    .collect(),
+            })
+        })
+    }
+
     /// What the answer states that its citations do not bear out, after the answer.
     fn annotated(&self, mut reply: Reply) -> Reply {
         if !reply.abstained && !reply.violations.contains(&"prose_limited") {
@@ -498,6 +534,8 @@ pub async fn answer_timed(
     }
     let draft = ask.model.generate(&request).await?;
     checking();
+    // a draft cut at its length limit is not shown unverified
+    let cut = super::turn::read(|n| n.truncated);
     let judge = |draft: String| {
         let case = Arc::clone(&case);
         screen::off_thread(&screener, move |s| case.judge(s, &draft))
@@ -505,6 +543,10 @@ pub async fn answer_timed(
     let strayed = case.strays(&rows, &draft);
     let first = draft.clone();
     let (mut published, mut report) = judge(draft).await?;
+    let mut drafts: Vec<(String, Published)> = vec![];
+    if ask.unverified_calc && strayed.is_none() && !cut {
+        drafts.push((first.clone(), published.clone()));
+    }
     // One further generation at most, for the first of: a number taken from another row, an answer about another
     // subject, a draft not borne out as worded, an omitted document.
     let (instruction, wanted) = if let Some(strays) = &strayed {
@@ -529,7 +571,13 @@ pub async fn answer_timed(
         let generated = ask.model.generate(&request).await;
         regenerating(false);
         let again = match generated {
-            Ok(again) if case.strays(&rows, &again).is_none() => Some(judge(again).await?),
+            Ok(again) if case.strays(&rows, &again).is_none() => {
+                let judged = judge(again.clone()).await?;
+                if ask.unverified_calc && strayed.is_none() && !super::turn::read(|n| n.truncated) {
+                    drafts.push((again, judged.0.clone()));
+                }
+                Some(judged)
+            }
             Ok(_) => None,
             Err(stop @ (QueryError::Cancelled | QueryError::TimedOut)) => return Err(stop),
             Err(_) => None,
@@ -564,7 +612,20 @@ pub async fn answer_timed(
         }
         reply.completeness = Some(report.metadata());
     }
-    Ok(case.annotated(case.held_to_subject(reply)))
+    let mut reply = case.annotated(case.held_to_subject(reply));
+    // only in place of an answer the checks held back
+    if !drafts.is_empty()
+        && (reply.abstained
+            || reply
+                .violations
+                .iter()
+                .any(|v| UNPROVEN.contains(v) || *v == "answer_incomplete"))
+    {
+        let case = Arc::clone(&case);
+        reply.unverified =
+            screen::off_thread(&screener, move |s| case.unverified(s, &drafts)).await?;
+    }
+    Ok(reply)
 }
 
 #[cfg(test)]

@@ -60,6 +60,7 @@ async fn start(replies: &[&str]) -> (World, Arc<fakes::Script>) {
         model: model.clone(),
         search_first: false,
         document_first: false,
+        unverified_calc: false,
     }));
     let World {
         dir,

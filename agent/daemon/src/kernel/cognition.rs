@@ -1755,7 +1755,7 @@ impl Run<'_> {
         if last.action.is_some() || !matches!(last.grounding.as_str(), "model" | "web" | "memory") {
             turn.source_account = last.source_account.clone();
             turn.grounding = last.grounding.clone();
-            let same = format!("I keep that one in its exact words:\n{}", last.answer);
+            let same = format!("I keep that one in its exact words:\n{}", self.said(last));
             return self.end(turn, Status::Answered, &same);
         }
         let (grounding, citations) = (last.grounding.clone(), last.citations.clone());

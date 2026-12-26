@@ -138,6 +138,16 @@ fn find(screener: &Screener, answer: &str, cited: &[String], passages: &[Passage
     out
 }
 
+/// Whether another offered passage words one of the answer's figures otherwise.
+pub(crate) fn disputed(
+    screener: &Screener,
+    answer: &str,
+    cited: &[String],
+    passages: &[Passage],
+) -> bool {
+    !find(screener, answer, cited, passages).is_empty()
+}
+
 fn replaces(records: &[VersionRecord], newer: &str, older: &str) -> bool {
     records
         .iter()

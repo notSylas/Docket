@@ -44,6 +44,7 @@ async fn ask(library: Library, model: Faulty, question: &str) -> Value {
         model: Arc::new(model),
         search_first: false,
         document_first: false,
+        unverified_calc: false,
     };
     let request = AskRequest {
         question: question.into(),

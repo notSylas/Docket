@@ -51,6 +51,29 @@ pub struct Reply {
     pub resolved_value: Option<(String, Option<String>)>,
     /// Which of the required documents the answer used (`publish::completeness`).
     pub completeness: Option<Value>,
+    /// The refused calculation, labelled, beside the reply above (`publish::unverified`).
+    pub unverified: Option<Unverified>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Unverified {
+    pub answer: String,
+    pub citations: Vec<Cite>,
+}
+
+impl Cite {
+    fn json(&self, grant: bool) -> Value {
+        let mut out = json!({"label": self.label, "source_display_name": self.source_display_name,
+            "chunk_id": self.chunk_id, "excerpt": excerpt(&self.text)});
+        if grant {
+            out["source_id"] = json!(self.source_id);
+            out["evidence_version_id"] = json!(self.version_id);
+            if let Some(d) = self.document_id.as_deref().filter(|d| !d.is_empty()) {
+                out["document_id"] = json!(d);
+            }
+        }
+        out
+    }
 }
 
 /// Line structure kept, runs of spaces collapsed, blank lines dropped, bounded (as `excerpt_text` in the worker).
@@ -77,6 +100,7 @@ impl Reply {
             warnings: vec![],
             resolved_value: None,
             completeness: None,
+            unverified: None,
         }
     }
 
@@ -86,22 +110,11 @@ impl Reply {
     }
 
     pub fn into_json(self, scope_file_count: Option<usize>, timings: Value) -> Value {
+        // Evidence grants only for an answer that was given.
         let citations: Vec<Value> = self
             .citations
             .iter()
-            .map(|c| {
-                let mut out = json!({"label": c.label, "source_display_name": c.source_display_name,
-                    "chunk_id": c.chunk_id, "excerpt": excerpt(&c.text)});
-                // Evidence grants only for an answer that was given.
-                if !self.abstained {
-                    out["source_id"] = json!(c.source_id);
-                    out["evidence_version_id"] = json!(c.version_id);
-                    if let Some(d) = c.document_id.as_deref().filter(|d| !d.is_empty()) {
-                        out["document_id"] = json!(d);
-                    }
-                }
-                out
-            })
+            .map(|c| c.json(!self.abstained))
             .collect();
         let mut out = Map::new();
         out.insert("answer".into(), json!(self.answer));
@@ -109,6 +122,13 @@ impl Reply {
         out.insert("answer_outcome".into(), json!(self.outcome.code()));
         out.insert("citations".into(), json!(citations));
         out.insert("timings".into(), timings);
+        if let Some(u) = &self.unverified {
+            let cited: Vec<Value> = u.citations.iter().map(|c| c.json(true)).collect();
+            out.insert(
+                "unverified".into(),
+                json!({"answer": u.answer, "citations": cited}),
+            );
+        }
         if let Some(reason) = self.abstention_reason {
             out.insert("abstention_reason".into(), json!(reason));
         }

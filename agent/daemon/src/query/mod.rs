@@ -72,6 +72,8 @@ pub fn document_first() -> bool {
     std::env::var(DOCUMENT_FIRST_ENV).is_ok_and(|v| v == "on")
 }
 
+pub use publish::unverified::{enabled as unverified_calc, ENV as UNVERIFIED_CALC_ENV};
+
 /// The parts of a native question.
 #[derive(Clone)]
 pub struct NativeQuery {
@@ -82,6 +84,8 @@ pub struct NativeQuery {
     pub search_first: bool,
     /// See [`DOCUMENT_FIRST_ENV`].
     pub document_first: bool,
+    /// See [`UNVERIFIED_CALC_ENV`].
+    pub unverified_calc: bool,
 }
 
 #[derive(Clone)]
@@ -123,5 +127,6 @@ fn native_from_env() -> Result<NativeQuery, String> {
         model: Arc::new(model),
         search_first: search_first(),
         document_first: document_first(),
+        unverified_calc: unverified_calc(),
     })
 }
