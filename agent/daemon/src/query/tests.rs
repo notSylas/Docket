@@ -2,6 +2,7 @@
 //! must stay at zero.
 
 use super::fakes::{passage, Library, Script};
+use super::publish::{publish, Published};
 use super::{NativeQuery, QueryExecution};
 use crate::tasks::{Pull, Registry, Tasks};
 use crate::worker::WorkerHandle;
@@ -654,4 +655,183 @@ async fn a_table_without_the_branch_asked_gives_no_figure_from_another() {
             "{question}: {answer:?}"
         );
     }
+}
+
+/// A text passage beside the sales table, in a file of its own.
+fn lease_beside_sales() -> Arc<Library> {
+    let mut lease = passage(
+        "lease",
+        "v2",
+        "## Deposit The Tenant shall pay a rent deposit of GBP 21,000.",
+    );
+    lease.source_name = "lease_marlow_street.docx".into();
+    lease.section = Some("Section: Commercial Lease - 14 Marlow Street > Deposit".into());
+    let mut lib = Library::with(vec![lease]);
+    lib.versions.lock().unwrap().push("v1".into());
+    lib.tables = vec![sales()];
+    Arc::new(lib)
+}
+
+#[tokio::test]
+async fn a_text_question_the_table_route_cannot_match_is_answered_from_the_text() {
+    let model = Arc::new(Script::saying(&[
+        "The Tenant shall pay a rent deposit of GBP 21,000. [policy.txt #lease]",
+    ]));
+    let done = run_with(
+        lease_beside_sales(),
+        model.clone(),
+        ask("What is the net sales deposit for 14 Marlow Street?"),
+        5000,
+        None,
+    )
+    .await;
+    let r = done.result.unwrap();
+    assert!(!r.abstained, "{}", r.answer);
+    assert!(r.answer.contains("21,000"), "{}", r.answer);
+    assert_eq!(model.calls.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn the_table_reply_stands_when_the_text_does_not_settle_it() {
+    for draft in [
+        "I don't know based on the available evidence.",
+        "The deposit is GBP 99,000. [policy.txt #lease]",
+    ] {
+        let r = run(
+            lease_beside_sales(),
+            &[draft, draft],
+            ask("What is the total net sales for Atlantis?"),
+        )
+        .await;
+        assert!(r.abstained && r.citations.is_empty(), "{}", r.answer);
+        assert!(
+            matches!(
+                r.answer_outcome.as_deref(),
+                Some("clarification_required" | "unsupported_operation")
+            ),
+            "{}",
+            r.answer
+        );
+        assert!(!r.answer.contains("99,000"), "{}", r.answer);
+    }
+}
+
+#[tokio::test]
+async fn a_calculation_that_falls_back_to_text_never_reads_table_rows() {
+    let mut row = passage("chk_0", "v1", "Month: January; Region: North; Net: 90");
+    row.source_name = "sales.csv".into();
+    let mut lib = Library::with(vec![row]);
+    lib.tables = vec![sales()];
+    let model = Arc::new(Script::saying(&["The median is 90. [policy.txt #chk_0]"]));
+    let done = run_with(
+        Arc::new(lib),
+        model.clone(),
+        ask("What is the median net sales?"),
+        5000,
+        None,
+    )
+    .await;
+    let r = done.result.unwrap();
+    assert!(r.abstained, "{}", r.answer);
+    assert_eq!(model.calls.load(Ordering::SeqCst), 0);
+}
+
+fn contract(chunk: &str, version: &str, section: &str, text: &str) -> Passage {
+    let mut p = passage(chunk, version, text);
+    p.source_name = format!("{version}.docx");
+    p.section = Some(format!("Section: {section}"));
+    p
+}
+
+fn published(question: &str, draft: &str, offered: &[Passage], title: &str) -> Published {
+    let boundary = Boundary {
+        version_ids: offered.iter().map(|p| p.version_id.clone()).collect(),
+    };
+    let versions: Vec<VersionRecord> = offered
+        .iter()
+        .map(|p| VersionRecord {
+            version_id: p.version_id.clone(),
+            titles: title.into(),
+            ..VersionRecord::default()
+        })
+        .collect();
+    publish(question, draft, offered, &boundary, &versions)
+}
+
+const DEPOSIT: &str = "## Deposit The Tenant shall pay a rent deposit of GBP 21,000.";
+
+#[test]
+fn a_heading_that_names_the_subject_binds_the_figure_under_it() {
+    let lease = contract(
+        "a",
+        "v1",
+        "Commercial Lease - 14 Marlow Street > Deposit",
+        DEPOSIT,
+    );
+    let out = published(
+        "How much is the deposit for 14 Marlow Street?",
+        "The Tenant shall pay a rent deposit of GBP 21,000. [policy.txt #a]",
+        &[lease],
+        "",
+    );
+    assert!(out.violations.is_empty(), "{out:?}");
+    assert!(out.answer.contains("21,000"));
+}
+
+#[test]
+fn a_stored_title_names_the_subject_of_a_file_whose_headings_do_not() {
+    let text = "## Charges The Customer shall pay a monthly charge of GBP 6,900.";
+    let question = "What is the monthly charge under the Coppergate Security agreement?";
+    let draft = "The Customer shall pay a monthly charge of GBP 6,900. [policy.txt #a]";
+    let passage = contract("a", "coppergate", "Charges (page 1)", text);
+    let titled = published(
+        question,
+        draft,
+        std::slice::from_ref(&passage),
+        "Agreement - Coppergate Security",
+    );
+    assert!(!titled.abstained, "{titled:?}");
+    let untitled = published(question, draft, &[passage], "");
+    assert!(untitled.abstained, "{untitled:?}");
+}
+
+#[test]
+fn a_similar_contract_still_gives_no_figure_for_the_one_asked() {
+    let question = "How much is the deposit for 14 Marlow Street?";
+    for section in [
+        "Commercial Lease - Unit 6 Tanner Yard > Deposit",
+        // shares a word of the name
+        "Commercial Lease - 14 Harbour Street > Deposit",
+        // the same street, another number
+        "Commercial Lease - 9 Marlow Street > Deposit",
+    ] {
+        let other = contract("b", "v2", section, DEPOSIT);
+        let out = published(
+            question,
+            "The Tenant shall pay a rent deposit of GBP 21,000. [policy.txt #b]",
+            &[other],
+            "",
+        );
+        assert!(
+            out.abstained && !out.answer.contains("21,000"),
+            "{section}: {out:?}"
+        );
+    }
+}
+
+#[test]
+fn a_heading_lends_no_figure_to_another_subject_named_in_the_body() {
+    let lease = contract(
+        "a",
+        "v1",
+        "Commercial Lease - 14 Marlow Street > Deposit",
+        "## Deposit The deposit held for Tanner Yard is GBP 14,400.",
+    );
+    let out = published(
+        "How much is the deposit for 14 Marlow Street?",
+        "The deposit is GBP 14,400. [policy.txt #a]",
+        &[lease],
+        "",
+    );
+    assert!(out.abstained, "{out:?}");
 }

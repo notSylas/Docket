@@ -11,6 +11,7 @@ use super::{
     context, contradiction, discussed, investigate, prose, retrieve, structured, turn, NativeQuery,
 };
 use crate::worker::CancelToken;
+use docket_core::plan::calculates;
 use docket_core::query::{Boundary, Knowledge, Passage, QueryError, ScopeRequest};
 use docket_proto::api::{AskRequest, Phase, Turn as HistoryTurn};
 use serde_json::{json, Value};
@@ -188,30 +189,54 @@ impl Turn<'_> {
             self.question.follows.is_some(),
             &focus,
         )
-        .await?;
+        .await;
+        // a model that picks none of the readings offered has said the tables do not answer this
+        let route = match route {
+            Err(QueryError::Unsupported(what)) => planner::Route::Unsupported(what),
+            route => route?,
+        };
         turn::trace(
             "turn",
             || json!({"question": question, "standalone": standalone, "versions": boundary.version_ids}),
         );
         match route {
             // both may repeat column names, row labels and values from the documents
-            Route::Clarify(text) => Ok(Reply::abstain(
-                if showable(&text) {
-                    text
+            Route::Clarify {
+                text,
+                text_may_answer,
+            } => {
+                let asked_back = Reply::abstain(
+                    if showable(&text) {
+                        text
+                    } else {
+                        "Name the column, the rows and the period you mean in the question itself."
+                            .to_string()
+                    },
+                    Outcome::ClarificationRequired,
+                );
+                if !text_may_answer {
+                    return Ok(asked_back);
+                }
+                self.or_from_text(Ok(asked_back), &history, standalone.as_deref(), &focus)
+                    .await
+            }
+            Route::Unsupported(what) => {
+                let refused = Err(QueryError::Unsupported(if showable(&what) {
+                    what
                 } else {
-                    "Name the column, the rows and the period you mean in the question itself."
-                        .to_string()
-                },
-                Outcome::ClarificationRequired,
-            )),
-            Route::Unsupported(what) => Err(QueryError::Unsupported(if showable(&what) {
-                what
-            } else {
-                "this calculation over these tables".to_string()
-            })),
+                    "this calculation over these tables".to_string()
+                }));
+                self.or_from_text(refused, &history, standalone.as_deref(), &focus)
+                    .await
+            }
             Route::Table(planned) => {
                 self.clock.enter("compute");
                 let mut reply = structured::answer(&planned.0, &planned.1, boundary);
+                if reply.abstained && reply.outcome != Outcome::AuthorizationFailure {
+                    return self
+                        .or_from_text(Ok(reply), &history, standalone.as_deref(), &focus)
+                        .await;
+                }
                 if let Some(read_as) = turn::read(|n| n.read_as.clone()) {
                     if !reply.abstained && showable(&read_as) {
                         reply.answer = format!("{}\nRead as: {read_as}", reply.answer);
@@ -246,6 +271,81 @@ impl Turn<'_> {
                 }
             }
         }
+    }
+
+    /// What the tables could not answer is searched for in the text and answered like any other question, under the same
+    /// checks. `from_tables` stands unless that gives a cited answer. A figure to be worked out from several rows is never
+    /// left to the model: for such a question no table passage is read.
+    async fn or_from_text(
+        &self,
+        from_tables: Result<Reply, QueryError>,
+        history: &[HistoryTurn],
+        standalone: Option<&str>,
+        focus: &context::Focus,
+    ) -> Result<Reply, QueryError> {
+        self.clock.enter("search");
+        let question = &self.question.text;
+        let found = retrieve::search(
+            self.knowledge,
+            self.native.model.as_ref(),
+            question,
+            standalone,
+            focus,
+        )
+        .await?;
+        let Some(mut passages) = found else {
+            return from_tables;
+        };
+        if calculates(question) || standalone.is_some_and(calculates) {
+            passages = self.without_tables(passages, &focus.boundary).await?;
+        }
+        if passages.is_empty() {
+            return from_tables;
+        }
+        match self
+            .investigated(history, passages, standalone, focus)
+            .await
+        {
+            Ok(reply) if !reply.abstained && !reply.citations.is_empty() => Ok(reply),
+            Err(
+                stop @ (QueryError::Cancelled | QueryError::TimedOut | QueryError::Unauthorized),
+            ) => Err(stop),
+            _ => {
+                turn::note(|n| n.closest.clear());
+                from_tables
+            }
+        }
+    }
+
+    /// The passages that are not spreadsheets and hold no row of a stored table.
+    async fn without_tables(
+        &self,
+        passages: Vec<Passage>,
+        boundary: &Boundary,
+    ) -> Result<Vec<Passage>, QueryError> {
+        let mut spreadsheets = std::collections::BTreeSet::new();
+        let mut rows = std::collections::BTreeSet::new();
+        for info in self.knowledge.tables(boundary).await? {
+            if !passages.iter().any(|p| p.version_id == info.version_id) {
+                continue;
+            }
+            let name = info.source_name.to_lowercase();
+            if [".csv", ".tsv", ".xlsx", ".xls", ".ods"]
+                .iter()
+                .any(|e| name.ends_with(e))
+            {
+                spreadsheets.insert(info.version_id);
+                continue;
+            }
+            for row in self.knowledge.table(&info.table_id, boundary).await?.rows {
+                rows.extend(row.chunk_id);
+                rows.extend(row.cell_chunk_ids.into_iter().flatten());
+            }
+        }
+        Ok(passages
+            .into_iter()
+            .filter(|p| !spreadsheets.contains(&p.version_id) && !rows.contains(&p.chunk_id))
+            .collect())
     }
 
     /// Prose over the single-pass evidence, after the further searches the wording calls for.
