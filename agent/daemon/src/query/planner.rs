@@ -19,8 +19,12 @@ pub enum Route {
     /// so that no table cell reaches the model.
     Text(Vec<Passage>),
     Table(Box<(Plan, Table)>),
-    /// The question has several readings; the text asks which.
-    Clarify(String),
+    /// The question has several readings; the text asks which. When `text_may_answer`, the tables could not be matched to
+    /// it, and it may not be a table question at all.
+    Clarify {
+        text: String,
+        text_may_answer: bool,
+    },
     /// A calculation this build cannot do. It is never answered from prose instead.
     Unsupported(String),
 }
@@ -121,6 +125,8 @@ pub async fn route(
     {
         return Ok(Route::Text(passages));
     }
+    // a follow-up that cannot be read for certain is asked back: searching its fragment would guess what was meant
+    let mut text_may_answer = true;
     // Words that only continue an earlier question are never computed or chosen from on their own.
     let reads = |d: &Decision| matches!(d, Decision::Plan(_) | Decision::Choose(_));
     let second = standalone.map(|reworded| (reworded, decide(reworded, &tables)));
@@ -133,6 +139,7 @@ pub async fn route(
                 decision = second;
             }
             _ if reads(&decision) => {
+                text_may_answer = false;
                 decision = Decision::Clarify(
                     "this follows an earlier question and I could not tell how; ask it in full"
                         .into(),
@@ -165,6 +172,7 @@ pub async fn route(
                             return Ok(Route::Text(passages));
                         }
                     }
+                    text_may_answer = false;
                     Decision::Clarify("this follow-up can be read in more than one way".into())
                 }
             };
@@ -186,7 +194,10 @@ pub async fn route(
     Ok(match decision {
         Decision::NotApplicable => headerless_scope(question, &tables, &boundary.version_ids)
             .map_or(Route::Prose, Route::Unsupported),
-        Decision::Clarify(text) => Route::Clarify(ask_back(&text, &tables)),
+        Decision::Clarify(text) => Route::Clarify {
+            text: ask_back(&text, &tables),
+            text_may_answer,
+        },
         Decision::Unsupported(text) => Route::Unsupported(text),
         Decision::Choose(_) => Route::Unsupported("no single reading could be chosen".into()),
         Decision::Plan(plan) => match tables

@@ -93,6 +93,20 @@ pub fn unsupported(word: &str) -> Option<&'static str> {
     })
 }
 
+/// The question asks for something worked out from several figures: a total, average, count, extreme or comparison.
+pub fn calculates(question: &str) -> bool {
+    let words: Vec<String> = question
+        .to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_string)
+        .collect();
+    cues(&words, &mut vec![false; words.len()]).any()
+        || words
+            .iter()
+            .any(|w| unsupported(w) == Some("that calculation is not supported"))
+}
+
 /// Words that ask for text rather than a figure.
 pub fn prose(word: &str) -> bool {
     matches!(
