@@ -57,7 +57,7 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
   const placed = new Map<string, Proposal[]>();
   const loose: Proposal[] = [];
   for (const p of proposals) {
-    const turn = [...turns].reverse().find(t => t.done && t.answer.trim().startsWith(p.asks.trim()));
+    const turn = [...turns].reverse().find(t => t.done && t.answer.includes(p.asks.trim()));
     if (turn) placed.set(turn.requestId, [...(placed.get(turn.requestId) ?? []), p]); else loose.push(p);
   }
   const open = actions.filter(a => OPEN_ACTIONS.includes(a.state)), finished = actions.filter(a => !OPEN_ACTIONS.includes(a.state));
