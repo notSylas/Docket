@@ -43,10 +43,19 @@ struct PlayState {
     flush_requested: Option<Instant>,
     /// Run lengths of the queue, front first, with whether each run is uninterruptible. Always sums to `queue.len()`.
     runs: VecDeque<(usize, bool)>,
+    /// The turn these two counts belong to: samples queued for it, and samples the device has taken.
+    counted: u64,
+    pushed: u64,
+    played: u64,
+    /// `played` when the turn was flushed: what plays on after that is not the reply being heard.
+    cut: Option<u64>,
+    /// The turn before, and how much of it was heard.
+    before: (u64, u64),
 }
 
 impl PlayState {
     fn add_run(&mut self, len: usize, protected: bool) {
+        self.pushed += len as u64;
         if len == 0 {
             return;
         }
@@ -131,7 +140,8 @@ impl Player {
         self.duck(false);
         let mut s = self.state.lock().unwrap();
         // Only uninterruptible audio from an earlier turn plays on into this one.
-        let mut next = PlayState { turn, open: true, ..Default::default() };
+        let before = (s.counted, s.cut.unwrap_or(s.played));
+        let mut next = PlayState { turn, open: true, counted: turn, before, ..Default::default() };
         let kept = std::mem::take(&mut s.queue);
         let runs = std::mem::take(&mut s.runs);
         let mut at = 0;
@@ -188,6 +198,24 @@ impl Player {
         self.state.lock().unwrap().queue.len()
     }
 
+    /// Where the next audio of `turn` will start, counted from the turn's beginning.
+    pub fn pushed(&self, turn: u64) -> u64 {
+        let s = self.state.lock().unwrap();
+        if s.counted == turn { s.pushed } else { 0 }
+    }
+
+    /// How far into `turn`'s audio the device got before it was stopped.
+    pub fn heard_through(&self, turn: u64) -> u64 {
+        let s = self.state.lock().unwrap();
+        if s.counted == turn {
+            s.cut.unwrap_or(s.played)
+        } else if s.before.0 == turn {
+            s.before.1
+        } else {
+            0
+        }
+    }
+
     pub fn close(&self, turn: u64) {
         let mut s = self.state.lock().unwrap();
         if s.turn == turn {
@@ -208,6 +236,8 @@ impl Player {
     fn flush_with(&self, everything: bool) {
         self.duck(false);
         let mut s = self.state.lock().unwrap();
+        let played = s.played;
+        s.cut.get_or_insert(played);
         if everything {
             self.stops.fetch_add(1, Ordering::SeqCst);
             s.queue.clear();
@@ -254,6 +284,7 @@ impl Player {
             return;
         }
         let n = out.len().min(s.queue.len());
+        s.played += n as u64;
         let level = if self.ducked.load(std::sync::atomic::Ordering::Relaxed) { 0.25 } else { 1.0 };
         for (i, v) in s.queue.drain(..n).enumerate() {
             out[i] = v * level;

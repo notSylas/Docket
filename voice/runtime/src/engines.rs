@@ -1,9 +1,9 @@
 //! Interchangeable speech-to-text, text-to-speech and answering engines.
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::path::Path;
 use std::process::Command;
 
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use docket_proto::api::{AskResult, Phase};
 
@@ -31,18 +31,13 @@ pub trait TtsEngine: Send + Sync {
     fn synthesize(&self, text: &str, cancel: &Cancel, sink: &mut dyn FnMut(&[f32]) -> bool) -> anyhow::Result<()>;
 }
 
-/// The seam where the authorized Docket pipeline must plug in, so that voice and typed questions share one path.
+/// Where a request is answered. In the product this is the daemon's kernel: voice has no assistant of its own.
 pub trait Answerer: Send + Sync {
     /// Names the user may say that the recognizers should be checked against (authorized documents).
     fn vocabulary(&self) -> Vec<String> {
         Vec::new()
     }
-    fn answer(&self, history: &[(String, String)], question: &str, cancel: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome>;
-    /// True when the answerer keeps the conversation itself: the runtime then makes no offers, replays nothing and
-    /// keeps no history of its own.
-    fn owns_conversation(&self) -> bool {
-        false
-    }
+    fn answer(&self, question: &str, cancel: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome>;
     /// What the recogniser delivered for the request about to be answered; None for typed text. Always said right before
     /// `answer`, so that nothing from an utterance that went no further is attached to a later request.
     fn heard(&self, _heard: Option<Value>) {}
@@ -51,15 +46,12 @@ pub trait Answerer: Send + Sync {
     fn context_stamp(&self) -> String {
         String::new()
     }
-    /// The current state of the named documents, or None when any of them can no longer be used (or that cannot be checked).
-    /// An answer is repeated only if this is unchanged since it was given.
-    fn evidence_stamp(&self, _names: &[String]) -> Option<String> {
-        Some(String::new())
-    }
+    /// What of the last answer reached the loudspeaker, and whether all of it did. Only an annotation of that turn.
+    fn spoke(&self, _words: &str, _completed: bool) {}
 }
 
 pub enum Progress<'a> {
-    /// Text that may be spoken as it arrives. The Docket answerer never sends this: its partial text is unvalidated.
+    /// Text that may be spoken as it arrives: whole sentences the daemon has already checked.
     Token(&'a str),
     Phase(Phase),
 }
@@ -67,7 +59,7 @@ pub enum Progress<'a> {
 #[derive(Default)]
 pub struct Outcome {
     pub meta: Value,
-    /// A final, validated answer to be spoken as a whole. `None` for streamed chat answers.
+    /// A final, validated answer to be spoken as a whole. `None` when nothing is to be said.
     pub verified: Option<Box<AskResult>>,
     /// Short prompts that ask the person to approve something. Spoken after the answer and uninterruptible once
     /// begun: talking over one does not skip the question, an explicit "stop" does.
@@ -557,100 +549,9 @@ impl TtsEngine for LazyTts {
     }
 }
 
-const SYSTEM: &str = "You are the voice of a local assistant demo. Reply in plain spoken English, at most three short sentences, \
-no markdown, no lists. You cannot see any of the user's documents here; if asked about their files or figures, say so.";
-
-pub struct Ollama {
-    model: String,
-    reasoning: String,
-}
-
-impl Ollama {
-    pub fn new(model: String, reasoning: String) -> Self {
-        Self { model, reasoning }
-    }
-
-    /// The server's description of the model (not a generation). `None` when it cannot be had.
-    fn show(&self, cancel: &Cancel) -> Option<Value> {
-        let body = json!({"model": self.model}).to_string();
-        let mut text = String::new();
-        http::request(11434, "POST", "/api/show", "application/json", body.as_bytes(), Some(cancel)).ok()?.read_to_string(&mut text).ok()?;
-        serde_json::from_str(&text).ok()
-    }
-}
-
-/// A direct model call is made only when a number of them has been authorized and there is a ledger to count them in.
-pub fn authorized_ledger(log: Option<std::ffi::OsString>, cap: Option<String>) -> anyhow::Result<(std::path::PathBuf, usize)> {
-    match (log.filter(|l| !l.is_empty()), cap.and_then(|c| c.trim().parse().ok())) {
-        (Some(log), Some(cap)) => Ok((log.into(), cap)),
-        _ => anyhow::bail!("model calls are not authorized: set ALPHA_GEN_LOG (the ledger) and ALPHA_GEN_CAP (the number allowed)"),
-    }
-}
-
-/// The same ledger the kernel and the worker write: one line before the request is made.
-fn reserve(model: &str) -> anyhow::Result<()> {
-    use std::io::Seek;
-    let (log, cap) = authorized_ledger(std::env::var_os("ALPHA_GEN_LOG"), std::env::var("ALPHA_GEN_CAP").ok())?;
-    let mut f = std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?;
-    f.lock()?;
-    let mut text = String::new();
-    f.seek(std::io::SeekFrom::Start(0))?;
-    f.read_to_string(&mut text)?;
-    let used = text.lines().filter(|l| !l.trim().is_empty()).count();
-    anyhow::ensure!(used < cap, "the generation cap is reached");
-    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs_f64();
-    writeln!(f, "{}", json!({"n": used + 1, "t": t, "model": model, "by": "voice"}))?;
-    Ok(())
-}
-
-impl Answerer for Ollama {
-    fn answer(&self, history: &[(String, String)], question: &str, cancel: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
-        let mut messages = vec![json!({"role": "system", "content": SYSTEM})];
-        for (q, a) in history {
-            messages.push(json!({"role": "user", "content": q}));
-            messages.push(json!({"role": "assistant", "content": a}));
-        }
-        messages.push(json!({"role": "user", "content": question}));
-        let (think, room) = crate::settings::think(&self.model, self.show(cancel).as_ref(), &self.reasoning);
-        let body = json!({"model": self.model, "messages": messages, "stream": true, "think": think, "keep_alive": "10m",
-                          "options": {"num_predict": 220 + room, "num_ctx": 4096 + room}}).to_string();
-        reserve(&self.model)?;
-        let r = http::request(11434, "POST", "/api/chat", "application/json", body.as_bytes(), Some(cancel))?;
-        for line in BufReader::new(r).lines() {
-            let v: Value = serde_json::from_str(&line?)?;
-            if cancel.is_cancelled() {
-                break;
-            }
-            if let Some(e) = v["error"].as_str() {
-                anyhow::bail!("ollama: {e}");
-            }
-            if let Some(t) = v["message"]["content"].as_str() {
-                if !t.is_empty() {
-                    on(Progress::Token(t));
-                }
-            }
-            if v["done"].as_bool() == Some(true) {
-                let tps = v["eval_count"].as_f64().zip(v["eval_duration"].as_f64()).map(|(c, d)| c / d * 1e9);
-                return Ok(Outcome { meta: json!({"eval_count": v["eval_count"], "tok_per_s": tps}), verified: None, ..Default::default() });
-            }
-        }
-        anyhow::ensure!(cancel.is_cancelled(), "ollama stream ended early");
-        Ok(Outcome::default())
-    }
-}
-
 #[cfg(test)]
 mod stt_choice_tests {
     use super::*;
-
-    #[test]
-    fn model_calls_need_both_a_ledger_and_an_authorized_number() {
-        assert!(authorized_ledger(None, None).is_err());
-        assert!(authorized_ledger(Some("x.jsonl".into()), None).is_err());
-        assert!(authorized_ledger(None, Some("3".into())).is_err());
-        assert!(authorized_ledger(Some("x.jsonl".into()), Some("many".into())).is_err());
-        assert_eq!(authorized_ledger(Some("x.jsonl".into()), Some("3".into())).unwrap().1, 3);
-    }
 
     #[test]
     fn a_voice_that_is_not_needed_is_not_loaded() {
@@ -712,6 +613,7 @@ Quiet(int(sys.argv[2]), H).serve_forever()
         let mut other = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
         other.write_all(b"POST /tts HTTP/1.1\r\nContent-Length: 1\r\nConnection: close\r\n\r\nx").unwrap();
         let mut status = String::new();
+        use std::io::{BufRead, BufReader};
         BufReader::new(other).read_line(&mut status).unwrap();
         assert!(status.contains("403"), "{status}");
     }

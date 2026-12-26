@@ -49,11 +49,7 @@ struct Brain {
     asked: Mutex<Vec<String>>,
 }
 impl Answerer for Brain {
-    fn owns_conversation(&self) -> bool {
-        true
-    }
-    fn answer(&self, history: &[(String, String)], q: &str, _c: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
-        let _ = history;
+    fn answer(&self, q: &str, _c: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
         self.asked.lock().unwrap().push(q.to_string());
         on(Progress::Phase(docket_proto::api::Phase::Retrieving));
         Ok(Outcome { meta: json!({}), verified: Some(Box::new(AskResult { answer: "The notice period is thirty days.".into(), ..Default::default() })),
@@ -66,9 +62,9 @@ fn core(brain: Brain) -> Option<Arc<Core>> {
     Some(Arc::new(Core {
         root, events: Events::new(None, false).unwrap(), player: Arc::new(Player::new(16000)), stats: Arc::new(DeviceStats::default()),
         stt: Box::new(Stt("what is the notice period in the contract")), checker: None, tts: Box::new(Tts), brain: Box::new(brain),
-        history: Mutex::new(vec![]), confirm: Confirm::Never, awaiting: Mutex::new(None), unfinished: AtomicBool::new(false),
-        confirm_rounds: Default::default(), sleep: AtomicBool::new(false), last_sources: Mutex::new(vec![]), proactivity: "off".into(),
-        offer: Mutex::new(None), offered: Mutex::new(vec![]), last_result: Mutex::new(None), voiced: Default::default(),
+        confirm: Confirm::Never, awaiting: Mutex::new(None), unfinished: AtomicBool::new(false),
+        confirm_rounds: Default::default(), sleep: AtomicBool::new(false), last_sources: Mutex::new(vec![]),
+        voiced: Default::default(),
         assistant: "Docket".into(), wake_names: vec![], spot_names: vec![], hearing: AtomicBool::new(false),
         named_interrupt: Default::default(), pressed: Default::default(), doubtful: Default::default(), deafen: Default::default(), cut_off: Default::default(), push_to_talk: Default::default(),
         clarifying: Default::default(), chiming: Default::default(), speak_replies: AtomicBool::new(true), wait_playback: true, capture: None,
@@ -514,10 +510,7 @@ struct Drafting {
     answer: &'static str,
 }
 impl Answerer for Drafting {
-    fn owns_conversation(&self) -> bool {
-        true
-    }
-    fn answer(&self, _h: &[(String, String)], _q: &str, _c: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+    fn answer(&self, _q: &str, _c: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
         on(Progress::Token(self.drafted));
         Ok(Outcome { verified: Some(Box::new(AskResult { answer: self.answer.into(), ..Default::default() })), said: self.drafted.into(), ..Default::default() })
     }
@@ -609,13 +602,10 @@ fn turning_spoken_replies_off_stops_the_synthesis_in_progress() {
 /// Notes what it was told the recogniser delivered, request by request.
 struct Heard(Arc<Mutex<Vec<bool>>>);
 impl Answerer for Heard {
-    fn owns_conversation(&self) -> bool {
-        true
-    }
     fn heard(&self, heard: Option<serde_json::Value>) {
         self.0.lock().unwrap().push(heard.is_some());
     }
-    fn answer(&self, _h: &[(String, String)], _q: &str, _c: &Cancel, _on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+    fn answer(&self, _q: &str, _c: &Cancel, _on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
         Ok(Outcome::default())
     }
 }
@@ -635,6 +625,54 @@ fn what_was_heard_is_attached_only_to_the_request_it_belongs_to() {
     stop.store(true, Ordering::SeqCst);
     spk.join().unwrap();
     assert_eq!(*told.lock().unwrap(), [true, false]);
+}
+
+/// A long reply, and a note of what it was told had been heard of it.
+struct Long(Arc<Mutex<Vec<(String, bool)>>>);
+const LONG: &str = "The first delivery arrives early in the morning. The second delivery arrives after lunch. The third delivery arrives in the evening.";
+impl Answerer for Long {
+    fn spoke(&self, words: &str, completed: bool) {
+        self.0.lock().unwrap().push((words.to_string(), completed));
+    }
+    fn answer(&self, _q: &str, _c: &Cancel, _on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+        Ok(Outcome { verified: Some(Box::new(AskResult { answer: LONG.into(), ..Default::default() })), ..Default::default() })
+    }
+}
+
+#[test]
+fn what_reached_the_loudspeaker_is_reported_whole_or_up_to_where_it_was_cut_off() {
+    for cut in [false, true] {
+        let told: Arc<Mutex<Vec<(String, bool)>>> = Default::default();
+        let Some(mut core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+        Arc::get_mut(&mut core).unwrap().brain = Box::new(Long(told.clone()));
+        let turn = core.events.new_turn();
+        core.events.utterance_accepted();
+        core.events.begin_turn(turn.id);
+        let stop = Arc::new(AtomicBool::new(false));
+        let spk = speaker(core.player.clone(), stop.clone());
+        let (c2, t2) = (core.clone(), turn.clone());
+        let worker = std::thread::spawn(move || run_turn(&c2, &t2, Input::Text("when are deliveries".into()), false));
+        if cut {
+            let started = Instant::now();
+            while core.player.heard_through(turn.id) < 16000 && started.elapsed() < Duration::from_secs(10) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            core.events.cancel_turn(&turn);
+            core.events.interrupted();
+            core.player.flush();
+        }
+        worker.join().unwrap().unwrap();
+        stop.store(true, Ordering::SeqCst);
+        spk.join().unwrap();
+        let told = told.lock().unwrap().clone();
+        let [(words, completed)] = told.as_slice() else { panic!("one report: {told:?}") };
+        assert_eq!(*completed, !cut, "{words}");
+        if cut {
+            assert!(words.starts_with("The first delivery") && !words.contains("evening"), "{words}");
+        } else {
+            assert!(words.ends_with("in the evening."), "{words}");
+        }
+    }
 }
 
 /// A second recogniser, another model, that hears nothing.

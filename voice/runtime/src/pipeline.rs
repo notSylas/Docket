@@ -10,7 +10,7 @@ use serde_json::{json, Value};
 use crate::audio::{DeviceStats, Player};
 use crate::chunker::Chunker;
 use crate::dsp::Resampler;
-use crate::engines::{Answerer, Outcome, Progress, SttEngine, Transcript, TtsEngine};
+use crate::engines::{Answerer, Progress, SttEngine, Transcript, TtsEngine};
 use crate::session::{Events, Stage, Turn};
 use crate::speech_plan::{self, announcement};
 use crate::wording;
@@ -25,7 +25,6 @@ pub struct Core {
     pub checker: Option<Box<dyn SttEngine>>,
     pub tts: Box<dyn TtsEngine>,
     pub brain: Box<dyn Answerer>,
-    pub history: Mutex<Vec<(String, String)>>,
     pub confirm: Confirm,
     /// A transcript waiting for the user to say or type which reading is right.
     pub awaiting: Mutex<Option<Pending>>,
@@ -38,13 +37,6 @@ pub struct Core {
     /// Name shown before replies.
     /// The sources named in the previous spoken answer: a source is spoken only when it changes or is asked for.
     pub last_sources: Mutex<Vec<String>>,
-    /// off | low | balanced | high: how much KIVON may volunteer (wording::suggest). Offers only; nothing runs unless the user says yes.
-    pub proactivity: String,
-    /// The explicit question behind the last offer, and the offers already made.
-    pub offer: Mutex<Option<String>>,
-    pub offered: Mutex<Vec<String>>,
-    /// The last verified, non-abstained answer: "say that again" re-speaks it without asking the engine anything.
-    pub last_result: Mutex<Option<(docket_proto::api::AskResult, String)>>,
     /// The last few things put through the loudspeaker, so that our own voice coming back is not taken for a request.
     pub voiced: Mutex<std::collections::VecDeque<String>>,
     pub assistant: String,
@@ -250,22 +242,6 @@ pub fn is_acceptance(text: &str) -> bool {
     matches!(t.as_str(), "yes" | "yeah" | "yep" | "yup" | "sure" | "okay" | "ok" | "go ahead" | "please do" | "yes please" | "do it" | "sounds good" | "please" | "sure go ahead" | "yes go ahead" | "yeah sure" | "why not")
 }
 
-/// "Say that again", "repeat that", "explain that again": the user wants the last answer, not a new question.
-/// Only the verified answer already given is repeated; nothing is generated or rephrased.
-pub fn is_repeat_request(text: &str) -> bool {
-    let t: String = text.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ");
-    let t = t.trim_start_matches("please ").trim_start_matches("okay ").trim_start_matches("ok ").trim_start_matches("sorry ")
-        .trim_start_matches("can you ").trim_start_matches("could you ").trim_start_matches("please ").trim_end_matches(" please");
-    matches!(t, "say that again" | "say it again" | "repeat that" | "repeat it" | "repeat the answer" | "explain that again" | "what did you say"
-        | "what did you just say" | "repeat the important part" | "repeat the summary" | "come again" | "pardon" | "say again" | "one more time" | "tell me again" | "read that again")
-}
-
-/// "Okay." and "You're welcome." are not answers: "say that again" means what came before them.
-pub fn is_courtesy(r: &docket_proto::api::AskResult) -> bool {
-    r.citations.is_empty() && r.answer.split_whitespace().count() <= 7 && !r.answer.chars().any(|c| c.is_ascii_digit())
-        && ["okay", "you're welcome", "you’re welcome", "i'm listening", "alright", "sure"].iter().any(|p| r.answer.to_lowercase().starts_with(p))
-}
-
 fn words_of(text: &str) -> Vec<String> {
     text.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_string).collect()
 }
@@ -315,17 +291,34 @@ pub fn is_own_voice<'a>(heard: &str, said: impl IntoIterator<Item = &'a String>)
     })
 }
 
-/// Library documents an answer cites (web sources are not library evidence).
-fn cited(r: &docket_proto::api::AskResult) -> Vec<String> {
-    r.citations.iter().filter(|c| !c.label.starts_with("[web")).map(|c| c.source_display_name.clone())
-        .filter(|n| !n.starts_with("http")).collect()
+/// A sentence that was queued for the loudspeaker: where its audio lies in the turn's, and whether all of it was made.
+struct Voiced {
+    text: String,
+    from: u64,
+    to: u64,
+    whole: bool,
 }
 
-/// What is said instead of repeating an answer whose evidence has gone or changed.
-fn withdrawn() -> docket_proto::api::AskResult {
-    serde_json::from_value(json!({"answer": "I can't repeat that: the document it came from has changed or is no longer in your library. Ask again for a current answer.",
-                                  "citations": [], "abstained": true, "abstention_reason": "KIVON_SOURCE_GONE"}))
-        .expect("a fixed, valid result")
+/// The words that reached the loudspeaker when it had taken `through` samples, and whether that was all of them. Within a
+/// sentence the share of its audio is used; where its audio was never finished, an ordinary speaking rate.
+fn heard_words(voiced: &[Voiced], through: u64, rate: u32) -> (String, bool) {
+    let (mut out, mut all) = (Vec::new(), true);
+    for v in voiced {
+        if v.whole && v.to <= through {
+            out.extend(v.text.split_whitespace());
+            continue;
+        }
+        all = false;
+        let played = through.min(v.to).saturating_sub(v.from);
+        let words: Vec<&str> = v.text.split_whitespace().collect();
+        let n = if v.whole {
+            (words.len() as u64 * played / (v.to - v.from).max(1)) as usize
+        } else {
+            (played as f64 / rate as f64 * 2.5) as usize
+        };
+        out.extend(words.iter().take(n));
+    }
+    (out.join(" "), all)
 }
 
 pub fn same_recogniser(core: &Core) -> bool {
@@ -632,16 +625,6 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             (text, ended)
         }
     };
-    // An offer is accepted only by an explicit yes; any other utterance withdraws it.
-    let owned = core.brain.owns_conversation();
-    let pending_offer = core.offer.lock().unwrap().take();
-    let question = match pending_offer {
-        Some(o) if is_acceptance(&question) => {
-            ev.content(turn, "offer_accepted", json!({"said": question, "asked": o}));
-            o
-        }
-        _ => question,
-    };
     if question.trim().is_empty() {
         ev.content(turn, "no_speech", Value::Null);
         if show {
@@ -659,13 +642,13 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
     }
     let keep_names = wording::handle(&json!({"op": "sources", "names": [], "question": question}))["asked"].as_bool().unwrap_or(false);
     let (tx, rx) = bounded::<Say>(64);
-    let history = core.history.lock().unwrap().clone();
-    let mut answer = String::new();
     let answer_ready = AtomicBool::new(false);
 
     let acked = AtomicBool::new(false);
+    let voiced: Mutex<Vec<Voiced>> = Mutex::new(Vec::new());
     let (outcome, spoken) = std::thread::scope(|scope| {
         let ready = &answer_ready;
+        let voiced = &voiced;
         let speaker = scope.spawn(move || -> anyhow::Result<Value> {
             let mut s = serde_json::Map::new();
             let (mut withheld, mut sentences, mut blocked, mut said) = (false, 0u32, 0u32, Vec::<String>::new());
@@ -747,7 +730,14 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     if kind == "approval" {
                         synth_protected(core, turn, &speech, stops, &mut on_first)?;
                     } else {
+                        let from = core.player.pushed(turn.id);
                         synth(core, turn, &speech, kind != "progress", &mut on_first)?;
+                        let to = core.player.pushed(turn.id);
+                        // "One moment" is not part of the answer.
+                        if kind != "progress" && to > from {
+                            let whole = !turn.cancel.is_cancelled();
+                            voiced.lock().unwrap().push(Voiced { text: speech.clone(), from, to, whole });
+                        }
                     }
                 }
                 // Silence until the next item is expected, not a gap in this one.
@@ -778,15 +768,9 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
         let mut chunks = Chunker::default();
         let mut announced: Vec<&str> = Vec::new();
         let mut started = false;
-        let replay = if !owned && is_repeat_request(&question) { core.last_result.lock().unwrap().clone() } else { None };
-        // A kept answer is repeated only while what it cites is still in the library, unchanged.
-        let replay = replay.map(|(r, stamp)| if core.brain.evidence_stamp(&cited(&r)).is_some_and(|now| now == stamp) { r } else {
-            *core.last_result.lock().unwrap() = None;
-            withdrawn()
-        });
-        let outcome = if let Some(r) = replay {
-            Ok(Outcome { meta: json!({"replayed": true}), verified: Some(Box::new(r)), ..Default::default() })
-        } else { ev.stamp(Stage::Intent); core.brain.heard(recognised.take()); core.brain.answer(&history, &question, &turn.cancel, &mut |p| match p {
+        ev.stamp(Stage::Intent);
+        core.brain.heard(recognised.take());
+        let outcome = core.brain.answer(&question, &turn.cancel, &mut |p| match p {
             Progress::Token(tok) => {
                 ev.stamp(Stage::FirstToken);
                 t.entry("llm_first_token").or_insert_with(|| json!(ms(origin, Instant::now())));
@@ -801,7 +785,6 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     print!("{tok}");
                     let _ = std::io::stdout().flush();
                 }
-                answer.push_str(tok);
                 acked.store(true, Ordering::SeqCst); // the answer itself is being said: no "one moment" after it
                 for c in chunks.push(tok) {
                     t.entry("first_sentence").or_insert_with(|| json!(ms(origin, Instant::now())));
@@ -823,7 +806,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     }
                 }
             }
-        }) };
+        });
         if !turn.cancel.is_cancelled() {
             // What was streamed is said before anything about the result.
             if let Some(c) = chunks.finish() {
@@ -837,9 +820,6 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 }
                 if let Some(r) = &o.verified {
                     answer_ready.store(true, Ordering::SeqCst);
-                    if !r.abstained && !is_courtesy(r) {
-                        *core.last_result.lock().unwrap() = core.brain.evidence_stamp(&cited(r)).map(|stamp| ((**r).clone(), stamp));
-                    }
                     t.insert("result".into(), json!(ms(origin, Instant::now())));
                     if ev.content(turn, "result", json!(r)) {
                         if show {
@@ -848,7 +828,6 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                         if r.abstention_reason.as_deref() == Some("KIVON_SLEEP") {
                             core.sleep.store(true, Ordering::SeqCst);
                         }
-                        answer = r.answer.clone();
                         // Part of it may have been said already, from drafts. Only the rest is said; if the finished reply
                         // is a different one, that is said before it.
                         let rest = r.answer.strip_prefix(o.said.as_str()).filter(|_| !o.said.is_empty())
@@ -924,21 +903,6 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                             }
                             *core.last_sources.lock().unwrap() = names;
                         }
-                        if !owned && !r.abstained && core.proactivity != "off" {
-                            let hist: Vec<String> = history.iter().map(|(q, _)| q.clone()).collect();
-                            let cites: Vec<Value> = r.citations.iter().map(|c| json!({"excerpt": c.excerpt, "source": c.source_display_name})).collect();
-                            let offered = core.offered.lock().unwrap().clone();
-                            {
-                                let v = wording::handle(&json!({"op": "suggest", "level": core.proactivity, "question": question, "history": hist,
-                                                                "answer": r.answer, "citations": cites, "offered": offered}));
-                                if let (Some(say), Some(offer)) = (v["suggestion"]["say"].as_str(), v["suggestion"]["offer"].as_str()) {
-                                    *core.offer.lock().unwrap() = Some(offer.to_string());
-                                    core.offered.lock().unwrap().push(offer.to_string());
-                                    ev.content(turn, "suggestion", json!({"say": say, "offer": offer, "level": core.proactivity}));
-                                    let _ = tx.send(Say::Notice(say.to_string()));
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -977,18 +941,11 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
     }
 
     let interrupted = turn.cancel.is_cancelled();
-    let had_answer = !answer.is_empty();
-    // An interrupted or failed turn is not part of the conversation.
-    if !owned && !answer.is_empty() && !interrupted {
-        let mut h = core.history.lock().unwrap();
-        h.push((question, answer));
-        let drop = h.len().saturating_sub(6);
-        h.drain(..drop);
-    }
     t.insert("interrupted".into(), json!(interrupted));
-    if !owned && had_answer {
-        let said: Vec<String> = t.get("spoken").and_then(|v| v.as_array()).into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
-        crate::docket::record_spoken(&said, interrupted);
+    let voiced = voiced.into_inner().unwrap_or_default();
+    if !voiced.is_empty() {
+        let (words, all) = heard_words(&voiced, core.player.heard_through(turn.id), core.player.rate);
+        core.brain.spoke(&words, all && !interrupted);
     }
     ev.emit(turn.id, "turn_end", Value::Object(t.clone()));
     Ok(Value::Object(t))
@@ -1214,13 +1171,14 @@ mod tests {
     }
 
     #[test]
-    fn repeat_requests_are_recognised_and_questions_are_not() {
-        for yes in ["Say that again.", "Can you repeat that?", "Sorry, what did you say?", "Explain that again", "Pardon?", "Please repeat it"] {
-            assert!(is_repeat_request(yes), "{yes}");
-        }
-        for no in ["What was the revenue again in March?", "Explain the notice period", "Say hello", "Repeat the experiment in April"] {
-            assert!(!is_repeat_request(no), "{no}");
-        }
+    fn only_what_was_played_counts_as_heard() {
+        let v = |t: &str, from, to, whole| Voiced { text: t.into(), from, to, whole };
+        let said = [v("one two three four", 0, 400, true), v("five six seven eight", 400, 800, true)];
+        assert_eq!(heard_words(&said, 800, 100), ("one two three four five six seven eight".into(), true));
+        assert_eq!(heard_words(&said, 600, 100), ("one two three four five six".into(), false));
+        assert_eq!(heard_words(&said, 0, 100), (String::new(), false));
+        // Audio cut off while being made: its length is not known, so only a speaking rate's worth is claimed.
+        assert_eq!(heard_words(&[v("a b c d e f g h", 0, 200, false)], 200, 100), ("a b c d e".into(), false));
     }
 
     #[test]

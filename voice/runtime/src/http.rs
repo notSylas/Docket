@@ -10,7 +10,6 @@ use crate::session::Cancel;
 pub struct Body {
     r: BufReader<Box<dyn Read + Send>>,
     pub status: u16,
-    pub headers: Vec<(String, String)>,
     chunked: bool,
     left: usize, // bytes left in the current chunk or in a Content-Length body
     sized: bool,
@@ -100,7 +99,7 @@ fn send<S: Read + Write + Send + 'static>(mut s: S, method: &str, path: &str, ct
     let mut status = String::new();
     r.read_line(&mut status)?;
     let code: u16 = status.split_whitespace().nth(1).and_then(|c| c.parse().ok()).ok_or_else(|| anyhow::anyhow!("connection closed before a reply"))?;
-    let (mut chunked, mut len, mut headers) = (false, None, Vec::new());
+    let (mut chunked, mut len) = (false, None);
     loop {
         let mut h = String::new();
         if r.read_line(&mut h)? == 0 || h == "\r\n" {
@@ -114,8 +113,7 @@ fn send<S: Read + Write + Send + 'static>(mut s: S, method: &str, path: &str, ct
         if k == "content-length" {
             len = v.parse::<usize>().ok();
         }
-        headers.push((k, v));
     }
     let sized = !chunked && len.is_some();
-    Ok(Body { r, status: code, headers, chunked, left: if sized { len.unwrap() } else { 0 }, sized, done: false })
+    Ok(Body { r, status: code, chunked, left: if sized { len.unwrap() } else { 0 }, sized, done: false })
 }
