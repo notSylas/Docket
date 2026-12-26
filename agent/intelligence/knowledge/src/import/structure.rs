@@ -286,7 +286,11 @@ pub(crate) fn record(
                     wanted += 1;
                     if let Some(ids) = by_cell.get(&(number, column as u64 + 1)) {
                         found += 1;
-                        passages.extend(ids.iter().copied());
+                        for id in ids {
+                            if !passages.contains(id) {
+                                passages.push(*id);
+                            }
+                        }
                     }
                 }
             }
@@ -301,13 +305,16 @@ pub(crate) fn record(
                 "passages": passages, "coverage": coverage,
             }));
         }
-        let header_passages: Vec<&str> = if sheet.has_header {
-            (1..=width as u64)
-                .flat_map(|column| by_cell.get(&(1, column)).into_iter().flatten().copied())
-                .collect()
-        } else {
-            Vec::new()
-        };
+        let mut header_passages: Vec<&str> = Vec::new();
+        if sheet.has_header {
+            for column in 1..=width as u64 {
+                for id in by_cell.get(&(1, column)).into_iter().flatten() {
+                    if !header_passages.contains(id) {
+                        header_passages.push(*id);
+                    }
+                }
+            }
+        }
         tables.push(json!({
             "columns": columns, "rows": rows, "id": table_id,
             "header_basis": if sheet.has_header { "first_record" } else { "none" },

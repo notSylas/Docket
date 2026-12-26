@@ -138,10 +138,12 @@ pub(crate) fn describe(position: &Position) -> Option<String> {
         return Some(text + &part);
     }
     if has("record") {
+        // absent on a whole-row passage
         let column = locator.get("column_name").or_else(|| locator.get("column"));
-        let column = clean(&column.map_or_else(|| "None".to_string(), printed));
+        let column =
+            column.map_or_else(String::new, |c| format!(", column {}", clean(&printed(c))));
         return Some(format!(
-            "Location: {file} > Record {}, column {column}{}{part}",
+            "Location: {file} > Record {}{column}{}{part}",
             field(locator, "record"),
             uncertain(locator)
         ));

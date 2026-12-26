@@ -38,6 +38,7 @@ fn sales() -> Table {
             name: "sales".into(),
             columns: ["Month", "North", "South"].map(String::from).to_vec(),
             row_count: MONTHS.len(),
+            terms: Default::default(),
         },
         rows,
         plain_spreadsheet: true,

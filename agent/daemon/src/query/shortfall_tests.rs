@@ -128,6 +128,7 @@ fn memberships() -> Table {
             name: "Table 1".into(),
             columns: vec!["Product".into(), "Cost".into()],
             row_count: 2,
+            terms: Default::default(),
         },
         rows: vec![row(0, "Editor", "10"), row(1, "Mail", "20")],
         plain_spreadsheet: false,

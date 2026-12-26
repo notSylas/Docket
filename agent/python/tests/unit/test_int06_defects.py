@@ -594,7 +594,7 @@ def test_capped_citations_keep_the_value_passage_of_every_operand(lib):
     records = lib.engine.records(allowed)
     table = next(iter(records.values()))["tables"][0]
     result = lib.engine.execute(plan.model_copy(update={"table": table["id"]}), allowed, records=records)
-    assert len(result.operands) == 12 and not result.evidence_complete  # 12 x 3 passages exceed the cap of 20
+    assert len(result.operands) == 12 and result.evidence_complete  # one passage per row: all fit the cap of 20
     cited = {e.chunk_id for e in result.evidence}
     for operand in result.operands:
         assert operand.chunk_ids[0] in cited, operand.original  # the value's own passage, whatever the cap cut

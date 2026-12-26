@@ -57,11 +57,11 @@ def test_headings_too_long_to_repeat_still_label_every_part():
     assert all("column heading" in p for p in parts)
 
 
-def test_csv_cells_and_html_rows_carry_their_row(tmp_path):
+def test_csv_rows_and_html_rows_keep_names_with_values(tmp_path):
     csv = tmp_path / "a.csv"
     csv.write_text("name,salary\nAsha,120\n")
-    cell = text_family.TextFamilyParser().parse("s", csv).blocks[-1]
-    assert cell.text == "120" and cell.locator["heading_path"] == ["Record 2: Asha", "salary"]
+    row = text_family.TextFamilyParser().parse("s", csv).blocks[-1]
+    assert row.text == "name: Asha; salary: 120" and row.locator["columns"] == [1, 2]
     page = tmp_path / "a.html"
     page.write_text("<table><tr><th>name</th><th>salary</th></tr><tr><td>Asha</td><td>120</td></tr></table>")
     assert [b.text for b in text_family.TextFamilyParser().parse("s", page).blocks] == ["name | salary", "Asha | 120"]

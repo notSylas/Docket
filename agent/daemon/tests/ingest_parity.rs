@@ -227,3 +227,82 @@ async fn the_specialist_answers_the_native_caller() {
     // Extraction never opens a library.
     assert!(!dir.path().join("data").exists());
 }
+
+/// CSV rows are cut into the same passages, with the same locators and recipe, by both importers.
+#[tokio::test]
+async fn csv_rows_are_chunked_as_python_chunks_them() {
+    use docket_knowledge::import::{content_hash, prepare, Counter, Kind, OfficeSettings};
+
+    let Ok(interpreter) = std::env::var("DOCKET_TEST_PYTHON") else {
+        eprintln!("DOCKET_TEST_PYTHON is not set; parity not checked");
+        return;
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../python/src");
+    let wide_head: Vec<String> = (0..60).map(|i| format!("field number {i}")).collect();
+    let mut wide: Vec<String> = (0..60).map(|i| format!("value{i}")).collect();
+    wide[7] = "a long remark ".repeat(40);
+    wide[9] = "x".repeat(300);
+    wide[11] = String::new();
+    let files = [
+        "region,quarter,sales\nNorth,Q3,203100\n,Q4,\n".to_string(),
+        "name;note\nAda;\"two\nlines; and a semicolon\"\n".to_string(),
+        "0012,0034\n0056,0078,0090\n".to_string(),
+        format!("{}\n{}\n", wide_head.join(","), wide.join(",")),
+    ];
+    for cap in [512usize, 40] {
+        for (n, text) in files.iter().enumerate() {
+            let name = format!("f{n}.csv");
+            write(dir.path(), &name, text.as_bytes());
+            let command = [
+                "/usr/bin/env".to_string(),
+                format!("PYTHONPATH={}", source.display()),
+                format!("DOCKET_DATA_DIR={}", dir.path().join("data").display()),
+                "DOCKET_EMBED_TOKENIZER=heuristic".to_string(),
+                format!("DOCKET_CHUNK_MAX_TOKENS={cap}"),
+                interpreter.clone(),
+                "-m".to_string(),
+                "docket.documents.specialist".to_string(),
+            ];
+            let limit = std::time::Duration::from_secs(120);
+            let theirs = extract(&command, &dir.path().join(&name), limit)
+                .await
+                .unwrap();
+            let settings = OfficeSettings {
+                max_tokens: cap,
+                period_context: true,
+                experimental_headings: false,
+            };
+            let ours = prepare(
+                text.as_bytes(),
+                &name,
+                Kind::Csv,
+                &Counter::Heuristic,
+                settings,
+            )
+            .unwrap();
+            let ours: Vec<_> = ours
+                .units()
+                .map(|(text, locator, heading)| {
+                    let locator: serde_json::Value = serde_json::from_str(locator).unwrap();
+                    (
+                        text.to_string(),
+                        locator,
+                        heading.map(str::to_string),
+                        content_hash(text.as_bytes()),
+                    )
+                })
+                .collect();
+            let theirs: Vec<_> = theirs
+                .units
+                .into_iter()
+                .map(|u| {
+                    let locator: serde_json::Value =
+                        serde_json::from_str(u.locator_json.as_deref().unwrap()).unwrap();
+                    (u.text, locator, u.heading, u.content_hash)
+                })
+                .collect();
+            assert_eq!(ours, theirs, "file {n}, cap {cap}");
+        }
+    }
+}

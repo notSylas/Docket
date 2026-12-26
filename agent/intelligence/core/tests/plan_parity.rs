@@ -18,6 +18,7 @@ fn table(name: &str, rows: &[Vec<String>]) -> Table {
             name: name.into(),
             columns: rows[0].clone(),
             row_count: rows.len() - 1,
+            terms: Default::default(),
         },
         rows: rows[1..]
             .iter()

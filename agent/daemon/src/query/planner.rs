@@ -5,9 +5,9 @@ use super::context::{history_block, Focus};
 use super::retrieve;
 use super::turn;
 use docket_core::plan::{
-    accept, decide, faithful, headerless_scope, shortlist, text_need, Decision, Plan,
+    accept, clean, decide, faithful, headerless_scope, narrow, text_need, Decision, Plan,
 };
-use docket_core::query::{Knowledge, ModelProvider, Passage, QueryError, Table};
+use docket_core::query::{Knowledge, ModelProvider, Passage, QueryError, Table, TableInfo};
 use docket_proto::api::Turn;
 
 const SUGGESTED_COLUMNS: usize = 8;
@@ -61,6 +61,21 @@ fn ask_back(why: &str, tables: &[Table]) -> String {
     format!("{why}{end} Name the column, rows and period as the file prints them.{offered}")
 }
 
+/// More tables could be meant than are ever loaded: ask for the file instead of picking one.
+fn which_table(tied: usize, tables: &[Table]) -> String {
+    let mut named: Vec<String> = vec![];
+    for table in tables {
+        let name = clean(&table.info.source_name);
+        if named.len() < 3 && !named.contains(&name) {
+            named.push(name);
+        }
+    }
+    format!(
+        "{tied} more tables in your files could be meant, besides those in {}. Name the file you mean.",
+        named.join(", ")
+    )
+}
+
 /// Retrieved text that states what the tables leave unexplained, if the question is not about a table.
 async fn from_text(
     knowledge: &dyn Knowledge,
@@ -103,10 +118,23 @@ pub async fn route(
 ) -> Result<Route, QueryError> {
     let boundary = &focus.boundary;
     let infos = knowledge.tables(boundary).await?;
-    let mut wanted = shortlist(question, &infos);
-    for info in standalone.iter().flat_map(|s| shortlist(s, &infos)) {
-        if !wanted.iter().any(|w| w.table_id == info.table_id) {
-            wanted.push(info);
+    let narrowed: Vec<_> = std::iter::once(question)
+        .chain(standalone)
+        .map(|wording| narrow(wording, &infos))
+        .collect();
+    // Candidates were left unloaded: nothing is computed or chosen from the rest. A wording that does settle on tables
+    // is preferred to one that does not.
+    let tied = if narrowed.iter().all(|n| n.tied > 0) {
+        narrowed.iter().map(|n| n.tied).min().unwrap_or(0)
+    } else {
+        0
+    };
+    let mut wanted: Vec<&TableInfo> = vec![];
+    for found in narrowed.iter().filter(|n| tied > 0 || n.tied == 0) {
+        for info in &found.tables {
+            if !wanted.iter().any(|w| w.table_id == info.table_id) {
+                wanted.push(info);
+            }
         }
     }
     let mut tables = vec![];
@@ -179,6 +207,17 @@ pub async fn route(
         }
     }
     turn::trace("plan", || serde_json::json!(format!("{decision:?}")));
+    if tied > 0
+        && matches!(
+            decision,
+            Decision::Plan(_) | Decision::Choose(_) | Decision::Clarify(_)
+        )
+    {
+        return Ok(Route::Clarify {
+            text: which_table(tied, &tables),
+            text_may_answer,
+        });
+    }
     if let Decision::Choose(selection) = decision {
         let reply = model.generate(&selection.request()).await?;
         decision = accept(&selection, &reply)?;

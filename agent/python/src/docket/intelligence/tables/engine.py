@@ -29,7 +29,7 @@ from docket.knowledge.evidence.originals import read_original_bytes
 from docket.knowledge.evidence.store import ContentAddressedStore
 from docket.knowledge.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 from docket.core.db.models import EvidenceVersion
-from docket.documents.structure.passages import load_chunks
+from docket.documents.structure.passages import csv_columns, load_chunks
 from docket.documents.structure.reader import StructureReader
 from docket.intelligence.tables import adjust, executor, integrity, semantics
 from docket.knowledge.retrieval.authorization import restrict_versions
@@ -70,6 +70,10 @@ class Operand:
 
     def to_record(self) -> dict:
         return {**self.__dict__, "chunk_ids": list(self.chunk_ids)}
+
+
+def _csv_row(chunk) -> bool:
+    return "record" in chunk.locator and "columns" in chunk.locator
 
 
 @dataclass(frozen=True)
@@ -446,7 +450,11 @@ class TableEngine:
                 first = position if first is None else min(first, position)
         # the printed title and headings sit in the short text passages just before the table's own passages
         above: list[str] = []
-        for chunk in reversed(chunks[max(0, (first or 0) - 4): first or 0]):
+        before = chunks[max(0, (first or 0) - 4): first or 0]
+        if before and _csv_row(before[-1]):  # a CSV heading line: each column name is a line of its own, as printed
+            names = [n for c in before if _csv_row(c) for n in c.text.removeprefix("Columns: ").split("; ")]
+            above, before = [" ".join(n.split()) for n in names[-4:]], []
+        for chunk in reversed(before):
             text = " ".join(chunk.text.split())
             if text.startswith("|"):
                 break
@@ -459,7 +467,8 @@ class TableEngine:
         # the stored context can carry only the NEIGHBOURING passage's tail (a table whose caption is the first line of its passage)
         own: list[str] = []
         for chunk in chunks:
-            if chunk.chunk_id in wanted:
+            # a CSV row passage is data ("Rate: 4"), never a caption or a definition
+            if chunk.chunk_id in wanted and not _csv_row(chunk):
                 for raw in chunk.text.split("\n"):
                     if raw.lstrip().startswith("|"):
                         break
@@ -699,13 +708,13 @@ class TableEngine:
         if ctx.record["kind"] != "csv":
             return list(row["passages"])
         wanted = {c["index"] + 1 for c in columns}
-        return [p for p in row["passages"] if ctx.chunks[p].locator.get("column") in wanted]
+        return [p for p in row["passages"] if wanted.intersection(csv_columns(ctx.chunks[p].locator))]
 
     def _heading_chunks(self, ctx: _Context, columns: list[dict], row_chunks: list[str]) -> list[str]:
         headings = ctx.table.get("header_passages") or []
         if ctx.record["kind"] == "csv":
             wanted = {c["index"] + 1 for c in columns}
-            return [p for p in headings if ctx.chunks[p].locator.get("column") in wanted]
+            return [p for p in headings if wanted.intersection(csv_columns(ctx.chunks[p].locator))]
         shown = fold(" ".join(ctx.chunks[p].text for p in row_chunks))
         if all(fold(c["header_path"][-1]) in shown for c in columns if c["header_path"]):
             return []
@@ -820,7 +829,7 @@ class TableEngine:
         stated = ctx.logged.get((row["id"], column["id"])) or ctx.pending.get((row["id"], column["id"]))
         chunks = list(self._chunks_for(ctx, row, [column, *(also or [])]))
         if ctx.record["kind"] == "csv":  # the measured cell's own passage first: it is the one a capped citation list keeps
-            chunks.sort(key=lambda p: ctx.chunks[p].locator.get("column") != column["index"] + 1)
+            chunks.sort(key=lambda p: column["index"] + 1 not in csv_columns(ctx.chunks[p].locator))
         if stated:  # the passages of the sentences that update this cell are cited with it
             chunks += [p for s in stated["steps"] for p in s["passages"] if p not in chunks and p in ctx.chunks]
         return Operand(

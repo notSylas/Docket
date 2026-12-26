@@ -140,6 +140,15 @@ def text_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:
         parser_name, parser_version)
 
 
+#: CSV only: one passage per row, carrying its column names. Bump when that changes; other text files stay current.
+CSV_ROWS = ":csv_rows=1"
+
+
+def csv_recipe(base: ChunkRecipe) -> ChunkRecipe:
+    """The text recipe as it applies to a CSV file."""
+    return replace(base, splitter=base.splitter + CSV_ROWS)
+
+
 def mail_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:
     return ChunkRecipe(0, 0,
         f"mail_exact_v1:max_tokens={settings.chunk_max_tokens}:messages={settings.mail_max_messages}"

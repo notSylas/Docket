@@ -29,12 +29,13 @@ use serde::{Deserialize, Serialize};
 use crate::contract::{Aggregate, Operation, Pick};
 
 pub use bind::bind;
-pub use candidates::{decide, headerless_scope, shortlist};
+pub use candidates::{decide, headerless_scope, narrow, shortlist, Narrowed, LOAD_LIMIT};
 pub use elsewhere::{faithful, text_need, TextNeed};
 pub use intent::calculates;
 pub use one_row::one_row;
 pub use phrase::{phrase, Line, Phrased};
 pub use select::{accept, Selection};
+pub use text::{clean, singular, words};
 pub use value::{
     abbreviation, amount, currency_word, heading, is_missing, measure_word, unit_of, Amount,
     HeadingUnit,

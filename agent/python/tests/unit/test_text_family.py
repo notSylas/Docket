@@ -44,12 +44,11 @@ def test_csv_cells(tmp_path, text, value, column):
     original = text.encode()
     path.write_bytes(original)
     parsed = TextFamilyParser().parse("source", path)
-    block = next(b for b in parsed.blocks if b.text == value)
-    assert block.locator["record"] == 2
-    assert block.locator["column_name"] == column
+    block = next(b for b in parsed.blocks if b.locator["record"] == 2)
+    assert f"{column}: {value}" in block.text
     assert path.read_bytes() == original
     units, chunks = chunk_text(parsed)
-    assert any(c.text == value for c in chunks)
+    assert any(f"{column}: {value}" in c.text for c in chunks)
     assert all(json.loads(u.locator_json)["decoded_text_version"] == 1 for u in units)
 
 
@@ -57,11 +56,11 @@ def test_csv_headerless_duplicate_and_ragged_columns(tmp_path):
     path = tmp_path / "table.csv"
     path.write_text("0012,0034\n0056,0078,0090\n")
     blocks = TextFamilyParser().parse("source", path, csv_has_header=False).blocks
-    assert [(b.text, b.locator["column"]) for b in blocks] == [
-        ("0012", 1), ("0034", 2), ("0056", 1), ("0078", 2), ("0090", 3)]
+    assert [(b.text, b.locator["columns"]) for b in blocks] == [
+        ("Column 1: 0012; Column 2: 0034", [1, 2]), ("Column 1: 0056; Column 2: 0078; Column 3: 0090", [1, 2, 3])]
     path.write_text("name,name\na,b\n")
     blocks = TextFamilyParser().parse("s", path, csv_has_header=True).blocks
-    assert [b.locator["column"] for b in blocks if b.locator["record"] == 2] == [1, 2]
+    assert [(b.text, b.locator["columns"]) for b in blocks if b.locator["record"] == 2] == [("name: a; name: b", [1, 2])]
 
 
 def test_html_never_fetches_or_exposes_active_content(tmp_path, monkeypatch):
@@ -108,8 +107,10 @@ def test_chunk_quotes_are_exact_substrings(tmp_path, suffix, text):
     for unit, chunk in zip(units, chunks):
         loc = json.loads(unit.locator_json)
         candidates = [b for b in parsed.blocks if all(
-            b.locator.get(k) == loc.get(k) for k in ("record", "column", "block", "heading_path"))]
-        assert any(b.text[loc["char_start"]:loc["char_end"]] == chunk.text for b in candidates)
+            b.locator.get(k) == loc.get(k) for k in ("record", "block") + (() if "columns" in loc else ("heading_path",)))]
+        # a later piece of one long CSV value repeats its column name
+        assert any(chunk.text.removeprefix("note: ") == b.text[loc["char_start"]:loc["char_end"]]
+                   or b.text[loc["char_start"]:loc["char_end"]] == chunk.text for b in candidates)
         assert len(chunk.text) <= 15
     assert path.read_bytes() == text.encode()
 
@@ -168,3 +169,28 @@ def test_chunk_boundaries_match_a_search_over_the_whole_remainder(tmp_path, cap)
         start = end
     units, _ = chunk_text(parsed, counter=_JitterCounter(), max_tokens=cap)
     assert [(u.text, json.loads(u.locator_json)["line_start"]) for u in units] == expected
+
+
+def test_a_wide_csv_row_is_split_within_the_cap_without_losing_a_value(tmp_path):
+    class Counter:
+        def count(self, text):
+            return len(text)
+
+    values = [f"value{i}" for i in range(30)]
+    values[7] = "word " * 60
+    path = tmp_path / "wide.csv"
+    path.write_text(",".join(f"field{i}" for i in range(30)) + "\n" + ",".join(values) + "\n")
+    units, chunks = chunk_text(TextFamilyParser().parse("s", path), counter=Counter(), max_tokens=60)
+    assert all(len(c.text) <= 60 for c in chunks)
+    row = [(u, json.loads(u.locator_json)) for u in units if json.loads(u.locator_json)["record"] == 2]
+    assert {c for _, loc in row for c in loc["columns"]} == set(range(1, 31))
+    assert sum(u.text.count("word") for u, _ in row) == 60
+    assert row[1][0].heading == "Record 2: value0" and row[0][0].heading == "Record 2"
+
+
+def test_csv_files_are_re_chunked_and_other_text_files_are_not():
+    from docket.core.config import settings
+    from docket.documents.parsing.recipes import csv_recipe, text_recipe
+
+    base = text_recipe(settings, "offline-text", "1")
+    assert csv_recipe(base).splitter == base.splitter + ":csv_rows=1" and csv_recipe(base).id != base.id

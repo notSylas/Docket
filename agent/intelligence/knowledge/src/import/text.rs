@@ -124,7 +124,19 @@ struct Block {
     locator: Map<String, Value>,
     heading_path: Vec<String>,
     kind: &'static str,
+    /// CSV rows only.
+    row: Option<CsvRow>,
 }
+
+/// `(column, label, value)` of every non-empty field of one record, in order.
+struct CsvRow {
+    fields: Vec<(u64, String, String)>,
+    lead: &'static str,
+    key: String,
+}
+
+const CSV_HEADER_LEAD: &str = "Columns: ";
+const CSV_LABEL_CHARS: usize = 120;
 
 fn object(value: Value) -> Map<String, Value> {
     match value {
@@ -185,6 +197,7 @@ fn line_blocks(text: &str, markdown: bool) -> Result<Vec<Block>, Unsure> {
                 ),
                 heading_path: path,
                 kind: "text_lines",
+                row: None,
             });
         }
         current.clear();
@@ -230,7 +243,7 @@ fn line_blocks(text: &str, markdown: bool) -> Result<Vec<Block>, Unsure> {
     Ok(blocks)
 }
 
-/// One block per non-empty CSV field, named by its column.
+/// One block per CSV record: its non-empty fields, each with its column name.
 fn csv_blocks(text: &str) -> Result<(Vec<Block>, Option<CsvSheet>), Unsure> {
     // `str.isdigit` and `complex` read other digits too; this port does not.
     if text.chars().any(|c| !c.is_ascii() && c.is_numeric()) || text.contains('\0') {
@@ -242,17 +255,18 @@ fn csv_blocks(text: &str) -> Result<(Vec<Block>, Option<CsvSheet>), Unsure> {
     }
     let has_header = csv::has_header(text, &records)?;
     let delimiter = dialect.delimiter.to_string();
+    let joined_words = |v: &str, limit: usize| -> String {
+        let words: Vec<&str> = v.split(is_space).filter(|w| !w.is_empty()).collect();
+        words.join(" ").chars().take(limit).collect()
+    };
     let mut blocks = Vec::new();
     for (row, record) in records.iter().enumerate() {
-        // The row's first value goes with every other cell of the row into the search index.
-        let (key_column, key) = record
+        let is_header = has_header && row == 0;
+        let key = record
             .iter()
-            .enumerate()
-            .find(|(_, v)| !v.chars().all(is_space))
-            .map_or((0, String::new()), |(column, v)| {
-                let words: Vec<&str> = v.split(is_space).filter(|w| !w.is_empty()).collect();
-                (column, words.join(" ").chars().take(60).collect())
-            });
+            .find(|v| !v.chars().all(is_space))
+            .map_or_else(String::new, |v| joined_words(v, 60));
+        let mut fields = Vec::new();
         for (column, value) in record.iter().enumerate() {
             if value.chars().all(is_space) {
                 continue;
@@ -263,23 +277,29 @@ fn csv_blocks(text: &str) -> Result<(Vec<Block>, Option<CsvSheet>), Unsure> {
                 .and_then(|h| h.get(column))
                 .filter(|h| !h.is_empty());
             let name = header.map_or_else(|| format!("Column {}", column + 1), String::clone);
-            let record_label = if column == key_column {
-                format!("Record {}", row + 1)
+            let label = if is_header {
+                String::new()
             } else {
-                format!("Record {}: {key}", row + 1)
+                format!("{}: ", joined_words(&name, CSV_LABEL_CHARS))
             };
-            let path = vec![record_label, name.clone()];
-            blocks.push(Block {
-                text: value.clone(),
-                locator: object(json!({
-                    "record": row + 1, "column": column + 1, "column_name": name,
-                    "delimiter": delimiter, "has_header": has_header,
-                    "is_header": has_header && row == 0, "heading_path": path,
-                })),
-                heading_path: path,
-                kind: "csv_cell",
-            });
+            fields.push((column as u64 + 1, label, value.clone()));
         }
+        if fields.is_empty() {
+            continue;
+        }
+        let path = vec![format!("Record {}", row + 1)];
+        let lead = if is_header { CSV_HEADER_LEAD } else { "" };
+        let body: Vec<String> = fields.iter().map(|(_, l, v)| format!("{l}{v}")).collect();
+        blocks.push(Block {
+            text: format!("{lead}{}", body.join("; ")),
+            locator: object(json!({
+                "record": row + 1, "delimiter": delimiter, "has_header": has_header,
+                "is_header": is_header, "heading_path": path,
+            })),
+            heading_path: path,
+            kind: "csv_row",
+            row: Some(CsvRow { fields, lead, key }),
+        });
     }
     let sheet = CsvSheet {
         records,
@@ -300,8 +320,8 @@ pub(crate) struct Unit {
     pub content_hash: String,
     pub kind: &'static str,
     pub locator_json: String,
-    /// `(record, column)` of a CSV cell.
-    pub cell: Option<(u64, u64)>,
+    /// The record and columns a CSV row passage holds.
+    pub cells: Option<(u64, Vec<u64>)>,
 }
 
 /// How a text file's bytes were decoded, for the object's manifest.
@@ -349,6 +369,29 @@ impl Prepared {
     }
 }
 
+fn unit(
+    text: String,
+    heading_path: Vec<String>,
+    kind: &'static str,
+    mut locator: Map<String, Value>,
+    decoded: &Decoded,
+    cells: Option<(u64, Vec<u64>)>,
+) -> Unit {
+    locator.insert("encoding".into(), decoded.encoding.into());
+    locator.insert("lossy".into(), decoded.lossy.into());
+    locator.insert("decoded_text_version".into(), 1.into());
+    Unit {
+        heading: heading_path.last().cloned(),
+        heading_path,
+        context: Vec::new(),
+        content_hash: sha256_hex(text.as_bytes()),
+        text,
+        kind,
+        locator_json: dumps(&Value::Object(locator), Layout::Spaced, true),
+        cells,
+    }
+}
+
 pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
@@ -387,6 +430,143 @@ fn longest_fit(
     Ok(low)
 }
 
+/// One passage of a CSV row; offsets are characters of the block's text.
+struct RowPart {
+    text: String,
+    columns: Vec<u64>,
+    start: usize,
+    end: usize,
+}
+
+/// `_row_parts`: the whole row when it fits the cap, else whole `name: value` fields packed in order. A field that
+/// alone exceeds the cap is cut, its name repeated before every piece; no value is dropped.
+fn row_parts(
+    text: &str,
+    row: &CsvRow,
+    cap: usize,
+    counter: &Counter,
+) -> Result<Vec<RowPart>, Unsure> {
+    let length = |t: &str| t.chars().count();
+    if counter.count(text)? <= cap {
+        return Ok(vec![RowPart {
+            text: text.to_string(),
+            columns: row.fields.iter().map(|f| f.0).collect(),
+            start: 0,
+            end: length(text),
+        }]);
+    }
+    let mut parts = Vec::new();
+    let mut held = RowPart {
+        text: String::new(),
+        columns: Vec::new(),
+        start: 0,
+        end: 0,
+    };
+    let mut at = length(row.lead);
+    for (index, (column, label, value)) in row.fields.iter().enumerate() {
+        at += if index > 0 { 2 } else { 0 };
+        let piece = format!("{label}{value}");
+        let size = length(&piece);
+        let joined = (!held.columns.is_empty()).then(|| format!("{}; {piece}", held.text));
+        match joined {
+            Some(joined) if counter.count(&joined)? <= cap => {
+                held.text = joined;
+                held.columns.push(*column);
+                held.end = at + size;
+            }
+            _ => {
+                if !held.columns.is_empty() {
+                    parts.push(RowPart {
+                        text: std::mem::take(&mut held.text),
+                        columns: std::mem::take(&mut held.columns),
+                        start: held.start,
+                        end: held.end,
+                    });
+                }
+                let lead = if parts.is_empty() { row.lead } else { "" };
+                let own = format!("{lead}{piece}");
+                if counter.count(&own)? <= cap {
+                    held = RowPart {
+                        text: own,
+                        columns: vec![*column],
+                        start: at - length(lead),
+                        end: at + size,
+                    };
+                } else {
+                    let head = if counter.count(label)? < cap {
+                        label.as_str()
+                    } else {
+                        ""
+                    };
+                    cut_field(
+                        &mut parts,
+                        *column,
+                        head,
+                        value,
+                        at + length(label),
+                        cap,
+                        counter,
+                    )?;
+                }
+            }
+        }
+        at += size;
+    }
+    if !held.columns.is_empty() {
+        parts.push(held);
+    }
+    Ok(parts)
+}
+
+fn cut_field(
+    parts: &mut Vec<RowPart>,
+    column: u64,
+    head: &str,
+    value: &str,
+    offset: usize,
+    cap: usize,
+    counter: &Counter,
+) -> Result<(), Unsure> {
+    let chars: Vec<char> = head.chars().chain(value.chars()).collect();
+    let skip = head.chars().count();
+    let total = chars.len() - skip;
+    let slice = |a: usize, b: usize| chars[skip + a..skip + b].iter().collect::<String>();
+    let mut done = 0;
+    while done < total {
+        // `head + value[done:]`, counted from its start.
+        let joined = |end: usize| {
+            let mut text: String = head.chars().take(end).collect();
+            text.extend(&chars[skip + done..skip + done + end.saturating_sub(skip)]);
+            text
+        };
+        let length = skip + total - done;
+        let mut size = longest_fit(0, length, cap, |_, b| counter.count(&joined(b)))?;
+        if size < length {
+            let text: Vec<char> = joined(size).chars().collect();
+            if let Some(found) = text[skip.min(size)..]
+                .iter()
+                .rposition(|c| matches!(c, '\n' | ' '))
+            {
+                if found > 0 {
+                    size = skip + found + 1;
+                }
+            }
+        }
+        let take = size.saturating_sub(skip).max(1);
+        let cut = slice(done, done + take);
+        if !cut.chars().all(is_space) {
+            parts.push(RowPart {
+                columns: vec![column],
+                start: offset + done,
+                end: offset + done + take,
+                text: format!("{head}{cut}"),
+            });
+        }
+        done += take;
+    }
+    Ok(())
+}
+
 pub fn prepare(
     data: &[u8],
     file_name: &str,
@@ -408,6 +588,33 @@ pub fn prepare(
     };
     let mut units = Vec::new();
     for block in blocks {
+        if let Some(row) = &block.row {
+            let parts = row_parts(&block.text, row, cap, counter)?;
+            let total = parts.len();
+            for (number, part) in parts.into_iter().enumerate() {
+                let mut locator = block.locator.clone();
+                let mut path = block.heading_path.clone();
+                // A later passage of a long row still says which row it is.
+                if number > 0 && !row.key.is_empty() {
+                    let record = locator.get("record").and_then(Value::as_u64).unwrap_or(0);
+                    path = vec![format!("Record {record}: {}", row.key)];
+                    locator.insert("heading_path".into(), json!(path));
+                }
+                if total > 1 {
+                    locator.insert("part".into(), (number + 1).into());
+                    locator.insert("of".into(), total.into());
+                }
+                locator.insert("columns".into(), json!(part.columns));
+                locator.insert("char_start".into(), part.start.into());
+                locator.insert("char_end".into(), part.end.into());
+                let cells = locator
+                    .get("record")
+                    .and_then(Value::as_u64)
+                    .map(|record| (record, part.columns));
+                units.push(unit(part.text, path, block.kind, locator, &decoded, cells));
+            }
+            continue;
+        }
         // Byte offset of every character, and of the end.
         let at: Vec<usize> = block
             .text
@@ -444,21 +651,14 @@ pub fn prepare(
                     locator.insert("line_start".into(), line.into());
                     locator.insert("line_end".into(), (line + inside as u64).into());
                 }
-                locator.insert("encoding".into(), decoded.encoding.into());
-                locator.insert("lossy".into(), decoded.lossy.into());
-                locator.insert("decoded_text_version".into(), 1.into());
-                let number = |key: &str| locator.get(key).and_then(Value::as_u64);
-                let cell = number("record").zip(number("column"));
-                units.push(Unit {
-                    heading: block.heading_path.last().cloned(),
-                    heading_path: block.heading_path.clone(),
-                    context: Vec::new(),
-                    text: text.to_string(),
-                    content_hash: sha256_hex(text.as_bytes()),
-                    kind: block.kind,
-                    locator_json: dumps(&Value::Object(locator), Layout::Spaced, true),
-                    cell,
-                });
+                units.push(unit(
+                    text.to_string(),
+                    block.heading_path.clone(),
+                    block.kind,
+                    locator,
+                    &decoded,
+                    None,
+                ));
             }
             lines_before += text.matches('\n').count();
             start = end;
@@ -469,7 +669,11 @@ pub fn prepare(
         recipe: Recipe {
             chunk_size: 0,
             overlap: 0,
-            splitter: format!("text_exact_v1:max_tokens={cap}:decoded_v=1"),
+            // CSV rows are marked on their own, so that other text files stay current (`recipes.CSV_ROWS`).
+            splitter: format!(
+                "text_exact_v1:max_tokens={cap}:decoded_v=1{}",
+                if kind == Kind::Csv { ":csv_rows=1" } else { "" }
+            ),
             parser_name: PARSER.0,
             parser_version: PARSER.1,
         },
@@ -513,8 +717,8 @@ mod tests {
     }
 
     #[test]
-    fn a_csv_cell_is_indexed_with_the_first_value_of_its_row() {
-        let text = "Company,Units\nAcme,120\nBeta,80\n";
+    fn a_csv_row_is_one_passage_with_its_column_names() {
+        let text = "Company,Units\nAcme,120\nBeta,\n";
         let prepared = prepare(
             text.as_bytes(),
             "a.csv",
@@ -523,16 +727,46 @@ mod tests {
             settings(512),
         )
         .unwrap();
-        let paths: Vec<_> = prepared
+        let texts: Vec<&str> = prepared.units.iter().map(|u| u.text.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "Columns: Company; Units",
+                "Company: Acme; Units: 120",
+                "Company: Beta"
+            ]
+        );
+        assert_eq!(prepared.units[1].cells, Some((2, vec![1, 2])));
+        assert!(prepared.recipe.splitter.ends_with(":csv_rows=1"));
+    }
+
+    #[test]
+    fn a_wide_or_long_row_is_split_within_the_cap_without_losing_a_value() {
+        let long = "word ".repeat(60);
+        let head: Vec<String> = (0..30).map(|i| format!("field{i}")).collect();
+        let mut cells: Vec<String> = (0..30).map(|i| format!("value{i}")).collect();
+        cells[7] = long.clone();
+        let text = format!("{}\n{}\n", head.join(","), cells.join(","));
+        let counter = Counter::Heuristic;
+        let prepared =
+            prepare(text.as_bytes(), "w.csv", Kind::Csv, &counter, settings(30)).unwrap();
+        assert!(prepared
             .units
             .iter()
-            .map(|u| u.heading_path.join("/"))
+            .all(|u| counter.count(&u.text).unwrap() <= 30));
+        let row: Vec<&Unit> = prepared
+            .units
+            .iter()
+            .filter(|u| u.cells.as_ref().is_some_and(|c| c.0 == 2))
             .collect();
-        assert!(paths.contains(&"Record 2/Company".to_string()), "{paths:?}");
-        assert!(
-            paths.contains(&"Record 2: Acme/Units".to_string()),
-            "{paths:?}"
-        );
+        let held: std::collections::BTreeSet<u64> = row
+            .iter()
+            .flat_map(|u| u.cells.as_ref().map(|c| c.1.clone()).unwrap_or_default())
+            .collect();
+        assert_eq!(held.len(), 30);
+        let words: usize = row.iter().map(|u| u.text.matches("word").count()).sum();
+        assert_eq!(words, 60);
+        assert!(row[1].heading_path[0].ends_with(": value0"));
     }
 
     #[test]

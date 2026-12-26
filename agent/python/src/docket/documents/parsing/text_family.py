@@ -22,6 +22,8 @@ from docket.documents.parsing.tokens import get_token_counter
 
 TEXT_EXTENSIONS = {".txt", ".md", ".csv", ".html", ".htm"}
 DECODED_TEXT_VERSION = 1
+CSV_HEADER_LEAD = "Columns: "
+CSV_LABEL_CHARS = 120
 
 
 @dataclass(frozen=True)
@@ -81,12 +83,15 @@ class TextBlock:
     text: str
     locator: dict
     kind: str
+    #: CSV rows only: ``(column, label, value)`` of every non-empty field, in order.
+    fields: tuple = ()
 
 
 @dataclass
 class ParsedText:
     decoded: DecodedText
     blocks: list[TextBlock]
+    source_path: str | None = None
 
 
 def _lines(text: str, markdown: bool) -> list[TextBlock]:
@@ -188,23 +193,75 @@ def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]
     headers = rows[(header_record or 1) - 1] if has_header else []
     blocks = []
     for record, row in enumerate(rows, 1):
-        key_column, key = next(((c, " ".join(v.split())[:60]) for c, v in enumerate(row, 1) if v.strip()), (0, ""))
+        key = next((" ".join(v.split())[:60] for v in row if v.strip()), "")
+        is_header = bool(has_header and record == (header_record or 1))
+        fields = []
         for column, value in enumerate(row, 1):
             if not value.strip():
                 continue
             named = column <= len(headers) and headers[column - 1] and record >= (header_record or 1)
             name = headers[column - 1] if named else f"Column {column}"
-            locator = {
-                "record": record, "column": column, "column_name": name,
-                "delimiter": dialect.delimiter, "has_header": bool(has_header),
-                "is_header": bool(has_header and record == (header_record or 1)),
-                # the row's first value goes with every other cell of the row into the search index
-                "heading_path": [f"Record {record}" if column == key_column else f"Record {record}: {key}", name],
-            }
-            if header_record:
-                locator["header_record"] = header_record
-            blocks.append(TextBlock(value, locator, "csv_cell"))
+            label = "" if is_header else " ".join(name.split())[:CSV_LABEL_CHARS] + ": "
+            fields.append((column, label, value))
+        if not fields:
+            continue
+        locator = {
+            "record": record, "columns": [c for c, _, _ in fields],
+            "delimiter": dialect.delimiter, "has_header": bool(has_header), "is_header": is_header,
+            "heading_path": [f"Record {record}"], "row_key": key,
+        }
+        if header_record:
+            locator["header_record"] = header_record
+        lead = CSV_HEADER_LEAD if is_header else ""
+        blocks.append(TextBlock(lead + "; ".join(label + value for _, label, value in fields), locator,
+                                "csv_row", tuple(fields)))
     return blocks
+
+
+def _row_parts(block: TextBlock, counter, cap: int) -> list[tuple[str, list[int], int, int]]:
+    """``(text, columns, char_start, char_end)`` of the passages of one CSV row: the whole row when it fits the cap,
+    else whole ``name: value`` fields packed in order. A field that alone exceeds the cap is cut, its name repeated
+    before every piece. Offsets are into ``block.text``; no value is dropped."""
+    columns = [c for c, _, _ in block.fields]
+    if counter.count(block.text) <= cap:
+        return [(block.text, columns, 0, len(block.text))]
+    lead = CSV_HEADER_LEAD if block.locator["is_header"] else ""
+    parts, text, held, start, end = [], "", [], 0, 0
+    at = len(lead)
+    for index, (column, label, value) in enumerate(block.fields):
+        at += 2 if index else 0
+        piece = label + value
+        if held and counter.count(f"{text}; {piece}") <= cap:
+            text, end = f"{text}; {piece}", at + len(piece)
+            held.append(column)
+        else:
+            if held:
+                parts.append((text, held, start, end))
+                held = []
+            own = piece if parts else lead + piece
+            if counter.count(own) <= cap:
+                text, held, end = own, [column], at + len(piece)
+                start = at if parts else at - len(lead)
+            else:
+                head = label if counter.count(label) < cap else ""
+                done = 0
+                while done < len(value):
+                    joined = head + value[done:]
+                    size = _longest_fit(joined, 0, counter, cap)
+                    if size < len(joined):
+                        boundary = max(joined.rfind("\n", len(head), size), joined.rfind(" ", len(head), size))
+                        if boundary > len(head):
+                            size = boundary + 1
+                    take = max(size - len(head), 1)
+                    cut = value[done:done + take]
+                    if cut.strip():
+                        offset = at + len(label) + done
+                        parts.append((head + cut, [column], offset, offset + len(cut)))
+                    done += take
+        at += len(piece)
+    if held:
+        parts.append((text, held, start, end))
+    return parts
 
 
 class _VisibleHTML(HTMLParser):
@@ -290,7 +347,7 @@ class TextFamilyParser:
         for block in blocks:
             block.locator.update(encoding=decoded.encoding, lossy=decoded.lossy,
                                  decoded_text_version=DECODED_TEXT_VERSION)
-        return ParsedText(decoded, blocks)
+        return ParsedText(decoded, blocks, str(path))
 
 
 def _longest_fit(text: str, start: int, counter, cap: int) -> int:
@@ -327,7 +384,28 @@ def chunk_text(parsed: ParsedText, *, counter=None, max_tokens: int | None = Non
     counter = counter or get_token_counter()
     cap = max_tokens or settings.chunk_max_tokens
     units, chunks = [], []
+    def add(text, locator, kind):
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        trail = locator["heading_path"]
+        heading = trail[-1] if trail else None
+        index = len(units)
+        units.append(EvidenceUnitDraft(index, heading, text, digest,
+                     unit_kind=kind, locator_json=json.dumps(locator, sort_keys=True)))
+        chunks.append(ChunkDraft(index, index, heading, text, digest))
+
     for block in parsed.blocks:
+        if block.kind == "csv_row":
+            parts = _row_parts(block, counter, cap)
+            key = block.locator.get("row_key")
+            for number, (text, columns, start, end) in enumerate(parts, 1):
+                locator = dict(block.locator, columns=columns, char_start=start, char_end=end)
+                locator.pop("row_key", None)
+                if number > 1 and key:  # a later passage of a long row still says which row it is
+                    locator["heading_path"] = [f"Record {locator['record']}: {key}"]
+                if len(parts) > 1:
+                    locator.update(part=number, of=len(parts))
+                add(text, locator, block.kind)
+            continue
         start = 0
         lines_before = 0  # newlines in block.text[:start]
         while start < len(block.text):
@@ -343,13 +421,7 @@ def chunk_text(parsed: ParsedText, *, counter=None, max_tokens: int | None = Non
                 if "line_start" in locator:
                     locator["line_start"] += lines_before
                     locator["line_end"] = locator["line_start"] + text.rstrip("\r\n").count("\n")
-                digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-                trail = locator["heading_path"]
-                heading = trail[-1] if trail else None
-                index = len(units)
-                units.append(EvidenceUnitDraft(index, heading, text, digest,
-                             unit_kind=block.kind, locator_json=json.dumps(locator, sort_keys=True)))
-                chunks.append(ChunkDraft(index, index, heading, text, digest))
+                add(text, locator, block.kind)
             lines_before += text.count("\n")
             start = end
     return units, chunks

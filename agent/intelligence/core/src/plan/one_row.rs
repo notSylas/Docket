@@ -95,6 +95,7 @@ mod tests {
                     .map(String::from)
                     .to_vec(),
                 row_count: rows.len(),
+                terms: Default::default(),
             },
             rows: rows
                 .iter()

@@ -11,7 +11,7 @@ use super::period::{self, Part, Period};
 use super::refine;
 use super::reshape::Asked;
 use super::select::{self, Candidate};
-use super::text::{clean, fold, same, words};
+use super::text::{clean, fold, same, singular, words};
 use super::threshold;
 use super::view::{cell, period_words, Kind, View};
 use super::{Cell, Decision, Plan};
@@ -19,23 +19,150 @@ use super::{Cell, Decision, Plan};
 const MAX_CANDIDATES: usize = 12;
 const MAX_UNKNOWN_FOR_MODEL: usize = 3;
 
-/// The tables worth loading for a question: those whose headings or names share a word with it, or all of them when none
-/// does (a row value may be the only thing named).
-pub fn shortlist<'a>(question: &str, tables: &'a [TableInfo]) -> Vec<&'a TableInfo> {
+/// At most this many tables are loaded for one wording of a question, however large the library.
+pub const LOAD_LIMIT: usize = 24;
+/// What a word found in a file, sheet or column name counts for, against one found only among a table's values.
+const HEADING_WEIGHT: f64 = 2.0;
+
+/// The tables worth loading for one wording of a question.
+pub struct Narrowed<'a> {
+    pub tables: Vec<&'a TableInfo>,
+    /// Zero, or how many tables that could be the one asked about are not in `tables` (more match equally than
+    /// [`LOAD_LIMIT`]): no figure may then be taken from one of `tables` as if it were the only candidate.
+    pub tied: usize,
+}
+
+/// The tables whose headings or names share a word with the question, or all of them when none does (a row value may be
+/// the only thing named). Beyond [`LOAD_LIMIT`] they are ranked from what the listing holds (file, sheet and column
+/// names and the words of the values), rarer words counting more; a group of equals is loaded whole or not at all.
+pub fn narrow<'a>(question: &str, tables: &'a [TableInfo]) -> Narrowed<'a> {
     let asked = words(question);
-    let shares = |info: &TableInfo| {
+    let headings = |info: &TableInfo| -> Vec<String> {
         info.columns
             .iter()
             .chain([&info.name, &info.source_name])
             .flat_map(|t| words(t))
-            .any(|w| !intent::filler(&w) && asked.iter().any(|a| same(a, &w)))
+            .collect()
     };
-    let found: Vec<&TableInfo> = tables.iter().filter(|t| shares(t)).collect();
+    let shares = |info: &TableInfo| {
+        headings(info)
+            .iter()
+            .any(|w| !intent::filler(w) && asked.iter().any(|a| same(a, w)))
+    };
+    let mut found: Vec<&TableInfo> = tables.iter().filter(|t| shares(t)).collect();
     if found.is_empty() {
-        tables.iter().collect()
-    } else {
-        found
+        found = tables.iter().collect();
     }
+    if found.len() <= LOAD_LIMIT {
+        return Narrowed {
+            tables: found,
+            tied: 0,
+        };
+    }
+    let wanted: BTreeSet<&str> = asked
+        .iter()
+        .filter(|w| !intent::filler(w))
+        .map(|w| singular(w))
+        .collect();
+    // for each table, the weight each asked word has in it
+    let hits: Vec<Vec<f64>> = found
+        .iter()
+        .map(|info| {
+            let heading: BTreeSet<String> = headings(info)
+                .iter()
+                .map(|w| singular(w).to_string())
+                .collect();
+            wanted
+                .iter()
+                .map(|w| {
+                    if heading.contains(*w) {
+                        HEADING_WEIGHT
+                    } else if info.terms.contains(*w) {
+                        1.0
+                    } else {
+                        0.0
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    let rarity: Vec<f64> = (0..wanted.len())
+        .map(|w| {
+            let holding = hits.iter().filter(|h| h[w] > 0.0).count().max(1);
+            (1.0 + found.len() as f64 / holding as f64).ln()
+        })
+        .collect();
+    let scores: Vec<f64> = found
+        .iter()
+        .zip(&hits)
+        .map(|(info, hit)| {
+            let score: f64 = hit.iter().zip(&rarity).map(|(h, r)| h * r).sum();
+            score
+                + if names_file(&asked, info) {
+                    1000.0
+                } else {
+                    0.0
+                }
+        })
+        .collect();
+    let mut ranked = scores.clone();
+    ranked.sort_by(|a, b| b.total_cmp(a));
+    let best = scores.iter().filter(|s| **s == ranked[0]).count();
+    if best > LOAD_LIMIT {
+        let sample = found
+            .into_iter()
+            .zip(scores)
+            .filter(|(_, s)| *s == ranked[0])
+            .map(|(t, _)| t)
+            .take(LOAD_LIMIT)
+            .collect();
+        return Narrowed {
+            tables: sample,
+            tied: best,
+        };
+    }
+    // everything above the first group of equals that does not fit
+    let cut = ranked[LOAD_LIMIT];
+    let loaded: Vec<usize> = (0..found.len()).filter(|&i| scores[i] > cut).collect();
+    // A table left out is safely ignored only when a loaded one matches every word it does; otherwise there are
+    // candidates that were never looked at, and nothing may be picked from the rest.
+    let covered = |i: usize| {
+        loaded.iter().any(|&l| {
+            hits[i]
+                .iter()
+                .zip(&hits[l])
+                .all(|(left_out, held)| held >= left_out)
+        })
+    };
+    let mut unseen: Vec<usize> = (0..found.len())
+        .filter(|&i| scores[i] <= cut && !covered(i))
+        .collect();
+    let tied = unseen.len();
+    // the best of them fill what room is left, so that a question about them is recognised as one about a table
+    unseen.sort_by(|&a, &b| scores[b].total_cmp(&scores[a]));
+    unseen.truncate(LOAD_LIMIT - loaded.len());
+    let mut chosen = loaded;
+    chosen.extend(unseen);
+    chosen.sort_unstable();
+    Narrowed {
+        tables: chosen.into_iter().map(|i| found[i]).collect(),
+        tied,
+    }
+}
+
+/// Every word of the file's name is said.
+fn names_file(asked: &[String], info: &TableInfo) -> bool {
+    let file = info.source_name.to_lowercase();
+    let stem = words(
+        file.rsplit_once('.')
+            .map_or(file.as_str(), |(stem, _)| stem),
+    );
+    !stem.is_empty() && stem.iter().all(|w| asked.iter().any(|a| same(a, w)))
+}
+
+/// The tables [`narrow`] loads.
+pub fn shortlist<'a>(question: &str, tables: &'a [TableInfo]) -> Vec<&'a TableInfo> {
+    narrow(question, tables).tables
 }
 
 /// Which words of a question one table explains.
@@ -1372,4 +1499,53 @@ fn orient<T: Copy>(
 /// Folded text of a heading, the name of a measure in an operand.
 pub fn measure_name(table: &Table, column: usize) -> String {
     fold(&table.info.columns[column])
+}
+
+#[cfg(test)]
+mod narrowing {
+    use super::*;
+
+    fn info(n: usize, file: &str, value: &str) -> TableInfo {
+        TableInfo {
+            table_id: format!("t{n}"),
+            version_id: format!("v{n}"),
+            source_id: "s".into(),
+            source_name: file.into(),
+            name: "Table 1".into(),
+            columns: vec!["Region".into(), "Sales".into()],
+            row_count: 1,
+            terms: std::sync::Arc::new([value.to_string()].into()),
+        }
+    }
+
+    #[test]
+    fn a_large_library_loads_only_the_tables_that_match_best_and_says_when_too_many_tie() {
+        let mut tables: Vec<TableInfo> = (0..100)
+            .map(|n| info(n, &format!("book{n}.csv"), "south"))
+            .collect();
+        tables.push(info(100, "other.csv", "north"));
+        let found = narrow("What were the sales for the North region?", &tables);
+        assert_eq!(found.tied, 0);
+        assert_eq!(found.tables.len(), 1);
+        assert_eq!(found.tables[0].table_id, "t100");
+
+        let found = narrow("What were the sales for the South region?", &tables);
+        assert_eq!((found.tied, found.tables.len()), (100, LOAD_LIMIT));
+
+        let found = narrow("South sales in book7", &tables);
+        assert_eq!(found.tied, 0);
+        assert_eq!(found.tables[0].table_id, "t7");
+
+        // the one table matching a rare word does not stand for many that match other words
+        tables.push(info(101, "costs.csv", "total"));
+        let found = narrow("total South sales", &tables);
+        assert_eq!((found.tables.len(), found.tied), (LOAD_LIMIT, 100));
+        assert!(found.tables.iter().any(|t| t.table_id == "t101"));
+
+        // a small library is loaded as before
+        assert_eq!(
+            narrow("sales", &tables[..LOAD_LIMIT]).tables.len(),
+            LOAD_LIMIT
+        );
+    }
 }
