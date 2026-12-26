@@ -5,6 +5,7 @@
 
 pub mod citations;
 pub mod completeness;
+pub mod compound;
 pub mod conclusion;
 pub mod derivation;
 pub mod notes;
@@ -184,6 +185,62 @@ fn conflicting(cited: &[Support], offered: &[Support], answer: &str) -> bool {
     })
 }
 
+fn used_of(passages: &[Support], ids: &[String]) -> Vec<Support> {
+    passages
+        .iter()
+        .filter(|p| ids.contains(&p.chunk_id))
+        .cloned()
+        .collect()
+}
+
+/// Several questions whose drafted answer cannot be published: each answered by its own source sentence or named as not
+/// established. Sources that disagree or replace one another take the ordinary path.
+fn by_parts(
+    question: &str,
+    evidence: &[Evidence],
+    supports: &[Support],
+    offered: &[Passage],
+    versions: &[VersionRecord],
+) -> Option<Published> {
+    if versions.iter().any(|v| !v.replaces.is_empty()) {
+        return None;
+    }
+    let drawn = compound::answered(question, &support::facts(supports))?;
+    if conflicting(&used_of(supports, &drawn.cited), supports, &drawn.answer) {
+        return None;
+    }
+    Some(from_sources(drawn, evidence, offered))
+}
+
+/// An answer made only of the passages' own sentences and what was computed from them.
+fn from_sources(drawn: conclusion::Drawn, evidence: &[Evidence], offered: &[Passage]) -> Published {
+    let mut answer = drawn.answer;
+    let violations = if answer.contains("\nNot established:") {
+        vec!["answer_incomplete"]
+    } else {
+        vec![]
+    };
+    if evidence
+        .iter()
+        .any(|e| drawn.cited.contains(&e.chunk_id) && !e.flagged.is_empty())
+    {
+        answer.push('\n');
+        answer.push_str(SCREENED_NOTE);
+    }
+    Published {
+        answer,
+        abstained: false,
+        cited: offered
+            .iter()
+            .filter(|p| drawn.cited.contains(&p.chunk_id))
+            .map(|p| p.chunk_id.clone())
+            .collect(),
+        violations,
+        warnings: vec![],
+        clarification: false,
+    }
+}
+
 /// Figures the audit cannot place, and those of them that recompute from printed operands or dates. `None` when the check
 /// itself could not run (fail closed).
 fn derive(
@@ -336,32 +393,14 @@ pub fn publish_screened(
     let supports: Vec<Support> = evidence.iter().map(as_support).collect();
     let cited: Vec<Support> = read.iter().map(|e| as_support(e)).collect();
 
-    // A comparison or sum is answered in the files' own sentences with a recomputed conclusion, so none of the draft's
-    // wording is left to audit. Sources that disagree, or a version that replaces another, take the ordinary path.
-    if let Some(drawn) = support::concluded(question, &draft, &cited) {
+    // A comparison, difference or sum is computed from the files' own sentences, so none of the draft's wording is left to
+    // audit. Sources that disagree, or a version that replaces another, take the ordinary path. Every passage offered is
+    // read, so a second figure the draft passed over still makes the thing asked about ambiguous.
+    if let Some(drawn) = conclusion::drawn(question, &support::facts(&supports)) {
         if versions.iter().all(|v| v.replaces.is_empty())
-            && !conflicting(&cited, &supports, &drawn.answer)
+            && !conflicting(&used_of(&supports, &drawn.cited), &supports, &drawn.answer)
         {
-            let mut answer = drawn.answer;
-            if read
-                .iter()
-                .any(|e| drawn.cited.contains(&e.chunk_id) && !e.flagged.is_empty())
-            {
-                answer.push('\n');
-                answer.push_str(SCREENED_NOTE);
-            }
-            return Published {
-                answer,
-                abstained: false,
-                cited: offered
-                    .iter()
-                    .filter(|p| drawn.cited.contains(&p.chunk_id))
-                    .map(|p| p.chunk_id.clone())
-                    .collect(),
-                violations: vec![],
-                warnings: vec![],
-                clarification: false,
-            };
+            return from_sources(drawn, &evidence, offered);
         }
     }
 
@@ -402,11 +441,14 @@ pub fn publish_screened(
         };
         match rest {
             Withheld::Withdrawn => {
+                if let Some(out) = by_parts(question, &evidence, &supports, offered, versions) {
+                    return out;
+                }
                 return abstain(
                     format!("{ABSTENTION}\n{WITHDRAWN_NOTE}"),
                     violations,
                     vec![],
-                )
+                );
             }
             Withheld::Partial(rest) => (body, withheld) = (rest, true),
         }
@@ -423,7 +465,13 @@ pub fn publish_screened(
             vec![],
         );
     }
-    let Some(proven) = prove_or_quote(question, &body, &cited, &derived.verified) else {
+    let proven = prove_or_quote(question, &body, &cited, &derived.verified);
+    if proven.as_ref().is_none_or(|p| p.limited) {
+        if let Some(out) = by_parts(question, &evidence, &supports, offered, versions) {
+            return out;
+        }
+    }
+    let Some(proven) = proven else {
         violations.push("claim_unsupported");
         return abstain(ABSTENTION.into(), violations, vec![]);
     };
@@ -464,6 +512,13 @@ pub fn publish_screened(
             violations.push("answer_incomplete");
             answer.push('\n');
             answer.push_str(UNANSWERED_NOTE);
+        } else {
+            for part in compound::passed_over(question, &answer) {
+                violations.push("answer_incomplete");
+                answer.push('\n');
+                answer.push_str(&compound::not_established(&part));
+            }
+            violations.dedup();
         }
     }
     for note in notes(
@@ -620,7 +675,7 @@ mod model_drafts {
             (
                 "Which has the longer notice period, the lease or the cold store contract?",
                 "The lease allows either side to end it with three months' written notice after the first year [policy.txt #c1]. The cold store contract allows either party to end it with 60 days of written notice [policy.txt #c2]. Three months is longer than 60 days, so the lease has the longer notice period.",
-                "Three months is longer than 60 days, so the lease has the longer notice period.",
+                "The lease has the longer notice period: three months, against 60 days for the cold store contract.",
             ),
             (
                 "What is the total of the deposit and one month of rent on Quay Street?",
@@ -631,7 +686,7 @@ mod model_drafts {
             (
                 "Is the notice for the lease longer than for the cold store contract?",
                 "The lease allows three months' notice [policy.txt #c1]. The cold store contract allows 60 days [policy.txt #c2]. Three months is approximately 90 days, which is longer than 60 days.",
-                "Three months is longer than 60 days.",
+                "Yes. The notice for the lease (three months) is longer than for the cold store contract (60 days).",
             ),
         ] {
             let out = publish(question, draft, &both, &boundary, &[]);
