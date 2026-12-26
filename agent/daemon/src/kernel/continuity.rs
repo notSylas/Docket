@@ -45,7 +45,8 @@ fn words_only(mut t: Turn) -> Turn {
 }
 
 fn said(t: &Turn) -> bool {
-    !t.unpublished
+    t.path != super::plan::PLAN
+        && !t.unpublished
         && !t.revoked
         && !t.original.is_empty()
         && matches!(t.status, Status::Answered | Status::Abstained)
@@ -62,23 +63,38 @@ impl Kernel {
         turns.into_iter().map(words_only).collect()
     }
 
-    /// The one file the last document answer of a resumed conversation cited, when `turns` ends at picking it up. Only
-    /// its name is taken: the file is found and its access checked again for the question that follows.
+    /// The files the document answers of a resumed conversation cited, when `turns` ends at picking it up.
+    pub(super) fn resumed_files(&self, turns: &[Turn], session: &str) -> Vec<String> {
+        let Some(id) = turns
+            .last()
+            .and_then(|t| t.notes.iter().find_map(|n| n.strip_prefix(RESUMED)))
+        else {
+            return vec![];
+        };
+        let Some(c) = self.store.load(id).filter(|c| c.session == session) else {
+            return vec![];
+        };
+        let mut files: Vec<String> = c
+            .turns
+            .iter()
+            .rev()
+            .filter(|t| !t.unpublished && !t.revoked)
+            .take(CARRIED)
+            .filter(|t| t.grounding == "documents")
+            .flat_map(|t| t.citations.iter().map(|c| c.source_display_name.clone()))
+            .collect();
+        files.sort();
+        files.dedup();
+        files
+    }
+
+    /// The one file a resumed conversation's answers cited. Only its name is taken: the file is found and its access
+    /// checked again for the question that follows. With more than one, none is chosen.
     pub(super) fn resumed_file(&self, turns: &[Turn], session: &str) -> Option<String> {
-        let id = turns
-            .last()?
-            .notes
-            .iter()
-            .find_map(|n| n.strip_prefix(RESUMED))?;
-        let c = self.store.load(id).filter(|c| c.session == session)?;
-        let last = c.turns.into_iter().rev().find(|t| {
-            !t.unpublished && !t.revoked && t.grounding == "documents" && !t.citations.is_empty()
-        })?;
-        let name = &last.citations.first()?.source_display_name;
-        last.citations
-            .iter()
-            .all(|c| &c.source_display_name == name)
-            .then(|| name.clone())
+        match self.resumed_files(turns, session).as_slice() {
+            [one] => Some(one.clone()),
+            _ => None,
+        }
     }
 
     /// `turns`, with the conversation this one carries on (the last one picked up) in front of them. Read from the store

@@ -24,6 +24,7 @@ mod followup;
 mod gmail_mock;
 mod mnemosyne;
 mod native_follow_up;
+mod orchestration;
 mod renaissance;
 
 const T: Duration = Duration::from_secs(20);
