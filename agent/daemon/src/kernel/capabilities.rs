@@ -343,6 +343,16 @@ impl Run<'_> {
         })
     }
 
+    /// Whether any document holds any word of what was asked: enough to be worth searching, not evidence of anything.
+    pub(super) async fn library_mentions(&self, said: &str) -> bool {
+        self.analyze(json!({"mode": "coverage", "query": said}))
+            .await
+            .is_ok_and(|docs| {
+                docs.iter()
+                    .any(|d| d["matched"].as_u64().is_some_and(|n| n > 0))
+            })
+    }
+
     pub(super) async fn observe(
         &mut self,
         turn: &mut Turn,

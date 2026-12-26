@@ -285,6 +285,13 @@ fn addressed_part(said: &str) -> &str {
 pub(super) const UNSEEN: &str =
     "I can't see that record now, so I won't say what is in it. Open it again and ask.";
 
+/// An expression that holds words where an arithmetic one holds figures.
+fn names_things(expression: &str) -> bool {
+    expression
+        .split(|c: char| !c.is_alphabetic())
+        .any(|w| w.chars().count() >= 3)
+}
+
 fn says_document(said: &str) -> bool {
     said.to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
@@ -1423,6 +1430,21 @@ impl Run<'_> {
                         )
                         .await;
                 }
+                // Nor is the person told there is no access to something their documents were never searched for.
+                if semantics::disclaims_access(&r.text)
+                    && execute::is_question(&turn.original)
+                    && semantics::definite(&turn.original)
+                    && !semantics::general_question(&turn.original)
+                    && !semantics::asks_about_assistant(&turn.original)
+                    && !semantics::about_mail(&turn.original)
+                    && self.library_mentions(&turn.original).await
+                {
+                    turn.notes
+                        .push("your documents were read before saying there is no access".into());
+                    let args =
+                        BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
+                    return self.ask(req, turn, context, args).await;
+                }
                 self.reply(turn, context, &r.text, "none").await
             }
             "clarify" => match r.text.as_str() {
@@ -1485,7 +1507,11 @@ impl Run<'_> {
             "calculate"
                 if !r.value.chars().any(|c| c.is_ascii_digit())
                     || (super::tools::evaluate(&r.value).is_err()
-                        && !turn.original.chars().any(|c| c.is_ascii_digit())) =>
+                        && (!turn.original.chars().any(|c| c.is_ascii_digit())
+                            // "SKU-7 quantity * SKU-7 price": names where figures should be. A digit in what was asked
+                            // may be a year or a code.
+                            || (names_things(&r.value)
+                                && self.library_mentions(&turn.original).await))) =>
             {
                 let args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
                 self.ask(req, turn, context, args).await

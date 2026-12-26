@@ -524,3 +524,30 @@ async fn a_model_that_is_down_is_said_with_what_to_do() {
     let _ = child.wait();
     assert!(answer(&r).contains("Ollama is running"), "{r}");
 }
+
+/// A question about something in the library is not answered with "no access" before the library has been searched.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_documents_are_searched_before_saying_there_is_no_access() {
+    let w = resolver().await;
+    let denial = "I don't have access to the notes about that.";
+    w.will(goal("chat", "", "", denial));
+    let r = w.say("c1", "What is the rent for Orchard?").await;
+    assert_eq!(r["turn"]["action"]["tool"], "documents.ask", "{r}");
+    // nothing in the library mentions it: the reply stands
+    w.will(goal("chat", "", "", denial));
+    let r = w.say("c2", "What is the weather on the moon?").await;
+    assert!(r["turn"]["action"].is_null(), "{r}");
+    // a question about the assistant itself is not a search
+    w.will(goal("chat", "", "", denial));
+    let r = w.say("c3", "Can you open the rent account?").await;
+    assert!(r["turn"]["action"].is_null(), "{r}");
+}
+
+/// An "expression" of names, for a question whose only digits are a year, is looked up rather than refused.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_expression_made_of_names_is_looked_for_in_the_documents() {
+    let w = resolver().await;
+    w.will(goal("calculate", "", "Orchard rent * months", ""));
+    let r = w.say("c1", "What is the Orchard rent for 2025?").await;
+    assert_eq!(r["turn"]["action"]["tool"], "documents.ask", "{r}");
+}

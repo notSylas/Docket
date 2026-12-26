@@ -224,6 +224,37 @@ pub fn general_question(text: &str) -> bool {
         .any(|p| t.contains(p))
 }
 
+/// A reply that says the assistant cannot get at, or does not hold, what was asked about.
+pub fn disclaims_access(text: &str) -> bool {
+    let t = text.to_lowercase().replace('\u{2019}', "'");
+    [
+        "don't have access",
+        "do not have access",
+        "don't have direct access",
+        "have no access",
+        "can't access",
+        "cannot access",
+        "not able to access",
+        "unable to access",
+        "don't have the specific",
+        "don't have specific",
+        "don't have any information",
+        "don't have information",
+        "do not have information",
+        "don't have that information",
+    ]
+    .iter()
+    .any(|p| t.contains(p))
+}
+
+/// A question about what the assistant can do, not about anything in a file.
+pub fn asks_about_assistant(text: &str) -> bool {
+    let t = format!("{} ", words(text).join(" "));
+    ["can you ", "could you ", "do you ", "are you ", "have you "]
+        .iter()
+        .any(|p| t.starts_with(p))
+}
+
 /// Wording that says an answer was read from somewhere.
 pub fn claims_a_source(text: &str) -> bool {
     let t = format!(" {} ", words(text).join(" "));
