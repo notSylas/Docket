@@ -137,7 +137,7 @@ impl Settings {
             .is_some_and(|v| matches!(v.to_lowercase().as_str(), "0" | "false" | "no" | "off"));
         let keep = get("COMPACT_KEEP_HOURS")
             .and_then(|v| v.parse::<f64>().ok())
-            .unwrap_or(1.0);
+            .unwrap_or(0.0);
         let keep = Duration::try_from_secs_f64(keep.max(0.0) * 3600.0).ok();
         Ok(Self {
             data_dir: data_dir.components().collect(),

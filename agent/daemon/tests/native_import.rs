@@ -217,3 +217,30 @@ fn others_can_write_to_the_library_while_passages_are_embedded() {
         0
     );
 }
+
+#[test]
+fn imports_leave_only_the_last_versions_of_the_vector_table() {
+    let Some(library) = Library::new() else {
+        return;
+    };
+    let table = library.data.join("lancedb/chunks.lance");
+    let entries = |part: &str| std::fs::read_dir(table.join(part)).map_or(0, |d| d.count());
+    for n in 0..8 {
+        let name = format!("note{n}.txt");
+        library.write(&name, &format!("Note {n} about the willow ledger.\n"));
+        assert_eq!(
+            library.import(&name, "512", &mut |_| {})["status"],
+            "ingested"
+        );
+    }
+    // the compacted version, what compaction itself commits and the version a reader may still hold
+    assert!(
+        entries("_versions") <= 4,
+        "{} versions kept",
+        entries("_versions")
+    );
+    assert!(entries("data") <= 4, "{} data files kept", entries("data"));
+    let kept = library.count("SELECT COUNT(*) FROM evidence_versions WHERE status = 'READY'");
+    assert_eq!(kept, 9);
+    assert_eq!(library.count("SELECT COUNT(*) FROM chunks"), 9);
+}

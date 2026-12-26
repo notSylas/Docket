@@ -346,9 +346,22 @@ def maintain_table(
         elif stats["unindexed_rows"] > 0:
             report["action"] = "optimized"
     if compact or report["action"] == "optimized":
-        table.optimize(cleanup_older_than=timedelta(hours=keep_hours))
+        _optimize(table, keep_hours)
         report["compacted"] = True
     return report
+
+
+def _optimize(table, keep_hours: float) -> None:
+    """Compact, then drop old versions. With nothing to keep by age, the version a reader may
+    still be on (the last one written before compacting) is kept and every older one goes."""
+    from datetime import datetime, timedelta
+
+    if keep_hours > 0:
+        table.optimize(cleanup_older_than=timedelta(hours=keep_hours))
+        return
+    previous = max(table.list_versions(), key=lambda v: v["version"])["timestamp"]
+    table.optimize(cleanup_older_than=timedelta(days=36500))
+    table.optimize(cleanup_older_than=max(timedelta(0), datetime.now(previous.tzinfo) - previous))
 
 
 def _writer_maintain(self, *, manifest_path=None, min_rows=None, compact=None, keep_hours=None):
