@@ -330,6 +330,7 @@ impl World {
                 }),
                 interpret,
                 cognition: workspace || dir_flag(&root, "cognition"),
+                search_first: dir_flag(&root, "search_first"),
                 actions: actions.clone(),
                 workspace: workspace.then(|| docketd::kernel::workspace::WorkspaceConfig {
                     root: root.join("data/workspace"),

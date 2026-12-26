@@ -42,6 +42,7 @@ async fn ask(library: Library, model: Faulty, question: &str) -> Value {
     let native = NativeQuery {
         knowledge: Some(Arc::new(library)),
         model: Arc::new(model),
+        search_first: false,
     };
     let request = AskRequest {
         question: question.into(),

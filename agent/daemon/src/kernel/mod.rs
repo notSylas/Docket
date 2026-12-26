@@ -110,6 +110,8 @@ pub struct KernelConfig {
     pub interpret: bool,
     /// One semantic resolver instead of the planner and the wording rules in front of it.
     pub cognition: bool,
+    /// Look in the library before settling on a route that does not read it (`DOCKET_SEARCH_FIRST=on`).
+    pub search_first: bool,
     /// A headless browser program for the isolated view of that mailbox.
     pub browser: Option<PathBuf>,
     /// The controlled browser over the synthetic portal. Absent unless a launcher is configured.
@@ -241,6 +243,7 @@ impl KernelConfig {
             gmail,
             interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"),
             cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"),
+            search_first: crate::query::search_first(),
             dir,
             model: Model {
                 addr,
@@ -304,6 +307,7 @@ pub struct Kernel {
     mail: hub::MailHub,
     interpret: bool,
     cognition: bool,
+    search_first: bool,
     browser: Option<PathBuf>,
     web: Option<Arc<web::Web>>,
     pageread: Option<pageread::PageReadConfig>,
@@ -899,6 +903,7 @@ impl Kernel {
             mail: hub::MailHub::new(cfg.mailbox, cfg.gmail),
             interpret: cfg.interpret,
             cognition: cfg.cognition,
+            search_first: cfg.search_first,
             browser: cfg.browser,
             web,
             pageread: cfg.pageread,
@@ -1920,7 +1925,10 @@ impl Run<'_> {
         let rest = missing.split_off(missing.len().min(FOREGROUND_EMBEDDINGS));
         if !missing.is_empty() {
             let texts: Vec<String> = missing.iter().map(|b| b.1.clone()).collect();
-            let call = self.k.gate.run(self.background, &self.active.model, e.embed(&texts));
+            let call = self
+                .k
+                .gate
+                .run(self.background, &self.active.model, e.embed(&texts));
             let Some(Some(vectors)) = call.await else {
                 return;
             };
@@ -1953,7 +1961,10 @@ impl Run<'_> {
                 None => self.k.memory.filling.store(false, Ordering::SeqCst),
             }
         }
-        let call = self.k.gate.run(self.background, &self.active.model, e.question(words));
+        let call = self
+            .k
+            .gate
+            .run(self.background, &self.active.model, e.question(words));
         if let Some(Some(q)) = call.await {
             self.near = self.k.memory.near(&self.session, words, &q, now);
         }
@@ -2217,9 +2228,9 @@ impl Run<'_> {
         }
         // Several requests in one message become a plan, unless the message answers a question of ours.
         if !self.in_plan
-            && context
-                .open_choice()
-                .is_none_or(|(_, c)| clarify::read(&c, &turn.original) == clarify::Reply::NotAnAnswer)
+            && context.open_choice().is_none_or(|(_, c)| {
+                clarify::read(&c, &turn.original) == clarify::Reply::NotAnAnswer
+            })
         {
             if let Some(parts) = plan::split(&turn.original) {
                 return Box::pin(self.run_plan(req, turn, parts)).await;
@@ -2806,7 +2817,8 @@ impl Run<'_> {
                     .cloned()
                     .collect()
             });
-            if let Some(mut whole) = stored.and_then(|c| c.turns.into_iter().find(|t| t.id == parent))
+            if let Some(mut whole) =
+                stored.and_then(|c| c.turns.into_iter().find(|t| t.id == parent))
             {
                 plan::compose(&mut whole, &shown);
                 if !whole.answer.is_empty() {

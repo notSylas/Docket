@@ -250,7 +250,8 @@ fn typed_address(said: &str) -> Option<String> {
             low.find("http://")
                 .or_else(|| low.find("https://"))
                 .map(|at| {
-                    w[at..].trim_end_matches(['.', ',', ';', ':', ')', ']', '?', '!', '"', '\'', '>'])
+                    w[at..]
+                        .trim_end_matches(['.', ',', ';', ':', ')', ']', '?', '!', '"', '\'', '>'])
                 })
         })
         .next()
@@ -290,6 +291,32 @@ fn names_things(expression: &str) -> bool {
     expression
         .split(|c: char| !c.is_alphabetic())
         .any(|w| w.chars().count() >= 3)
+}
+
+/// The question a document tool is given: the planner's wording of a follow-up that leans on earlier turns, else the
+/// user's own words.
+fn standalone(r: &Reading, turn: &Turn, context: &Context) -> String {
+    Some(r.text.as_str())
+        .filter(|q| !q.is_empty() && semantics::leans(&turn.original, context.pending().is_some()))
+        .map_or_else(|| turn.normalized.clone(), String::from)
+}
+
+/// An arithmetic expression with a figure that neither the user nor an earlier result supplied.
+fn unsourced(turn: &Turn, context: &Context, expression: &str) -> bool {
+    let operands = super::provenance::figures(expression);
+    let said: Vec<_> = std::iter::once(turn)
+        .chain(context.turns.iter())
+        .flat_map(|t| super::provenance::figures(&t.original))
+        .collect();
+    operands.iter().any(|v| {
+        !said.iter().any(|x| x.number == v.number)
+            && !context
+                .actions()
+                .any(|(_, a)| a.values.iter().any(|x| x.number == v.number))
+            && !super::implied(&turn.original, &v.number)
+            && v.number != "100"
+            && v.number != (operands.len() - 1).to_string()
+    })
 }
 
 fn says_document(said: &str) -> bool {
@@ -1146,7 +1173,12 @@ impl Run<'_> {
         self.reading = r.clone();
         // A correction never withdraws what another request of the same message proposed.
         let siblings: Vec<String> = turn.step.as_ref().map_or_else(Vec::new, |l| {
-            let held = self.k.store.load(&self.conv).map(|c| c.turns).unwrap_or_default();
+            let held = self
+                .k
+                .store
+                .load(&self.conv)
+                .map(|c| c.turns)
+                .unwrap_or_default();
             held.into_iter()
                 .filter(|t| t.step.as_ref().is_some_and(|x| x.parent == l.parent))
                 .map(|t| t.id)
@@ -1205,6 +1237,21 @@ impl Run<'_> {
             .as_ref()
             .filter(|c| c.0 == what)
             .map(|c| c.1.clone())
+    }
+
+    /// Whether a message about to be answered without the documents is a question they bear on. Questions about the
+    /// assistant, mail, general kinds of thing or saved facts, and ones that carry on a general reply, are left as read.
+    async fn documents_first(&self, turn: &Turn, context: &Context) -> bool {
+        let said = turn.original.as_str();
+        let asks = execute::is_question(said) || said.trim_end().ends_with('?');
+        let carries_on = semantics::leans(said, context.pending().is_some())
+            && context.turns.last().is_some_and(|t| t.grounding == "model");
+        asks && !carries_on
+            && !semantics::general_question(said)
+            && !semantics::asks_about_assistant(said)
+            && !semantics::about_mail(said)
+            && (self.recalled(said).0.is_empty() || self.library_covers(said).await)
+            && self.library_bears(said).await
     }
 
     async fn carry_out(
@@ -1350,6 +1397,15 @@ impl Run<'_> {
             } else {
                 return self.workspace_goal(turn, context, &r).await;
             }
+        }
+        if self.k.search_first
+            && matches!(r.goal.as_str(), "chat" | "clarify")
+            && self.documents_first(turn, context).await
+        {
+            turn.notes
+                .push("your documents were searched before answering".into());
+            let args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
+            return self.ask(req, turn, context, args).await;
         }
         let item = named(&r.item).map(String::from);
         // A status question read as a portal look-up, with no project and no page: say what is running as well as asking.
@@ -1513,17 +1569,28 @@ impl Run<'_> {
                             || (names_things(&r.value)
                                 && self.library_mentions(&turn.original).await))) =>
             {
-                let args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
+                // the planner's standalone wording of a follow-up is kept, as for a document question
+                let question = match self.k.search_first {
+                    true => standalone(&r, turn, context),
+                    false => turn.normalized.clone(),
+                };
+                let args = BTreeMap::from([("question".to_string(), question)]);
+                self.ask(req, turn, context, args).await
+            }
+            // figures nobody typed and no answer gave can only come from the documents
+            "calculate"
+                if self.k.search_first
+                    && unsourced(turn, context, &r.value)
+                    && self.library_bears(&turn.original).await =>
+            {
+                let args = BTreeMap::from([("question".to_string(), standalone(&r, turn, context))]);
                 self.ask(req, turn, context, args).await
             }
             "calculate" => self.calculate(turn, context, &r.value),
             "ask_documents" => {
-                let standalone = Some(r.text.as_str()).filter(|q| {
-                    !q.is_empty() && semantics::leans(&turn.original, context.pending().is_some())
-                });
                 let mut args = BTreeMap::from([(
                     "question".to_string(),
-                    standalone.map_or_else(|| turn.normalized.clone(), String::from),
+                    standalone(&r, turn, context),
                 )]);
                 // A comparison names one file and means two, so it is never restricted to the one that matched.
                 let said: Vec<String> = turn

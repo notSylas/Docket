@@ -170,6 +170,7 @@ impl World {
             computer: None,
             interpret: false,
             cognition: true,
+            search_first: false,
             actions: None,
             workspace: None,
         };

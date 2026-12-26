@@ -172,6 +172,7 @@ impl World {
             computer: None,
             interpret: false,
             cognition: false,
+            search_first: false,
             actions: None,
             workspace: None,
         };

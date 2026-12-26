@@ -343,6 +343,10 @@
  ],
  "related_env": [
   [
+   "DOCKET_SEARCH_FIRST",
+   "`on` searches the library before settling how a request is answered; off by default."
+  ],
+  [
    "DOCKET_DATA_DIR",
    "Library folder (Settings.data_dir)."
   ],
