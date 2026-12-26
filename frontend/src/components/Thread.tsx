@@ -1,7 +1,19 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
-/** The line from the found words of the answer to the highlighted sentence. It runs under the words (or, for long text,
- *  starts beside them), across the gap and into the margin of the page. Drawn only when both ends exist side by side. */
+/** Where the line of text at height `y` ends. */
+function lineEnd(text: Element, y: number): number {
+  const range = document.createRange(), walk = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  let end = 0;
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) if (r.top < y && r.bottom > y) end = Math.max(end, r.right);
+  }
+  return end;
+}
+
+/** The line from the underlined words of the answer to the highlighted sentence. It starts after the last word on their
+ *  line, so that it never runs through text, then crosses the gap into the margin of the page. Drawn only when both ends
+ *  exist side by side. */
 export function Thread({ desk }: { desk: RefObject<HTMLDivElement | null> }) {
   const [path, setPath] = useState<{ d: string; x1: number; y1: number; x2: number; y2: number } | null>(null);
   const last = useRef('');
@@ -16,10 +28,9 @@ export function Thread({ desk }: { desk: RefObject<HTMLDivElement | null> }) {
         const at = el.getBoundingClientRect(), a = [...fig.getClientRects()].at(-1), b = mark.getClientRects()[0];
         const left = said.getBoundingClientRect(), right = proof.getBoundingClientRect(), page = paper.getBoundingClientRect();
         if (a && b && right.left > left.right) {
-          let x1 = a.left - at.left, y1 = a.bottom - at.top + 1, turn = left.right - at.left;
+          const turn = left.right - at.left, y = a.top + a.height / 2;
+          const x1 = Math.min(turn, Math.max(a.right, lineEnd(said.querySelector('.said-answer') ?? said, y)) + 10 - at.left), y1 = y - at.top;
           const x2 = page.left - at.left + 12, y2 = b.top + b.height / 2 - at.top, mid = (turn + x2) / 2;
-          // Small, dense text has no room for a line between its rows: the thread then starts at the edge of the column.
-          if (said.querySelector('.said-answer.long')) { x1 = turn; y1 = a.top + a.height / 2 - at.top; }
           next = { d: `M${x1} ${y1} H${turn} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`, x1, y1, x2, y2 };
         }
       }

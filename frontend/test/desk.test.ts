@@ -5,7 +5,7 @@ import { locate, stampFor, troubleFor, UNVERIFIED_LABEL } from '../src/state/des
 const lease = 'The lease starts in March. The monthly rent is 1,450 pounds, due on the first of each month. The deposit is 2,900 pounds.';
 const found = (answer: string, passage = lease, question = 'How much is the rent?') => {
   const f = locate(answer, question, passage);
-  return f && [f.quote, passage.slice(f.from, f.to)];
+  return f && [f.quote, ...f.spans.map(s => passage.slice(s.from, s.to))];
 };
 
 test('a figure is highlighted only where the passage really holds it', () => {
@@ -25,6 +25,31 @@ test('number words and quoted runs are found; short overlaps are not', () => {
   assert.deepEqual(found('Three months, in writing.', 'Either side may end it with three months’ notice.'), ['Three months', 'Either side may end it with three months’ notice.']);
   assert.equal(found('Either side may end the lease with notice.', 'Either side may end the lease with written notice.')?.[0], 'Either side may end the lease with');
   assert.equal(found('The rent is due.', 'The rent is paid.'), null);
+});
+
+const harbour = 'The monthly rent for 4 Harbour Road is 1,520 pounds, due on the fifth of each month.\n\nThis lease ends on 30 September.';
+const ends = 'When does the lease for Harbour Road end?';
+
+test('several quoted sentences are all marked and none is singled out', () => {
+  const quoted = 'The cited passages state:\n\n> Lease of 4 Harbour Road\n> The monthly rent for 4 Harbour Road is 1,520 pounds, due on the fifth of each month.\n> This lease ends on 30 September.\n\n[Lease-4-Harbour-Road.md]';
+  assert.deepEqual(found(quoted, harbour, ends), ['', 'The monthly rent for 4 Harbour Road is 1,520 pounds, due on the fifth of each month.', 'This lease ends on 30 September.']);
+  const one = found('The cited passages state:\n\n> This lease ends on 30 September.', harbour, ends);
+  assert.deepEqual(one?.slice(1), ['This lease ends on 30 September.']);
+  assert.notEqual(one?.[0], '');
+  // One of two quoted sentences, the other being in another source: still no thread.
+  assert.equal(found('> This lease ends on 30 September.\n> The deposit is 900 pounds.', harbour, ends)?.[0], '');
+});
+
+test('a date answer points at the date, never at another number', () => {
+  assert.deepEqual(found('It ends on 30 September.', harbour, ends), ['30 September', 'This lease ends on 30 September.']);
+  assert.deepEqual(found('It ends on September 30th.', harbour, ends), ['September 30th', 'This lease ends on 30 September.']);
+  assert.equal(found('It ends on 30 September.', 'Give 30 days notice.', ends), null);
+  assert.equal(found('It ends on 30 September.', 'It was signed on 30 June.', ends), null);
+  assert.equal(found('Notice is 30 days.', 'This lease ends on 30 September.'), null);
+});
+
+test('a figure held by two sentences marks both and draws no thread', () => {
+  assert.deepEqual(found('It is 1,450 pounds.', 'Rent is 1,450 pounds. The fee is 1,450 pounds.'), ['', 'Rent is 1,450 pounds.', 'The fee is 1,450 pounds.']);
 });
 
 const turn = (over: object) => ({ done: true, status: 'answered', outcome: 'complete', grounding: 'documents', citations: [{ label: 'a', source_display_name: 'a.md', chunk_id: 'c' }], ...over });

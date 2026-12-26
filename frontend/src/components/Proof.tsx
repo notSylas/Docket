@@ -1,6 +1,6 @@
 // The right-hand side of the desk: what an answer was taken from. A passage is highlighted only where `locate` found the
 // answer's own words in it.
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { Citation, Evidence, Passage } from '../ipc/contract.ts';
 import { locate, type Found } from '../state/desk.ts';
@@ -8,10 +8,15 @@ import { citationNames, type Turn } from '../state/store.ts';
 import { present } from './passage.ts';
 import { CopyButton } from './ConversationWorkspace.tsx';
 
-/** Text with the located sentence marked. */
+/** Text with the located sentences marked. */
 export function Marked({ text, found }: { text: string; found: Found | null }) {
   if (!found) return <>{text}</>;
-  return <>{text.slice(0, found.from)}<mark>{text.slice(found.from, found.to)}</mark>{text.slice(found.to)}</>;
+  let end = 0;
+  return <>{found.spans.map(s => {
+    const before = text.slice(end, s.from);
+    end = s.to;
+    return <Fragment key={s.from}>{before}<mark>{text.slice(s.from, s.to)}</mark></Fragment>;
+  })}{text.slice(end)}</>;
 }
 
 /** Which source to show first: the first one that holds the answer's words. */
@@ -36,9 +41,10 @@ function Page({ citation, name, turn, live, mark, onOpen, onFound }: { citation:
   // The heading is already the title of the page. Words are looked for only in what is drawn below it, so that nothing
   // is underlined in the answer without its highlight being there.
   const parts = present(text, citation.source_display_name, [passage?.heading]).filter(p => !(p.heading && p.text === passage?.heading));
-  let found: Found | null = null, at = -1;
-  if (mark && !gone) parts.some((p, i) => !p.heading && (found = locate(turn.answer, turn.question, p.text)) !== null && (at = i) >= 0);
-  const quote = at < 0 ? '' : (found as Found | null)!.quote;
+  const found = parts.map(p => (mark && !gone && !p.heading ? locate(turn.answer, turn.question, p.text) : null));
+  // A thread only when one sentence on the whole page is marked.
+  const marked = found.flatMap(f => (f ? f.spans.map(() => f.quote) : []));
+  const quote = marked.length === 1 ? marked[0] : '';
   useEffect(() => { onFound?.(quote); }, [quote]);
   // The service words a location with the label and the file name in front, which are already on the page.
   const where = passage?.page_start ? `Page ${passage.page_start}` : passage?.location?.replace(/^Location:\s*/, '').replace(`${citation.source_display_name} > `, '');
@@ -50,7 +56,7 @@ function Page({ citation, name, turn, live, mark, onOpen, onFound }: { citation:
       <h3>{passage?.heading || name}</h3>
       <div className="from">{[passage?.heading ? name : '', where].filter(Boolean).join(' · ')}</div>
       {gone ? <p role="alert">{evidence.message ?? 'The passage is no longer available.'}</p>
-        : text ? parts.map((p, i) => (p.heading ? <h4 key={i}>{p.text}</h4> : <p key={i} className="passage"><Marked text={p.text} found={i === at ? found : null} /></p>))
+        : text ? parts.map((p, i) => (p.heading ? <h4 key={i}>{p.text}</h4> : <p key={i} className="passage"><Marked text={p.text} found={found[i]} /></p>))
           : <p>The service returned no text for this source.</p>}
       {citation.note && <p className="warning">{citation.note}</p>}
       {!gone && around.length > 0 && <details><summary>Show the text around it</summary>{around.map(context)}</details>}

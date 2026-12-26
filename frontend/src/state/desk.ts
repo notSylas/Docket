@@ -69,11 +69,13 @@ export function troubleFor(t: Troubled): Trouble | null {
   return null;
 }
 
+export interface Span { from: number; to: number }
 export interface Found {
-  /** The words of the answer, exactly as written there. */
+  /** The sentences of the passage to highlight. */
+  spans: Span[];
+  /** The words of the answer to underline and tie to the highlight, exactly as written there. Empty unless there is one
+   *  sentence only: with several, nothing says which of them answers, so no thread is drawn. */
   quote: string;
-  /** Where the sentence holding the same words is, in the passage. */
-  from: number; to: number;
 }
 
 const NUMBER_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
@@ -116,38 +118,99 @@ function sentence(text: string, at: number, end: number): { from: number; to: nu
 /** The answer without its own labels: the source names in brackets are not something to find in the source. */
 const stated = (answer: string) => answer.replace(UNVERIFIED_LABEL, m => ' '.repeat(m.length)).replace(/\[[^\]\n]*\]/g, m => ' '.repeat(m.length));
 
-/** Words of the answer that the passage really holds: a figure that was not already in the question, a number said in
- *  words with what it counts, or a run of five words. Null when nothing of the kind is there. */
-export function locate(answer: string, question: string, passage: string): Found | null {
-  const said = stated(answer);
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const MONTH = `(?:${MONTHS.join('|')})`;
+const DATE = new RegExp(`\\b(?:(\\d{1,2})(?:st|nd|rd|th)?(?: of)? (${MONTH})|(${MONTH}) (\\d{1,2})(?:st|nd|rd|th)?)\\b(?:,? (\\d{4})\\b)?`, 'gi');
+interface Day { text: string; at: number; day: number; month: string; year: string }
+const dates = (text: string): Day[] => [...text.matchAll(DATE)].map(m => ({
+  text: m[0], at: m.index, day: Number(m[1] ?? m[4]), month: (m[2] ?? m[3]).toLowerCase(), year: m[5] ?? '',
+}));
+const sameDay = (a: Day, b: Day) => a.day === b.day && a.month === b.month && (!a.year || !b.year || a.year === b.year);
+/** The figures that are not part of a date: "30 September" is never found in "30 days". */
+const amounts = (text: string, days = dates(text)) => figures(text).filter(f => !days.some(d => f.at >= d.at && f.at < d.at + d.text.length));
+
+/** Overlapping spans made one, in order. */
+function joined(spans: Span[]): Span[] {
+  const out: Span[] = [];
+  for (const s of [...spans].sort((a, b) => a.from - b.from)) {
+    const last = out.at(-1);
+    if (last && s.from < last.to) last.to = Math.max(last.to, s.to); else out.push({ ...s });
+  }
+  return out;
+}
+
+/** Every sentence of the passage that holds something the answer says: a date or figure that was not already in the
+ *  question, a number said in words with what it counts, or a run of five words. */
+function supported(said: string, question: string, passage: string, answer: string): (Span & { quote: string })[] {
+  const hits: (Span & { quote: string })[] = [];
+  const hit = (quote: string, at: number, end: number) => hits.push({ quote, ...sentence(passage, at, end) });
+  const askedDays = dates(question), days = dates(passage);
+  for (const d of dates(said)) {
+    if (askedDays.some(q => sameDay(d, q))) continue;
+    for (const t of days) if (sameDay(d, t)) hit(d.text, t.at, t.at + t.text.length);
+  }
   const asked = new Set(figures(question).map(f => f.value));
-  const there = figures(passage);
-  for (const f of figures(said)) {
+  const there = amounts(passage, days);
+  for (const f of amounts(said)) {
     if (asked.has(f.value)) continue;
-    const hit = there.find(t => same(f, t));
-    if (hit) return { quote: f.text, ...sentence(passage, hit.at, hit.at + hit.text.length) };
+    for (const t of there) if (same(f, t)) hit(f.text, t.at, t.at + t.text.length);
   }
   const mine = words(said), theirs = words(passage);
   const counted = new RegExp(`^(${NUMBER_WORDS})$`);
   for (let i = 0; i + 1 < mine.length; i++) {
     if (!counted.test(mine[i].word)) continue;
-    const j = theirs.findIndex((t, n) => t.word === mine[i].word && theirs[n + 1]?.word === mine[i + 1].word);
-    if (j >= 0) return { quote: said.slice(mine[i].from, mine[i + 1].to), ...sentence(passage, theirs[j].from, theirs[j + 1].to) };
+    theirs.forEach((t, n) => {
+      if (t.word === mine[i].word && theirs[n + 1]?.word === mine[i + 1].word) hit(said.slice(mine[i].from, mine[i + 1].to), t.from, theirs[n + 1].to);
+    });
   }
-  let best = { length: 0, i: 0, j: 0 };
   let row = new Array<number>(theirs.length + 1).fill(0);
+  const runs: { length: number; i: number; j: number }[] = [];
   for (let i = 0; i < Math.min(mine.length, 200); i++) {
     const next = new Array<number>(theirs.length + 1).fill(0);
     for (let j = 0; j < theirs.length; j++) {
       if (mine[i].word !== theirs[j].word) continue;
       next[j + 1] = row[j] + 1;
-      if (next[j + 1] > best.length) best = { length: next[j + 1], i, j };
+      // Only the whole of a run counts, not each step on the way to it.
+      const ends = i + 1 >= Math.min(mine.length, 200) || mine[i + 1].word !== theirs[j + 1]?.word;
+      if (next[j + 1] >= RUN && ends) runs.push({ length: next[j + 1], i, j });
     }
     row = next;
   }
-  if (best.length < RUN) return null;
-  const quote = answer.slice(mine[best.i - best.length + 1].from, mine[best.i].to);
-  // A run that crosses a line or a label of the answer cannot be underlined, so it is not used.
-  if (/[\n[\]]/.test(quote)) return null;
-  return { quote, ...sentence(passage, theirs[best.j - best.length + 1].from, theirs[best.j].to) };
+  for (const r of runs.sort((a, b) => b.length - a.length)) {
+    const quote = answer.slice(mine[r.i - r.length + 1].from, mine[r.i].to);
+    // A run that crosses a line or a label of the answer cannot be underlined; its sentence is still marked.
+    hit(/[\n[\]]/.test(quote) ? '' : quote, theirs[r.j - r.length + 1].from, theirs[r.j].to);
+  }
+  return hits;
+}
+
+/** The passage's sentences the answer quoted. */
+function quotedIn(lines: string[], passage: string): (Span & { quote: string })[] {
+  const hits: (Span & { quote: string })[] = [];
+  const plain = (text: string) => ` ${words(text).map(w => w.word).join(' ')} `;
+  const all = plain(lines.join('\n'));
+  let at = 0;
+  while (at < passage.length) {
+    const lead = /^\s*/.exec(passage.slice(at))![0].length;
+    if (at + lead >= passage.length) break;
+    const s = sentence(passage, at + lead, at + lead + 1);
+    const text = passage.slice(s.from, s.to);
+    // A whole sentence that was quoted, or a long enough piece of one.
+    const line = lines.find(l => words(l).length >= 3 && (plain(text).includes(plain(l)) || plain(l).includes(plain(text))));
+    if (words(text).length >= 3 && (all.includes(plain(text)) || (line && words(line).length >= RUN))) hits.push({ ...s, quote: line?.trim() ?? '' });
+    at = Math.max(s.to, at + lead + 1);
+  }
+  return hits;
+}
+
+/** What in the passage stands behind the answer, taken from the answer the service returned. Where the answer quotes
+ *  its sources, the quoted sentences; otherwise the sentences holding what it says. Null when there is nothing. */
+export function locate(answer: string, question: string, passage: string): Found | null {
+  const lines = [...answer.matchAll(/^[ \t]*>[ \t]?(.*)$/gm)].map(m => m[1]);
+  const hits = lines.length ? quotedIn(lines, passage) : supported(stated(answer), question, passage, answer);
+  if (!hits.length) return null;
+  const spans = joined(hits);
+  // Several quoted sentences, here or in another source, do not say which one answers.
+  const several = spans.length > 1 || lines.filter(l => /[.!?]["”’)]?\s*$/.test(l)).length > 1;
+  return { spans, quote: several ? '' : hits.find(h => h.quote)?.quote ?? '' };
 }

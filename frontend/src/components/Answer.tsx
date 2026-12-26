@@ -7,7 +7,8 @@ export function Answer({ text, arriving, failed, quote }: { text: string; arrivi
   let marked = false;
   const words = (piece: string): ReactNode => piece.split(/(\[[^\]\n]+\])/).map((part, i) => {
     if (i % 2) return <span className="src" key={i}>{part}</span>;
-    const at = !marked && quote ? part.indexOf(quote) : -1;
+    // Not inside a longer number: "30" is not the end of "130".
+    const at = !marked && quote ? part.search(new RegExp(`(?<![\\p{N}]|\\p{N}[,.])${quote.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![,.]?\\p{N})`, 'u')) : -1;
     if (at < 0) return part;
     marked = true;
     return <span key={i}>{part.slice(0, at)}<span className="fig">{quote}</span>{part.slice(at + quote!.length)}</span>;

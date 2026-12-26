@@ -61,7 +61,7 @@ header{height:auto;min-height:60px;flex-wrap:wrap;gap:4px 16px;padding:6px clamp
 .answer.arriving{animation:arrive .18s ease-out both}
 @keyframes arrive{from{opacity:0}}
 .answer .src{display:inline-block;max-width:100%;font:14px/1.5 Geist,ui-sans-serif,sans-serif;color:var(--muted)}
-.answer .fig{border-bottom:2px solid var(--accent);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.answer .fig{border-bottom:2px solid var(--mark);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .answer h4{font-size:1.05em;font-weight:700}
 .answer ul,.answer ol{padding-left:1.4em}
 .answer blockquote{padding-left:14px;border-left:2px solid var(--line);color:var(--accent)}
