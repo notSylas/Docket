@@ -723,6 +723,9 @@ impl Run<'_> {
                     }
                 });
                 let did = match t.playback.as_ref().filter(|p| !p.completed) {
+                    Some(p) if p.spoken.trim().is_empty() => {
+                        format!("{did} (interrupted before any of it was heard)")
+                    }
                     Some(p) => {
                         let tail = p.spoken.chars().count().saturating_sub(120);
                         let tail: String = p.spoken.chars().skip(tail).collect();

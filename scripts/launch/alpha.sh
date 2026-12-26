@@ -134,24 +134,7 @@ prefs)
   clear) rm -f "$st/voice.pref"; echo "voice choice cleared"; exit 0 ;;
   *) die "prefs [show|clear]" ;; esac ;;
 voice)
-  alive docketd && alive gateway || die "alpha is not running; start it first (scripts/launch/alpha.sh start)."
-  bin="$vr/runtime/target/release/docket-voice-rd"; [ -x "$bin" ] || die "voice runtime not built: (cd voice-rd/runtime && . ./env.sh && cargo build --release)"
-  names="$("$vr/.venv-kivon/bin/python" -c "import tomllib;print(','.join(tomllib.load(open('$vr/kivon/kivon.toml','rb'))['identity']['wake_names']))")"
-  : > "$st/voice.jsonl"
-  n="$(docs)"; echo "alpha: library $data  |  indexed documents: $n  |  desktop and voice share this daemon" >&2
-  [ "$n" = "0" ] && echo "alpha: the library is empty. Import documents in the desktop app first (Import, then scripts/alpha/sample-docs/); until then KIVON will say so." >&2
-  cd "$vr/runtime" && . ./env.sh
-  case "$proactivity" in off|low|balanced|high) ;; *) die "--proactivity must be off, low, balanced or high" ;; esac
-  : > "$st/voice.cmd"
-  [ -f "$st/voice.default" ] && read -r d_engine d_voice < "$st/voice.default"
-  pref=(); [ -f "$st/voice.pref" ] && read -r -a pref < "$st/voice.pref"       # the voice chosen with: scripts/launch/alpha.sh voices use NAME
-  echo "alpha: voice ${tts:-${pref[0]:-default}} ${vname:-${pref[1]:-}}" >&2
-  # Barge-in (interrupting KIVON while it is speaking) needs echo cancellation and is experimental: untested with a person on real speakers.
-  bargeopts=(); [ "$barge" = 1 ] && { bargeopts=(--barge-in --aec speex); echo "alpha: barge-in is experimental (speex echo cancellation); use headphones if it cuts itself off." >&2; }
-  # this launcher passes the gateway socket, which only the docket answerer speaks to
-  exec "$bin" talk --answerer docket --log "$st/voice.jsonl" --control "$st/voice.cmd" --partials on --proactivity "$proactivity" "${bargeopts[@]}" --socket "$gsock" --hands-free --assistant "$(cfg identity name)" \
-     --tts "${tts:-${pref[0]:-${KIVON_ENGINE:-${d_engine:-$(cfg identity voice_engine)}}}}" --voice "${vname:-${pref[1]:-${KIVON_VOICE:-${d_voice:-$(cfg identity voice)}}}}" --wake "$wake" --wake-names "$names" ${rate:+--rate "$rate"} \
-     --sleep-after "$(cfg conversation sleep_after_s)" ${mic:+--mic "$mic"} ;;
+  die "this voice path was removed; voice now talks to the agent kernel. Start it with: ./docket start" ;;
 start) ;;
 *) die "unknown command '$cmd' (try: scripts/launch/alpha.sh help)" ;;
 esac
