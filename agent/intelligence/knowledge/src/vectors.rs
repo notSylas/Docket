@@ -35,6 +35,19 @@ pub(crate) fn index_space(data_dir: &Path) -> Result<Option<IndexSpace>> {
     }
 }
 
+/// The vector length of one table Python wrote (`chunks`, `pages`); only read. Used to check a library snapshot.
+pub async fn vector_table_dimension(data_dir: &Path, table: &str) -> Result<u64> {
+    let directory = data_dir.join("lancedb").join(format!("{table}.lance"));
+    let uri = directory
+        .to_str()
+        .ok_or_else(|| storage("the data folder path is not UTF-8"))?;
+    let dataset = Dataset::open(uri).await.map_err(storage)?;
+    match dataset.schema().field("vector").map(|f| f.data_type()) {
+        Some(arrow_schema::DataType::FixedSizeList(_, size)) => Ok(size as u64),
+        _ => Err(storage("the table has no fixed-size vector column")),
+    }
+}
+
 /// Open datasets by folder, with the folder's inode so that a rebuilt table is opened afresh.
 static DATASETS: LazyLock<Mutex<HashMap<PathBuf, (u64, Dataset)>>> = LazyLock::new(Mutex::default);
 const DATASETS_KEPT: usize = 4;

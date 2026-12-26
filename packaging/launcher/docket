@@ -2,4 +2,11 @@
 # The command line (docket doctor, config, import-run, query ...). `docket chat` talks to the running service (docket-cli).
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
 if [ "${1:-}" = chat ]; then shift; exec "$PREFIX/bin/docket-cli" chat --socket "$DOCKET_SOCKET" "$@"; fi   # the running service
+case "${1:-}" in
+  backup|restore)   # folder snapshots need no Python; DOCKET_BACKUP_EXECUTION=python goes back
+    . "$PREFIX/lib/docket-snapshot.sh"
+    if docket_native_snapshot "$@" && grep -qs "docketd library-backup" "$DOCKETD_BIN"; then
+      cmd="$1"; shift; exec "$DOCKETD_BIN" "library-$cmd" --data "$DOCKET_DATA_DIR" "$@"
+    fi ;;
+esac
 exec "$PY" -m docket "$@"
