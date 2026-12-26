@@ -3236,8 +3236,14 @@ impl Run<'_> {
                     let origin = if provenance::names_document(&user, name) {
                         Some(Origin::UserRequest)
                     } else {
+                        // Just picked up: the file cited then is in hand, though nothing here has quoted it yet.
+                        let resumed = || {
+                            let file = self.k.resumed_file(&context.turns, &self.session)?;
+                            (file == *name).then(|| context.turns.last().map(|t| t.id.clone()))?
+                        };
                         context
                             .referenced(name)
+                            .or_else(resumed)
                             .map(|action| Origin::ContextReference { action })
                     };
                     match origin {
