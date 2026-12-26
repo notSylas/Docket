@@ -52,5 +52,5 @@ pub use pdf_helper::{run as pdf_helper_main, use_program as use_pdf_helper};
 pub use recovery::{native_read_blocker, recovery_needed};
 pub use removal::{finish_removals, remove_document, remove_document_with, Removal, Step};
 pub use source_list::list_sources;
-pub use vectors::IndexSpace;
+pub use vectors::{vector_table_dimension, IndexSpace};
 pub use writer_lock::{lock_library, WriterGuard, WRITER_WAIT};

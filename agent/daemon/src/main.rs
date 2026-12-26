@@ -29,6 +29,16 @@ fn main() {
         docket_knowledge::pdf_helper_main();
         return;
     }
+    // `docketd library-backup|library-restore --data DIR`: snapshots of the library the caller names; no service.
+    if let Some(name @ ("library-backup" | "library-restore")) = std::env::args().nth(1).as_deref()
+    {
+        // SAFETY: umask(2) only sets this process's file creation mask.
+        unsafe { libc::umask(0o077) };
+        std::process::exit(docketd::library_backup::command(
+            name,
+            std::env::args_os().skip(2),
+        ));
+    }
     // The service takes no options. Anything unrecognised ends here: starting anyway once opened, and upgraded, a real
     // library for someone who only asked which version this was.
     if let Some(other) = std::env::args_os().nth(1).filter(|a| a != "execute") {

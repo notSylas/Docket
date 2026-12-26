@@ -9,7 +9,8 @@
 #   ./docket audio             list microphones and speakers (read only; records nothing)
 #   ./docket backup [DEST]     save documents, imported files, conversations, memory and reminders (new folder or .zip)
 #   ./docket restore SRC [--force]   put a backup back; the current library is kept beside it. Close the window first.
-#                              Both use the library the window last opened, or --data DIR.
+#                              Both use the library the window last opened, or --data DIR. Folders need no Python;
+#                              .zip archives do (DOCKET_BACKUP_EXECUTION=python uses Python for everything).
 #   ./docket key export|import|delete   the key behind --encrypt: keep a recovery copy, put it back, remove it
 #   ./docket version
 #
@@ -59,6 +60,7 @@ if [ -z "$data" ]; then
 fi
 data="$(realpath -m "$data")"
 . "$here/inference.sh"
+. "$repo/packaging/launcher/docket-snapshot.sh"
 docket_load_config   # the saved model and server choices; options and the environment come first
 models="${QWEN4_DIR:-$HOME/docket-m7-models}"; llama="${LLAMA_SERVER:-$HOME/docket-m7-llama/bin/llama-server}"
 run_qwen="${XDG_RUNTIME_DIR:-/tmp}/docket-qwen4"
@@ -136,6 +138,13 @@ key)
     *) die "use: ./docket key export|import|delete" ;;
   esac ;;
 backup|restore)
+  # Folder snapshots are made and restored by the Rust service binary, once one is built; Python does .zip archives, and
+  # everything with DOCKET_BACKUP_EXECUTION=python. The binary is asked only if it has the subcommand: an older one
+  # would ignore it and start as the service.
+  bin="${CARGO_TARGET_DIR:-$repo/target}/release/docketd"
+  if docket_native_snapshot "$cmd" "${rest[@]}" && grep -qs "docketd library-backup" "$bin"; then
+    exec "$bin" "library-$cmd" --data "$data" "${rest[@]}"
+  fi
   py="${DOCKET_WORKER_PYTHON:-$repo/.venv-docket/bin/python}"
   [ -x "$py" ] || py="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"
   [ -x "$py" ] || die "no Python environment (scripts/launch/make-venv.sh)"
