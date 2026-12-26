@@ -21,7 +21,15 @@ pub enum AnswerOutcome {
     AuthorizationFailure,
     Cancelled,
     InfrastructureFailure,
+    /// The model's own calculation or comparison, shown after the checks refused it: never verified.
+    #[serde(rename = "unverified_calculation")]
+    Unverified,
 }
+
+/// The first line of an unverified calculation. Written by code; a draft holding these words is never shown.
+pub const UNVERIFIED_LABEL: &str = "Calculated by the AI, not verified";
+/// The grounding of a turn that shows one. Nothing that trusts documents or computed figures matches it.
+pub const UNVERIFIED_GROUNDING: &str = "unverified";
 
 impl AnswerOutcome {
     pub fn parse(s: &str) -> Option<Self> {
@@ -34,6 +42,7 @@ impl AnswerOutcome {
             "authorization_failure" => Self::AuthorizationFailure,
             "cancelled" => Self::Cancelled,
             "infrastructure_failure" => Self::InfrastructureFailure,
+            "unverified_calculation" => Self::Unverified,
             _ => return None,
         })
     }
@@ -48,12 +57,13 @@ impl AnswerOutcome {
             Self::AuthorizationFailure => "authorization_failure",
             Self::Cancelled => "cancelled",
             Self::InfrastructureFailure => "infrastructure_failure",
+            Self::Unverified => "unverified_calculation",
         }
     }
 
-    /// An answer was given (possibly qualified).
+    /// An answer was given (possibly qualified, possibly unverified).
     pub fn is_answered(self) -> bool {
-        matches!(self, Self::Complete | Self::Partial)
+        matches!(self, Self::Complete | Self::Partial | Self::Unverified)
     }
 
     /// Terminal failures that no other route may paper over (same set as the worker's `allows_fallback`).
@@ -249,6 +259,7 @@ mod tests {
             "authorization_failure",
             "cancelled",
             "infrastructure_failure",
+            "unverified_calculation",
         ] {
             let o = AnswerOutcome::parse(name).unwrap();
             assert_eq!(o.as_str(), name);

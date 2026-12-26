@@ -99,6 +99,7 @@ async fn conversation(
         model: model.clone(),
         search_first: false,
         document_first: false,
+        unverified_calc: false,
     };
     let request = AskRequest {
         question: question.into(),

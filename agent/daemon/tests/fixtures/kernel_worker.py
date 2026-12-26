@@ -200,6 +200,15 @@ for line in sys.stdin:
             time.sleep(2.0)
         if "crash" in q.lower():
             os._exit(3)
+        if "altogether" in q.lower():
+            cite = {"label": "[fees.txt #c1]", "source_display_name": "fees.txt", "chunk_id": "c1",
+                    "excerpt": "The fee is 8 pounds a day.", "source_id": "s1", "evidence_version_id": "v-fees"}
+            send({"jsonrpc": "2.0", "id": i, "result": {
+                "answer": "I don't know based on the available evidence.", "abstained": True,
+                "answer_outcome": "insufficient_evidence", "citations": [], "timings": {"total_s": 0.0},
+                "unverified": {"answer": "Calculated by the AI, not verified\n\nAltogether it is 777 pounds [fees.txt #c1].",
+                               "citations": [cite]}}})
+            continue
         if "badparams" in q.lower():
             send({"jsonrpc": "2.0", "id": i, "error": {"code": -32602, "message": "invalid params"}})
         elif "nocontent" in q.lower():

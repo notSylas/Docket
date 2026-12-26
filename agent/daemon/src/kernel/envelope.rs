@@ -146,7 +146,10 @@ pub fn reconcile(status: Status, outcome: Option<&str>) -> Status {
         return status;
     }
     match outcome.and_then(AnswerOutcome::parse) {
-        None | Some(AnswerOutcome::Complete | AnswerOutcome::Partial) => status,
+        None
+        | Some(AnswerOutcome::Complete | AnswerOutcome::Partial | AnswerOutcome::Unverified) => {
+            status
+        }
         Some(AnswerOutcome::InsufficientEvidence | AnswerOutcome::UnsupportedOperation) => {
             Status::Abstained
         }

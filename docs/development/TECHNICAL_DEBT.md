@@ -159,3 +159,9 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
   one of the accepted forms; "which is cheaper" was still refused. Differences, averages and more than two sides are not
   covered. Each new form needs the same code checks behind it.
 - The check is Rust only; the Python fallback still quotes the passages.
+
+## Unverified calculations (26 December 2026)
+- `query/publish/unverified.rs` checks the arithmetic of a shown draft, not the reasoning: a first-year price stated as the
+  whole-term price can be shown, labelled. Its wording rules were widened on the sets they are measured on.
+- Not shown for planned steps, background tasks, the direct `/v1/ask` answer text (legacy window) or table-route refusals.
+- Rust only; the Python fallback still refuses.

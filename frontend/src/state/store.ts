@@ -70,6 +70,7 @@ export const OUTCOME_WORDS: Record<string, string> = {
   clarification_required: 'Waiting for your reply.', insufficient_evidence: 'Not answered: the evidence did not support an answer.',
   unsupported_operation: 'Not done: that operation is not supported, so nothing was calculated.', authorization_failure: 'Refused: not permitted.',
   cancelled: 'Cancelled.', infrastructure_failure: 'Not completed: the engine failed.',
+  unverified_calculation: 'Calculated by the AI, not verified. Check it against the files.',
 };
 
 /** The label for a finished turn. A turn that was not answered can never read as complete, whatever outcome arrived with it. */

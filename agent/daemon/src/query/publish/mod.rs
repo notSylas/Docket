@@ -23,6 +23,7 @@ pub mod subject;
 pub mod support;
 pub mod table_rows;
 pub mod text;
+pub mod unverified;
 pub mod withhold;
 
 use super::contradiction::{self, Token};
@@ -97,7 +98,7 @@ fn several_readings(question: &str, answer: &str) -> bool {
 }
 
 /// A sentence that takes something back from, or changes, the one before it.
-fn takes_back(sentence: &str) -> bool {
+pub(super) fn takes_back(sentence: &str) -> bool {
     support::excepted(sentence)
         || text::is_match(
             text::re!(
@@ -156,7 +157,7 @@ pub fn showable(text: &str) -> bool {
 }
 
 /// Two passages that word the same statement with different figures: the figure given is not a settled one.
-fn conflicting(cited: &[Support], offered: &[Support], answer: &str) -> bool {
+pub(super) fn conflicting(cited: &[Support], offered: &[Support], answer: &str) -> bool {
     let stated = text::figures(&text::without_tags(answer));
     // the same reading as the other document's check: years and the numbers that name a subject are words
     let shape = |s: &str| {

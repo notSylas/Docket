@@ -178,5 +178,6 @@ pub fn answer(plan: &Plan, table: &Table, boundary: &Boundary) -> Reply {
         warnings: vec![],
         resolved_value,
         completeness: None,
+        unverified: None,
     }
 }

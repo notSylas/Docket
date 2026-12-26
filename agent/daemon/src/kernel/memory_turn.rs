@@ -951,6 +951,9 @@ impl Run<'_> {
                 .find(|t| matches!(t.status, Status::Answered) && t.memories.is_empty());
             let taken = from.and_then(|t| {
                 let a = t.action.as_ref()?;
+                if t.grounding == docket_proto::turn::UNVERIFIED_GROUNDING {
+                    return None;
+                }
                 let provenance = if a.tool.starts_with("desk.") || a.tool.starts_with("browser.") {
                     Provenance::VerifiedAppState
                 } else if t.grounding == "documents" {
@@ -1556,7 +1559,11 @@ impl Run<'_> {
                     .iter()
                     .any(|lead| about.trim_start().starts_with(lead))
                 {
-                    return self.end(turn, Status::NeedsClarification, "What should I remind you about, and when?");
+                    return self.end(
+                        turn,
+                        Status::NeedsClarification,
+                        "What should I remind you about, and when?",
+                    );
                 }
                 // "Don't let me forget that …" with no time and no saved date is something to keep.
                 let now = self.k.clock.now();
@@ -2007,14 +2014,32 @@ pub(super) async fn test_consent(
 /// "my accountant is called Priya", "my landlord is Mr Osei": someone in the user's life and their name, briefly.
 fn names_someone(words: &str) -> bool {
     const ROLES: [&str; 18] = [
-        "accountant", "dentist", "doctor", "lawyer", "solicitor", "landlord", "manager", "boss",
-        "partner", "wife", "husband", "sister", "brother", "mother", "father", "assistant", "vet",
+        "accountant",
+        "dentist",
+        "doctor",
+        "lawyer",
+        "solicitor",
+        "landlord",
+        "manager",
+        "boss",
+        "partner",
+        "wife",
+        "husband",
+        "sister",
+        "brother",
+        "mother",
+        "father",
+        "assistant",
+        "vet",
         "plumber",
     ];
     let w: Vec<&str> = words.split(' ').collect();
     w.len() <= 8
         && matches!(w.as_slice(), ["my", role, "is", ..] | ["my", role, "name", "is", ..] if ROLES.contains(role))
-        && !["not", "away", "late", "busy", "here", "coming", "going", "very", "so", "a", "an", "the"]
-            .iter()
-            .any(|no| w.get(3) == Some(no))
+        && ![
+            "not", "away", "late", "busy", "here", "coming", "going", "very", "so", "a", "an",
+            "the",
+        ]
+        .iter()
+        .any(|no| w.get(3) == Some(no))
 }
