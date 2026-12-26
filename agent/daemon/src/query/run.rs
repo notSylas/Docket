@@ -11,7 +11,7 @@ use super::{
     context, contradiction, discussed, investigate, prose, retrieve, structured, turn, NativeQuery,
 };
 use crate::worker::CancelToken;
-use docket_core::plan::calculates;
+use docket_core::plan::{calculates, one_row};
 use docket_core::query::{Boundary, Knowledge, Passage, QueryError, ScopeRequest};
 use docket_proto::api::{AskRequest, Phase, Turn as HistoryTurn};
 use serde_json::{json, Value};
@@ -230,6 +230,13 @@ impl Turn<'_> {
                     .await
             }
             Route::Table(planned) => {
+                // A looked-up figure from a table that search found nothing of: the passages it did find are read first.
+                if self.native.search_first && standalone.is_none() && !calculates(question) {
+                    let version = &planned.1.info.version_id;
+                    if let Some(reply) = self.from_elsewhere(version, &history, &focus).await? {
+                        return Ok(reply);
+                    }
+                }
                 self.clock.enter("compute");
                 let mut reply = structured::answer(&planned.0, &planned.1, boundary);
                 if reply.abstained && reply.outcome != Outcome::AuthorizationFailure {
@@ -297,7 +304,10 @@ impl Turn<'_> {
             return from_tables;
         };
         if calculates(question) || standalone.is_some_and(calculates) {
-            passages = self.without_tables(passages, &focus.boundary).await?;
+            let asked = standalone.unwrap_or(question);
+            passages = self
+                .without_tables(passages, asked, &focus.boundary)
+                .await?;
         }
         if passages.is_empty() {
             return from_tables;
@@ -317,14 +327,50 @@ impl Turn<'_> {
         }
     }
 
-    /// The passages that are not spreadsheets and hold no row of a stored table.
+    /// A cited answer from the passages search found, when none of them is of the file `version`.
+    async fn from_elsewhere(
+        &self,
+        version: &str,
+        history: &[HistoryTurn],
+        focus: &context::Focus,
+    ) -> Result<Option<Reply>, QueryError> {
+        self.clock.enter("search");
+        let found = retrieve::search(
+            self.knowledge,
+            self.native.model.as_ref(),
+            &self.question.text,
+            None,
+            focus,
+        )
+        .await?;
+        let Some(passages) =
+            found.filter(|p| !p.is_empty() && p.iter().all(|p| p.version_id != version))
+        else {
+            return Ok(None);
+        };
+        match self.investigated(history, passages, None, focus).await {
+            Ok(reply) if !reply.abstained && !reply.citations.is_empty() => Ok(Some(reply)),
+            Err(
+                stop @ (QueryError::Cancelled | QueryError::TimedOut | QueryError::Unauthorized),
+            ) => Err(stop),
+            _ => {
+                turn::note(|n| n.closest.clear());
+                Ok(None)
+            }
+        }
+    }
+
+    /// The passages that are not spreadsheets and hold no row of a stored table. With search-first on, one row the
+    /// question singles out (and its column headings) is kept: a lookup of it takes nothing from any other row.
     async fn without_tables(
         &self,
         passages: Vec<Passage>,
+        question: &str,
         boundary: &Boundary,
     ) -> Result<Vec<Passage>, QueryError> {
         let mut spreadsheets = std::collections::BTreeSet::new();
         let mut rows = std::collections::BTreeSet::new();
+        let mut tables = vec![];
         for info in self.knowledge.tables(boundary).await? {
             if !passages.iter().any(|p| p.version_id == info.version_id) {
                 continue;
@@ -334,17 +380,53 @@ impl Turn<'_> {
                 .iter()
                 .any(|e| name.ends_with(e))
             {
-                spreadsheets.insert(info.version_id);
-                continue;
+                spreadsheets.insert(info.version_id.clone());
+                if !self.native.search_first {
+                    continue;
+                }
             }
-            for row in self.knowledge.table(&info.table_id, boundary).await?.rows {
-                rows.extend(row.chunk_id);
-                rows.extend(row.cell_chunk_ids.into_iter().flatten());
+            let table = self.knowledge.table(&info.table_id, boundary).await?;
+            for row in &table.rows {
+                rows.extend(row.chunk_id.clone());
+                rows.extend(row.cell_chunk_ids.iter().flatten().cloned());
+            }
+            tables.push(table);
+        }
+        let mut kept = std::collections::BTreeSet::new();
+        if self.native.search_first {
+            if let Some((t, r)) = one_row(question, &tables) {
+                let row = &tables[t].rows[r];
+                kept.extend(row.chunk_id.clone());
+                kept.extend(row.cell_chunk_ids.iter().flatten().cloned());
+                let id = &tables[t].info.table_id;
+                kept.extend(
+                    self.knowledge
+                        .headings(id, boundary)
+                        .await?
+                        .into_iter()
+                        .flatten(),
+                );
+                // a passage that also holds another row (a whole table in one chunk) is not one row
+                for (i, table) in tables.iter().enumerate() {
+                    for (j, other) in table.rows.iter().enumerate() {
+                        if (i, j) != (t, r) {
+                            for id in other.chunk_id.iter() {
+                                kept.remove(id);
+                            }
+                            for id in other.cell_chunk_ids.iter().flatten() {
+                                kept.remove(id);
+                            }
+                        }
+                    }
+                }
             }
         }
         Ok(passages
             .into_iter()
-            .filter(|p| !spreadsheets.contains(&p.version_id) && !rows.contains(&p.chunk_id))
+            .filter(|p| {
+                kept.contains(&p.chunk_id)
+                    || !spreadsheets.contains(&p.version_id) && !rows.contains(&p.chunk_id)
+            })
             .collect())
     }
 

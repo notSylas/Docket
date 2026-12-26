@@ -97,6 +97,7 @@ async fn conversation(
     let native = NativeQuery {
         knowledge: Some(library.clone()),
         model: model.clone(),
+        search_first: false,
     };
     let request = AskRequest {
         question: question.into(),

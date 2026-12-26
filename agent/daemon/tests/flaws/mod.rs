@@ -551,3 +551,91 @@ async fn an_expression_made_of_names_is_looked_for_in_the_documents() {
     let r = w.say("c1", "What is the Orchard rent for 2025?").await;
     assert_eq!(r["turn"]["action"]["tool"], "documents.ask", "{r}");
 }
+
+async fn searching_first() -> World {
+    let mut w = resolver().await;
+    std::fs::write(w.dir.path().join("search_first"), "").unwrap();
+    w.restart().await;
+    w
+}
+
+/// Search-first: a question the documents bear on is searched even when the planner would answer it from general
+/// knowledge. Off, the planner's reply stands.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_first_reads_the_documents_before_a_general_reply() {
+    const ASKED: &str = "How much rent would tenants pay monthly?";
+    let off = resolver().await;
+    off.will(goal("chat", "", "", "Usually about a third of income."));
+    let r = off.say("c1", ASKED).await;
+    assert!(r["turn"]["action"].is_null(), "{r}");
+
+    let on = searching_first().await;
+    on.will(goal("chat", "", "", "Usually about a third of income."));
+    let r = on.say("c1", ASKED).await;
+    assert_eq!(r["turn"]["action"]["tool"], "documents.ask", "{r}");
+    // the documents bear on it and do not settle it: no general figure is offered instead
+    assert!(!answer(&r).contains("third of income"), "{r}");
+    // what is not a question for the documents is left as read
+    for (conv, said) in [
+        ("c2", "Why is pottery glazed?"),
+        ("c3", "What is a rent deposit for tenants?"),
+        ("c4", "Can you track rent for tenants?"),
+        ("c5", "Tenants pay rent monthly."),
+    ] {
+        on.will(goal("chat", "", "", "Here is a reply."));
+        let r = on.say(conv, said).await;
+        assert!(r["turn"]["action"].is_null(), "{said}: {r}");
+    }
+    let r = on
+        .say(
+            "c6",
+            "remind me to collect the rent from tenants tomorrow at 5 pm",
+        )
+        .await;
+    assert_ne!(r["turn"]["action"]["tool"], "documents.ask", "{r}");
+}
+
+/// Search-first: sums on typed figures stay with the calculator; figures nobody gave are looked for in the documents.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_first_leaves_typed_arithmetic_to_the_calculator() {
+    let on = searching_first().await;
+    on.will(goal("calculate", "", "42000 * 12", ""));
+    let r = on
+        .say("c1", "What is 42000 * 12 in rent for tenants?")
+        .await;
+    assert_eq!(r["turn"]["action"]["tool"], "calculator", "{r}");
+    on.will(goal("calculate", "", "42000 * 12", ""));
+    let r = on
+        .say("c2", "How much rent would tenants pay in 12 months?")
+        .await;
+    assert_eq!(r["turn"]["action"]["tool"], "documents.ask", "{r}");
+    let off = resolver().await;
+    off.will(goal("calculate", "", "42000 * 12", ""));
+    let r = off
+        .say("c1", "How much rent would tenants pay in 12 months?")
+        .await;
+    assert_ne!(r["turn"]["action"]["tool"], "documents.ask", "{r}");
+}
+
+/// Search-first: a follow-up the planner reads as a calculation keeps the planner's standalone wording.
+#[tokio::test(flavor = "multi_thread")]
+async fn search_first_keeps_the_standalone_wording_of_a_follow_up() {
+    for on in [false, true] {
+        let w = if on {
+            searching_first().await
+        } else {
+            resolver().await
+        };
+        let first = "What was the Orchard expenditure in March?";
+        w.will(goal("ask_documents", "", "", first));
+        w.say("c1", first).await;
+        let reworded = "What was the Orchard expenditure in April?";
+        w.will(goal("calculate", "", "", reworded));
+        w.say("c1", "What about April?").await;
+        let asked = w.asked().pop().expect("a question")["question"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert_eq!(asked == reworded, on, "{asked}");
+    }
+}

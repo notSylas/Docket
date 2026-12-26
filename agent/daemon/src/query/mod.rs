@@ -57,12 +57,21 @@ use std::sync::Arc;
 
 pub const EXECUTION_ENV: &str = "DOCKET_QUERY_EXECUTION";
 
+/// `on`: the library is searched before the route is settled. Off unless set, and then nothing differs.
+pub const SEARCH_FIRST_ENV: &str = "DOCKET_SEARCH_FIRST";
+
+pub fn search_first() -> bool {
+    std::env::var(SEARCH_FIRST_ENV).is_ok_and(|v| v == "on")
+}
+
 /// The parts of a native question.
 #[derive(Clone)]
 pub struct NativeQuery {
     /// `None` until a library is connected: every question then says it is unsupported.
     pub knowledge: Option<Arc<dyn Knowledge>>,
     pub model: Arc<dyn ModelProvider>,
+    /// See [`SEARCH_FIRST_ENV`].
+    pub search_first: bool,
 }
 
 #[derive(Clone)]
@@ -102,5 +111,6 @@ fn native_from_env() -> Result<NativeQuery, String> {
             settings,
         ))),
         model: Arc::new(model),
+        search_first: search_first(),
     })
 }

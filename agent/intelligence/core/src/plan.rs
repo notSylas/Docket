@@ -13,6 +13,7 @@ mod candidates;
 mod elsewhere;
 mod group;
 mod intent;
+mod one_row;
 mod period;
 mod phrase;
 mod refine;
@@ -31,6 +32,7 @@ pub use bind::bind;
 pub use candidates::{decide, headerless_scope, shortlist};
 pub use elsewhere::{faithful, text_need, TextNeed};
 pub use intent::calculates;
+pub use one_row::one_row;
 pub use phrase::{phrase, Line, Phrased};
 pub use select::{accept, Selection};
 pub use value::{

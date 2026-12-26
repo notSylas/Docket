@@ -353,6 +353,19 @@ impl Run<'_> {
             })
     }
 
+    /// Whether one passage or table holds two words of what was asked, or the only one: enough to answer from the
+    /// documents or say they do not settle it, rather than from general knowledge.
+    pub(super) async fn library_bears(&self, said: &str) -> bool {
+        self.analyze(json!({"mode": "coverage", "query": said}))
+            .await
+            .is_ok_and(|docs| {
+                docs.iter().any(|d| {
+                    let n = |k: &str| d[k].as_u64().unwrap_or(0);
+                    n("matched") >= 2 || (n("matched") == 1 && n("wanted") == 1)
+                })
+            })
+    }
+
     pub(super) async fn observe(
         &mut self,
         turn: &mut Turn,

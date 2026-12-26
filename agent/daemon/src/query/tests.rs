@@ -45,11 +45,35 @@ async fn run_with(
     deadline_ms: u64,
     cancel_after: Option<Duration>,
 ) -> Finished {
+    run_switched(library, model, request, deadline_ms, cancel_after, false).await
+}
+
+async fn run_first(
+    library: Arc<Library>,
+    model: Arc<Script>,
+    question: &str,
+    search_first: bool,
+) -> AskResult {
+    run_switched(library, model, ask(question), 5000, None, search_first)
+        .await
+        .result
+        .expect("a result")
+}
+
+async fn run_switched(
+    library: Arc<Library>,
+    model: Arc<Script>,
+    request: AskRequest,
+    deadline_ms: u64,
+    cancel_after: Option<Duration>,
+    search_first: bool,
+) -> Finished {
     let registry = Registry::new(64, 8, 1);
     let (worker, calls) = WorkerHandle::scripted(json!({}), Duration::ZERO);
     let native = NativeQuery {
         knowledge: Some(library),
         model,
+        search_first,
     };
     let tasks = Tasks::new(
         registry.clone(),
@@ -292,6 +316,7 @@ async fn access_revoked_during_generation_releases_nothing() {
             inner: Script::saying(&["Late returns cost 5 GBP per day. [policy.txt #c1]"]),
             library: lib,
         }),
+        search_first: false,
     };
     let reply = native
         .run(
@@ -543,6 +568,7 @@ async fn the_ollama_provider_answers_and_counts_each_generation_before_sending_i
     let native = NativeQuery {
         knowledge: Some(library()),
         model: Arc::new(provider),
+        search_first: false,
     };
     let ask_once = || async {
         native
@@ -834,4 +860,137 @@ fn a_heading_lends_no_figure_to_another_subject_named_in_the_body() {
         "",
     );
     assert!(out.abstained, "{out:?}");
+}
+
+/// Stored rows of a stock sheet, each with the passage that cites it.
+fn stock() -> Arc<Library> {
+    stock_cited(["row0", "row1"])
+}
+
+/// `cited`: the passage each row is cited by.
+fn stock_cited(cited: [&str; 2]) -> Arc<Library> {
+    let printed = [
+        ["SAL-1L", "Saline 1 litre", "33", "20"],
+        ["AMX250", "Amoxicillin 250mg", "18", "10"],
+    ];
+    let columns = ["Code", "Product", "Packs on hand", "Minimum packs"];
+    let passages = printed
+        .iter()
+        .enumerate()
+        .map(|(i, cells)| {
+            let text: Vec<String> = columns
+                .iter()
+                .zip(cells)
+                .map(|(c, v)| format!("{c}: {v}"))
+                .collect();
+            let mut p = passage(&format!("row{i}"), "v1", &text.join("; "));
+            p.source_name = "stock.xlsx".into();
+            p
+        })
+        .collect();
+    let mut table = sales();
+    table.info.source_name = "stock.xlsx".into();
+    table.info.name = "Harbour".into();
+    table.info.columns = columns.map(String::from).to_vec();
+    table.info.row_count = printed.len();
+    table.rows = printed
+        .iter()
+        .enumerate()
+        .map(|(i, cells)| docket_core::query::Row {
+            row_id: format!("r{i}"),
+            chunk_id: Some(cited[i].to_string()),
+            cells: cells.map(String::from).to_vec(),
+            cell_chunk_ids: vec![],
+        })
+        .collect();
+    let mut lib = Library::with(passages);
+    lib.tables = vec![table];
+    Arc::new(lib)
+}
+
+#[tokio::test]
+async fn search_first_reads_only_the_one_row_a_count_question_names() {
+    const ONE: &str = "How many packs of saline are on hand?";
+    let draft = "Product: Saline 1 litre; Packs on hand: 33 [policy.txt #row0]";
+    for (first, calls) in [(false, false), (true, true)] {
+        let model = Arc::new(Script::saying(&[draft, draft]));
+        let r = run_first(stock(), model.clone(), ONE, first).await;
+        assert_eq!(
+            model.calls.load(Ordering::SeqCst) > 0,
+            calls,
+            "{}",
+            r.answer
+        );
+        assert_eq!(!r.abstained, first, "{}", r.answer);
+        if first {
+            assert!(r.answer.contains("33"), "{}", r.answer);
+            let read = model.prompts.lock().unwrap().join("\n");
+            assert!(!read.contains("Amoxicillin"), "{read}");
+        }
+    }
+    // several rows, or a figure over them: nothing from the sheet reaches the model
+    for question in [
+        "How many products are on hand?",
+        "How many packs of saline and amoxicillin are on hand?",
+        "What is the median packs on hand apart from saline?",
+        "What is the total packs on hand excluding saline?",
+    ] {
+        let model = Arc::new(Script::saying(&["There are 2. [policy.txt #row0]"]));
+        let r = run_first(stock(), model.clone(), question, true).await;
+        let read = model.prompts.lock().unwrap().join("\n");
+        assert!(!read.contains("Packs on hand: "), "{question}: {read}");
+        assert!(
+            !r.answer.contains("There are 2"),
+            "{question}: {}",
+            r.answer
+        );
+    }
+}
+
+/// One passage that holds both rows (a whole table in one chunk) is not one row.
+#[tokio::test]
+async fn search_first_never_reads_a_passage_shared_between_rows() {
+    let model = Arc::new(Script::saying(&["Packs on hand: 33 [policy.txt #row0]"]));
+    let r = run_first(
+        stock_cited(["row0", "row0"]),
+        model.clone(),
+        "How many packs of saline are on hand?",
+        true,
+    )
+    .await;
+    assert!(r.abstained, "{}", r.answer);
+    assert_eq!(model.calls.load(Ordering::SeqCst), 0);
+}
+
+/// A looked-up table figure when search finds nothing of that table: the text is read first, and the table's figure
+/// stands when the text does not settle it.
+#[tokio::test]
+async fn search_first_reads_found_text_before_a_table_it_found_nothing_of() {
+    const ASKED: &str = "What is the North net sales for January?";
+    let elsewhere = || {
+        let mut note = passage("note", "v2", "North net sales for January were 95.");
+        note.source_name = "note.txt".into();
+        let mut lib = Library::with(vec![note]);
+        lib.versions.lock().unwrap().push("v1".into());
+        lib.tables = vec![sales()];
+        Arc::new(lib)
+    };
+    let off = run_first(elsewhere(), Arc::new(Script::default()), ASKED, false).await;
+    assert!(!off.abstained, "{}", off.answer);
+    let model = Arc::new(Script::saying(&[
+        "I don't know based on the available evidence.",
+        "I don't know based on the available evidence.",
+    ]));
+    let on = run_first(elsewhere(), model.clone(), ASKED, true).await;
+    assert_eq!(on.answer, off.answer);
+    assert!(model.calls.load(Ordering::SeqCst) >= 1);
+    // a figure worked out over rows is never moved off the table
+    let model = Arc::new(Script::default());
+    let total = "What is the total net sales?";
+    let off = run_first(elsewhere(), Arc::new(Script::default()), total, false).await;
+    let on = run_first(elsewhere(), model.clone(), total, true).await;
+    assert_eq!(
+        (on.answer, model.calls.load(Ordering::SeqCst)),
+        (off.answer, 0)
+    );
 }

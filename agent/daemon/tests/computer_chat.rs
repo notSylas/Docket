@@ -91,6 +91,7 @@ impl World {
             }),
             interpret: false,
             cognition: true,
+            search_first: false,
             actions: Some(docketd::kernel::execute::ActionConfig {
                 ttl_ms: 60_000,
                 approver: None,
