@@ -24,6 +24,7 @@
 pub mod context;
 pub mod contradiction;
 pub mod discussed;
+pub mod documents;
 pub mod intent;
 pub mod investigate;
 pub mod library;
@@ -64,6 +65,13 @@ pub fn search_first() -> bool {
     std::env::var(SEARCH_FIRST_ENV).map_or(true, |v| v != "off")
 }
 
+/// The documents the question most likely means are searched on their own too. Off unless set to `on`.
+pub const DOCUMENT_FIRST_ENV: &str = "DOCKET_DOCUMENT_FIRST";
+
+pub fn document_first() -> bool {
+    std::env::var(DOCUMENT_FIRST_ENV).is_ok_and(|v| v == "on")
+}
+
 /// The parts of a native question.
 #[derive(Clone)]
 pub struct NativeQuery {
@@ -72,6 +80,8 @@ pub struct NativeQuery {
     pub model: Arc<dyn ModelProvider>,
     /// See [`SEARCH_FIRST_ENV`].
     pub search_first: bool,
+    /// See [`DOCUMENT_FIRST_ENV`].
+    pub document_first: bool,
 }
 
 #[derive(Clone)]
@@ -112,5 +122,6 @@ fn native_from_env() -> Result<NativeQuery, String> {
         ))),
         model: Arc::new(model),
         search_first: search_first(),
+        document_first: document_first(),
     })
 }

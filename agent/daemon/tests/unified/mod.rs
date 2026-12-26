@@ -32,6 +32,7 @@ async fn native(
         knowledge: Some(Arc::new(fakes::Library::with(passages))),
         model: engine.clone(),
         search_first: false,
+        document_first: false,
     }));
     let World {
         dir,

@@ -156,6 +156,19 @@ impl Knowledge for OnDemandLibrary {
         Box::pin(async move { self.open().await?.names(boundary).await })
     }
 
+    fn likely_documents<'a>(
+        &'a self,
+        question: &'a str,
+        boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<Vec<String>>> {
+        Box::pin(async move {
+            self.open()
+                .await?
+                .likely_documents(question, boundary)
+                .await
+        })
+    }
+
     fn unavailable_names(&self) -> Pending<'_, Vec<String>> {
         Box::pin(async move { self.open().await?.unavailable_names().await })
     }

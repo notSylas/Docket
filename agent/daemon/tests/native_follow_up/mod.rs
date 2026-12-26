@@ -59,6 +59,7 @@ async fn start(replies: &[&str]) -> (World, Arc<fakes::Script>) {
         knowledge: Some(Arc::new(library)),
         model: model.clone(),
         search_first: false,
+        document_first: false,
     }));
     let World {
         dir,

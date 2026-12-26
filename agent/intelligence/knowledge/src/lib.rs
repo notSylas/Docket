@@ -6,6 +6,7 @@
 mod analysis;
 mod citation_read;
 mod create;
+mod documents;
 mod eligibility;
 mod evidence;
 mod expand;

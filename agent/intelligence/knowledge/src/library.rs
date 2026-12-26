@@ -12,7 +12,9 @@ use rusqlite::Connection;
 
 use crate::eligibility::{eligible, Eligible};
 use crate::storage::{connect, storage, Result};
-use crate::{evidence, expand, fts, fusion, names, originals, scope, table_index, tables, vectors};
+use crate::{
+    documents, evidence, expand, fts, fusion, names, originals, scope, table_index, tables, vectors,
+};
 
 /// The Python retrieval settings this layer honours, with the Python defaults.
 #[derive(Debug, Clone)]
@@ -133,6 +135,13 @@ impl Library {
         let allowed = within(boundary, &now.servable());
         let ids: Vec<&str> = chunk_ids.iter().map(String::as_str).collect();
         evidence::resolve(&connection, &ids, &allowed)
+    }
+
+    fn likely(&self, question: &str, boundary: &Boundary) -> Result<Vec<Vec<String>>> {
+        let connection = self.connect()?;
+        // only servable versions inside the boundary are read, so only those can be named
+        let files = names::available(&connection, &self.data_dir, boundary)?;
+        documents::likely(&connection, &files, question)
     }
 
     fn openings_of(&self, boundary: &Boundary) -> Result<Vec<Passage>> {
@@ -637,6 +646,15 @@ impl Knowledge for Library {
         Box::pin(blocking(move || {
             originals::notes(&library.connect()?, &library.data_dir, &ids)
         }))
+    }
+
+    fn likely_documents<'a>(
+        &'a self,
+        question: &'a str,
+        boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<Vec<String>>> {
+        let (library, boundary, question) = (self.clone(), boundary.clone(), question.to_string());
+        Box::pin(blocking(move || library.likely(&question, &boundary)))
     }
 
     fn openings<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<Passage>> {

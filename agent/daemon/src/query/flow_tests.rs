@@ -98,6 +98,7 @@ async fn conversation(
         knowledge: Some(library.clone()),
         model: model.clone(),
         search_first: false,
+        document_first: false,
     };
     let request = AskRequest {
         question: question.into(),
