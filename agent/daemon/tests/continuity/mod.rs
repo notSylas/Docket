@@ -112,3 +112,38 @@ async fn a_page_is_read_only_with_a_reader_and_only_at_the_address_typed() {
     let r = w.say("p2", "read that page about tides").await;
     assert_eq!(r["turn"]["status"], "needs_clarification", "{r}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_follow_up_straight_after_resuming_stays_with_the_file_that_was_cited() {
+    let mut w = resolver(&[]).await;
+    // The question that is resumed names only one word of the file, and the resume does not name it at all.
+    w.will(goal("ask_documents", "", "What is the rent for Orchard?"));
+    let first = w.say("lease", "what is the rent for Orchard?").await;
+    let file = first["turn"]["citations"][0]["source_display_name"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{first}"))
+        .to_string();
+    assert!(w.asked().pop().unwrap()["scope"].is_null(), "{file}");
+    w.restart().await;
+
+    w.will(goal("resume_conversation", "rent", ""));
+    w.say("today", "let's carry on with the chat about the rent")
+        .await;
+    w.will(goal("ask_documents", "", "How much notice would ending it need?"));
+    w.say("today", "how much notice would ending it need?")
+        .await;
+    assert_eq!(
+        w.asked().pop().unwrap()["scope"],
+        json!({"documents": ["doc_lease"]}),
+        "{file}"
+    );
+
+    // A question that points at nothing is not narrowed.
+    w.will(goal("resume_conversation", "rent", ""));
+    w.say("later", "let's carry on with the chat about the rent")
+        .await;
+    w.will(goal("ask_documents", "", "What does the handbook say about leave?"));
+    w.say("later", "what does the handbook say about leave?")
+        .await;
+    assert!(w.asked().pop().unwrap()["scope"].is_null());
+}

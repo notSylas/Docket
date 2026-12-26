@@ -153,3 +153,9 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
 - "Move it to 10am" cannot change a reminder that is still waiting for approval; it says so.
 - Kivon takes 3 to 4 model calls for one document question.
 - The answers quoted for a paraphrase open with wording that reads as an error, and the window adds four warning lines.
+
+## Conclusions across sentences (26 December 2026)
+- `query/publish/conclusion.rs` answers a two-sided comparison or a sum only when the real model words its conclusion in
+  one of the accepted forms; "which is cheaper" was still refused. Differences, averages and more than two sides are not
+  covered. Each new form needs the same code checks behind it.
+- The check is Rust only; the Python fallback still quotes the passages.
