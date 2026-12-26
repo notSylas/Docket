@@ -463,6 +463,10 @@ impl Run<'_> {
         earlier: &[String],
         asked_where: bool,
     ) -> bool {
+        // A typed address is opened, not searched for, and the words inside it are not a question.
+        if turn.original.contains("://") && !asked_to_search(&turn.original) {
+            return false;
+        }
         let t = words(&turn.original);
         let weather_before = earlier.iter().any(|q| direct_weather(q));
         let follows = !earlier.is_empty()

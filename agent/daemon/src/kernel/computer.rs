@@ -327,6 +327,16 @@ impl Computer {
             .is_some()
     }
 
+    /// The selected window as observed now, for code that names a control in it.
+    pub(super) fn window_tree(&self) -> Result<UiNode, String> {
+        let sel = self.selection().ok_or("no window is selected")?;
+        let (_, snap) = self.observe()?;
+        snap.roots
+            .into_iter()
+            .find(|r| r.app_id == sel.app_id && r.window_id == sel.window_id)
+            .ok_or_else(|| "the selected window is gone".into())
+    }
+
     /// The selected window's own tree. Values of secret fields are never included.
     pub fn view(&self) -> Result<Value, String> {
         let sel = self.selection().ok_or("no window is selected")?;
@@ -557,6 +567,7 @@ impl Computer {
 /// One line per step, derived from the recorded steps and nothing else.
 pub fn describe(steps_json: &str) -> Vec<String> {
     use docket_computer_control::Action::*;
+    use docket_computer_control::Expectation as E;
     let Ok(steps) = serde_json::from_str::<Vec<Step>>(steps_json) else {
         return vec!["(the recorded steps cannot be read)".into()];
     };
@@ -565,20 +576,46 @@ pub fn describe(steps_json: &str) -> Vec<String> {
         .enumerate()
         .map(|(i, s)| {
             let what = |t: &docket_computer_control::Target| {
-                format!("{:?} “{}”", t.role, t.name).to_lowercase()
+                let role = format!("{:?}", t.role).to_lowercase();
+                if t.name.is_empty() {
+                    role
+                } else {
+                    format!("{role} “{}”", t.name.to_lowercase())
+                }
             };
             let line = match &s.action {
                 Click { target } => format!("click the {}", what(target)),
                 DoubleClick { target } => format!("double-click the {}", what(target)),
                 TypeText { target, text } => format!("type “{text}” into the {}", what(target)),
                 Key { target, key } => format!("press {key} in the {}", what(target)),
-                Scroll { target, dy } => format!("scroll the {} by {dy}", what(target)),
+                Scroll { target, dy } => format!(
+                    "scroll the {} {}",
+                    what(target),
+                    if *dy < 0 { "up" } else { "down" }
+                ),
                 Focus { target } => format!("focus the {}", what(target)),
                 SelectItem { target } => format!("select the {}", what(target)),
                 Wait { ms } => format!("wait {ms} ms"),
             };
-            format!("{}. {line}; then check: {:?}", i + 1, s.expect)
-                .replace("; then check: None", "")
+            let check = match &s.expect {
+                E::None => String::new(),
+                E::TextEquals { text, .. } => format!("the box reads “{text}”"),
+                E::Focused { .. } => "it has the cursor".into(),
+                E::Checked { value, .. } => {
+                    format!("it is {}", if *value { "ticked" } else { "not ticked" })
+                }
+                E::Selected { .. } => "it is selected".into(),
+                E::Absent { .. } => "it is gone".into(),
+                E::Present { name, .. } if name.is_empty() => "more of it comes into view".into(),
+                E::Present { name, .. } => format!("“{name}” comes into view"),
+                E::WindowChanged { .. } => "something in the window changes".into(),
+                E::WindowAppeared { name, .. } => format!("a “{name}” window appears"),
+            };
+            if check.is_empty() {
+                format!("{}. {line}", i + 1)
+            } else {
+                format!("{}. {line}; then check that {check}", i + 1)
+            }
         })
         .collect()
 }

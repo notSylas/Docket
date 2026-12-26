@@ -462,6 +462,8 @@ impl Record {
                 "workspace.copy" => format!("{} was copied to {} and read back.{note}", self.arg("path"), self.arg("to")),
                 "workspace.edit" => format!("{} was edited and read back.{note}", self.arg("path")),
                 "app.open" => format!("The {} reported that it opened {}. It runs headless, so nothing appears on screen.{note}", self.arg("app"), self.arg("path")),
+                // A change being seen is not the same as the wanted change being seen.
+                "computer.act" if self.arg("steps").contains("\"window_changed\"") => format!("Every step in the “{}” window was sent and the window changed. I can't tell whether it did what you wanted, so please look.{note}", self.target),
                 "computer.act" => format!("Every step in the “{}” window was sent and its result was seen.{note}", self.target),
                 _ => format!("The form was submitted in the test portal and confirmed.{note}"),
             },
