@@ -671,7 +671,13 @@ pub fn when_half(text: &str, now: u64, mut half: Option<bool>) -> Option<When> {
                     bare = Some(h);
                 }
             }
-        } else if matches!(w[i], "hourly" | "monthly" | "yearly" | "annually") {
+        } else if matches!(w[i], "hourly" | "monthly" | "yearly" | "annually")
+            // "the monthly report" names a thing; it does not ask for a repeat.
+            && !(i > 0
+                && i + 1 < w.len()
+                && ["the", "a", "an", "my", "our", "your", "this", "that", "their", "his", "her"]
+                    .contains(&w[i - 1]))
+        {
             repeat = Some(match w[i] {
                 "hourly" => Repeat::Hours(1),
                 "monthly" => Repeat::Months { every: 1, day: 0 },
@@ -1232,5 +1238,16 @@ mod tests {
             (w.repeat, show(w.at_ms)),
             (Some(Repeat::Hours(2)), (12, 25, 18, 25))
         );
+    }
+
+    #[test]
+    fn an_adjective_in_what_is_to_be_done_is_not_a_repeat() {
+        let now = clock::at(2026, 12, 25, 16, 25);
+        let w = when("tomorrow at 9am to review the monthly report", now).unwrap();
+        assert_eq!(
+            (w.repeat, w.rest.as_str()),
+            (None, "to review the monthly report")
+        );
+        assert!(when("pay rent monthly", now).unwrap().repeat.is_some());
     }
 }

@@ -78,6 +78,10 @@ fn differences_superlatives_multiples_and_averages() {
             "The difference is 300 pounds: the annual cold store fee (3,200 pounds) is more than the deposit (2,900 pounds).",
         ),
         (
+            "Compare the deposit with the annual cold store fee and explain the difference",
+            "The difference is 300 pounds:",
+        ),
+        (
             "How much more is the annual cold store fee than the deposit?",
             "The difference is 300 pounds:",
         ),

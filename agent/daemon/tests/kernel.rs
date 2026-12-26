@@ -27,6 +27,7 @@ mod mnemosyne;
 mod native_follow_up;
 mod orchestration;
 mod renaissance;
+mod unified;
 
 const T: Duration = Duration::from_secs(20);
 
@@ -311,9 +312,22 @@ impl World {
                 browser: browser.clone(),
                 gmail: gmail.clone(),
                 web: web.clone(),
-                pageread: dir_flag(&root, "pageread")
-                    .then(|| docketd::kernel::pageread::PageReadConfig::new("/bin/true".into())),
-                computer: None,
+                pageread: dir_flag(&root, "pageread").then(|| {
+                    // A stand-in reader written by the test, if any; it is never given a real address to resolve.
+                    let own = root.join("obscura");
+                    let mut c = docketd::kernel::pageread::PageReadConfig::new(if own.exists() {
+                        own
+                    } else {
+                        "/bin/true".into()
+                    });
+                    c.resolve = !root.join("obscura").exists();
+                    c
+                }),
+                computer: dir_flag(&root, "computer").then(|| {
+                    docketd::kernel::computer::ComputerConfig {
+                        provider: Arc::new(docketd::kernel::computer::Fixture::new()),
+                    }
+                }),
                 interpret,
                 cognition: workspace || dir_flag(&root, "cognition"),
                 actions: actions.clone(),
