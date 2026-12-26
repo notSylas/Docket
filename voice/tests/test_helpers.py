@@ -74,14 +74,6 @@ class Helpers(unittest.TestCase):
             self.post(b"")                  # no sound at all is not a finished answer either
 
 
-class Launchers(unittest.TestCase):
-    def test_a_launcher_that_points_voice_at_the_gateway_names_its_protocol(self):
-        script = (pathlib.Path(__file__).resolve().parents[1] / "demo/kivon.sh").read_text()
-        talk = [line for line in script.splitlines() if "docket-voice-rd\" talk" in line]
-        self.assertTrue(talk)
-        self.assertTrue(all("--answerer docket" in line for line in talk))
-
-
 @unittest.skipIf(supertonic_server is None, "numpy is not installed here")
 class Clauses(unittest.TestCase):
     def test_the_clause_limit_holds_without_punctuation(self):

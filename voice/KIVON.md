@@ -7,18 +7,15 @@ and changes no production Docket code or default. Nothing is committed.
 
 ## Run it
 
-Uses the scratch library only, never your own.
+Voice no longer goes through this gateway (26 December 2026). The voice program asks only docketd's agent kernel, the
+same turn pipeline and conversation store as typed text: run it with `./docket` and Docket's voice control. The gateway
+demonstration launcher (`demo/kivon.sh`) and the voice program's `docket` and `ollama` answerers were removed. What is
+below describes the old gateway, which only the typed client `kivon.cli` still reaches.
 
 ```sh
-cd voice-rd
-demo/kivon.sh type                                   # typed, private mode
-demo/kivon.sh type --mode connected "What is the weather in Hyderabad?" "What about Delhi?"
-demo/kivon.sh voice --mode connected --mic D07       # hands-free: say "Hey Kivon"
-demo/kivon.sh voice --mode hybrid --mic D07
 kivon/searxng.sh stop                                # the search container keeps running until you stop it
 ```
 
-Keys in voice mode: `m` mute, `x` stop speaking, `q` quit, `t <text>` typed question.
 Settings (name, wake phrase, voice, mode, inactivity time, default city): `kivon/kivon.toml`.
 
 ## How it fits together

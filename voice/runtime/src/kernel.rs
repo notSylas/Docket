@@ -31,6 +31,8 @@ pub struct KernelAnswerer {
     /// Chosen at start-up (`--conversation`), never learned from the reply: the daemon's "current conversation" is
     /// what keeps voice and desktop together when a conversation is started elsewhere.
     conversation: Option<String>,
+    /// The request and conversation of the last finished turn, to report what was heard of it.
+    last: Mutex<Option<(String, String)>>,
 }
 
 impl KernelAnswerer {
@@ -41,7 +43,7 @@ impl KernelAnswerer {
         r.read_to_string(&mut text)?;
         anyhow::ensure!(r.status == 200, "the daemon has no agent kernel (start it with DOCKET_KERNEL=on): {}", r.status);
         Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), documents,
-                  scope_file: std::env::var_os("DOCKET_VOICE_SCOPE").map(PathBuf::from), heard: Mutex::new(None), next: AtomicU64::new(1), names: Mutex::new(None), conversation: conversation.map(str::to_string) })
+                  scope_file: std::env::var_os("DOCKET_VOICE_SCOPE").map(PathBuf::from), heard: Mutex::new(None), next: AtomicU64::new(1), names: Mutex::new(None), conversation: conversation.map(str::to_string), last: Mutex::new(None) })
     }
 
     fn request_id(&self) -> String {
@@ -170,15 +172,12 @@ impl Answerer for KernelAnswerer {
         format!("{:?} {:?}", restriction(self.documents.as_deref(), self.scope_file.as_deref()), asked_in)
     }
 
-    fn owns_conversation(&self) -> bool {
-        true
-    }
-
     fn heard(&self, heard: Option<Value>) {
         *self.heard.lock().unwrap() = heard;
     }
 
-    fn answer(&self, _history: &[(String, String)], question: &str, cancel: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+    fn answer(&self, question: &str, cancel: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+        self.last.lock().unwrap().take();
         let request = self.request_id();
         let heard = self.heard.lock().unwrap().take();
         // Drafts are whole sentences that already passed the checks the finished reply must pass; they are spoken as they
@@ -247,6 +246,10 @@ impl Answerer for KernelAnswerer {
             }
             Ok(())
         })();
+        // A finished turn is stored whether or not its speech is then cut off.
+        if let Some(c) = result.as_ref().and_then(|v| v["conversation_id"].as_str()) {
+            *self.last.lock().unwrap() = Some((request.clone(), c.to_string()));
+        }
         if cancel.is_cancelled() {
             self.cancel_turn(&request);
             return Ok(Outcome { meta: json!({"request_id": request, "cancelled": true}), verified: None, ..Default::default() });
@@ -266,6 +269,13 @@ impl Answerer for KernelAnswerer {
             Box::new(r)
         });
         Ok(Outcome { meta, verified, approvals, asks: turn["status"] == "needs_clarification", said })
+    }
+
+    /// Best effort: a failure never affects the turn, and the daemon takes it as neither a request nor permission.
+    fn spoke(&self, words: &str, completed: bool) {
+        let Some((request, conversation)) = self.last.lock().unwrap().take() else { return };
+        let body = json!({"conversation_id": conversation, "request_id": request, "spoken": words, "completed": completed}).to_string();
+        let _ = http::unix_request(&self.socket, "POST", "/v1/kernel/turns/heard", "application/json", body.as_bytes(), None);
     }
 }
 
@@ -323,7 +333,7 @@ mod tests {
         });
         let voice = KernelAnswerer {
             socket: socket.clone(), source: None, documents: None, scope_file: None, heard: Mutex::new(None),
-            next: AtomicU64::new(1), names: Mutex::new(None), conversation: None,
+            next: AtomicU64::new(1), names: Mutex::new(None), conversation: None, last: Mutex::new(None),
         };
         let asked = voice.context_stamp();
         let switched = voice.context_stamp();
@@ -360,6 +370,56 @@ mod tests {
         let r = result_of(&json!({"status": "needs_clarification", "answer": "Which month?"})).unwrap();
         assert_eq!((r.answer.as_str(), r.abstained), ("Which month?", false));
         assert!(result_of(&json!({"status": "abstained", "answer": "I don't know."})).unwrap().abstained);
+    }
+}
+
+#[cfg(test)]
+mod heard_tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    fn request(s: &mut std::os::unix::net::UnixStream) -> String {
+        let (mut got, mut part) = (Vec::new(), [0; 4096]);
+        loop {
+            let n = s.read(&mut part).unwrap();
+            got.extend_from_slice(&part[..n]);
+            let text = String::from_utf8_lossy(&got).into_owned();
+            if let Some((head, body)) = text.split_once("\r\n\r\n") {
+                let len: usize = head.lines().find_map(|l| l.strip_prefix("Content-Length: ")).unwrap().parse().unwrap();
+                if body.len() >= len || n == 0 {
+                    return text;
+                }
+            }
+            assert!(n > 0, "the request ended early");
+        }
+    }
+
+    #[test]
+    fn what_was_heard_is_reported_once_against_the_turn_it_was_said_for() {
+        let path = std::env::temp_dir().join(format!("voice-heard-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let server = std::os::unix::net::UnixListener::bind(&path).unwrap();
+        let daemon = std::thread::spawn(move || {
+            let turn = "event: result\ndata: {\"conversation_id\":\"c7\",\"turn\":{\"status\":\"answered\",\"answer\":\"Ten.\"}}\n\n";
+            ["{}", turn, "{}"].iter().map(|body| {
+                let (mut s, _) = server.accept().unwrap();
+                let asked = request(&mut s);
+                write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+                asked
+            }).collect::<Vec<_>>()
+        });
+        let voice = KernelAnswerer::connect(&path, None, None, None).unwrap();
+        // Nothing has been answered, so there is nothing to report.
+        voice.spoke("early", true);
+        voice.answer("how many", &Cancel::default(), &mut |_| {}).unwrap();
+        voice.spoke("Ten.", false);
+        voice.spoke("Ten.", false);
+        let asked = daemon.join().unwrap();
+        assert!(asked[2].starts_with("POST /v1/kernel/turns/heard "), "{}", asked[2]);
+        let body: Value = serde_json::from_str(asked[2].split_once("\r\n\r\n").unwrap().1).unwrap();
+        let sent: Value = serde_json::from_str(asked[1].split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(body, json!({"conversation_id": "c7", "request_id": sent["request_id"], "spoken": "Ten.", "completed": false}));
+        let _ = std::fs::remove_file(&path);
     }
 }
 

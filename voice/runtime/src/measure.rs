@@ -158,8 +158,6 @@ pub fn bench(core: &Arc<Core>, mut vad: Silero, cfg: BenchCfg) -> anyhow::Result
     while (cfg.minutes == 0.0 && i < cfg.turns) || (cfg.minutes > 0.0 && started.elapsed().as_secs_f64() < cfg.minutes * 60.0) {
         let (name, pcm) = &audio[i % audio.len()];
         i += 1;
-        // Independent turns: conversation history is not part of what is being timed.
-        core.history.lock().unwrap().clear();
         let Some((utt, ended, endpoint_ms)) = speak_into(&mut vad, pcm)? else {
             missed += 1;
             continue;
