@@ -128,8 +128,14 @@ mod tests {
     fn a_row_named_alone_is_found_and_the_sheet_named_settles_between_two() {
         let tables = stock();
         for (question, row) in [
-            ("How many packs of saline are on hand at North Yard?", (0, 0)),
-            ("How many packs of saline are on hand at South Yard?", (1, 0)),
+            (
+                "How many packs of saline are on hand at North Yard?",
+                (0, 0),
+            ),
+            (
+                "How many packs of saline are on hand at South Yard?",
+                (1, 0),
+            ),
             ("How many cotton swabs are there?", (0, 1)),
         ] {
             assert_eq!(one_row(question, &tables), Some(row), "{question}");
