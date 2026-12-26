@@ -399,8 +399,9 @@ pub(super) fn unbound(draft: &Draft, out: &mut Audit) {
         .flat_map(|(i, p)| facts(question, i, &p.plain))
         .map(|f| f.value)
         .collect();
+    // "What's" and "Marlow's" are the words "what" and "Marlow", not names of their own
     let mut q_names: Words = find(re!(NAME), question)
-        .map(|m| m.as_str().to_lowercase())
+        .map(|m| drop_possessive(&m.as_str().to_lowercase()))
         .filter(|w| !one_of(w, SKIPPED_NAMES) && !one_of(w, STOP))
         .map(|w| short(&w))
         .collect();
@@ -438,7 +439,15 @@ pub(super) fn unbound(draft: &Draft, out: &mut Audit) {
         let verdicts: Vec<Option<&str>> = held
             .iter()
             .map(|(clause, _, p)| {
-                let names = clause_names(clause, identity_hit.contains(&p.chunk_id.as_str()));
+                let named_above = titled(draft, p, &q_names);
+                let names = clause_names(
+                    if named_above {
+                        without_heading(clause, p)
+                    } else {
+                        clause
+                    },
+                    named_above || identity_hit.contains(&p.chunk_id.as_str()),
+                );
                 let found = without_cadence(periods(clause), &q_periods);
                 let there = content(clause);
                 if !q_names.is_empty()
@@ -502,6 +511,57 @@ pub(super) fn unbound(draft: &Draft, out: &mut Audit) {
     );
     let figures: Vec<Decimal> = found.into_iter().map(|f| f.0).collect();
     out.withdraw(&figures);
+}
+
+/// The passage's document title, file name and section headings hold every name and number the question gives its
+/// subject by. One shared word ("Street") is not enough: a similar document about something else shares it too.
+fn titled(draft: &Draft, passage: &Evidence, names: &Words) -> bool {
+    if names.is_empty() {
+        return false;
+    }
+    let title = draft
+        .versions
+        .iter()
+        .find(|v| v.version_id == passage.version_id)
+        .map_or("", |v| v.titles.as_str());
+    let identity = format!("{} {title}", passage.identity());
+    let held: Words = words(&identity.replace('_', " "))
+        .iter()
+        .map(|w| short(w))
+        .collect();
+    let numbered = figures(&identity.replace(['_', '-'], " "));
+    names.is_subset(&held)
+        && draft
+            .asked
+            .iter()
+            .filter(|n| !is_year(n))
+            .all(|n| numbered.contains(n))
+}
+
+/// The clause without the passage's own heading where the two share a line ("## Deposit The Tenant shall"): the heading
+/// is a label, and run into the sentence it reads as the name of someone else.
+fn without_heading<'a>(clause: &'a str, passage: &Evidence) -> &'a str {
+    let marked = clause.trim_start();
+    let line = marked.trim_start_matches('#').trim_start();
+    if line.len() == marked.len() {
+        return clause;
+    }
+    let section = passage.section.as_deref().unwrap_or("");
+    let section = section
+        .strip_prefix("Section: ")
+        .or_else(|| section.strip_prefix("Location: "))
+        .unwrap_or(section);
+    section
+        .split(" > ")
+        .map(|h| h.split(" (page").next().unwrap_or(h).trim())
+        .filter(|h| !h.is_empty())
+        .filter(|h| {
+            line.get(..h.len())
+                .is_some_and(|start| start.eq_ignore_ascii_case(h))
+        })
+        .map(str::len)
+        .max()
+        .map_or(clause, |n| &line[n..])
 }
 
 const COMMON_SKIP: &str = "the this that these those and for from with note table sheet total column columns row rows part values value count sum average highest lowest difference first second computed docket combined result what which when where who how why does did";
