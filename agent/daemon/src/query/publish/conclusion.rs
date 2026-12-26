@@ -247,7 +247,7 @@ fn total(question: &str, claim: &str, before: &str, facts: &[Fact]) -> Option<Dr
         return None;
     }
     let form = re!(
-        r"(?i)^(?:(?P<parts>.+?),? (?:so|making|for) )?(?:so |therefore )?(?:the |a |that )?(?:combined |overall )?total(?: of [^,;]+?)?(?: is| comes to| would be)?:? (?P<sum>(?:[£$€])?\d[\d,]*(?:\.\d{1,4})?(?: (?:pounds?|dollars?|euros?|gbp|usd|eur|inr|rupees?))?)\s*\.?$"
+        r"(?i)^(?:(?P<parts>.+?),? (?:so|making|for) )?(?:so |therefore )?(?:adding [^,;.]+? (?:gives|makes) )?(?:the |a |that )?(?:combined |overall )?total(?: of [^,;]+?)?(?: is| comes to| would be| of)?:? (?P<sum>(?:[£$€])?\d[\d,]*(?:\.\d{1,4})?(?: (?:pounds?|dollars?|euros?|gbp|usd|eur|inr|rupees?))?)\s*\.?$"
     );
     let found = form.captures(claim).ok().flatten()?;
     let printed = found.name("sum")?.as_str().trim();
@@ -297,6 +297,9 @@ pub fn drawn(question: &str, claims: &[String], facts: &[Fact]) -> Option<Drawn>
     claims.iter().enumerate().find_map(|(n, claim)| {
         let claim = claim.trim().replace(" .", ".");
         let claim = re!(r"(?i)^(?:so|therefore|thus|overall|hence),? ").replace(&claim, "");
+        // "Three months is about 90 days, which is longer than 60 days": the aside is dropped, not believed
+        let claim = re!(r"(?i) is (?:approximately|about|roughly|around) [\d,]+ days, which is ")
+            .replace(&claim, " is ");
         comparison(question, &claim, facts)
             .or_else(|| total(question, &claim, &claims[..n].join(" "), facts))
     })
@@ -369,6 +372,39 @@ mod tests {
             "Three months is longer than 60 days.",
             &[LEASE, other]
         ));
+    }
+
+    #[test]
+    fn the_real_models_other_wordings_are_checked_the_same_way() {
+        let asked = "Is the notice for the lease longer than for the cold store contract?";
+        let aside = "Three months is approximately 90 days, which is longer than 60 days.";
+        assert!(holds(asked, aside, &[LEASE, COLD]));
+        let wrong = "Three months is approximately 30 days, which is shorter than 60 days.";
+        assert!(!holds(asked, wrong, &[LEASE, COLD]));
+
+        let fee = "The annual fee is 3,200 pounds, payable in two halves in January and July.";
+        let sources = facts_under("# Cold store service contract", &[fee, DEPOSIT]);
+        let drawn = drawn(
+            "What do the annual cold store fee and the deposit add up to?",
+            &[
+                "The annual cold store fee is 3,200 pounds and the deposit is 2,900 pounds ."
+                    .to_string(),
+                "Adding these two values gives a total of 6,100 pounds.".to_string(),
+            ],
+            &sources,
+        )
+        .expect("the sum of two printed figures");
+        assert!(
+            drawn.answer.contains("Together that is 6,100 pounds."),
+            "{}",
+            drawn.answer
+        );
+    }
+
+    fn facts_under(heading: &str, texts: &[&str]) -> Vec<Fact> {
+        let mut all = facts(texts);
+        all[0].about = heading.into();
+        all
     }
 
     #[test]

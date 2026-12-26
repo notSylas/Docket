@@ -1241,7 +1241,7 @@ fn establish(
 }
 
 /// A comparison or sum the draft drew, answered from the cited passages' own sentences.
-fn concluded(question: &str, answer: &str, cited: &[Support]) -> Option<super::conclusion::Drawn> {
+pub(super) fn concluded(question: &str, answer: &str, cited: &[Support]) -> Option<super::conclusion::Drawn> {
     let claims: Vec<String> = answer
         .lines()
         .flat_map(|l| {
@@ -1431,15 +1431,6 @@ pub fn prove_or_quote(
                 limited: false,
                 omitted: found.omitted,
                 unanswered: found.unanswered,
-            });
-        }
-        if let Some(found) = concluded(question, answer, cited) {
-            return Some(Proven {
-                answer: found.answer,
-                cited: found.cited,
-                limited: false,
-                omitted: false,
-                unanswered: false,
             });
         }
     }
