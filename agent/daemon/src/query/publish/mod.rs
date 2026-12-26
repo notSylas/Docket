@@ -5,6 +5,7 @@
 
 pub mod citations;
 pub mod completeness;
+pub mod conclusion;
 pub mod derivation;
 pub mod notes;
 pub mod originals;
@@ -573,6 +574,35 @@ mod model_drafts {
             version_ids: vec!["v1".into()],
         };
         publish(question, draft, &[passage], &boundary, &[])
+    }
+
+    /// The real model was right both times and its rewording was refused: the files' own sentences carry the conclusion.
+    #[test]
+    fn a_comparison_and_a_sum_across_sentences_are_answered_in_the_files_own_words() {
+        use crate::query::fakes::passage;
+        let both = [
+            passage("c1", "v1", "# Lease: 12 Quay Street\nThe monthly rent is 1,450 pounds, due on the first of each month.\nThe deposit is 2,900 pounds and is returned within 30 days of the lease ending.\nEither side may end the lease with three months' written notice after the first year."),
+            passage("c2", "v2", "# Cold store service contract\nEither party may end this contract with 60 days of written notice."),
+        ];
+        let boundary = Boundary {
+            version_ids: vec!["v1".into(), "v2".into()],
+        };
+        for (question, draft, conclusion) in [
+            (
+                "Which has the longer notice period, the lease or the cold store contract?",
+                "The lease allows either side to end it with three months' written notice after the first year [policy.txt #c1]. The cold store contract allows either party to end it with 60 days of written notice [policy.txt #c2]. Three months is longer than 60 days, so the lease has the longer notice period.",
+                "Three months is longer than 60 days, so the lease has the longer notice period.",
+            ),
+            (
+                "What is the total of the deposit and one month of rent on Quay Street?",
+                "The deposit is 2,900 pounds and the monthly rent is 1,450 pounds, so the total is 4,350 pounds [policy.txt #c1].",
+                "Together that is 4,350 pounds.",
+            ),
+        ] {
+            let out = publish(question, draft, &both, &boundary, &[]);
+            assert!(!out.abstained && out.violations.is_empty(), "{out:?}");
+            assert!(out.answer.contains(conclusion), "{}", out.answer);
+        }
     }
 
     /// Correct drafts of the real model that were once quoted or refused.

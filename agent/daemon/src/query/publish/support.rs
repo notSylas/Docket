@@ -1240,6 +1240,33 @@ fn establish(
     })
 }
 
+/// A comparison or sum the draft drew, answered from the cited passages' own sentences.
+fn concluded(question: &str, answer: &str, cited: &[Support]) -> Option<super::conclusion::Drawn> {
+    let claims: Vec<String> = answer
+        .lines()
+        .flat_map(|l| {
+            sentence_spans(l)
+                .into_iter()
+                .map(move |(a, b)| plain(&l[a..b]))
+        })
+        .collect();
+    let facts: Vec<super::conclusion::Fact> = cited
+        .iter()
+        .flat_map(|c| {
+            let about = context(c).into_iter().collect::<Vec<_>>().join(" ");
+            sentences(c)
+                .into_iter()
+                .map(move |s| super::conclusion::Fact {
+                    text: s.to_string(),
+                    about: about.clone(),
+                    chunk_id: c.chunk_id.clone(),
+                    label: c.label.clone(),
+                })
+        })
+        .collect();
+    super::conclusion::drawn(question, &claims, &facts)
+}
+
 /// The arithmetic the core recomputed over printed figures, written out. It claims the sum, not that these are the right figures.
 fn calculations(derivations: &[Derivation]) -> Vec<String> {
     let mut lines = vec![];
@@ -1404,6 +1431,15 @@ pub fn prove_or_quote(
                 limited: false,
                 omitted: found.omitted,
                 unanswered: found.unanswered,
+            });
+        }
+        if let Some(found) = concluded(question, answer, cited) {
+            return Some(Proven {
+                answer: found.answer,
+                cited: found.cited,
+                limited: false,
+                omitted: false,
+                unanswered: false,
             });
         }
     }
