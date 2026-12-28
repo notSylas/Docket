@@ -8,6 +8,7 @@ import { citationNames, type Turn } from '../state/store.ts';
 import { present, tableRows } from './passage.ts';
 import { isAmount } from '../state/calc.ts';
 import { CopyButton } from './ConversationWorkspace.tsx';
+import { Folder } from './Folder.tsx';
 
 /** Text with the located sentences marked. */
 export function Marked({ text, found }: { text: string; found: Found | null }) {
@@ -71,9 +72,11 @@ function Page({ citation, name, turn, live, mark, onOpen, onFound }: { citation:
   const context = (p: Passage) => <p key={p.chunk_id}>{p.text}</p>;
   const address = turn.grounding === 'web' ? /https?:\/\/\S+/.exec(citation.source_display_name)?.[0] : undefined;
   return (
+    <div className="sheet">
+    <div className="ftab"><Folder /><span>{name}</span></div>
     <article className="paper" aria-label={`Passage from ${name}`}>
-      <h3>{passage?.heading || name}</h3>
-      <div className="from">{[passage?.heading ? name : '', where].filter(Boolean).join(' · ')}</div>
+      {passage?.heading && <h3>{passage.heading}</h3>}
+      {where && <div className="from">{where}</div>}
       {gone ? <p role="alert">{evidence.message ?? 'The passage is no longer available.'}</p>
         : text ? parts.map((p, i) => (p.heading ? <h4 key={i}>{p.text}</h4> : <Text key={i} text={p.text} found={found[i]} />))
           : <p>The service returned no text for this source.</p>}
@@ -84,6 +87,7 @@ function Page({ citation, name, turn, live, mark, onOpen, onFound }: { citation:
         {address && <CopyButton text={address} label="Copy address">Copy address</CopyButton>}
       </div>
     </article>
+    </div>
   );
 }
 
@@ -103,7 +107,7 @@ export function Proof({ turn, pick, onPick, stack, mark, label, onEvidence, onFo
   const shown = Math.min(pick, turn.citations.length - 1);
   return (
     <>
-      <h2 className="proof-label">{label}{!stack && names.length > 1 ? `: ${shown + 1} of ${names.length}` : ''}</h2>
+      <h2 className={`proof-label${label === 'Source' && (stack || names.length === 1) ? ' sr-only' : ''}`}>{label}{!stack && names.length > 1 ? `: ${shown + 1} of ${names.length}` : ''}</h2>
       {!stack && names.length > 1 && (
         <div className="sources" role="group" aria-label="Sources">
           {names.map((name, i) => <button key={i} type="button" aria-pressed={i === shown} onClick={() => onPick(i)}><b>{i + 1}</b>{name}</button>)}

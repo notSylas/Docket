@@ -5,6 +5,7 @@
 .preview dd{margin:2px 0 0;white-space:pre-wrap}
 .passage{white-space:pre-wrap;overflow-wrap:anywhere}
 .recovery{margin:auto;max-width:520px;text-align:center;color:var(--muted)}
+.recovery h1{margin:0 0 8px;font:600 28px/36px var(--sans);color:var(--text)}
 .recovery code{display:block;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--text);user-select:all;overflow-wrap:anywhere}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Nothing moves while the window is hidden. */

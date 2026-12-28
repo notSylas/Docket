@@ -4,8 +4,11 @@ import type { DropEvent, LibraryInfo, MailStatus, ShellChanges, ShellSettings, A
 // The whole surface of the native side, by name. There is deliberately no command that approves.
 export const bridge = {
   status: () => invoke<Status>('status'),
-  conversations: () => invoke<Conversations>('conversations'),
+  /** With `about`, only the chats that hold those words, by title or by what was said. */
+  conversations: (about?: string) => invoke<Conversations>('conversations', { about }),
   openConversation: (id: string) => invoke<Conversation>('conversation_open', { id }),
+  /** The same turns, leaving the current conversation as it is. */
+  readConversation: (id: string) => invoke<Conversation>('conversation_read', { id }),
   newConversation: () => invoke<Conversations>('conversation_new'),
   deleteConversation: (id: string) => invoke<unknown>('conversation_delete', { id }),
   ask(text: string, conversation: string | null, requestId: string, documents: string[], mail: boolean, onEvent: (e: TurnEvent) => void) {

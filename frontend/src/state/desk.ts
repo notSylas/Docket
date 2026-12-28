@@ -24,7 +24,7 @@ const OUTCOMES: Record<string, Stamp> = {
 
 export function stampFor(t: Stamped): Stamp | null {
   if (!t.done) return null;
-  if (isUnverified(t)) return { tone: 'caution', text: UNVERIFIED_LABEL };
+  if (isUnverified(t)) return { tone: 'caution', text: 'AI estimate, check it' };
   if (t.status !== 'answered') return (t.outcome && t.outcome !== 'partial' ? OUTCOMES[t.outcome] : undefined) ?? NOT_ANSWERED[t.status] ?? NOT_ANSWERED.failed;
   if (t.outcome && t.outcome !== 'complete') return OUTCOMES[t.outcome] ?? { tone: 'caution', text: 'Not verified' };
   const checked = t.outcome === 'complete';
@@ -33,7 +33,7 @@ export function stampFor(t: Stamped): Stamp | null {
     case 'computed':
       if (!checked) return { tone: 'caution', text: 'Check not recorded' };
       if (t.citations.some(c => c.note)) return { tone: 'caution', text: 'The file has changed since' };
-      if (t.grounding === 'computed') return { tone: 'ok', text: 'Calculated by Kivon' };
+      if (t.grounding === 'computed') return { tone: 'ok', text: 'Worked out from your rows' };
       return t.citations.length === 0 ? { tone: 'plain', text: 'No passage attached' }
         : { tone: 'ok', text: new Set(t.citations.map(c => c.source_display_name)).size === 1 ? 'Found in your file' : 'Found in your files' };
     case 'web': return { tone: 'plain', text: 'From the web, not your files' };
@@ -238,10 +238,12 @@ export function locate(answer: string, question: string, passage: string): Found
 export function findings(t: Troubled & { citations: { source_display_name: string }[] }): { found: string; missing: string } | null {
   if (!t.done || isUnverified(t) || !(t.status === 'abstained' || t.outcome === 'insufficient_evidence')) return null;
   if (t.outcome === 'unsupported_operation') return null;
+  // With nothing relevant found, the headline already says all there is.
+  if (t.abstentionReason === 'NO_EVIDENCE' && !t.citations.length) return null;
   const names = [...new Set(t.citations.map(c => c.source_display_name))];
   const passages = t.citations.length === 1 ? '1 related passage' : `${t.citations.length} related passages`;
   return {
-    found: names.length ? `${passages}, from ${names.join(', ')}` : t.abstentionReason === 'NO_EVIDENCE' ? 'Nothing relevant in the documents searched' : 'No passage was returned',
+    found: names.length ? `${passages}, from ${names.join(', ')}` : 'No passage was returned',
     missing: 'Support for an answer to this question',
   };
 }

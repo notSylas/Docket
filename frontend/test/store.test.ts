@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, reduce, orbState, tidy, citationNames, citationNotes, shownTurn, statusLabel, type State, lookupUnavailable } from '../src/state/store.ts';
+import { initial, reduce, orbState, tidy, citationNames, citationNotes, shownTurn, MAIL_GONE, statusLabel, type State, lookupUnavailable } from '../src/state/store.ts';
 
 const record = (status: string, answer: string) => ({ id: 't', request_id: 'r1', original: 'q', status, answer, grounding: 'model' });
 const asked = (): State => reduce(initial, { type: 'asked', requestId: 'r1', question: 'q' });
@@ -132,4 +132,11 @@ test('internet lookup is unavailable only when the service says so', () => {
   assert.equal(lookupUnavailable({ capabilities: [{ name: 'Internet lookup', state: 'unavailable' }] }), true);
   assert.equal(lookupUnavailable({ capabilities: [{ name: 'Internet lookup', state: 'off' }] }), false);
   assert.equal(lookupUnavailable(null), false);
+});
+
+test('a mail answer the service no longer holds says so, and why it can be', () => {
+  const turn = shownTurn({ id: 't', request_id: 'r', original: 'what needs attention?', status: 'answered', answer: '', grounding: 'email', revoked: true, path: 'mail' });
+  assert.equal(turn.answer, MAIL_GONE);
+  assert.equal(turn.grounding, '');
+  assert.deepEqual(turn.citations, []);
 });

@@ -11,9 +11,12 @@ function lineEnd(text: Element, y: number): number {
   return end;
 }
 
-/** The line from the underlined words of the answer to the highlighted sentence. It starts after the last word on their
- *  line, so that it never runs through text, then crosses the gap into the margin of the page. Drawn only when both ends
- *  exist side by side. */
+/** How far a column may be moved down to bring the two ends level. Past this the line bends instead. */
+const SHIFT = 240;
+
+/** The line from the underlined words of the answer to the highlighted sentence. The page or the answer is moved down
+ *  until both ends are at one height, and the line runs straight between them. It starts after the last word on its line,
+ *  so that it never runs through text. Drawn only when both ends exist side by side. */
 export function Thread({ desk }: { desk: RefObject<HTMLDivElement | null> }) {
   const [path, setPath] = useState<{ d: string; x1: number; y1: number; x2: number; y2: number } | null>(null);
   const last = useRef('');
@@ -22,16 +25,26 @@ export function Thread({ desk }: { desk: RefObject<HTMLDivElement | null> }) {
     if (!el) return;
     const draw = () => {
       const fig = el.querySelector('.said-col .fig'), mark = el.querySelector('.paper mark');
-      const said = el.querySelector('.said-col'), paper = mark?.closest('.paper'), proof = el.querySelector('.proof-col');
+      const said = el.querySelector<HTMLElement>('.said-col'), paper = mark?.closest('.paper'), proof = el.querySelector<HTMLElement>('.proof-col');
+      if (said) said.style.paddingTop = '';
+      if (proof) proof.style.marginTop = '';
       let next = null;
-      if (fig && mark && said && paper && proof) {
-        const at = el.getBoundingClientRect(), a = [...fig.getClientRects()].at(-1), b = mark.getClientRects()[0];
-        const left = said.getBoundingClientRect(), right = proof.getBoundingClientRect(), page = paper.getBoundingClientRect();
-        if (a && b && right.left > left.right) {
-          const turn = left.right - at.left, y = a.top + a.height / 2;
-          const x1 = Math.min(turn, Math.max(a.right, lineEnd(said.querySelector('.said-answer') ?? said, y)) + 10 - at.left), y1 = y - at.top;
-          const x2 = page.left - at.left + 12, y2 = b.top + b.height / 2 - at.top, mid = (turn + x2) / 2;
-          next = { d: `M${x1} ${y1} H${turn} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`, x1, y1, x2, y2 };
+      if (fig && mark && said && paper && proof && proof.getBoundingClientRect().left > said.getBoundingClientRect().right) {
+        const height = (r: DOMRect) => r.top + r.height / 2;
+        const ends = () => ({ a: [...fig.getClientRects()].at(-1), b: mark.getClientRects()[0] });
+        let { a, b } = ends();
+        if (a && b) {
+          const apart = height(a) - height(b);
+          if (apart > 0 && apart <= SHIFT) proof.style.marginTop = `${apart}px`;
+          if (apart < 0 && -apart <= SHIFT) said.style.paddingTop = `${-apart}px`;
+          ({ a, b } = ends());
+          const at = el.getBoundingClientRect(), left = said.getBoundingClientRect(), page = paper.getBoundingClientRect();
+          const turn = left.right - at.left, y1 = height(a!) - at.top, y2 = height(b!) - at.top;
+          const x1 = Math.min(turn, Math.max(a!.right, lineEnd(said.querySelector('.said-answer') ?? said, height(a!))) + 10 - at.left);
+          // A sentence that begins mid-line is reached through the page's margin, not across the words before it.
+          const x2 = b!.left - page.left > 48 ? page.left - at.left + 12 : b!.left - at.left - 8;
+          const mid = (turn + x2) / 2;
+          next = { d: Math.abs(y1 - y2) < 1 ? `M${x1} ${y1} H${x2}` : `M${x1} ${y1} H${turn} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`, x1, y1, x2, y2: Math.abs(y1 - y2) < 1 ? y1 : y2 };
         }
       }
       const key = next?.d ?? '';
@@ -49,7 +62,7 @@ export function Thread({ desk }: { desk: RefObject<HTMLDivElement | null> }) {
   return (
     <svg className="threadline" aria-hidden="true">
       <path d={path.d} />
-      <circle cx={path.x1} cy={path.y1} r="3.5" /><circle cx={path.x2} cy={path.y2} r="3.5" />
+      <circle cx={path.x1} cy={path.y1} r="4" /><circle cx={path.x2} cy={path.y2} r="4" />
     </svg>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import { size } from '../state/model.ts';
 import { CopyButton } from './ConversationWorkspace.tsx';
+import { StampIcon } from './icons.tsx';
 import type { ModelState } from './useModels.ts';
 
 /** Restarting closes this window, so it waits while something is being answered or added. */
@@ -18,14 +19,15 @@ export function RestartButton({ restart, busy }: { restart: boolean; busy: boole
 }
 
 /** Says why no question can be answered, and offers the way out. */
-export function ModelHelp({ models, busy }: { models: ModelState; busy: boolean }) {
+export function ModelHelp({ models, busy, onLibrary }: { models: ModelState; busy: boolean; onLibrary?: () => void }) {
   const { trouble, state, checking, refresh, save } = models;
   const [picked, setPicked] = useState('');
   const [problem, setProblem] = useState('');
   if (!trouble) return null;
   const choice = trouble.choices.find(m => m.name === picked)?.name ?? trouble.choices[0]?.name ?? '';
   return (
-    <section className="modelhelp" role="alert" aria-label="Model problem">
+    <section className={`modelhelp${onLibrary ? ' whole' : ''}`} role="alert" aria-label="Model problem">
+      {onLibrary && <p className="stamp caution"><StampIcon tone="caution" />Model not ready</p>}
       <h2>{trouble.title}</h2>
       <p>{trouble.text}</p>
       {trouble.waiting
@@ -37,7 +39,7 @@ export function ModelHelp({ models, busy }: { models: ModelState; busy: boolean 
           <button className="act" onClick={() => save(choice, 'auto').then(() => setProblem(''), e => setProblem(String(e)))}>Use this model</button>
         </div>}
       {trouble.commands.map(command => <div className="way" key={command}><code>{command}</code><CopyButton text={command} label={`Copy ${command}`} /></div>)}
-      <div className="way"><button className="act" onClick={() => void refresh()} disabled={checking}>{checking ? 'Checking…' : 'Check again'}</button></div>
+      <div className="way"><button className="act primary" onClick={() => void refresh()} disabled={checking}>{checking ? 'Checking…' : 'Check again'}</button>{onLibrary && <button className="act" onClick={onLibrary}>Open Library</button>}</div>
       {problem && <p role="alert">{problem}</p>}
     </section>
   );

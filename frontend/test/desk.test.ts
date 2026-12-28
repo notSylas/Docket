@@ -61,7 +61,7 @@ test('only a complete, checked answer is stamped as found', () => {
     { outcome: 'something_new' }, { citations: [] }, { citations: [{ label: 'a', source_display_name: 'a.md', chunk_id: 'c', note: 'the original changed' }] }]) {
     assert.notEqual(stampFor(turn(over))?.tone, 'ok', JSON.stringify(over));
   }
-  assert.equal(stampFor(turn({ outcome: 'unverified_calculation' }))?.text, UNVERIFIED_LABEL);
+  assert.equal(stampFor(turn({ outcome: 'unverified_calculation' }))?.text, 'AI estimate, check it');
   assert.equal(stampFor(turn({ done: false })), null);
 });
 
@@ -82,7 +82,7 @@ test('each failure the service reports has its own screen, and a good answer has
 
 test('a refusal names only what the service returned', () => {
   const no = { status: 'abstained', outcome: 'insufficient_evidence' };
-  assert.equal(findings(turn({ ...no, abstentionReason: 'NO_EVIDENCE', citations: [] }))?.found, 'Nothing relevant in the documents searched');
+  assert.equal(findings(turn({ ...no, abstentionReason: 'NO_EVIDENCE', citations: [] })), null);
   assert.equal(findings(turn({ ...no, citations: [] }))?.found, 'No passage was returned');
   assert.equal(findings(turn(no))?.found, '1 related passage, from a.md');
   assert.equal(findings(turn({})), null);

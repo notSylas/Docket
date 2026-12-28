@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AttachIcon, SendIcon, StopIcon } from './icons.tsx';
+import { SendIcon, StopIcon } from './icons.tsx';
 
 /** Words put into the box from outside; `n` tells one putting from the next. A letter typed elsewhere joins what is
  *  there, a suggestion fills only an empty box, and anything else goes on a new line: a draft is never replaced. */
@@ -7,8 +7,8 @@ export interface Draft { text: string; how: 'type' | 'suggest' | 'add'; n: numbe
 
 export const MAX_TEXT = 4000; // the service takes no more
 
-export const ConversationComposer = forwardRef<HTMLTextAreaElement, { ready: boolean; busy: boolean; onSend: (text: string) => void; onStop: () => void; onLibrary: () => void; draft: Draft; listening: boolean; waves: ReactNode; voice: ReactNode; micSends: boolean; plugins: ReactNode; tag: ReactNode; onSent: () => void }>(
-  function Composer({ ready, busy, onSend, onStop, onLibrary, draft, listening, waves, voice, micSends, plugins, tag, onSent }, ref) {
+export const ConversationComposer = forwardRef<HTMLTextAreaElement, { ready: boolean; busy: boolean; onSend: (text: string) => void; onStop: () => void; draft: Draft; hint: string; listening: boolean; waves: ReactNode; voice: ReactNode; micSends: boolean; plus: ReactNode; tag: ReactNode; onSent: () => void }>(
+  function Composer({ ready, busy, onSend, onStop, draft, hint, listening, waves, voice, micSends, plus, tag, onSent }, ref) {
     const [text, setText] = useState('');
     const [cut, setCut] = useState(false);
     const box = useRef<HTMLTextAreaElement>(null);
@@ -26,10 +26,9 @@ export const ConversationComposer = forwardRef<HTMLTextAreaElement, { ready: boo
     return (
       <>
         <form className={`composer${waves ? ' waving' : ''}`} onSubmit={e => { e.preventDefault(); send(); }}>
-          <button type="button" onClick={onLibrary} aria-label="Documents" data-tip="Add or choose documents"><AttachIcon /></button>
-          {plugins}
+          {plus}
           {tag}
-          <textarea ref={box} rows={1} value={text} maxLength={MAX_TEXT} aria-label="Ask Kivon" placeholder={listening ? 'Listening…' : 'Ask a question'}
+          <textarea ref={box} rows={1} value={text} maxLength={MAX_TEXT} aria-label="Ask Kivon" placeholder={listening ? 'Listening…' : hint}
             onChange={e => { setText(e.target.value); setCut(false); }}
             onPaste={e => { const el = e.currentTarget; if (e.clipboardData.getData('text').length > MAX_TEXT - (el.value.length - (el.selectionEnd - el.selectionStart))) setCut(true); }}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />

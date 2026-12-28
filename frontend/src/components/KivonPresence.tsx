@@ -21,18 +21,8 @@ export interface Suggestion { label: string; run: () => void }
 export interface LibraryState { empty: boolean; reading: { done: number; total: number } | null; choosing: boolean; add: (folder: boolean) => void }
 
 /** The desk with nothing on it yet. */
-export function KivonPresence({ mode, partial, suggestions, since, library, noModel, onCancelStart, onVoiceSettings, onLibrary }: { noModel: boolean; onLibrary: () => void; mode: OrbState; partial: string; suggestions: Suggestion[]; since: number; library: LibraryState; onCancelStart: () => void; onVoiceSettings: () => void }) {
+export function KivonPresence({ mode, partial, suggestions, since, library, onCancelStart, onVoiceSettings }: { mode: OrbState; partial: string; suggestions: Suggestion[]; since: number; library: LibraryState; onCancelStart: () => void; onVoiceSettings: () => void }) {
   const [state, headline, hint] = WORDS[mode];
-  // Why, and the way out, are in the notice about the model below.
-  if (mode === 'idle' && noModel) {
-    return (
-      <>
-        <h1 className="headline">No model available</h1>
-        <p className="under">Nothing can be asked until a model is available. Your files are safe and you can still open them.</p>
-        <div className="next"><button onClick={onLibrary}>Open the Library</button></div>
-      </>
-    );
-  }
   if (mode === 'idle' && library.reading) {
     const { done, total } = library.reading;
     return (
@@ -46,8 +36,8 @@ export function KivonPresence({ mode, partial, suggestions, since, library, noMo
   if (mode === 'idle' && library.empty) {
     return (
       <>
-        <h1 className="headline">No documents yet</h1>
-        <p className="under">Add files or a folder and Kivon reads them on this computer. You can also drag them onto the window.</p>
+        <h1 className="headline">Add a document to begin</h1>
+        <p className="under">Kivon reads it on this computer, then answers with the page it used. You can also drag files onto the window.</p>
         <div className="next">
           <button onClick={() => library.add(false)} disabled={library.choosing}>Add files</button>
           <button onClick={() => library.add(true)} disabled={library.choosing}>Add a folder</button>

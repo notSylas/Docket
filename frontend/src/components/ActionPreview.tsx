@@ -1,5 +1,6 @@
 import type { ActionView } from '../ipc/contract.ts';
 import { timeLeft } from '../state/when.ts';
+import { RetryIcon } from './icons.tsx';
 import type { Confirmation } from './SecureConfirmationBridge.ts';
 
 const STATES: Record<string, string> = {
@@ -16,7 +17,7 @@ const ENDED_BADLY: Record<string, { tone: 'bad' | 'caution'; title: string; advi
   invalidated: { tone: 'caution', title: 'No longer valid: something changed', advice: 'Ask again to see it as it is now.' },
 };
 
-export function ActionPreview({ action, confirmation }: { action: ActionView; confirmation: Confirmation }) {
+export function ActionPreview({ action, confirmation, onAskAgain }: { action: ActionView; confirmation: Confirmation; onAskAgain?: () => void }) {
   const waiting = action.state === 'awaiting_approval';
   const note = confirmation.note?.id === action.id ? confirmation.note.text : '';
   const bad = ENDED_BADLY[action.state];
@@ -24,7 +25,7 @@ export function ActionPreview({ action, confirmation }: { action: ActionView; co
   return (
     <div className="item card">
       {bad && <><h3 className={`headline ${bad.tone}`}>{bad.title}</h3>{bad.advice && <p>{bad.advice}</p>}</>}
-      <div className="row"><strong>{action.target || action.tool}</strong><span className="tag">{STATES[action.state] ?? action.state}</span></div>
+      <div className="row"><strong>{action.target || action.tool}</strong>{bad?.title !== STATES[action.state] && <span className="tag">{STATES[action.state] ?? action.state}</span>}</div>
       <dl className="preview">{action.preview.map(([name, value], i) => <div key={i}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
       {report && !waiting && <p className="report">{report}</p>}
       {waiting && (
@@ -36,6 +37,7 @@ export function ActionPreview({ action, confirmation }: { action: ActionView; co
           </div>
         </>
       )}
+      {onAskAgain && (action.state === 'expired' || action.state === 'invalidated') && <div className="buttons decide"><button className="primary" onClick={onAskAgain}><RetryIcon />Ask again</button></div>}
       {note && <p role="status">{note}</p>}
     </div>
   );

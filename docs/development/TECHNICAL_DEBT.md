@@ -185,3 +185,12 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
   the conversation then says the source "was removed or changed", which reads as if the mail itself changed. The record
   needs to say why it erased an answer before the window can.
 - A denied change shows "Not permitted" twice: the outcome stamp and the heading carry the same words.
+
+## Built desk window (29 December 2026)
+Each needs the service to say more than it does; the window shows the plain version and no control for the rest.
+- A question that proposed an action is stored as a question back. After the window is reopened, one since approved or
+  rejected reads "Waiting for your reply"; the stored turn needs to say how the request ended.
+- No "closest files" list for an answer that was not found, and no sample document on an empty library.
+- An AI estimate names its files only through the service's own text; its inputs are not listed one by one.
+- A Gmail sign-in that timed out is not told apart from any other failed sign-in.
+- The window was not tested with a screen reader, a real microphone or real users, and contrast was not measured.

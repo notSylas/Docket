@@ -31,7 +31,7 @@ export function VoiceLines({ voice, reduced }: { voice: VoiceState; reduced: boo
   return (
     <>
       {voice.running && voice.capture !== false && reduced && voice.level_db !== undefined && <div className="quietmeter"><LevelMeter source="in" label="Microphone level" /></div>}
-      <div className="caption">{voiceCaption(voice)}</div>
+      {(voice.running || voice.starting || voice.problem) && <div className="caption">{voiceCaption(voice)}</div>}
       {voice.running && voice.notice && <div className="heard missed" role="status">{voice.notice}</div>}
       {missed !== 0 && missed !== faded && heardLine(voice) && <div className="heard missed" role="status">{heardLine(voice)}</div>}
       {voice.running && voice.state === 'speaking' && <div className="caption">Press Esc or the microphone to interrupt.</div>}
