@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculation, isAmount, unverified } from '../src/state/calc.ts';
-import { gmailState } from '../src/state/connections.ts';
+import { gmailState, GMAIL_EXAMPLES, mentionsMail } from '../src/state/connections.ts';
 import { tableRows } from '../src/components/passage.ts';
 
 const footer = 'Computed by Docket from the table in Rents.xlsx, sheet 2026.';
@@ -77,4 +77,12 @@ test('an address is not an amount, and a stored row passage is read as a table o
   assert.deepEqual(tableRows('| a | b |\n| --- | --- |\n| x | 1 |')?.map(r => r.cells), [['a', 'b'], ['x', '1']]);
   assert.equal(tableRows('| a | b |\nand a sentence'), null);
   assert.equal(tableRows('| a | b |\n| x |'), null);
+});
+
+test('the Gmail examples only read, and each names mail so the service recognises it', () => {
+  for (const e of GMAIL_EXAMPLES) {
+    assert.ok(mentionsMail(e), e);
+    assert.doesNotMatch(e, /\b(?:draft|write|reply|send|forward|delete|archive|label|organi[sz]e|summari[sz]e)\b/i, e);
+  }
+  assert.ok(!mentionsMail('What is the rent?'));
 });

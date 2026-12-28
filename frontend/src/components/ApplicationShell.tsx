@@ -3,14 +3,18 @@ import { bridge } from '../ipc/bridge.ts';
 import type { Activity, Conversations, Readiness, Status } from '../ipc/contract.ts';
 import { initial, lookupUnavailable, orbState, reduce, type Panel } from '../state/store.ts';
 import { voiceTrouble } from '../state/voice.ts';
+import { mentionsMail } from '../state/connections.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
-import { ConnectionsPanel } from './ConnectionsPanel.tsx';
 import { ConversationComposer, type Draft } from './ConversationComposer.tsx';
 import { Desk, PastQuestions } from './ConversationWorkspace.tsx';
 import { EvidencePanel } from './EvidencePanel.tsx';
 import { HistoryList } from './HistoryList.tsx';
 import { VoiceButtons, VoiceLines } from './FloatingDock.tsx';
-import { CloseIcon, InternetIcon, MicIcon, MuteIcon } from './icons.tsx';
+import { CloseIcon, InternetIcon, MicIcon, MuteIcon, PluginIcon } from './icons.tsx';
+import { GmailLogo } from './GmailLogo.tsx';
+import { Menu } from './Menu.tsx';
+import { PluginsPanel } from './PluginsPanel.tsx';
+import { useMail } from './useMail.ts';
 import { KivonPresence, WORDS, type Suggestion } from './KivonPresence.tsx';
 import { LibraryPanel } from './LibraryPanel.tsx';
 import { ModelHelp } from './ModelHelp.tsx';
@@ -30,7 +34,7 @@ import { Welcome } from './Welcome.tsx';
 
 const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
   conversation: ['Conversation', 'With Kivon, on this computer'], history: ['Conversations', 'Saved on this computer'],
-  library: ['Library', 'Your documents'], connections: ['Connections', 'Accounts Kivon can read'], activity: ['Activity', 'Reminders, approvals and tasks'],
+  library: ['Library', 'Your documents'], plugins: ['Plugins', 'What Kivon can be connected to'], activity: ['Activity', 'Reminders, approvals and tasks'],
   settings: ['Settings', ''], voice: ['Settings', ''], evidence: ['Source', 'What the answer was taken from'],
 };
 
@@ -130,6 +134,11 @@ export function ApplicationShell() {
   const openVoiceSettings = useCallback(() => dispatch({ type: 'panel', panel: 'voice' }), []);
   const talk = useVoice({ sounds, say, onStartFailed: openVoiceSettings });
   const shell = useShell();
+  const mail = useMail(ready, state.panel);
+  const [plugin, setPlugin] = useState<'' | 'gmail'>('');
+  // Gmail named in the message box. It marks what is being asked about; it does not steer the service.
+  const [withGmail, setWithGmail] = useState(false);
+  useEffect(() => { if (mail.state !== 'connected') setWithGmail(false); }, [mail.state]);
   // Text size can also be changed from the keyboard, which the window program handles: read it again on opening.
   useEffect(() => { if (state.panel === 'settings' || state.panel === 'voice') shell.load(); }, [state.panel]);
   const { voice } = talk;
@@ -227,6 +236,12 @@ export function ApplicationShell() {
     if (panel === 'history') refreshHistory().catch(e => setProblem(String(e)));
     if (panel === 'activity') refreshActivity();
     dispatch({ type: 'panel', panel });
+  };
+  const showPlugins = (which: '' | 'gmail' = '') => { setPlugin(which); open('plugins'); };
+  const askGmail = (text: string) => {
+    setWithGmail(true);
+    dispatch({ type: 'panel', panel: '' });
+    window.setTimeout(() => { if (text) write(text, 'add'); else input.current?.focus(); }, 0);
   };
   const toggle = (panel: Panel) => open(state.panel === panel ? '' : panel);
 
@@ -406,7 +421,7 @@ export function ApplicationShell() {
           <button onClick={startNew} disabled={!ready || state.busy !== null} data-tip={state.busy !== null ? 'Stop the current answer first' : 'New conversation (Ctrl+N)'} aria-label="New conversation">New</button>
           <button onClick={() => open('history')} aria-current={state.panel === 'history' ? 'page' : undefined} disabled={!ready} data-tip="Earlier conversations (Ctrl+K)">History</button>
           <button onClick={() => open('library')} aria-current={state.panel === 'library' ? 'page' : undefined}>Library</button>
-          <button onClick={() => open('connections')} aria-current={state.panel === 'connections' ? 'page' : undefined}>Connections</button>
+          <button onClick={() => showPlugins()} aria-current={state.panel === 'plugins' ? 'page' : undefined}>Plugins</button>
           <button onClick={() => open('activity')} aria-label={waiting ? `Activity, ${waiting} waiting` : 'Activity'} aria-current={state.panel === 'activity' ? 'page' : undefined}>Activity{waiting > 0 && <b className="badge">{waiting}</b>}</button>
           <button onClick={() => { setSection('general'); toggle('settings'); }} data-tip="Settings (Ctrl+,)" aria-expanded={settings}>Settings</button>
         </nav>
@@ -468,6 +483,14 @@ export function ApplicationShell() {
             )}
             <div className="write">
               <ConversationComposer ref={input} draft={draft} ready={ready} busy={state.busy !== null} onSend={send} onStop={stop} onLibrary={() => open('library')}
+                onSent={() => setWithGmail(false)} hint={text => (!text.trim() || mentionsMail(text) ? '' : 'To look in your mail, mention “email” in your question.')}
+                tag={withGmail && <span className="tagged"><GmailLogo size={16} />Gmail<button type="button" onClick={() => { setWithGmail(false); input.current?.focus(); }} aria-label="Remove Gmail"><CloseIcon /></button></span>}
+                plugins={<Menu up label="Plugins" className="plugins-button" button={<><PluginIcon /><span>Plugins</span></>}>
+                  {mail.state === 'connected'
+                    ? <button type="button" onClick={() => askGmail('')}><GmailLogo size={18} />Gmail</button>
+                    : <button type="button" onClick={() => showPlugins('gmail')}><GmailLogo size={18} />Set up Gmail</button>}
+                  <button type="button" onClick={() => showPlugins()}>All plugins</button>
+                </Menu>}
                 listening={mode === 'listening' || mode === 'hearing'} micSends={talk.pressed || (voice.running && voice.ptt === true)}
                 waves={reduced ? null : mode === 'listening' || mode === 'hearing' ? <Waves source="in" /> : mode === 'speaking' && voice.running && voice.output_db !== undefined ? <Waves source="out" /> : null}
                 voice={<VoiceButtons stoppable={talking && state.busy === null} voice={voice} pressed={talk.pressed} before={talk.before} onStop={stop} onMic={talk.onMic} onMute={talk.mute} />} />
@@ -486,7 +509,7 @@ export function ApplicationShell() {
             {state.panel === 'evidence' && state.evidence && <EvidencePanel {...state.evidence} onChunk={chunkId => dispatch({ type: 'evidence', taskId: state.evidence!.taskId, chunkId, chunks: state.evidence!.chunks })} onBack={() => open('conversation')} />}
             {state.panel === 'history' && <HistoryList history={history} hidden={going} busy={state.busy !== null} onSelect={select} onDelete={forget} />}
             {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} importing={importing} />}
-            {state.panel === 'connections' && <ConnectionsPanel ready={ready} />}
+            {state.panel === 'plugins' && <PluginsPanel mail={mail} open={plugin} onOpen={setPlugin} onAsk={askGmail} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} onAsk={text => { dispatch({ type: 'panel', panel: '' }); window.setTimeout(() => write(text, 'add'), 0); }} />}
               </div>
             </div>

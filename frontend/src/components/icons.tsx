@@ -15,4 +15,7 @@ export const ComposeIcon = () => <Icon d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2
 export const CopyIcon = () => <Icon><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></Icon>;
 export const EditIcon = () => <Icon d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z" />;
 export const RetryIcon = () => <Icon d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />;
-export const MailIcon = () => <Icon><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m4 7.5 8 6 8-6" /></Icon>;
+export const BackIcon = () => <Icon d="m14 6-6 6 6 6" />;
+export const ForwardIcon = () => <Icon d="M5 12h13m-5-6 6 6-6 6" />;
+export const MoreIcon = () => <Icon><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" /></Icon>;
+export const PluginIcon = () => <Icon d="M9 4v5M15 4v5M6 9h12v2a6 6 0 0 1-12 0zM12 17v4" />;
