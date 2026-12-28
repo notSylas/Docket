@@ -581,7 +581,16 @@ fn speaks_of_memory(said: &str) -> bool {
     semantics::words(said).iter().any(|w| {
         matches!(
             w.as_str(),
-            "my" | "i" | "me" | "remember" | "remembered" | "told" | "saved" | "memory"
+            "my" | "i"
+                | "me"
+                | "our"
+                | "we"
+                | "us"
+                | "remember"
+                | "remembered"
+                | "told"
+                | "saved"
+                | "memory"
         )
     })
 }
@@ -1262,11 +1271,14 @@ impl Run<'_> {
         let asks = execute::is_question(said) || said.trim_end().ends_with('?');
         let carries_on = semantics::leans(said, context.pending().is_some())
             && context.turns.last().is_some_and(|t| t.grounding == "model");
+        // A match by meaning alone is set aside only for words that are not about the person or what they had kept.
+        let (found, meant) = self.recalled(said);
+        let kept = !found.is_empty() && (!meant || speaks_of_memory(said));
         asks && !carries_on
             && !semantics::general_question(said)
             && !semantics::asks_about_assistant(said)
             && !semantics::about_mail(said)
-            && (!self.kept_under(said) || self.library_covers(said).await)
+            && (!kept || self.library_covers(said).await)
             && self.library_bears(said).await
     }
 

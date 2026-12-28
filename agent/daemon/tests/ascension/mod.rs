@@ -368,3 +368,29 @@ async fn a_reply_about_what_the_documents_hold_is_searched_for_first() {
     assert_eq!(w.asked().len(), 1, "{r}");
     assert!(!text(&r).contains("none of them"), "{r}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_question_about_what_we_kept_is_not_turned_into_a_document_search() {
+    let mut w = World::start_workspace().await;
+    keep(&w, "c1", "the Atlas database migration is on 4 March").await;
+    let addr = fake_embedder().await;
+    restart_with(&mut w, move |k| {
+        k.embed = Some(docketd::kernel::embed::Embedder {
+            addr,
+            name: "fake".into(),
+        });
+        k.search_first = true;
+    })
+    .await;
+    // "our", "we" and "us" say it is about what was kept, though the words match it by meaning only; the lease's "tenants"
+    // and "notice" are enough for the documents to bear on it
+    for (conv, asked) in [
+        ("c2", "What happens when our tenants switch over late without notice?"),
+        ("c3", "When tenants switch over late without notice, what do we do?"),
+        ("c4", "What tells us when tenants switch over late without notice?"),
+    ] {
+        let reading = json!({"gist": "g", "goal": "chat", "item": "", "property": "", "replaces": false, "text": "Let me think.", "value": ""});
+        let r = w.ask_ws(conv, asked, reading).await;
+        assert_eq!(w.asked().len(), 0, "{asked}: {r}");
+    }
+}
