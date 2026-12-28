@@ -656,13 +656,11 @@ COMPONENTS = json.loads(r"""
   "profile": "core",
   "root": "ollama",
   "required": true,
-  "name": "qwen3:14b",
-  "digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
-  "size": 9276198077,
-  "license": "Apache-2.0",
-  "license_source": "license layer of the local Ollama manifest",
-  "source": "https://ollama.com/library/qwen3",
-  "revision": "manifest sha256:bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+  "setting": "DOCKET_GEN_MODEL",
+  "license": "UNKNOWN",
+  "license_source": "depends on the model configured; check it at its publisher",
+  "source": "https://ollama.com/library",
+  "revision": "whatever the model server holds",
   "note": ""
  },
  {
@@ -672,13 +670,11 @@ COMPONENTS = json.loads(r"""
   "profile": "core",
   "root": "ollama",
   "required": true,
-  "name": "qwen3-embedding:0.6b",
-  "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
-  "size": 639150592,
+  "setting": "DOCKET_EMBED_MODEL",
   "license": "UNKNOWN",
-  "license_source": "the local Ollama manifest carries no license layer",
-  "source": "https://ollama.com/library/qwen3-embedding",
-  "revision": "manifest sha256:ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+  "license_source": "depends on the model configured; check it at its publisher",
+  "source": "https://ollama.com/library",
+  "revision": "whatever the model server holds",
   "note": ""
  }
 ]
