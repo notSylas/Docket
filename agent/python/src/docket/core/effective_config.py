@@ -115,6 +115,7 @@ RELATED_ENV = (
     ("DOCKET_IMPORT_CMD", "Command the daemon runs for imports."),
     ("DOCKET_GMAIL_CLIENT", "Gmail OAuth client file (read only mail)."),
     ("DOCKET_GMAIL_ACCOUNT", "Account the Gmail connection must match."),
+    ("DOCKET_GMAIL_KEYRING_CMD", "Command that keeps the Gmail sign-in in the desktop keyring."),
     ("DOCKET_TASKS", "`off` removes the task routes."),
     ("DOCKET_CONFIG_FILE", "Another settings file than <config>/docket/provider.env."),
     ("DOCKET_ALLOW_REMOTE_PLANNER", "With DOCKET_ALLOW_REMOTE_INFERENCE, lets the conversation planner use a remote server."),

@@ -7,7 +7,11 @@ usage: keyring_key.py              print the key, creating it if there is none
        keyring_key.py --import     store a recovery copy (typed or piped in); --replace to overwrite a different key
        keyring_key.py --delete     remove it (the encrypted records can then never be read again)
 
-Run with the system python, which has `secretstorage`. The key is never written to a file or a log."""
+       keyring_key.py --gmail load|save|delete LIBRARY
+                                  the Gmail sign-in of one library, for the service: read from stdin, written to stdout.
+                                  Exit 3 when there is none.
+
+Run with the system python, which has `secretstorage`. Nothing kept here is written to a file or a log."""
 
 import getpass
 import re
@@ -21,12 +25,42 @@ KEEP_A_COPY = ("Keep a recovery copy of the key (--export). Without it, a new co
                "keyring cannot open your encrypted conversations and memory.")
 
 
-def main():
-    args = sys.argv[1:]
-    bus = secretstorage.dbus_init()
-    box = secretstorage.get_default_collection(bus)
+def keyring():
+    box = secretstorage.get_default_collection(secretstorage.dbus_init())
     if box.is_locked() and box.unlock():
         sys.exit("keyring: unlocking was dismissed")
+    return box
+
+
+def gmail(args):
+    if len(args) != 2 or args[0] not in ("load", "save", "delete"):
+        sys.exit("usage: keyring_key.py --gmail load|save|delete LIBRARY")
+    action, library = args
+    attributes = {"application": "docket", "purpose": "gmail-sign-in", "library": library}
+    box = keyring()
+    if action == "save":
+        secret = sys.stdin.buffer.read(8192)
+        if not secret:
+            sys.exit("there is nothing to save")
+        box.create_item("Docket Gmail sign-in", attributes, secret, replace=True)
+        return
+    held = list(box.search_items(attributes))
+    if action == "delete":
+        for item in held:
+            item.delete()
+        return
+    if not held:
+        sys.exit(3)
+    if held[0].is_locked() and held[0].unlock():
+        sys.exit("keyring: unlocking was dismissed")
+    sys.stdout.buffer.write(held[0].get_secret())
+
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ["--gmail"]:
+        return gmail(args[1:])
+    box = keyring()
     held = list(box.search_items(ATTRS))
     if "--delete" in args:
         for item in held:

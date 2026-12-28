@@ -1,7 +1,8 @@
 //! Gmail, read only. Desktop OAuth (authorization code with PKCE, a loopback callback, consent in the system browser) and
-//! the few GET calls the provider boundary needs. Endpoints are fixed; no other URL can be asked for. Tokens are held in
-//! memory only and are never logged, recorded or returned. Message content is untrusted text: nothing in it is fetched,
-//! opened or run.
+//! the few GET calls the provider boundary needs. Endpoints are fixed; no other URL can be asked for. Tokens are never
+//! logged, recorded or returned. Access tokens are held in memory only; the refresh token and the address may also be
+//! kept in the desktop keyring, so that the account stays connected across restarts. Message content is untrusted text:
+//! nothing in it is fetched, opened or run.
 
 use super::mail::{Attachment, Message};
 use super::provider::{Fetched, Identity, MailError, MailProvider, Page, Query};
@@ -13,6 +14,8 @@ use ring::rand::{SecureRandom, SystemRandom};
 use serde_json::Value;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -21,6 +24,11 @@ pub const SCOPE: &str = "https://www.googleapis.com/auth/gmail.readonly";
 const UNCONFIRMED: &str =
     "Disconnected here, but Google did not confirm that access was withdrawn. Remove it under \
     myaccount.google.com/connections.";
+const NOT_REMOVED: &str =
+    "Disconnected here, but the saved sign-in could not be removed from your keyring. Docket will \
+    not use it again.";
+/// How long the keyring helper may take; an unlock prompt is answered by a person.
+const KEYRING_WAIT: Duration = Duration::from_secs(60);
 const MAX_BODY_BYTES: u64 = 4 << 20;
 const MAX_MESSAGES: usize = 50;
 const MAX_TEXT: usize = 20_000;
@@ -38,6 +46,11 @@ pub struct GmailConfig {
     pub timeout: Duration,
     /// How long the loopback callback waits for the browser.
     pub consent_wait: Duration,
+    /// The command that keeps the sign-in in the desktop keyring (`load`, `save` or `delete`, then the library folder).
+    /// The token goes over its pipes only. `None`: the sign-in lasts as long as the service.
+    pub keyring_cmd: Option<String>,
+    /// Why the configured client file cannot be used. Gmail is then off.
+    pub unusable: Option<String>,
 }
 
 /// The client secret is not printed, wherever this ends up.
@@ -69,7 +82,16 @@ impl GmailConfig {
             expected_account: None,
             timeout: Duration::from_secs(10),
             consent_wait: Duration::from_secs(180),
+            keyring_cmd: None,
+            unusable: None,
         }
+    }
+
+    /// A client file that was named but cannot be used: nothing is asked of any server, and the reason is shown.
+    pub fn broken(reason: String) -> Self {
+        let mut cfg = Self::with(String::new(), None, "", "", "", "");
+        cfg.unusable = Some(reason);
+        cfg
     }
 
     /// The client file downloaded from Google Cloud for a "Desktop app" client. It stays outside the repository.
@@ -80,6 +102,7 @@ impl GmailConfig {
             .map_err(|_| "the Gmail client file is not JSON".to_string())?;
         let id = v["installed"]["client_id"]
             .as_str()
+            .filter(|id| !id.is_empty())
             .ok_or("the Gmail client file is not a desktop-app client")?;
         Ok(Self::with(
             id.into(),
@@ -114,8 +137,28 @@ struct Session {
     address: String,
 }
 
+/// What the keyring keeps for one library.
+struct Saved {
+    refresh: String,
+    account: String,
+}
+
+enum Restore {
+    Done,
+    /// Google could not be asked; the saved sign-in is kept and tried again.
+    Later,
+}
+
 pub struct Gmail {
     cfg: GmailConfig,
+    /// The library folder, which names the keyring entry: another library does not pick the account up.
+    library: PathBuf,
+    /// Held while the session and the keyring entry change together. Taken before `session`.
+    vault: Mutex<()>,
+    remembered: AtomicBool,
+    restoring: AtomicBool,
+    /// Which provider the kernel reads; a successful sign-in chooses this one.
+    selected: Arc<AtomicBool>,
     agent: ureq::Agent,
     session: Mutex<Option<Session>>,
     /// Bumped on every connect and disconnect, so that work started before cannot publish after.
@@ -183,7 +226,7 @@ fn valid_id(id: &str) -> bool {
 }
 
 impl Gmail {
-    pub fn new(cfg: GmailConfig) -> Self {
+    pub fn new(cfg: GmailConfig, library: &Path, selected: Arc<AtomicBool>) -> Self {
         let agent = ureq::Agent::config_builder()
             .timeout_global(Some(cfg.timeout))
             .http_status_as_error(false)
@@ -193,6 +236,11 @@ impl Gmail {
             .into();
         Gmail {
             cfg,
+            library: library.to_path_buf(),
+            vault: Mutex::new(()),
+            remembered: AtomicBool::new(false),
+            restoring: AtomicBool::new(false),
+            selected,
             agent,
             session: Mutex::new(None),
             epoch: AtomicU64::new(1),
@@ -214,8 +262,254 @@ impl Gmail {
         self.epoch.load(Ordering::SeqCst)
     }
 
-    pub fn connecting(&self) -> bool {
+    /// A sign-in is open in the browser.
+    pub fn awaiting_consent(&self) -> bool {
         lock(&self.pending).is_some()
+    }
+
+    /// A sign-in, or the restoring of a saved one, is under way.
+    pub fn connecting(&self) -> bool {
+        self.awaiting_consent() || self.restoring.load(Ordering::SeqCst)
+    }
+
+    /// Whether the keyring holds the sign-in.
+    pub fn remembered(&self) -> bool {
+        self.remembered.load(Ordering::SeqCst)
+    }
+
+    // ---- the saved sign-in ------------------------------------------------------------------------------------------
+
+    /// One run of the keyring helper: its exit code and output. Its error output is dropped, so nothing it might say
+    /// about the token reaches a log.
+    fn keyring(&self, action: &str, input: Option<&[u8]>) -> Option<(i32, Vec<u8>)> {
+        let mut words = self.cfg.keyring_cmd.as_deref()?.split_whitespace();
+        let mut child = Command::new(words.next()?)
+            .args(words)
+            .arg(action)
+            .arg(&self.library)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        let fed = child
+            .stdin
+            .take()
+            .is_some_and(|mut pipe| input.is_none_or(|bytes| pipe.write_all(bytes).is_ok()));
+        let deadline = Instant::now() + KEYRING_WAIT;
+        loop {
+            match child.try_wait() {
+                Ok(Some(status)) => {
+                    let mut out = vec![];
+                    child.stdout.take()?.take(8192).read_to_end(&mut out).ok()?;
+                    return status.code().filter(|_| fed).map(|code| (code, out));
+                }
+                Ok(None) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(20))
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return None;
+                }
+            }
+        }
+    }
+
+    /// Left when a disconnect could not delete the keyring entry, so that the entry is never used again. No secret.
+    fn forgotten(&self) -> PathBuf {
+        self.library.join("gmail.forgotten")
+    }
+
+    fn saved(&self) -> Option<Saved> {
+        if self.forgotten().exists() {
+            self.forget();
+            return None;
+        }
+        let (0, out) = self.keyring("load", None)? else {
+            return None;
+        };
+        let v: Value = serde_json::from_slice(&out).ok()?;
+        Some(Saved {
+            refresh: v["refresh_token"]
+                .as_str()
+                .filter(|t| !t.is_empty())?
+                .into(),
+            account: v["account"].as_str()?.into(),
+        })
+    }
+
+    /// Keep the sign-in in the keyring. Where that is not possible it stays in memory only, and no older entry is left.
+    fn remember(&self, refresh: &str, account: &str) {
+        if self.cfg.keyring_cmd.is_none() {
+            return;
+        }
+        let secret = serde_json::json!({"refresh_token": refresh, "account": account}).to_string();
+        if matches!(self.keyring("save", Some(secret.as_bytes())), Some((0, _))) {
+            let _ = std::fs::remove_file(self.forgotten());
+            self.remembered.store(true, Ordering::SeqCst);
+        } else {
+            self.forget();
+            self.remembered.store(false, Ordering::SeqCst);
+        }
+    }
+
+    /// Delete the keyring entry. `false`: it may still be there, and is marked so that it is never used.
+    fn forget(&self) -> bool {
+        if self.cfg.keyring_cmd.is_none() {
+            return true;
+        }
+        let _ = std::fs::create_dir_all(&self.library);
+        let _ = super::vault::write_private(&self.forgotten(), b"");
+        if matches!(self.keyring("delete", None), Some((0, _))) {
+            let _ = std::fs::remove_file(self.forgotten());
+            self.remembered.store(false, Ordering::SeqCst);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Connect again with the saved sign-in, in the background. Google is asked before anything is read: the token must
+    /// still work, carry exactly the read-only permission and belong to the same account.
+    pub fn restore(self: &Arc<Self>) {
+        if self.cfg.keyring_cmd.is_none() {
+            return;
+        }
+        self.restoring.store(true, Ordering::SeqCst);
+        let me = self.clone();
+        let start = self.epoch();
+        std::thread::spawn(move || {
+            me.restore_from(start);
+            me.restoring.store(false, Ordering::SeqCst);
+        });
+    }
+
+    /// Whether nothing has happened since the restore began: no sign-in and no disconnect.
+    fn untouched(&self, start: u64) -> bool {
+        self.epoch() == start && lock(&self.session).is_none()
+    }
+
+    fn restore_from(&self, start: u64) {
+        let saved = {
+            let _vault = lock(&self.vault);
+            let Some(saved) = self.saved().filter(|_| self.untouched(start)) else {
+                return;
+            };
+            self.remembered.store(true, Ordering::SeqCst);
+            saved
+        };
+        let mut wait = Duration::from_secs(5);
+        while matches!(self.try_restore(&saved, start), Restore::Later) {
+            self.say_unless_signing_in("Gmail could not be reached. Docket will try again.");
+            self.restoring.store(false, Ordering::SeqCst);
+            let until = Instant::now() + wait;
+            while Instant::now() < until {
+                if !self.untouched(start) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            wait = (wait * 3).min(Duration::from_secs(300));
+            self.restoring.store(true, Ordering::SeqCst);
+        }
+    }
+
+    fn say_unless_signing_in(&self, what: &str) {
+        if !self.awaiting_consent() {
+            *lock(&self.last_error) = Some(what.into());
+        }
+    }
+
+    /// The saved sign-in cannot be used: delete it and, where it still grants something, hand it back.
+    fn discard(&self, saved: &Saved, start: u64, why: &str, hand_back: bool) -> Restore {
+        {
+            let _vault = lock(&self.vault);
+            if !self.untouched(start) {
+                return Restore::Done;
+            }
+            self.forget();
+            self.say_unless_signing_in(why);
+        }
+        if hand_back {
+            self.revoke(&saved.refresh);
+        }
+        Restore::Done
+    }
+
+    fn try_restore(&self, saved: &Saved, start: u64) -> Restore {
+        let Ok((status, v)) = self.refresh(&saved.refresh) else {
+            return Restore::Later;
+        };
+        let access = match (status, v["access_token"].as_str()) {
+            (200, Some(a)) => a,
+            (400 | 401, _) if v["error"] == "invalid_grant" => {
+                let why = "The Gmail sign-in has expired or was withdrawn. Connect again.";
+                return self.discard(saved, start, why, false);
+            }
+            // The client file may be at fault, so the sign-in is kept for one that works.
+            (400 | 401, _) => {
+                self.say_unless_signing_in("Google refused the saved sign-in. Connect again.");
+                return Restore::Done;
+            }
+            _ => return Restore::Later,
+        };
+        if !read_only(&v) {
+            let why = "The saved permission is not read-only mail access. Connect again.";
+            return self.discard(saved, start, why, true);
+        }
+        let profile = match self.get_with(access, "/profile", &[]) {
+            Ok((200, p)) => p,
+            _ => return Restore::Later,
+        };
+        let address = profile["emailAddress"].as_str().map(str::to_lowercase);
+        let Some(address) = address.filter(|a| *a == saved.account && self.expected(a)) else {
+            let why = "The saved sign-in is for a different account. Connect again.";
+            return self.discard(saved, start, why, true);
+        };
+        let _vault = lock(&self.vault);
+        if !self.untouched(start) {
+            return Restore::Done;
+        }
+        let refresh = v["refresh_token"].as_str().unwrap_or(&saved.refresh);
+        if refresh != saved.refresh {
+            self.remember(refresh, &address);
+        }
+        *lock(&self.last_error) = None;
+        self.publish(Session {
+            access: access.into(),
+            refresh: Some(refresh.into()),
+            expires: expiry(&v),
+            address,
+        });
+        Restore::Done
+    }
+
+    fn publish(&self, session: Session) {
+        *lock(&self.session) = Some(session);
+        self.selected.store(true, Ordering::SeqCst);
+        self.epoch.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn expected(&self, address: &str) -> bool {
+        !address.contains(':')
+            && self
+                .cfg
+                .expected_account
+                .as_ref()
+                .is_none_or(|a| a.eq_ignore_ascii_case(address))
+    }
+
+    fn refresh(&self, token: &str) -> Result<(u16, Value), MailError> {
+        let mut fields = vec![
+            ("client_id", self.cfg.client_id.as_str()),
+            ("refresh_token", token),
+            ("grant_type", "refresh_token"),
+        ];
+        if let Some(c) = &self.cfg.client_secret {
+            fields.push(("client_secret", c));
+        }
+        self.form(&self.cfg.token_url, &fields)
     }
 
     pub fn last_error(&self) -> Option<String> {
@@ -386,12 +680,7 @@ impl Gmail {
             self.revoke(refresh.as_deref().unwrap_or(access));
         };
         // Exactly read-only mail: more than that is handed back, not kept.
-        let scopes: Vec<&str> = v["scope"]
-            .as_str()
-            .unwrap_or("")
-            .split_whitespace()
-            .collect();
-        if scopes != [SCOPE] {
+        if !read_only(&v) {
             give_back();
             return Err("the permission granted was not read-only mail access".into());
         }
@@ -406,30 +695,28 @@ impl Gmail {
             give_back();
             return Err("the account could not be identified".into());
         };
-        if address.contains(':')
-            || self
-                .cfg
-                .expected_account
-                .as_ref()
-                .is_some_and(|a| !a.eq_ignore_ascii_case(&address))
-        {
+        if !self.expected(&address) {
             give_back();
             return Err("a different account was signed in than the one expected".into());
         }
-        if cancel.load(Ordering::SeqCst) {
-            give_back();
-            return Err("sign-in was cancelled".into());
+        {
+            let _vault = lock(&self.vault);
+            if !cancel.load(Ordering::SeqCst) {
+                match &refresh {
+                    Some(token) => self.remember(token, &address),
+                    None => _ = self.forget(),
+                }
+                self.publish(Session {
+                    access: access.into(),
+                    expires: expiry(&v),
+                    refresh,
+                    address,
+                });
+                return Ok(());
+            }
         }
-        let expires =
-            Instant::now() + Duration::from_secs(v["expires_in"].as_u64().unwrap_or(3000));
-        *lock(&self.session) = Some(Session {
-            access: access.into(),
-            refresh,
-            expires,
-            address,
-        });
-        self.epoch.fetch_add(1, Ordering::SeqCst);
-        Ok(())
+        give_back();
+        Err("sign-in was cancelled".into())
     }
 
     /// Whether the service confirmed that the grant is withdrawn.
@@ -438,18 +725,42 @@ impl Gmail {
             .is_ok_and(|(status, _)| status == 200)
     }
 
-    /// Forget the account first, then ask the service to withdraw the grant.
-    pub fn disconnect(&self) {
-        if let Some(p) = lock(&self.pending).take() {
+    /// Forget the account first, here and in the keyring, then ask the service to withdraw the grant. While a sign-in
+    /// is open in the browser and no account is connected, this only cancels it: `false`, and nothing else is touched.
+    pub fn disconnect(&self) -> bool {
+        let pending = lock(&self.pending).take();
+        if let Some(p) = &pending {
             p.store(true, Ordering::SeqCst);
+        }
+        let vault = lock(&self.vault);
+        if pending.is_some() && lock(&self.session).is_none() {
+            *lock(&self.last_error) = None;
+            return false;
         }
         let held = lock(&self.session).take();
         self.disconnects.fetch_add(1, Ordering::SeqCst);
         self.epoch.fetch_add(1, Ordering::SeqCst);
-        if let Some(s) = held {
-            let withdrawn = self.revoke(s.refresh.as_deref().unwrap_or(&s.access));
-            *lock(&self.last_error) = (!withdrawn).then(|| UNCONFIRMED.to_string());
+        let was_remembered = self.remembered();
+        let token = match held {
+            Some(s) => Some(s.refresh.unwrap_or(s.access)),
+            None => self.saved().map(|s| s.refresh),
+        };
+        let removed = self.forget();
+        drop(vault);
+        let unconfirmed = match &token {
+            Some(t) => !self.revoke(t),
+            // It could not be read back, so it cannot be handed back either.
+            None => was_remembered && !removed,
+        };
+        let mut said = vec![];
+        if !removed && (was_remembered || token.is_some()) {
+            said.push(NOT_REMOVED);
         }
+        if unconfirmed {
+            said.push(UNCONFIRMED);
+        }
+        *lock(&self.last_error) = (!said.is_empty()).then(|| said.join(" "));
+        true
     }
 
     // ---- calls ------------------------------------------------------------------------------------------------------
@@ -488,26 +799,34 @@ impl Gmail {
         if !force && s.expires > Instant::now() + Duration::from_secs(30) {
             return Ok(s.access.clone());
         }
-        let refresh = s.refresh.clone().ok_or(MailError::Expired)?;
-        let mut fields = vec![
-            ("client_id", self.cfg.client_id.as_str()),
-            ("refresh_token", refresh.as_str()),
-            ("grant_type", "refresh_token"),
-        ];
-        if let Some(c) = &self.cfg.client_secret {
-            fields.push(("client_secret", c));
-        }
-        let (status, v) = self.form(&self.cfg.token_url, &fields)?;
+        let old = s.refresh.clone().ok_or(MailError::Expired)?;
+        let (status, v) = self.refresh(&old)?;
         match (status, v["access_token"].as_str()) {
             (200, Some(a)) => {
-                s.access = a.into();
-                s.expires =
-                    Instant::now() + Duration::from_secs(v["expires_in"].as_u64().unwrap_or(3000));
-                Ok(s.access.clone())
+                let access = a.to_string();
+                s.access = access.clone();
+                s.expires = expiry(&v);
+                let new = v["refresh_token"].as_str().filter(|t| *t != old);
+                if let Some(t) = new {
+                    s.refresh = Some(t.into());
+                    drop(held);
+                    let _vault = lock(&self.vault);
+                    if self.address().as_deref() == Some(account) {
+                        self.remember(t, account);
+                    }
+                }
+                Ok(access)
             }
             (400 | 401, _) => {
                 *held = None;
                 self.epoch.fetch_add(1, Ordering::SeqCst);
+                drop(held);
+                if v["error"] == "invalid_grant" {
+                    let _vault = lock(&self.vault);
+                    if self.address().is_none() {
+                        self.forget();
+                    }
+                }
                 Err(MailError::Expired)
             }
             _ => Err(MailError::Unavailable),
@@ -557,6 +876,17 @@ impl Gmail {
             return Err(failure);
         }
     }
+}
+
+/// Exactly the read-only mail permission, neither more nor less nor unsaid.
+fn read_only(token: &Value) -> bool {
+    token["scope"]
+        .as_str()
+        .is_some_and(|s| s.split_whitespace().eq([SCOPE]))
+}
+
+fn expiry(token: &Value) -> Instant {
+    Instant::now() + Duration::from_secs(token["expires_in"].as_u64().unwrap_or(3000))
 }
 
 fn request_query(s: &mut TcpStream) -> String {

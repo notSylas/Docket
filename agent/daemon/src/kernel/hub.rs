@@ -9,25 +9,35 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::{json, Value};
-use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 pub struct MailHub {
     simulated: Option<Arc<Simulated>>,
     gmail: Option<Arc<Gmail>>,
-    live: Mutex<bool>,
+    /// Gmail is the selected provider. A successful sign-in selects it.
+    live: Arc<AtomicBool>,
+    /// Why the configured client file cannot be used.
+    unusable: Option<String>,
 }
 
 impl MailHub {
-    pub fn new(mailbox: Option<PathBuf>, gmail: Option<GmailConfig>) -> Self {
+    /// `library` names the saved sign-in, which is restored in the background.
+    pub fn new(mailbox: Option<PathBuf>, gmail: Option<GmailConfig>, library: &Path) -> Self {
         let simulated = mailbox.map(|p| Arc::new(Simulated(p)));
-        let gmail = gmail.map(|c| Arc::new(Gmail::new(c)));
-        let live = Mutex::new(simulated.is_none() && gmail.is_some());
+        let unusable = gmail.as_ref().and_then(|c| c.unusable.clone());
+        let gmail = gmail.filter(|c| c.unusable.is_none());
+        let live = Arc::new(AtomicBool::new(simulated.is_none() && gmail.is_some()));
+        let gmail = gmail.map(|c| Arc::new(Gmail::new(c, library, live.clone())));
+        if let Some(g) = &gmail {
+            g.restore();
+        }
         MailHub {
             simulated,
             gmail,
             live,
+            unusable,
         }
     }
 
@@ -36,7 +46,7 @@ impl MailHub {
     }
 
     fn live(&self) -> bool {
-        *self.live.lock().unwrap_or_else(PoisonError::into_inner)
+        self.live.load(Ordering::SeqCst)
     }
 
     /// Changes whenever the connected account does.
@@ -124,6 +134,15 @@ impl MailHub {
     fn describe(&self) -> Value {
         let gmail = self.gmail.as_ref();
         let account = gmail.and_then(|g| g.address());
+        let error = gmail
+            .and_then(|g| g.last_error())
+            .or_else(|| self.unusable.clone());
+        let remembered = gmail.is_some_and(|g| g.remembered());
+        let retention = if remembered {
+            "The sign-in is kept in your desktop keyring until you disconnect."
+        } else {
+            "The sign-in is kept in memory only."
+        };
         json!({
             "selected": if self.live() { "gmail" } else { "simulated" },
             "simulated": { "available": self.simulated.is_some() },
@@ -132,14 +151,22 @@ impl MailHub {
                 "state": match gmail {
                     None => "disabled",
                     Some(g) if g.address().is_some() => "connected",
-                    Some(g) if g.connecting() => "waiting_for_consent",
+                    Some(g) if g.awaiting_consent() => "waiting_for_consent",
                     Some(_) => "not_connected",
                 },
                 "account": account,
-                "error": gmail.and_then(|g| g.last_error()),
+                "error": error,
                 "scope": SCOPE,
                 "permission": "Read messages and settings. It cannot send, draft, change or delete.",
-                "retention": "The sign-in is kept in memory only. Answers drawn from mail are erased on disconnect and when the service restarts.",
+                "retention": format!("{retention} Answers drawn from mail are erased on disconnect and when the service restarts."),
+            },
+            "gmail_connection": {
+                "configured": gmail.is_some(),
+                "connected": account.is_some(),
+                "connecting": account.is_none() && gmail.is_some_and(|g| g.connecting()),
+                "account": account,
+                "error": error,
+                "remembered": remembered,
             },
         })
     }
@@ -164,7 +191,7 @@ pub async fn select(State(k): State<Arc<Kernel>>, Json(req): Json<Value>) -> Res
             )
         }
     };
-    *k.mail.live.lock().unwrap_or_else(PoisonError::into_inner) = live;
+    k.mail.live.store(live, Ordering::SeqCst);
     k.store
         .journal("mail_selected", json!({"provider": req["provider"]}));
     Json(k.mail.describe()).into_response()
@@ -199,6 +226,11 @@ pub async fn disconnect(State(k): State<Arc<Kernel>>) -> Response {
     };
     let account = g.address();
     let done = tokio::task::spawn_blocking(move || g.disconnect()).await;
+    // A cancelled sign-in disconnected nothing, so nothing is erased.
+    if matches!(done, Ok(false)) {
+        k.store.journal("mail_connect_cancelled", json!({}));
+        return Json(k.mail.describe()).into_response();
+    }
     let erased = k.store.erase_account(account.as_deref());
     k.store
         .journal("mail_disconnected", json!({"answers_erased": erased}));
