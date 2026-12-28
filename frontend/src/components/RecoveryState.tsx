@@ -1,6 +1,7 @@
 export function RecoveryState({ problem }: { problem: string }) {
   return (
     <div className="recovery" role="alert">
+      <h1 className="headline">Kivon is not running</h1>
       <p>Close this window and open Kivon again from the applications menu. This window also connects by itself as soon as Kivon is running.</p>
       <details>
         <summary>Details</summary>

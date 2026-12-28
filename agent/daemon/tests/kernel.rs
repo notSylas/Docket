@@ -4915,3 +4915,302 @@ async fn an_unverified_calculation_is_shown_and_never_counts_as_checked() {
         "{again}"
     );
 }
+
+// ---- staying connected, with a stand-in for the keyring ---------------------------------------------------------------
+
+/// A shell script in place of the keyring helper, keeping its one entry in `held` beside it. With `broken` there, it
+/// fails as an unavailable keyring does.
+fn stand_in_keyring() -> (tempfile::TempDir, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("keyring.sh");
+    std::fs::write(
+        &script,
+        "d=$(dirname \"$0\")\n[ ! -e \"$d/broken\" ] || exit 1\n[ ! -e \"$d/slow\" ] || sleep 1\ncase $1 in\n\
+         load) [ -f \"$d/held\" ] || exit 3; cat \"$d/held\" ;;\nsave) cat > \"$d/held\" ;;\n\
+         delete) rm -f \"$d/held\" ;;\nesac\n",
+    )
+    .unwrap();
+    let command = format!("sh {}", script.display());
+    (dir, command)
+}
+
+async fn gmail_connection(w: &World) -> Value {
+    w.http("GET", "/v1/kernel/mail", None).await.1["gmail_connection"].clone()
+}
+
+async fn restored(w: &World) -> Value {
+    for _ in 0..100 {
+        let v = gmail_connection(w).await;
+        if v["connecting"] == false && v["restoring"] == false {
+            return v;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("restoring did not finish");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_sign_in_is_kept_in_the_keyring_restored_and_deleted_on_disconnect() {
+    let (held, command) = stand_in_keyring();
+    let entry = held.path().join("held");
+    let (mut w, google) = gmail_world(|c| c.keyring_cmd = Some(command.clone())).await;
+    assert_eq!(
+        restored(&w).await,
+        json!({"configured": true, "connected": false, "connecting": false, "restoring": false, "account": null, "error": null, "remembered": false})
+    );
+    w.http(
+        "POST",
+        "/v1/kernel/mail/select",
+        Some(json!({"provider": "simulated"})),
+    )
+    .await;
+    connect(&w, &google).await;
+    let v = w.http("GET", "/v1/kernel/mail", None).await.1;
+    assert_eq!(
+        v["selected"], "gmail",
+        "connecting chooses the account: {v}"
+    );
+    assert_eq!(
+        v["gmail_connection"],
+        json!({"configured": true, "connected": true, "connecting": false, "restoring": false, "account": "me@test.example", "error": null, "remembered": true})
+    );
+    assert!(!v.to_string().contains("refresh-"), "{v}");
+    let secret: Value = serde_json::from_str(&std::fs::read_to_string(&entry).unwrap()).unwrap();
+    assert_eq!(
+        secret,
+        json!({"refresh_token": "refresh-1", "account": "me@test.example"}),
+        "only the refresh token and the address are kept"
+    );
+
+    w.restart().await;
+    let v = restored(&w).await;
+    assert!(v["connected"] == true && v["remembered"] == true, "{v}");
+    assert_eq!(
+        w.http("GET", "/v1/kernel/mail", None).await.1["selected"],
+        "gmail"
+    );
+    assert!(
+        std::fs::read_to_string(&entry)
+            .unwrap()
+            .contains("refresh-2"),
+        "a replaced refresh token is kept"
+    );
+    w.will(tool("mail.attention", json!({"show": "attention"})));
+    let r = w.say("c1", "What emails need my attention?").await;
+    assert!(
+        text(&r).contains("Release plan"),
+        "the account is read: {r}"
+    );
+
+    let v = w
+        .http("POST", "/v1/kernel/mail/disconnect", Some(json!({})))
+        .await
+        .1;
+    assert_eq!(
+        v["gmail_connection"],
+        json!({"configured": true, "connected": false, "connecting": false, "restoring": false, "account": null, "error": null, "remembered": false})
+    );
+    assert!(!entry.exists());
+    assert_eq!(google.lock().unwrap().revoked.last().unwrap(), "refresh-2");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_sign_in_is_checked_again_before_it_is_used() {
+    for case in ["scope", "account", "expired"] {
+        let (held, command) = stand_in_keyring();
+        let (mut w, google) = gmail_world(|c| c.keyring_cmd = Some(command.clone())).await;
+        connect(&w, &google).await;
+        match case {
+            "scope" => google.lock().unwrap().scope = "https://mail.google.com/".into(),
+            "account" => google.lock().unwrap().address = "other@test.example".into(),
+            _ => google.lock().unwrap().refresh_fails = true,
+        }
+        w.restart().await;
+        let v = restored(&w).await;
+        assert!(
+            v["connected"] == false && v["remembered"] == false && v["error"].is_string(),
+            "{case}: {v}"
+        );
+        assert!(!held.path().join("held").exists(), "{case}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn without_a_keyring_the_sign_in_is_in_memory_and_a_bad_client_file_is_off() {
+    let (held, command) = stand_in_keyring();
+    std::fs::write(held.path().join("broken"), "").unwrap();
+    let (mut w, google) = gmail_world(|c| c.keyring_cmd = Some(command.clone())).await;
+    connect(&w, &google).await;
+    let v = gmail_connection(&w).await;
+    assert!(v["connected"] == true && v["remembered"] == false, "{v}");
+    w.restart().await;
+    assert_eq!(restored(&w).await["connected"], false);
+
+    let cfg = GmailConfig::broken("the Gmail client file is not JSON".into());
+    let w = World::start_full(None, true, None, Some(cfg)).await;
+    assert_eq!(
+        gmail_connection(&w).await,
+        json!({"configured": false, "connected": false, "connecting": false, "restoring": false, "account": null,
+               "error": "the Gmail client file is not JSON", "remembered": false})
+    );
+    assert_eq!(
+        w.http("POST", "/v1/kernel/mail/connect", Some(json!({})))
+            .await
+            .0,
+        403
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_sign_in_that_could_not_be_deleted_is_never_used_again() {
+    let (held, command) = stand_in_keyring();
+    let (mut w, google) = gmail_world(|c| c.keyring_cmd = Some(command.clone())).await;
+    connect(&w, &google).await;
+    std::fs::write(held.path().join("broken"), "").unwrap();
+    let v = w
+        .http("POST", "/v1/kernel/mail/disconnect", Some(json!({})))
+        .await
+        .1;
+    assert!(
+        v["gmail_connection"]["error"]
+            .as_str()
+            .is_some_and(|e| e.contains("keyring")),
+        "{v}"
+    );
+    std::fs::remove_file(held.path().join("broken")).unwrap();
+    w.restart().await;
+    let v = restored(&w).await;
+    assert!(v["connected"] == false, "{v}");
+    assert!(!held.path().join("held").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cancelling_a_sign_in_stops_it_and_touches_nothing_else() {
+    let (held, command) = stand_in_keyring();
+    let (w, google) = gmail_world(|c| c.keyring_cmd = Some(command.clone())).await;
+    restored(&w).await;
+    let open = w
+        .http("POST", "/v1/kernel/mail/connect", Some(json!({})))
+        .await
+        .1["open"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(gmail_connection(&w).await["connecting"], true);
+    let (code, v) = w
+        .http("POST", "/v1/kernel/mail/disconnect", Some(json!({})))
+        .await;
+    assert_eq!(code, 200);
+    assert_eq!(
+        v["gmail_connection"],
+        json!({"configured": true, "connected": false, "connecting": false, "restoring": false, "account": null, "error": null, "remembered": false})
+    );
+    // The browser coming back late finds nobody listening, and no token was asked for.
+    let port = field(open.split_once('?').unwrap().1, "redirect_uri").unwrap();
+    for _ in 0..50 {
+        if tokio::net::TcpStream::connect(port.trim_start_matches("http://"))
+            .await
+            .is_err()
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(google.lock().unwrap().seen.is_empty());
+    assert!(!held.path().join("held").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn restoring_a_saved_sign_in_is_not_a_sign_in_that_can_be_cancelled() {
+    let (held, command) = stand_in_keyring();
+    let (mut w, google) = gmail_world(|c| c.keyring_cmd = Some(command.clone())).await;
+    connect(&w, &google).await;
+    std::fs::write(held.path().join("slow"), "").unwrap();
+    w.restart().await;
+    let v = gmail_connection(&w).await;
+    assert!(v["connecting"] == false && v["restoring"] == true, "{v}");
+    let (code, _) = w
+        .http("POST", "/v1/kernel/mail/cancel", Some(json!({})))
+        .await;
+    assert_eq!(code, 200);
+    let v = restored(&w).await;
+    assert!(v["connected"] == true && v["remembered"] == true, "{v}");
+    // and once connected, a late cancel does nothing either
+    let v = w
+        .http("POST", "/v1/kernel/mail/cancel", Some(json!({})))
+        .await
+        .1;
+    assert_eq!(v["gmail_connection"]["connected"], true, "{v}");
+    assert!(held.path().join("held").exists());
+    assert!(google.lock().unwrap().revoked.is_empty());
+}
+
+// ---- the mail tag: `source: "mail"` -----------------------------------------------------------------------------------
+
+async fn say_mail(w: &World, conversation: &str, utterance: &str) -> Value {
+    let body = json!({"utterance": utterance, "conversation_id": conversation, "source": "mail"});
+    let (code, v) = w.http("POST", "/v1/kernel/turns", Some(body)).await;
+    assert_eq!(code, 200, "{v}");
+    v
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_turn_marked_as_mail_reads_the_account_with_no_model() {
+    let (w, google) = gmail_world(|_| {}).await;
+    let r = say_mail(&w, "c0", "What is the revenue in my documents?").await;
+    assert!(
+        r["turn"]["status"] == "failed" && text(&r).contains("No mail account is connected"),
+        "{r}"
+    );
+    connect(&w, &google).await;
+    for (i, (asked, tool, holds)) in [
+        (
+            "What emails need my attention?",
+            "mail.attention",
+            "Release plan",
+        ),
+        (
+            "What deadlines are in my email?",
+            "mail.attention",
+            "29 Dec",
+        ),
+        (
+            "What are they asking me for in the email about the release plan?",
+            "mail.read",
+            "currently asks",
+        ),
+        (
+            "Show me the whole email thread about the release plan",
+            "mail.read",
+            "database migration by Friday",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let r = say_mail(&w, &format!("c{}", i + 1), asked).await;
+        assert!(
+            r["turn"]["status"] == "answered" && r["turn"]["action"]["tool"] == tool,
+            "{asked}: {r}"
+        );
+        assert!(text(&r).contains(holds), "{asked}: {r}");
+        assert_eq!(r["turn"]["grounding"], "email", "{r}");
+        assert_eq!(r["model_calls"], 0, "{r}");
+    }
+    for asked in ["Send Ravi a reply saying yes", "Please delete that email"] {
+        let r = say_mail(&w, "c9", asked).await;
+        assert!(
+            r["turn"]["status"] == "denied" && r["turn"]["action"].is_null(),
+            "{r}"
+        );
+    }
+    assert!(w.model_calls().is_empty(), "no model was asked anything");
+    let (code, _) = w
+        .http(
+            "POST",
+            "/v1/kernel/turns",
+            Some(json!({"utterance": "hello", "source": "web"})),
+        )
+        .await;
+    assert_eq!(code, 400);
+}

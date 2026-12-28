@@ -42,7 +42,8 @@ pub fn call_within(socket: &Path, method: &str, path: &str, body: Option<&Value>
     Ok(value)
 }
 
-pub fn turn_body(text: &str, conversation: Option<&str>, request: &str, documents: &[String]) -> Result<Value, String> {
+/// `source` is `mail` when Gmail is named in the message box, and otherwise absent.
+pub fn turn_body(text: &str, conversation: Option<&str>, request: &str, documents: &[String], source: Option<&str>) -> Result<Value, String> {
     let text = text.trim();
     if text.is_empty() || text.len() > MAX_TEXT {
         return Err("The request is empty or too long.".into());
@@ -54,6 +55,11 @@ pub fn turn_body(text: &str, conversation: Option<&str>, request: &str, document
     let mut body = json!({"utterance": text, "request_id": id(request)?, "documents": documents, "stream": true, "drafts": true, "channel": "webview"});
     if let Some(c) = conversation {
         body["conversation_id"] = json!(id(c)?);
+    }
+    match source {
+        None => {}
+        Some("mail") => body["source"] = json!("mail"),
+        Some(_) => return Err("Not a known source.".into()),
     }
     Ok(body)
 }
@@ -96,15 +102,17 @@ mod tests {
 
     #[test]
     fn a_turn_body_holds_only_the_named_fields() {
-        let body = turn_body("  hello ", Some("c1"), "r1", &[]).unwrap();
+        let body = turn_body("  hello ", Some("c1"), "r1", &[], None).unwrap();
         let mut keys: Vec<&String> = body.as_object().unwrap().keys().collect();
         keys.sort();
         assert_eq!(keys, ["channel", "conversation_id", "documents", "drafts", "request_id", "stream", "utterance"]);
         assert_eq!(body["utterance"], "hello");
         // The daemon takes no agreement from this channel, and the page has no say in it.
         assert_eq!(body["channel"], "webview");
-        assert!(turn_body("", None, "r", &[]).is_err());
-        assert!(turn_body("x", Some("../c"), "r", &[]).is_err());
-        assert!(turn_body(&"x".repeat(MAX_TEXT + 1), None, "r", &[]).is_err());
+        assert_eq!(turn_body("x", None, "r", &[], Some("mail")).unwrap()["source"], "mail");
+        assert!(turn_body("x", None, "r", &[], Some("web")).is_err());
+        assert!(turn_body("", None, "r", &[], None).is_err());
+        assert!(turn_body("x", Some("../c"), "r", &[], None).is_err());
+        assert!(turn_body(&"x".repeat(MAX_TEXT + 1), None, "r", &[], None).is_err());
     }
 }

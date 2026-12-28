@@ -6,6 +6,7 @@ mod dialog;
 mod endpoint;
 mod hotkey;
 mod local;
+mod mail;
 mod model;
 mod prefs;
 mod remove;
@@ -48,9 +49,30 @@ async fn status(app: State<'_, App>) -> Result<Value, String> {
     .await
 }
 
+/// `about`: only the conversations that hold these words.
 #[tauri::command]
-async fn conversations(app: State<'_, App>) -> Result<Value, String> {
-    request(app, "GET", "/v1/kernel/conversations".into(), None).await
+async fn conversations(app: State<'_, App>, about: Option<String>) -> Result<Value, String> {
+    request(app, "GET", conversations_path(about.as_deref())?, None).await
+}
+
+/// The words travel percent-encoded, so that nothing in them can add to the request line.
+fn conversations_path(about: Option<&str>) -> Result<String, String> {
+    let mut path = String::from("/v1/kernel/conversations");
+    let Some(words) = about.map(str::trim).filter(|w| !w.is_empty()) else {
+        return Ok(path);
+    };
+    if words.len() > 200 {
+        return Err("Search for fewer words.".into());
+    }
+    path.push_str("?q=");
+    for byte in words.bytes() {
+        if byte.is_ascii_alphanumeric() {
+            path.push(byte as char);
+        } else {
+            path.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    Ok(path)
 }
 
 #[tauri::command]
@@ -62,6 +84,13 @@ async fn conversation_open(app: State<'_, App>, id: String) -> Result<Value, Str
         daemon::call(&socket, "GET", &format!("/v1/kernel/conversations/{id}"), None)
     })
     .await
+}
+
+/// A conversation's turns without making it the current one, for a list's preview.
+#[tauri::command]
+async fn conversation_read(app: State<'_, App>, id: String) -> Result<Value, String> {
+    let id = daemon::id(&id)?.to_string();
+    request(app, "GET", format!("/v1/kernel/conversations/{id}"), None).await
 }
 
 #[tauri::command]
@@ -76,8 +105,8 @@ async fn conversation_delete(app: State<'_, App>, id: String) -> Result<Value, S
 }
 
 #[tauri::command]
-async fn ask(app: State<'_, App>, text: String, conversation: Option<String>, request_id: String, documents: Vec<String>, on_event: tauri::ipc::Channel<Value>) -> Result<(), String> {
-    let body = daemon::turn_body(&text, conversation.as_deref(), &request_id, &documents)?;
+async fn ask(app: State<'_, App>, text: String, conversation: Option<String>, request_id: String, documents: Vec<String>, source: Option<String>, on_event: tauri::ipc::Channel<Value>) -> Result<(), String> {
+    let body = daemon::turn_body(&text, conversation.as_deref(), &request_id, &documents, source.as_deref())?;
     let socket = app.socket.clone();
     work(move || {
         daemon::turn(&socket, &body, |event| {
@@ -285,15 +314,15 @@ fn main() {
     let builder = tauri::Builder::default().manage(App { socket: socket_path(), gate: Gate::default() });
     #[cfg(not(feature = "shots"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
-        status, conversations, conversation_open, conversation_new, conversation_delete, conversation_scope, ask, cancel, evidence, documents, activity,
+        status, conversations, conversation_open, conversation_read, conversation_new, conversation_delete, conversation_scope, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup, models, model::model_save, model::restart,
-        local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness
+        local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, mail::mail_status, mail::mail_connect, mail::mail_cancel, mail::mail_disconnect
     ]);
     #[cfg(feature = "shots")]
     let builder = builder.invoke_handler(tauri::generate_handler![
-        status, conversations, conversation_open, conversation_new, conversation_delete, conversation_scope, ask, cancel, evidence, documents, activity,
+        status, conversations, conversation_open, conversation_read, conversation_new, conversation_delete, conversation_scope, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, endpoint::lookup, models, model::model_save, model::restart,
-        local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, shots::shot
+        local::import_choose, local::import_folder, local::drop_watch, local::library_info, local::library_open, shell_settings, shell_settings_save, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, voice::voice_diagnose, voice::voice_devices_save, voice::voice_scope, voice::voice_start, voice::voice_stop, voice::voice_test, voice::voice_test_stop, local::readiness, mail::mail_status, mail::mail_connect, mail::mail_cancel, mail::mail_disconnect, shots::shot
     ]);
     builder
         .setup(move |app| {
@@ -337,5 +366,13 @@ mod tests {
         for bad in ["https://example.test/", "http://localhost/", "file:///etc/passwd", "data:text/html,x", "tauri://evil/"] {
             assert!(!super::local(&bad.parse().unwrap()), "{bad}");
         }
+    }
+
+    #[test]
+    fn searched_words_cannot_add_to_the_request() {
+        assert_eq!(super::conversations_path(None).unwrap(), "/v1/kernel/conversations");
+        assert_eq!(super::conversations_path(Some("  ")).unwrap(), "/v1/kernel/conversations");
+        assert_eq!(super::conversations_path(Some("a b&c\r\n")).unwrap(), "/v1/kernel/conversations?q=a%20b%26c");
+        assert!(super::conversations_path(Some(&"x".repeat(201))).is_err());
     }
 }

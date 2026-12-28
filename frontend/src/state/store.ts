@@ -2,7 +2,7 @@
 import type { VoiceActivity } from './voice.ts';
 import type { TurnEvent, TurnRecord, Citation } from '../ipc/contract.ts';
 
-export type Panel = '' | 'conversation' | 'history' | 'library' | 'activity' | 'settings' | 'voice' | 'evidence';
+export type Panel = '' | 'conversation' | 'history' | 'library' | 'plugins' | 'activity' | 'settings' | 'voice' | 'evidence';
 export interface Turn {
   requestId: string; question: string; answer: string; status: string; stages: string[];
   citations: Citation[]; taskId: string | null; grounding: string; done: boolean; outcome: string | null;
@@ -10,8 +10,16 @@ export interface Turn {
   /** The reply as far as it has been written; unchecked, and empty once the turn is settled. */
   draft: string;
   lookupOff: boolean;
+  /** Why it was not answered, or only partly: the engine's codes, used to choose what the window says. */
+  abstentionReason?: string | null; violations?: string[];
   /** When it was asked, for the time beside it. */
   at?: number;
+  /** Asked of Gmail alone, so that asking again asks the same place. */
+  mail?: boolean;
+  /** The documents it was limited to when asked in this window; absent for a turn read back from the service. */
+  only?: string[];
+  /** It asked to change something and that has since been agreed to, refused or has lapsed. */
+  settled?: boolean;
 }
 /** A document the next question is limited to. */
 export interface Chosen { id: string; name: string }
@@ -25,7 +33,7 @@ export interface State {
 export const initial: State = { selected: [], conversation: null, turns: [], busy: null, panel: '', wide: false, interrupted: false, evidence: null };
 
 export type Action =
-  | { type: 'asked'; requestId: string; question: string }
+  | { type: 'asked'; requestId: string; question: string; mail?: boolean; only?: string[] }
   | { type: 'event'; requestId: string; event: TurnEvent }
   | { type: 'failed'; requestId: string; message: string }
   | { type: 'cancelled'; requestId: string }
@@ -74,8 +82,8 @@ export const OUTCOME_WORDS: Record<string, string> = {
 };
 
 /** The label for a finished turn. A turn that was not answered can never read as complete, whatever outcome arrived with it. */
-export function statusLabel(t: Pick<Turn, 'status' | 'outcome' | 'grounding' | 'done'>): string {
-  if (!t.done) return '';
+export function statusLabel(t: Pick<Turn, 'status' | 'outcome' | 'grounding' | 'done' | 'settled'>): string {
+  if (!t.done || t.settled) return '';
   const o = t.outcome ?? '';
   if (t.status !== 'answered') return o && o !== 'complete' && o !== 'partial' && OUTCOME_WORDS[o] ? OUTCOME_WORDS[o] : (STATUS_WORDS[t.status] || 'Not completed.');
   // Nothing is said under an answer that needs no caveat, so that a status line is worth reading.
@@ -126,16 +134,20 @@ export function lookupUnavailable(about: Record<string, unknown> | null | undefi
 export const citationNotes = (citations: Citation[]) =>
   [...new Set(citations.filter(c => c.note).map(c => `${c.source_display_name}: ${c.note}`))];
 
+export const MAIL_GONE = 'This answer came from your mail and is no longer kept. Mail answers are removed when Kivon restarts or Gmail is disconnected. Ask again to get it.';
+
 export function shownTurn(t: TurnRecord): Turn {
-  const answer = t.revoked ? 'This answer was removed because its source was removed or changed.' : t.answer;
+  // Mail answers are not kept: the service erases them when it restarts and when Gmail is disconnected.
+  const answer = t.revoked ? (t.path === 'mail' ? MAIL_GONE : 'This answer was removed because its source was removed or changed.') : t.answer;
   return {
     requestId: t.request_id, question: t.original, answer: tidy(answer ?? ''), status: t.status, stages: [],
     citations: t.revoked ? [] : t.citations ?? [], taskId: t.action?.task_id ?? null, done: true,
     // A withdrawn answer keeps no verdict: "partial" or "complete" would describe text that is no longer there.
-    grounding: t.revoked ? '' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
+    grounding: t.revoked ? '' : t.from_rows && t.grounding === 'documents' ? 'computed' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
     details: t.revoked ? [] : detailsOf(t),
+    abstentionReason: t.revoked ? null : t.abstention_reason ?? null, violations: t.revoked ? [] : t.citation_violations ?? [],
     draft: '', lookupOff: !t.revoked && t.lookup_off === true,
-    at: t.at_ms,
+    at: t.at_ms, mail: t.path === 'mail', settled: t.settled === true,
   };
 }
 
@@ -158,7 +170,7 @@ const update = (state: State, requestId: string, change: (t: Turn) => Turn): Sta
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'asked': {
-      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [], draft: '', lookupOff: false, at: Date.now() };
+      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [], draft: '', lookupOff: false, at: Date.now(), mail: !!action.mail, only: action.only ?? [] };
       // Whatever panel was open, the question and its answer are what the person wants to see now.
       return { ...state, turns: [...state.turns, turn], busy: action.requestId, panel: 'conversation', interrupted: false };
     }
@@ -168,7 +180,7 @@ export function reduce(state: State, action: Action): State {
       const turn = state.turns.find(t => t.requestId === action.requestId);
       if (!turn || turn.done) return state;
       if (e.event === 'result') {
-        const next = update(state, action.requestId, t => ({ ...shownTurn(e.turn), requestId: t.requestId, question: t.question, stages: t.stages }));
+        const next = update(state, action.requestId, t => ({ ...shownTurn(e.turn), requestId: t.requestId, question: t.question, stages: t.stages, only: t.only }));
         return { ...next, busy: state.busy === action.requestId ? null : state.busy, conversation: e.conversation_id ?? state.conversation };
       }
       if (e.event === 'error') return reduce(state, { type: 'failed', requestId: action.requestId, message: e.error?.message ?? 'Failed.' });

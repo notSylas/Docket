@@ -15,8 +15,9 @@
 #     DOCKET_EMBED_MODEL, DOCKET_REASONING; all also saved in <config>/docket/provider.env. KERNEL_QUERY_EXECUTION=rust answers document questions in the service, without the Python worker.
 #   --encrypt: seal conversations, memory, reminders, tasks and action records with a key kept in the desktop keyring.
 #   --mail (with up or start): add the SIMULATED mailbox and an isolated local page view; no real account exists
-#   --gmail-client FILE [--gmail-account ADDRESS]: allow Gmail, read only, from this OAuth desktop client file. Nothing
-#     connects until you choose Connect in the app. Without the flag Gmail is off.
+#   --gmail-client FILE [--gmail-account ADDRESS]: allow Gmail, read only, from this OAuth desktop client file; without
+#     the flag, <config>/docket/gmail-client.json if there is one, else Gmail is off. Nothing connects until you choose
+#     Connect in the app; the sign-in is then kept in the desktop keyring.
 #   --web [--site studio|clinic] [--show-browser]: the controlled browser, in a sandbox with no network, over a synthetic
 #     portal. --show-browser makes its window visible. Without --web the browser tools do not exist.
 #   --vision ocr|image (with --web; off by default): let it look at pictures of the test application it opened, never your
@@ -109,7 +110,7 @@ run_app() {
     DOCKET_VOICE_LOG="$st/voice.jsonl" DOCKET_VOICE_CONTROL="$st/voice.cmd" DOCKET_VOICE_LAUNCH="$here/kernel.sh" DOCKET_ALPHA_DATA="$data" "$bin"
 }
 case "$cmd" in
-help|-h|--help) sed -n 2,24p "$0"; exit 0 ;;
+help|-h|--help) sed -n 2,25p "$0"; exit 0 ;;
 status) alive && { echo "docketd with kernel: running (pid $(cat "$st/docketd.pid"))"; client status; } || echo "stopped"; exit 0 ;;
 gens) wc -l < "$(cat "$st/genlog" 2>/dev/null)" 2>/dev/null || echo 0; exit 0 ;;
 stop)
@@ -207,6 +208,8 @@ else
     "$repo/voice/build.sh" || echo "kernel: WARNING: the voice program did not build; voice is unavailable (voice/build.sh shows why)." >&2
   fi
 fi
+# A test run takes nothing of the person's: not their Gmail client file, not their keyring. Decided before the clearing.
+isolated=0; { [ "${DOCKET_ISOLATED:-}" = 1 ] || [ -n "${KERNEL_APPROVAL_TEST:-}" ]; } && isolated=1
 search_first="${KERNEL_SEARCH_FIRST:-${DOCKET_SEARCH_FIRST:-}}"
 unverified_calc="${KERNEL_UNVERIFIED_CALC:-${DOCKET_UNVERIFIED_CALC:-}}"
 for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
@@ -267,10 +270,19 @@ if [ "$encrypt" = 1 ] || [ -f "$st/records/vault.check" ]; then
   existing=""; [ -f "$st/records/vault.check" ] && existing=" --existing"   # sealed records never get a new key
   export DOCKET_KERNEL_KEY_CMD="${KERNEL_KEY_CMD:-/usr/bin/python3 $repo/scripts/keyring_key.py$existing}"
 fi
+# Without --gmail-client, the person's own client file is used when there is one. Not in the core profile.
+if [ -z "$gmail" ] && [ "$profile" != core ] && [ "$isolated" = 0 ]; then
+  own="${XDG_CONFIG_HOME:-$HOME/.config}/docket/gmail-client.json"
+  [ ! -f "$own" ] || gmail="$own"
+fi
 if [ -n "$gmail" ]; then
   [ -f "$gmail" ] || die "Gmail client file not found: $gmail"
   case "$gmail" in "$repo"/*|"$data"/*) die "keep the Gmail client file outside the repository and the data folder" ;; esac
   export DOCKET_GMAIL_CLIENT="$gmail"; [ -n "$gaccount" ] && export DOCKET_GMAIL_ACCOUNT="$gaccount"
+  # The sign-in is kept in the desktop keyring. KERNEL_GMAIL_KEYRING_CMD names a stand-in for tests.
+  keep="${KERNEL_GMAIL_KEYRING_CMD:-}"
+  [ -n "$keep" ] || [ "$isolated" = 1 ] || keep="/usr/bin/python3 $repo/scripts/keyring_key.py --gmail"
+  [ -z "$keep" ] || export DOCKET_GMAIL_KEYRING_CMD="$keep"
 fi
 if [ "$mail" = 1 ]; then
   export DOCKET_KERNEL_MAILBOX="${KERNEL_MAILBOX:-$repo/tests/fixtures/mail/mailbox.json}"

@@ -37,7 +37,8 @@ pub mod request;
 pub mod respond;
 pub mod retrieve;
 pub mod run;
-pub mod structured;
+pub mod stated_total;
+mod structured;
 pub mod turn;
 
 #[cfg(test)]

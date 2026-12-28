@@ -77,7 +77,8 @@ pub fn unsupported(word: &str) -> Option<&'static str> {
             "that calculation is not supported"
         }
         "share" | "proportion" | "fraction" => "a share of a total is not supported",
-        "not" | "except" | "excluding" | "exclude" | "excluded" | "without" | "neither" | "nor" => {
+        "not" | "except" | "excluding" | "exclude" | "excluded" | "without" | "neither" | "nor"
+        | "besides" | "ignoring" | "omitting" | "leaving" => {
             "a condition that excludes rows is not supported"
         }
         "top" | "bottom" | "rank" | "ranking" | "second" | "third" => {

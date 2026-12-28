@@ -20,6 +20,16 @@ export function dayGroup(ms: number | undefined, now = Date.now()): 'Today' | 'Y
   return away >= 0 ? 'Today' : away === -1 ? 'Yesterday' : away > -7 ? 'This week' : 'Older';
 }
 
+/** For a list grouped by day: the time today and yesterday, the weekday this week, else the date. */
+export function shortWhen(ms: number | undefined, now = Date.now()): string {
+  if (!ms) return '';
+  const away = daysAway(ms, now), at = new Date(ms);
+  if (away >= -1) return clock(at);
+  if (away > -7) return at.toLocaleDateString(undefined, { weekday: 'short' });
+  const year = at.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric';
+  return at.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year });
+}
+
 export function timeLeft(ms: number): string {
   if (ms <= 0) return 'Expired';
   return ms < 60000 ? 'Expires in under a minute' : `Expires in ${Math.floor(ms / 60000)} min`;

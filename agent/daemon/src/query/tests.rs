@@ -1001,3 +1001,83 @@ async fn search_first_reads_found_text_before_a_table_it_found_nothing_of() {
         (off.answer, 0)
     );
 }
+
+fn invoice_with(total: &str) -> Arc<Library> {
+    let columns = ["Goods", "Quantity", "Price GBP", "Line GBP"];
+    let rows = [
+        ["Lifting strop 6 m", "4", "132.00", "528.00"],
+        ["Wire rope 10 mm metre", "60", "3.40", "204.00"],
+        ["Thimble pack", "5", "11.00", "55.00"],
+    ];
+    let mut table = sales();
+    table.info.source_name = "invoice_RW-0772.csv".into();
+    table.info.columns = columns.map(String::from).to_vec();
+    table.info.row_count = rows.len();
+    table.rows = rows
+        .iter()
+        .enumerate()
+        .map(|(i, cells)| Row {
+            row_id: format!("r{i}"),
+            chunk_id: Some("chk_rows".into()),
+            cell_chunk_ids: vec![],
+            cells: cells.map(String::from).to_vec(),
+        })
+        .collect();
+    let mut lib = Library::with(vec![passage("chk_total", "v1", total)]);
+    lib.tables = vec![table];
+    Arc::new(lib)
+}
+
+#[tokio::test]
+async fn a_total_printed_in_the_same_passage_as_the_rows_is_still_read() {
+    let mut lib = Library::with(vec![passage(
+        "chk_rows",
+        "v1",
+        "Lifting strop 6 m 4 132.00 528.00\nWire rope 10 mm metre 60 3.40 204.00\nThimble pack 5 11.00 55.00\nTotal GBP 944.40",
+    )]);
+    lib.tables = invoice_with("").tables.clone();
+    let chosen = Arc::new(Script::saying(&[r#"{"choice":"c3"}"#]));
+    let r = run_with(
+        Arc::new(lib),
+        chosen,
+        ask("What is the total on invoice RW-0772?"),
+        5000,
+        None,
+    )
+    .await
+    .result
+    .unwrap();
+    assert!(r.resolved_value.is_none(), "{}", r.answer);
+    assert!(r.answer.contains("Total GBP 944.40"), "{}", r.answer);
+}
+
+#[tokio::test]
+async fn a_sum_of_rows_never_stands_in_for_the_total_the_file_states() {
+    let asked = "What is the total on invoice RW-0772?";
+    let chosen = || Arc::new(Script::saying(&[r#"{"choice":"c3"}"#]));
+    let stated = invoice_with("Net GBP 787.00. VAT GBP 157.40. Total GBP 944.40.");
+    let r = run_with(stated, chosen(), ask(asked), 5000, None)
+        .await
+        .result
+        .unwrap();
+    assert!(
+        r.answer
+            .starts_with("The document states: \u{201c}Total GBP 944.40.\u{201d}"),
+        "{}",
+        r.answer
+    );
+    assert!(r.answer.contains("add up to 787.00 GBP"), "{}", r.answer);
+    assert!(r.resolved_value.is_none());
+    assert_eq!(r.citations.len(), 2);
+    // the file's total is the sum itself: the computed answer stands
+    let same = invoice_with("Total GBP 787.00.");
+    let r = run_with(same, chosen(), ask(asked), 5000, None)
+        .await
+        .result
+        .unwrap();
+    assert!(
+        r.answer.starts_with("The total Line GBP is 787"),
+        "{}",
+        r.answer
+    );
+}

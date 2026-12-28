@@ -78,6 +78,11 @@ mkdir -p "$STAGE/share/obscura" && cp -a "$ROOT"/packaging/obscura/. "$STAGE/sha
 cp "$ROOT/config/kernel-settings.json" "$STAGE/share/"
 cp "$ROOT/voice/kivon/kivon.toml" "$STAGE/share/"
 cp "$ROOT/scripts/keyring_key.py" "$STAGE/share/"
+# The publisher's own Google OAuth desktop client, so that "Connect Gmail" works as installed. It is never in the repository.
+if [ -n "${DOCKET_PUBLISHER_GMAIL_CLIENT:-}" ]; then
+  grep -q '"installed"' "$DOCKET_PUBLISHER_GMAIL_CLIENT" || { echo "error: DOCKET_PUBLISHER_GMAIL_CLIENT is not a desktop-app client file" >&2; exit 1; }
+  install -m 0644 "$DOCKET_PUBLISHER_GMAIL_CLIENT" "$STAGE/share/gmail-client.json"
+fi
 cp "$ROOT/agent/python/src/docket/assets/docket.svg" "$STAGE/share/"
 # The voice program starts these helper scripts from VOICE_RD_ROOT (speech engines and wording); without them it cannot run.
 if [ "$WITH_VOICE" = 1 ]; then

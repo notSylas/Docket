@@ -576,6 +576,25 @@ fn thread_in_front(context: &Context) -> Option<String> {
         .last()
 }
 
+/// The words are about the person or about what they asked to have kept, not only about a thing documents could state.
+fn speaks_of_memory(said: &str) -> bool {
+    semantics::words(said).iter().any(|w| {
+        matches!(
+            w.as_str(),
+            "my" | "i"
+                | "me"
+                | "our"
+                | "we"
+                | "us"
+                | "remember"
+                | "remembered"
+                | "told"
+                | "saved"
+                | "memory"
+        )
+    })
+}
+
 impl Run<'_> {
     /// The workspace file showing in this session's record viewer, if one is.
     async fn record_in_front(&self, context: &Context) -> Option<String> {
@@ -1239,6 +1258,12 @@ impl Run<'_> {
             .map(|c| c.1.clone())
     }
 
+    /// Something was saved under these very words. A match by meaning is a guess, and never stands in for a search.
+    fn kept_under(&self, words: &str) -> bool {
+        let (found, meant) = self.recalled(words);
+        !meant && !found.is_empty()
+    }
+
     /// Whether a message about to be answered without the documents is a question they bear on. Questions about the
     /// assistant, mail, general kinds of thing or saved facts, and ones that carry on a general reply, are left as read.
     async fn documents_first(&self, turn: &Turn, context: &Context) -> bool {
@@ -1246,11 +1271,14 @@ impl Run<'_> {
         let asks = execute::is_question(said) || said.trim_end().ends_with('?');
         let carries_on = semantics::leans(said, context.pending().is_some())
             && context.turns.last().is_some_and(|t| t.grounding == "model");
+        // A match by meaning alone is set aside only for words that are not about the person or what they had kept.
+        let (found, meant) = self.recalled(said);
+        let kept = !found.is_empty() && (!meant || speaks_of_memory(said));
         asks && !carries_on
             && !semantics::general_question(said)
             && !semantics::asks_about_assistant(said)
             && !semantics::about_mail(said)
-            && (self.recalled(said).0.is_empty() || self.library_covers(said).await)
+            && (!kept || self.library_covers(said).await)
             && self.library_bears(said).await
     }
 
@@ -1432,9 +1460,20 @@ impl Run<'_> {
                 if !says_document(&turn.original)
                     && self.named_in(&turn.original).await.is_none()
                     && !self.library_covers(&turn.original).await
-                    && !self.recalled(&turn.original).0.is_empty() =>
+                    && self.kept_under(&turn.original) =>
             {
                 self.memory_goal(turn, context, "recall_memory", "", "")
+            }
+            // A match by meaning alone is a guess: a question the documents bear on is searched for in them first.
+            "recall_memory"
+                if self.k.search_first
+                    && execute::is_question(&turn.original)
+                    && !speaks_of_memory(&turn.original)
+                    && !self.kept_under(&turn.original)
+                    && self.library_bears(&turn.original).await =>
+            {
+                let args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
+                self.ask(req, turn, context, args).await
             }
             // A plain statement of a fact about themselves is offered to be kept; nothing is kept without a yes.
             "statement" if self.k.memory.enabled(&self.session) && about_self(&turn.original) => {
@@ -1485,6 +1524,17 @@ impl Run<'_> {
                             BTreeMap::from([("question".to_string(), turn.normalized.clone())]),
                         )
                         .await;
+                }
+                // Nothing is said about what the documents hold until they have been searched.
+                if semantics::claims_about_documents(&r.text)
+                    && semantics::asks_to_be_told(&turn.original)
+                    && !semantics::asks_about_assistant(&turn.original)
+                {
+                    turn.notes
+                        .push("your documents were searched before saying what they hold".into());
+                    let args =
+                        BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
+                    return self.ask(req, turn, context, args).await;
                 }
                 // Nor is the person told there is no access to something their documents were never searched for.
                 if semantics::disclaims_access(&r.text)

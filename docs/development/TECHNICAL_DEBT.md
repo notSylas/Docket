@@ -160,8 +160,45 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
   covered. Each new form needs the same code checks behind it.
 - The check is Rust only; the Python fallback still quotes the passages.
 
+## Desk interface (26 December 2026)
+- The desktop QA suites under `scripts/qa` were written for the chat window and were not run against the desk layout.
+- The service sends no distinct signal for an unreadable scanned page, an unreachable web page or an ignored instruction
+  inside a source, and offers no picture of the screen it acts on, so the window has no dedicated screen for these.
+
 ## Unverified calculations (26 December 2026)
 - `query/publish/unverified.rs` checks the arithmetic of a shown draft, not the reasoning: a first-year price stated as the
   whole-term price can be shown, labelled. Its wording rules were widened on the sets they are measured on.
 - Not shown for planned steps, background tasks, the direct `/v1/ask` answer text (legacy window) or table-route refusals.
 - Rust only; the Python fallback still refuses.
+
+## Plugins integration (29 December 2026)
+- `cargo test -p docketd --test kernel` in a fresh worktree fails 29 cases, the same as on the base commit, because three
+  local environments are not in Git: `browser/.venv` (without it 29 fail; with it 14), `computer-control/visual/vendor`
+  (Xvfb; 8) and `agent/python/.venv` (OCR; 2). The last two are the isolated-display `nexus` cases listed above. The tests
+  should say which environment is missing instead of failing in the product path.
+- A question naming something that is in no row ("total for the crane" on an invoice with no crane) can still be offered a
+  sum over every row.
+- Part of a row name picks the row only where it is two or more words or the name's last word, so "thimbles" for "Thimble
+  pack" is now asked back.
+- A mail question that asks something back is answered through ordinary routing unless Gmail is named again.
+- Answers drawn from mail are erased when the service starts (by design: nothing read through a sign-in outlives it), but
+  the conversation then says the source "was removed or changed", which reads as if the mail itself changed. The record
+  needs to say why it erased an answer before the window can.
+- A denied change shows "Not permitted" twice: the outcome stamp and the heading carry the same words.
+
+## Built desk window (29 December 2026)
+Each needs the service to say more than it does; the window shows the plain version and no control for the rest.
+- A question that proposed an action is stored as a question back. After the window is reopened, one since approved or
+  rejected reads "Waiting for your reply"; the stored turn needs to say how the request ended.
+- No "closest files" list for an answer that was not found, and no sample document on an empty library.
+- An AI estimate names its files only through the service's own text; its inputs are not listed one by one.
+- A Gmail sign-in that timed out is not told apart from any other failed sign-in.
+- The window was not tested with a screen reader, a real microphone or real users, and contrast was not measured.
+
+## Window tests (29 December 2026, `python3 scripts/qa/ui/run.py`)
+- Library lists a file that could not be read (for example a PDF with the analysis models missing) like any other, with a
+  tick box; only the dismissable card says it was not read.
+- A table answer that is grouped, ranked or compared has no single typed figure, so it is still stamped "Found in your
+  file" and laid out as prose.
+- Chats stored before this change can still read "Waiting for your reply" for a request that was settled.
+- The harness drives a private display with no window manager; the native dialog is given the keyboard by the test.

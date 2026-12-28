@@ -36,7 +36,14 @@ pub fn exclusions(
                 .map(|i| asked[i].as_str())
         };
         let marker = match (word(2), word(1)) {
-            (_, Some("except" | "excluding" | "exclude" | "without" | "not")) => Some(1),
+            (
+                _,
+                Some(
+                    "except" | "excluding" | "exclude" | "without" | "not" | "besides" | "minus"
+                    | "ignoring" | "omitting",
+                ),
+            ) => Some(1),
+            (Some("leaving"), Some("out")) => Some(2),
             (Some("other"), _) if asked.get(before - 1).is_some_and(|w| w == "than") => Some(2),
             (Some("apart"), _) if asked.get(before - 1).is_some_and(|w| w == "from") => Some(2),
             _ => None,

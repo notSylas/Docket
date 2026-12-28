@@ -4,18 +4,17 @@ import { heardLine, isMuted, micAction, sending, voiceCaption, type KeptMode } f
 import { MicIcon, MuteIcon, SendIcon, StopIcon } from './icons.tsx';
 import { LevelMeter } from './LevelMeter.tsx';
 
-/** The round controls over the light. Each has its own place, so nothing moves when another appears. */
+/** The voice controls on the ask line. The microphone has its place always; mute and stop appear when they can be used. */
 export function VoiceButtons({ stoppable, voice, pressed, before, onStop, onMic, onMute }: { stoppable: boolean; voice: VoiceState; pressed: boolean; before: KeptMode; onStop: () => void; onMic: () => void; onMute: () => void }) {
   const mic = micAction(voice, pressed, before);
   const muted = isMuted(voice), send = sending(voice, pressed);
   const label = mic?.label ?? (!voice.running && voice.starting ? 'Getting voice ready' : 'Talk (starts voice)');
   const recording = voice.running && voice.state === 'activated';
   return (
-    <div className="dock" role="toolbar" aria-label="Voice controls">
-      <button type="button" onClick={onMute} hidden={false} className={voice.running ? '' : 'absent'} disabled={!voice.running} aria-pressed={muted}
-        data-tip={muted ? 'Unmute the microphone' : 'Mute the microphone'} aria-label={muted ? 'Unmute the microphone' : 'Mute the microphone'}><MuteIcon /></button>
+    <div className="voice" role="group" aria-label="Voice controls">
+      {voice.running && <button type="button" onClick={onMute} aria-pressed={muted} data-tip={muted ? 'Unmute the microphone' : 'Mute the microphone'} aria-label={muted ? 'Unmute the microphone' : 'Mute the microphone'}><MuteIcon /></button>}
+      {stoppable && <button type="button" onClick={onStop} data-tip={recording ? 'Cancel (Esc)' : 'Stop (Esc)'} aria-label={recording ? 'Cancel' : 'Stop'}><StopIcon /></button>}
       <button type="button" className={`main${send ? ' sending' : ''}`} onClick={onMic} data-tip={label} aria-label={label} aria-pressed={recording} disabled={!voice.running && voice.starting}>{send ? <SendIcon /> : <MicIcon />}</button>
-      <button type="button" onClick={onStop} className={stoppable ? '' : 'absent'} disabled={!stoppable} data-tip={recording ? 'Cancel (Esc)' : 'Stop (Esc)'} aria-label={recording ? 'Cancel' : 'Stop'}><StopIcon /></button>
     </div>
   );
 }
@@ -32,7 +31,7 @@ export function VoiceLines({ voice, reduced }: { voice: VoiceState; reduced: boo
   return (
     <>
       {voice.running && voice.capture !== false && reduced && voice.level_db !== undefined && <div className="quietmeter"><LevelMeter source="in" label="Microphone level" /></div>}
-      <div className="caption">{voiceCaption(voice)}</div>
+      {(voice.running || voice.starting || voice.problem) && <div className="caption">{voiceCaption(voice)}</div>}
       {voice.running && voice.notice && <div className="heard missed" role="status">{voice.notice}</div>}
       {missed !== 0 && missed !== faded && heardLine(voice) && <div className="heard missed" role="status">{heardLine(voice)}</div>}
       {voice.running && voice.state === 'speaking' && <div className="caption">Press Esc or the microphone to interrupt.</div>}

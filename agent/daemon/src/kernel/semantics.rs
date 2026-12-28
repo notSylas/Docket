@@ -255,6 +255,145 @@ pub fn asks_about_assistant(text: &str) -> bool {
         .any(|p| t.starts_with(p))
 }
 
+/// The message asks to be told something: a question, or a request to look. Only such a message has a reply about the
+/// documents checked against a search.
+pub fn asks_to_be_told(said: &str) -> bool {
+    super::execute::is_question(said)
+        || said.trim_end().ends_with('?')
+        || words(said).iter().take(3).any(|w| {
+            matches!(
+                w.as_str(),
+                "check"
+                    | "find"
+                    | "look"
+                    | "search"
+                    | "tell"
+                    | "show"
+                    | "list"
+                    | "confirm"
+                    | "summarise"
+                    | "summarize"
+            )
+        })
+}
+
+/// A sentence that says what the person's documents hold or do not hold. Offers ("I can search your files") are not.
+pub fn claims_about_documents(text: &str) -> bool {
+    text.split(['.', '!', '?', ';', '\n']).any(|sentence| {
+        let w = words(&sentence.replace('\u{2019}', "'"));
+        // What follows a "Sure," or "Of course," is what the sentence does.
+        let lead = w
+            .iter()
+            .take_while(|w| {
+                matches!(
+                    w.as_str(),
+                    "sure"
+                        | "yes"
+                        | "of"
+                        | "course"
+                        | "certainly"
+                        | "okay"
+                        | "ok"
+                        | "absolutely"
+                        | "but"
+                        | "and"
+                        | "so"
+                        | "do"
+                        | "not"
+                        | "worry"
+                        | "no"
+                        | "problem"
+                )
+            })
+            .count();
+        let t = format!(" {} ", w[lead..].join(" "));
+        let offered = [
+            " i can ",
+            " i could ",
+            " would you ",
+            " should i ",
+            " shall i ",
+            " ask me ",
+            " if you ",
+        ]
+        .iter()
+        .any(|p| t.starts_with(p))
+            && !t.starts_with(" i could not ")
+            && !t.starts_with(" i can not ");
+        // What the assistant will or will not do to the files is not what is in them.
+        let own_doing = matches!(w.get(lead).map(String::as_str), Some("i" | "i'll"))
+            && w.iter().skip(lead + 1).take(4).any(|v| {
+                matches!(
+                    v.as_str(),
+                    "change"
+                        | "edit"
+                        | "delete"
+                        | "remove"
+                        | "modify"
+                        | "move"
+                        | "touch"
+                        | "send"
+                        | "share"
+                        | "write"
+                        | "alter"
+                        | "rename"
+                )
+            });
+        let held = w.iter().enumerate().any(|(i, noun)| {
+            matches!(
+                noun.as_str(),
+                "documents" | "document" | "files" | "records" | "library" | "paperwork"
+            ) && w[i.saturating_sub(3)..i].iter().any(|d| {
+                matches!(
+                    d.as_str(),
+                    "your" | "the" | "these" | "those" | "imported" | "uploaded" | "indexed"
+                )
+            })
+        });
+        let says = w.iter().any(|v| {
+            matches!(
+                v.as_str(),
+                "cover"
+                    | "covers"
+                    | "contain"
+                    | "contains"
+                    | "mention"
+                    | "mentions"
+                    | "list"
+                    | "lists"
+                    | "include"
+                    | "includes"
+                    | "say"
+                    | "says"
+                    | "state"
+                    | "states"
+                    | "specify"
+                    | "specifies"
+                    | "show"
+                    | "shows"
+                    | "address"
+                    | "addresses"
+                    | "describe"
+                    | "describes"
+                    | "no"
+                    | "not"
+                    | "none"
+                    | "nothing"
+                    | "don't"
+                    | "doesn't"
+                    | "isn't"
+                    | "aren't"
+                    | "couldn't"
+                    | "didn't"
+                    | "can't"
+                    | "cannot"
+                    | "found"
+            )
+        });
+        !offered && !own_doing && held && says
+    })
+}
+
 /// Wording that says an answer was read from somewhere.
 pub fn claims_a_source(text: &str) -> bool {
     let t = format!(" {} ", words(text).join(" "));
@@ -576,5 +715,37 @@ mod tests {
         ));
         assert!(!claims_a_source("Read it from the page one onwards."));
         assert!(claims_a_source("Based on the notes, the launch is late."));
+    }
+}
+
+#[cfg(test)]
+mod claim_tests {
+    use super::claims_about_documents;
+
+    #[test]
+    fn saying_what_the_documents_hold_is_told_from_offering_to_look() {
+        for claim in [
+            "Your imported documents cover marina rules, but none of them list pre-requisites for welding.",
+            "There is nothing about welding in your documents.",
+            "The files don\u{2019}t mention a deposit.",
+            "Couldn\u{2019}t find anything in your documents.",
+            "I could not find anything about welding in your documents.",
+            "Sure, your files don't mention it.",
+        ] {
+            assert!(claims_about_documents(claim), "{claim}");
+        }
+        for other in [
+            "I can search your documents and tell you what they say.",
+            "Would you like me to check the files?",
+            "Sure, I can search your documents and tell you what they say.",
+            "Of course, I could check the files if you like.",
+            "I will not change your files.",
+            "I won't delete any of your documents.",
+            "Do not worry, I do not edit your files.",
+            "Keep important documents somewhere dry.",
+            "Welding usually needs a permit.",
+        ] {
+            assert!(!claims_about_documents(other), "{other}");
+        }
     }
 }

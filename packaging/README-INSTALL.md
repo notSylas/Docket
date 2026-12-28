@@ -48,6 +48,11 @@ PREFIX/bin/docket-record-key --import      # on a new computer, after restoring 
 This seals conversations, memory, reminders, tasks and action records with a key in your desktop keyring. **Without the key
 they cannot be opened again.** Your documents and their index are not encrypted by it; use disk encryption for those.
 
+## Removing it
+`PREFIX/bin/docket-uninstall` removes the program and keeps your data. With `--remove-data --confirm-delete-my-data` it also
+deletes your library and settings and the Gmail sign-in saved in your keyring. To withdraw Google's permission as well, choose
+Disconnect in the app before removing it, or use myaccount.google.com/connections.
+
 ## Internet lookup
 Not included in this package: the switch in Settings answers that it is not available, and nothing is sent.
 

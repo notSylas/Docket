@@ -24,7 +24,8 @@
 #                Starting without --demo also makes the `docket` command work on this library.
 #   --ui NAME    egui (default, the fallback) or web: the experimental KIVON window (Tauri; needs `npm ci` in frontend).
 #   --no-build   start what is already built (no cargo or npm)
-#   --gmail-client FILE [--gmail-account ADDRESS]  allow Gmail, read only, from your OAuth desktop client file
+#   --gmail-client FILE [--gmail-account ADDRESS]  allow Gmail, read only, from your OAuth desktop client file (without
+#                the flag: <config>/docket/gmail-client.json, if there is one)
 #   --no-app     leave the service running without a window.
 #   --python-query  document questions are answered by the Python worker, as before. By default the Rust service answers
 #                them itself and the Python worker starts only when something needs it. Importing DOCX, PDF, HTML or mail uses Python.

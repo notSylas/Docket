@@ -196,14 +196,27 @@ impl KernelConfig {
             ),
             None => None,
         };
-        let gmail = match var("DOCKET_GMAIL_CLIENT") {
-            Some(path) => {
-                let mut cfg = gmail::GmailConfig::from_client_file(std::path::Path::new(&path))?;
-                cfg.expected_account = var("DOCKET_GMAIL_ACCOUNT");
-                Some(cfg)
-            }
-            None => None,
-        };
+        // A file that cannot be used leaves Gmail off and says why; it does not stop the service.
+        let gmail =
+            var("DOCKET_GMAIL_CLIENT").map(|path| {
+                match gmail::GmailConfig::from_client_file(std::path::Path::new(&path)) {
+                    Ok(mut cfg) => {
+                        cfg.expected_account = var("DOCKET_GMAIL_ACCOUNT");
+                        cfg.keyring_cmd = var("DOCKET_GMAIL_KEYRING_CMD");
+                        #[cfg(feature = "ui-test")]
+                        if var("DOCKET_ISOLATED").as_deref() == Some("1") {
+                            if let Some(base) = var("DOCKET_GMAIL_TEST_BASE") {
+                                cfg.stand_in(&base);
+                            }
+                        }
+                        cfg
+                    }
+                    Err(why) => {
+                        tracing::warn!(target: "docketd", "Gmail is off: {why}");
+                        gmail::GmailConfig::broken(why)
+                    }
+                }
+            });
         let actions = (var("DOCKET_KERNEL_ACTIONS").as_deref() == Some("on")).then(|| {
             execute::ActionConfig {
                 ttl_ms: var("DOCKET_KERNEL_APPROVAL_TTL_S")
@@ -376,6 +389,8 @@ pub struct TurnRequest {
     pub documents: Vec<String>,
     /// For a spoken request: what the recogniser delivered.
     pub heard: Option<Heard>,
+    /// `"mail"`: handle this turn only as reading or searching mail. It narrows what is done and permits nothing more.
+    pub source: Option<String>,
     /// Ask for the lifecycle as server-sent events, ending with the result.
     #[serde(default)]
     pub stream: bool,
@@ -909,7 +924,7 @@ impl Kernel {
             .and_then(|a| a.approver.clone())
             .or_else(|| cfg.consent_window.clone())
             .map(|c| Arc::new(approver::Approver::new(c)));
-        // Sign-ins do not outlive the service, so neither does anything read through one.
+        // Nothing read through a sign-in outlives the service, even where the sign-in itself is kept in the keyring.
         store.erase_account(None);
         let kernel = Arc::new(Self {
             work,
@@ -919,7 +934,7 @@ impl Kernel {
             page_by_task: AtomicBool::new(false),
             myself: std::sync::OnceLock::new(),
             model: cfg.model,
-            mail: hub::MailHub::new(cfg.mailbox, cfg.gmail),
+            mail: hub::MailHub::new(cfg.mailbox, cfg.gmail, &cfg.dir),
             interpret: cfg.interpret,
             cognition: cfg.cognition,
             search_first: cfg.search_first,
@@ -1080,6 +1095,9 @@ impl Kernel {
         let started = Instant::now();
         if req.utterance.trim().is_empty() || req.utterance.chars().count() > MAX_UTTERANCE_CHARS {
             return Err("a message holds 1 to 8000 characters; import longer text as a document and ask about it");
+        }
+        if req.source.as_deref().is_some_and(|s| s != "mail") {
+            return Err("source may only be \"mail\"");
         }
         let session = req.session_id.clone().unwrap_or_else(|| "local".into());
         let request = req.request_id.clone().unwrap_or_else(|| self.id("r"));
@@ -1376,6 +1394,7 @@ impl Kernel {
             }
         }
         let waiting = self.awaits_yes(session, turn);
+        turn.asked_yes |= waiting && turn.status == Status::NeedsClarification;
         self.store
             .amend(conv, |c| {
                 // Looked at under the store's lock: a disconnect either shows here or erases this turn after it is written.
@@ -2254,6 +2273,9 @@ impl Run<'_> {
                 return self.end(turn, Status::NeedsClarification, &format!("I think I heard \u{201c}{heard}\u{201d}. Did you mean that, or something else?"));
             }
         }
+        if req.source.as_deref() == Some("mail") {
+            return self.mail_only(req, turn, &context).await;
+        }
         if let Some(answer) = self.k.capability_answer(&said, &self.session) {
             return self.end(turn, Status::Answered, &answer);
         }
@@ -2729,6 +2751,15 @@ impl Run<'_> {
                 return self.end(turn, Status::NeedsClarification, "I haven't read that for this question, so I won't say what it contains. Ask me to open or look at it.");
             }
             None => {}
+        }
+        if semantics::claims_about_documents(text)
+            && semantics::asks_to_be_told(&turn.original)
+            && !semantics::asks_about_assistant(&turn.original)
+        {
+            turn.notes.push(
+                "a reply saying what your documents hold, without a search, was withheld".into(),
+            );
+            return self.end(turn, Status::NeedsClarification, "I haven't searched your documents for this, so I won't say what they hold. Ask me to look it up in them.");
         }
         turn.grounding = "model".into();
         let text = semantics::without_closer(text);
@@ -3594,6 +3625,8 @@ impl Run<'_> {
                 turn.citation_violations = r.citation_violations;
                 turn.completeness = r.completeness;
                 turn.grounding = "documents".into();
+                // The table engine states a typed figure only for an answer it computed itself and checked.
+                turn.from_rows = status == Status::Answered && r.resolved_value.is_some();
                 let found = turn.citations.clone();
                 if let Some((text, sources, evidence)) = if no_fallback {
                     None
@@ -3944,6 +3977,7 @@ async fn get_conversation(
     };
     // Re-check sources first, so a removed one is never shown again; what cannot be checked now is withheld.
     let shown = k.context(&id, &c.session, None).await;
+    let c_session = c.session.clone();
     let mut now = k.store.load(&id).unwrap_or(c);
     for t in &mut now.turns {
         let checked = shown.turns.iter().any(|s| s.id == t.id);
@@ -3957,6 +3991,10 @@ async fn get_conversation(
     let steps = now.turns.clone();
     for t in now.turns.iter_mut().filter(|t| t.path == plan::PLAN) {
         plan::compose(t, &steps);
+    }
+    // A change that was asked about and has since been agreed to, refused or has lapsed asks nothing any more.
+    for t in now.turns.iter_mut().filter(|t| t.asked_yes) {
+        t.settled = !k.still_asked(&c_session, t);
     }
     now.turns.retain(|t| t.step.is_none());
     Json(now).into_response()
@@ -4151,6 +4189,7 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route("/v1/kernel/mail", get(hub::status))
         .route("/v1/kernel/mail/select", post(hub::select))
         .route("/v1/kernel/mail/connect", post(hub::connect))
+        .route("/v1/kernel/mail/cancel", post(hub::cancel))
         .route("/v1/kernel/mail/disconnect", post(hub::disconnect))
         .with_state(kernel)
 }

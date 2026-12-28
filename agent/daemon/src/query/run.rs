@@ -8,8 +8,8 @@ use super::publish::{notes as answer_notes, originals};
 use super::request::Question;
 use super::respond::{Outcome, Reply};
 use super::{
-    context, contradiction, discussed, documents, investigate, prose, retrieve, structured, turn,
-    NativeQuery,
+    context, contradiction, discussed, documents, investigate, prose, retrieve, stated_total,
+    structured, turn, NativeQuery,
 };
 use crate::worker::CancelToken;
 use docket_core::plan::{calculates, one_row};
@@ -248,6 +248,14 @@ impl Turn<'_> {
                         .or_from_text(Ok(reply), &history, standalone.as_deref(), &focus)
                         .await;
                 }
+                reply = stated_total::checked(
+                    self.knowledge,
+                    standalone.as_deref().unwrap_or(question),
+                    &planned.0,
+                    &planned.1,
+                    reply,
+                )
+                .await?;
                 if let Some(read_as) = turn::read(|n| n.read_as.clone()) {
                     if !reply.abstained && showable(&read_as) {
                         reply.answer = format!("{}\nRead as: {read_as}", reply.answer);

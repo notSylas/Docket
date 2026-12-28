@@ -321,3 +321,68 @@ fn a_cadence_word_beside_the_asked_year_is_not_another_period() {
         "The monthly membership fee in 2024 was 5 GBP."
     ));
 }
+
+/// Only a heading's whole name is a name and not a figure: a number with one word of it is a claim.
+#[test]
+fn part_of_a_heading_name_does_not_excuse_a_figure() {
+    use docket_core::audit::{stray_figures, Evidence};
+    let stray = |section: &str, text: &str, question: &str, draft: &str| {
+        let held = Evidence {
+            section: Some(section.into()),
+            text: text.into(),
+            trusted: text.into(),
+            plain: text.into(),
+            ..Evidence::default()
+        };
+        !stray_figures(question, draft, &[&held]).is_empty()
+    };
+    let crane = "Crane Hire Agreement - 25 Tonne Mobile Crane > Charges";
+    let text = "The maximum load is 20 tonne. The Hirer pays GBP 1,940 per month.";
+    for draft in [
+        "The maximum load is 25 tonne.",
+        "The maximum load is 25 tonne mobile.",
+        "It lifts 25 tonne safely.",
+    ] {
+        assert!(
+            stray(crane, text, "What is the maximum load?", draft),
+            "{draft}"
+        );
+    }
+    let named = "The monthly charge for the 25 tonne mobile crane is GBP 1,940.";
+    assert!(!stray(
+        crane,
+        text,
+        "What is the monthly charge for the mobile crane?",
+        named
+    ));
+    assert!(!stray(
+        crane,
+        text,
+        "What does the 25 tonne mobile crane cost a month?",
+        named
+    ));
+    // the question asks for that very quantity
+    for question in [
+        "How many tonnes can the crane lift?",
+        "What is the tonnage of the crane?",
+    ] {
+        assert!(
+            stray(crane, text, question, "It is a 25 tonne mobile crane."),
+            "{question}"
+        );
+    }
+    let visits = "Service Plan > 3 Visits";
+    assert!(stray(
+        visits,
+        "The plan is billed yearly.",
+        "What does the plan include?",
+        "It includes 3 visits."
+    ));
+    let two = "Service Plan > 3 Site Visits";
+    assert!(stray(
+        two,
+        "The plan is billed yearly.",
+        "How many visits are there?",
+        "There are 3 site visits."
+    ));
+}

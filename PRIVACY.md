@@ -12,6 +12,7 @@ Docket is experimental software. This page describes what the code does today; i
 | Service logs and start-up diagnostics | `.kernel` inside the library, or `~/.local/state/docket` |
 | **What you said to the voice companion, as text** (source install) | `.kernel/voice.jsonl` inside the library, plain text, emptied the next time voice starts |
 | A copy of the database from before an upgrade | `schema-backups` inside the library, removed after 14 days or when you purge a source |
+| **The Gmail sign-in**, once you connect Gmail: the long-lived Google token and the account's address | your desktop keyring (`application=docket`, `purpose=gmail-sign-in`), not a file. It stays until you disconnect in the app or remove your data with `docket-uninstall`. Without a usable keyring it is held in memory only, until Docket closes |
 | Backups you make | wherever you put them; they contain your private content |
 
 Nothing is deleted automatically apart from what the table says. Removing documents, purging sources, deleting conversations

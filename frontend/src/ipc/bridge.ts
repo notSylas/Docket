@@ -1,17 +1,20 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
-import type { DropEvent, LibraryInfo, ShellChanges, ShellSettings, Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Models, Reasoning, SavedModel, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
+import type { DropEvent, LibraryInfo, MailStatus, ShellChanges, ShellSettings, Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Models, Reasoning, SavedModel, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
 
 // The whole surface of the native side, by name. There is deliberately no command that approves.
 export const bridge = {
   status: () => invoke<Status>('status'),
-  conversations: () => invoke<Conversations>('conversations'),
+  /** With `about`, only the chats that hold those words, by title or by what was said. */
+  conversations: (about?: string) => invoke<Conversations>('conversations', { about }),
   openConversation: (id: string) => invoke<Conversation>('conversation_open', { id }),
+  /** The same turns, leaving the current conversation as it is. */
+  readConversation: (id: string) => invoke<Conversation>('conversation_read', { id }),
   newConversation: () => invoke<Conversations>('conversation_new'),
   deleteConversation: (id: string) => invoke<unknown>('conversation_delete', { id }),
-  ask(text: string, conversation: string | null, requestId: string, documents: string[], onEvent: (e: TurnEvent) => void) {
+  ask(text: string, conversation: string | null, requestId: string, documents: string[], mail: boolean, onEvent: (e: TurnEvent) => void) {
     const channel = new Channel<TurnEvent>();
     channel.onmessage = onEvent;
-    return invoke<void>('ask', { text, conversation, requestId, documents, onEvent: channel });
+    return invoke<void>('ask', { text, conversation, requestId, documents, source: mail ? 'mail' : null, onEvent: channel });
   },
   cancel: (requestId: string) => invoke<unknown>('cancel', { requestId }),
   /** What is ticked in a conversation, so that a spoken question keeps to it too. */
@@ -57,6 +60,12 @@ export const bridge = {
   libraryOpen: () => invoke<void>('library_open'),
   shellSettings: () => invoke<ShellSettings>('shell_settings'),
   saveShellSettings: (changes: ShellChanges) => invoke<ShellSettings>('shell_settings_save', { changes }),
+  mail: () => invoke<MailStatus>('mail_status'),
+  /** Opens Google's sign-in page in the person's browser. The address never reaches this page. */
+  connectGmail: () => invoke<void>('mail_connect'),
+  /** Stops the sign-in open in the browser; the account and a saved sign-in are not touched. */
+  cancelGmail: () => invoke<MailStatus>('mail_cancel'),
+  disconnectGmail: () => invoke<MailStatus>('mail_disconnect'),
   activity: () => invoke<Activity>('activity'),
   cancelWork: (id: string) => invoke<unknown>('work_cancel', { id }),
   dismissNotice: (id: string) => invoke<unknown>('notice_dismiss', { id }),

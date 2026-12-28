@@ -324,3 +324,82 @@ async fn a_weekly_report_is_prepared_on_schedule_and_written_only_after_approval
         .unwrap_or_else(|| panic!("{work}"));
     assert_eq!(tasks.len(), 1, "{work}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_loose_memory_match_never_replaces_a_search_of_the_documents() {
+    let mut w = World::start_workspace().await;
+    keep(&w, "c1", "the Atlas database migration is on 4 March").await;
+    let addr = fake_embedder().await;
+    restart_with(&mut w, move |k| {
+        k.embed = Some(docketd::kernel::embed::Embedder {
+            addr,
+            name: "fake".into(),
+        })
+    })
+    .await;
+    // close in meaning to the saved fact, under none of its words
+    let asked = "What happens when tenants switch over late?";
+    let reading = json!({"gist": "g", "goal": "ask_documents", "item": "", "property": "", "replaces": false, "text": asked, "value": ""});
+    let r = w.ask_ws("c2", asked, reading).await;
+    assert_eq!(w.asked().len(), 1, "{r}");
+    assert!(!text(&r).contains("4 March"), "{r}");
+    // what was saved under these words is still answered from memory, as before
+    let r = w
+        .say(
+            "c3",
+            "what do you remember about the Atlas database migration?",
+        )
+        .await;
+    assert!(text(&r).contains("4 March"), "{r}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reply_about_what_the_documents_hold_is_searched_for_first() {
+    let w = World::start_workspace().await;
+    let said = "Your imported documents cover marina rules and contracts, but none of them list what welding needs.";
+    let reading = json!({"gist": "g", "goal": "chat", "item": "", "property": "", "replaces": false, "text": said, "value": ""});
+    let r = w
+        .ask_ws(
+            "c1",
+            "What do I need before I start welding on my yacht?",
+            reading,
+        )
+        .await;
+    assert_eq!(w.asked().len(), 1, "{r}");
+    assert!(!text(&r).contains("none of them"), "{r}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_question_about_what_we_kept_is_not_turned_into_a_document_search() {
+    let mut w = World::start_workspace().await;
+    keep(&w, "c1", "the Atlas database migration is on 4 March").await;
+    let addr = fake_embedder().await;
+    restart_with(&mut w, move |k| {
+        k.embed = Some(docketd::kernel::embed::Embedder {
+            addr,
+            name: "fake".into(),
+        });
+        k.search_first = true;
+    })
+    .await;
+    // "our", "we" and "us" say it is about what was kept, though the words match it by meaning only; the lease's "tenants"
+    // and "notice" are enough for the documents to bear on it
+    for (conv, asked) in [
+        ("c2", "What happens when our tenants switch over late without notice?"),
+        ("c3", "When tenants switch over late without notice, what do we do?"),
+        ("c4", "What tells us when tenants switch over late without notice?"),
+    ] {
+        let reading = json!({"gist": "g", "goal": "chat", "item": "", "property": "", "replaces": false, "text": "Let me think.", "value": ""});
+        let r = w.ask_ws(conv, asked, reading).await;
+        assert_eq!(w.asked().len(), 0, "{asked}: {r}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_message_that_asks_nothing_is_not_turned_into_a_search_by_its_reply() {
+    let w = World::start_workspace().await;
+    let said = "Your files do not mention anything about that.";
+    let reading = json!({"gist": "g", "goal": "chat", "item": "", "property": "", "replaces": false, "text": said, "value": ""});
+    let r = w.ask_ws("c1", "Thanks, that is all for today.", reading).await;
+    assert_eq!(w.asked().len(), 0, "{r}");
+}

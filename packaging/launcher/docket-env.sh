@@ -10,6 +10,7 @@
 #   DOCKET_REASONING         auto (default), off, low, medium or high
 #   DOCKET_ALLOW_REMOTE_PLANNER=true   with DOCKET_ALLOW_REMOTE_INFERENCE, the conversation planner may use a remote server too
 #   DOCKET_CONFIG_FILE       another settings file than <config>/docket/provider.env
+#   <config>/docket/gmail-client.json   your own Google OAuth desktop client for Gmail (else <prefix>/share/gmail-client.json)
 #   DOCKET_QUERY_EXECUTION   who answers document questions: rust (default), the service itself, or python, the worker.
 #                            With rust, DOCKET_WORKER_LIFECYCLE defaults to on_demand: no worker runs until needed
 #   DOCKET_SHARED_DAEMON=1   start the service for the whole session and leave it running when the window closes
@@ -124,6 +125,17 @@ docket_kernel_env() {
     export DOCKET_KERNEL_EMBED_ADDR="$DOCKET_KERNEL_MODEL_ADDR"
   fi
   docket_apply_kernel_settings
+  # Gmail, read only, is offered when there is a Google OAuth desktop client file: the one already named, the person's
+  # own, else the publisher's in the package. Not in the core profile, and a test run takes neither file nor keyring.
+  if [ "${DOCKET_PROFILE:-full}" != core ] && [ "${DOCKET_ISOLATED:-}" != 1 ] && [ -z "${DOCKET_GMAIL_CLIENT:-}" ]; then
+    local f
+    for f in "$CONFIG_DIR/gmail-client.json" "$PREFIX/share/gmail-client.json"; do
+      [ -f "$f" ] && { export DOCKET_GMAIL_CLIENT="$f"; break; }
+    done
+  fi
+  if [ -n "${DOCKET_GMAIL_CLIENT:-}" ] && [ "${DOCKET_ISOLATED:-}" != 1 ]; then
+    export DOCKET_GMAIL_KEYRING_CMD="${DOCKET_GMAIL_KEYRING_CMD:-docket-record-key --gmail}"
+  fi
   # Encryption of conversations, memory, reminders and records is opt-in (docket-provider encrypt on) and stays on once used.
   if [ -f "$DOCKET_DATA_DIR/kernel/vault.check" ]; then export DOCKET_KERNEL_KEY_CMD="docket-record-key --existing"
   elif [ "${DOCKET_ENCRYPT:-}" = 1 ]; then export DOCKET_KERNEL_KEY_CMD="docket-record-key"; fi

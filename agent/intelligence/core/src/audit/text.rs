@@ -159,6 +159,58 @@ pub(crate) fn in_evidence_spelling(line: &str, evidence: &[&str]) -> String {
         .into_owned()
 }
 
+/// A line without the figures that are part of a name a cited passage's heading prints: "25 tonne mobile crane" under
+/// "25 Tonne Mobile Crane". Only the whole name counts, a number followed by at least two words of it; never a number
+/// with one word, a word that would make it a quantity of time, money or share, or a question asking for that quantity.
+pub(crate) fn without_heading_names(line: &str, headings: &[&str], question: &str) -> String {
+    let named = re!(r"(?<![\w.,$£€₹-])(\d+)[\s-]([A-Za-z]{2,}(?:[\s-][A-Za-z]{2,})+)");
+    let measure = re!(
+        r"(?i)^(?:days?|weeks?|months?|years?|hours?|minutes?|percent|per|pct|gbp|usd|eur|inr|pounds?|dollars?|euros?|rupees?|pence|thousand|million|billion|lakhs?|crores?|to|and|or|of|in|on|at|from|for)$"
+    );
+    let mut out = line.to_string();
+    for found in headings.iter().flat_map(|h| captures(named, h)) {
+        let words: Vec<&str> = found[2]
+            .split(|c: char| c == '-' || c.is_whitespace())
+            .collect();
+        if is_match(measure, words[0]) {
+            continue;
+        }
+        let name = compile(&format!(
+            r"(?i)(?<![\w.,$£€₹-]){}([\s-]{})(?![\w])",
+            &found[1],
+            words.join(r"[\s-]+")
+        ));
+        if asks_quantity(&replace(&name, question, " "), &words) {
+            continue;
+        }
+        out = replace(&name, &out, "$1");
+    }
+    out
+}
+
+/// Whether the question asks how much there is of what a name counts: it says the word after the number ("tonnes",
+/// "tonnage"), asks for a size, or asks how many of any word of the name.
+fn asks_quantity(question: &str, name: &[&str]) -> bool {
+    let asked = words(question);
+    if (question.to_lowercase().contains("how many")
+        || question.to_lowercase().contains("number of"))
+        && name
+            .iter()
+            .any(|n| asked.iter().any(|w| stem(w) == stem(&n.to_lowercase())))
+    {
+        return true;
+    }
+    let unit = stem(&name[0].to_lowercase());
+    let start = if unit.len() > 4 {
+        &unit[..unit.len() - 1]
+    } else {
+        &unit
+    };
+    asked.iter().any(|w| {
+        w.starts_with(start) || one_of(w, "capacity weight load size rating heavy big long")
+    })
+}
+
 /// "three months" as "3 months" and "5 per cent" as "5%".
 fn canonical_words(text: &str) -> String {
     let text = re!(
