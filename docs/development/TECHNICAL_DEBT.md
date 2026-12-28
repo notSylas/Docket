@@ -170,3 +170,14 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
   whole-term price can be shown, labelled. Its wording rules were widened on the sets they are measured on.
 - Not shown for planned steps, background tasks, the direct `/v1/ask` answer text (legacy window) or table-route refusals.
 - Rust only; the Python fallback still refuses.
+
+## Plugins integration (29 December 2026)
+- `cargo test -p docketd --test kernel` in a fresh worktree fails 29 cases, the same as on the base commit, because three
+  local environments are not in Git: `browser/.venv` (without it 29 fail; with it 14), `computer-control/visual/vendor`
+  (Xvfb; 8) and `agent/python/.venv` (OCR; 2). The last two are the isolated-display `nexus` cases listed above. The tests
+  should say which environment is missing instead of failing in the product path.
+- A question naming something that is in no row ("total for the crane" on an invoice with no crane) can still be offered a
+  sum over every row.
+- Part of a row name picks the row only where it is two or more words or the name's last word, so "thimbles" for "Thimble
+  pack" is now asked back.
+- A mail question that asks something back is answered through ordinary routing unless Gmail is named again.
