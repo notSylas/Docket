@@ -1258,6 +1258,13 @@ fn partly_named(
         .collect::<Vec<_>>()
         .join(" ");
     let why = format!("{said:?} names only part of the rows; name the row as the file prints it");
+    // A word the question holds besides these may say something else about the rows, so nothing is picked for it.
+    if unknown
+        .iter()
+        .any(|i| !part.contains(i) && !only_says_listed(&asked[*i]))
+    {
+        return Err(why);
+    }
     let (&[row], true, true) = (&meant[..], values.is_empty(), periods.is_empty()) else {
         return Err(why);
     };
@@ -1268,6 +1275,15 @@ fn partly_named(
     }) else {
         return Err(why);
     };
+    // One word picks a row only where it is what the row is, not a word describing it ("order" in "Order handling").
+    if part.len() == 1
+        && !same(
+            &head(&words(cell(&view.table.rows[row], column))),
+            &asked[part[0]],
+        )
+    {
+        return Err(why);
+    }
     values.push(Named {
         at: part[0],
         column,
@@ -1277,6 +1293,36 @@ fn partly_named(
         summed: false,
     });
     Ok(values)
+}
+
+/// Words that say a row is on the document and nothing about which rows are meant. "paid", "delivered" or "returned"
+/// could be a condition, so they are not among them.
+fn only_says_listed(word: &str) -> bool {
+    matches!(
+        word,
+        "billed"
+            | "invoiced"
+            | "charged"
+            | "listed"
+            | "ordered"
+            | "shown"
+            | "recorded"
+            | "stated"
+            | "invoice"
+            | "document"
+            | "file"
+            | "table"
+            | "sheet"
+    )
+}
+
+/// What a row name names: its last word before any size ("strop" in "Lifting strop 6 m").
+fn head(name: &[String]) -> String {
+    name.iter()
+        .take_while(|w| !w.chars().any(|c| c.is_ascii_digit()))
+        .last()
+        .cloned()
+        .unwrap_or_default()
 }
 
 /// The rows the named values and periods select: any of the values of one column, and all columns together.

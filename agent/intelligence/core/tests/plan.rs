@@ -661,3 +661,38 @@ fn part_of_a_row_name_never_offers_a_figure_over_every_row() {
         assert_eq!(kind(question, &t), "clarify", "{question}");
     }
 }
+
+#[test]
+fn one_word_of_a_row_name_does_not_pick_the_row_while_other_words_are_unread() {
+    let costs = [table(
+        "costs.csv",
+        "Item|Quantity|Value GBP|Cost GBP
+         Order handling|1|40|30
+         Site clearance|2|900|700
+         Thimble pack|5|55|40",
+    )];
+    for question in [
+        "What is the total order value?",
+        "What is the total site cost?",
+        "What is the total besides thimbles?",
+        "What is the total minus thimbles?",
+        "What is the total ignoring thimbles?",
+        "What is the total omitting thimbles?",
+        "What is the total leaving out thimbles?",
+        "What is the total quantity besides thimbles?",
+    ] {
+        let decision = decide(question, &costs);
+        assert!(
+            matches!(
+                decision,
+                Decision::Clarify(_) | Decision::Unsupported(_) | Decision::NotApplicable
+            ),
+            "{question}: {decision:?}"
+        );
+    }
+    // a whole row name after an exclusion word still leaves that row out
+    for word in ["besides", "minus", "ignoring", "omitting", "leaving out"] {
+        let question = format!("What is the total quantity {word} thimble pack?");
+        assert_eq!(value(&question, &costs[0]), "3", "{question}");
+    }
+}
