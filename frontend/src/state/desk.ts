@@ -53,18 +53,18 @@ type Troubled = Stamped & { abstentionReason?: string | null; violations?: strin
 export function troubleFor(t: Troubled): Trouble | null {
   if (!t.done || isUnverified(t)) return null;
   const o = t.outcome ?? '';
-  if (t.status === 'cancelled' || o === 'cancelled') return { title: 'Stopped.', didNot: 'No answer was given.', steps: ['retry', 'edit'] };
-  if (t.status === 'denied' || o === 'authorization_failure') return { title: 'I’m not allowed to do that.', didNot: 'It was not done.', steps: ['edit'] };
-  if (t.status === 'busy') return { title: 'Kivon was busy.', didNot: 'Your question was not run.', steps: ['retry'] };
-  if (t.status === 'budget_exhausted') return { title: 'The model allowance is used up.', didNot: 'Your question was not run.', steps: ['edit'] };
-  if (t.status === 'failed' || o === 'infrastructure_failure') return { title: 'I couldn’t finish that.', didNot: 'No answer was given.', steps: ['retry', 'edit'] };
-  if (o === 'unsupported_operation') return { title: 'I can’t do that.', didNot: 'Nothing was calculated.', steps: ['edit'] };
-  if (t.status === 'needs_clarification' || o === 'clarification_required') return { title: 'I need to know which you mean.', didNot: 'Nothing was answered yet.', steps: ['reply'] };
-  if (t.violations?.includes('source_conflict')) return { title: 'Your files disagree.', didNot: 'I have not decided which one is right.', steps: ['edit'] };
+  if (t.status === 'cancelled' || o === 'cancelled') return { title: 'Stopped', didNot: 'No answer was given.', steps: ['retry', 'edit'] };
+  if (t.status === 'denied' || o === 'authorization_failure') return { title: 'Not permitted', didNot: 'It was not done.', steps: ['edit'] };
+  if (t.status === 'busy') return { title: 'Kivon was busy', didNot: 'Your question was not run.', steps: ['retry'] };
+  if (t.status === 'budget_exhausted') return { title: 'Model allowance used up', didNot: 'Your question was not run.', steps: ['edit'] };
+  if (t.status === 'failed' || o === 'infrastructure_failure') return { title: 'Could not complete the question', didNot: 'No answer was given.', steps: ['retry', 'edit'] };
+  if (o === 'unsupported_operation') return { title: 'Operation not supported', didNot: 'Nothing was calculated.', steps: ['edit'] };
+  if (t.status === 'needs_clarification' || o === 'clarification_required') return { title: 'Clarification needed', didNot: 'Nothing is answered until you reply.', steps: ['reply'] };
+  if (t.violations?.includes('source_conflict')) return { title: 'Your documents disagree', didNot: 'Kivon has not decided which one is right.', steps: ['edit'] };
   if (t.status === 'abstained' || o === 'insufficient_evidence') {
     return t.abstentionReason === 'NO_EVIDENCE'
-      ? { title: 'I didn’t find that in your files.', didNot: 'I have not guessed.', steps: ['library', 'edit'] }
-      : { title: 'I can’t back an answer up.', didNot: t.citations?.length ? 'No answer was given. Judge the passages yourself.' : 'No answer was given.', steps: ['edit'] };
+      ? { title: 'Not found in your documents', didNot: 'No answer was given, and nothing was guessed.', steps: ['library', 'edit'] }
+      : { title: 'Not enough evidence to answer', didNot: t.citations?.length ? 'No answer was given. Judge the passages yourself.' : 'No answer was given.', steps: ['edit'] };
   }
   return null;
 }
@@ -213,4 +213,16 @@ export function locate(answer: string, question: string, passage: string): Found
   // Several quoted sentences, here or in another source, do not say which one answers.
   const several = spans.length > 1 || lines.filter(l => /[.!?]["”’)]?\s*$/.test(l)).length > 1;
   return { spans, quote: several ? '' : hits.find(h => h.quote)?.quote ?? '' };
+}
+
+/** For a refusal, in two lines: what the service returned, and what it did not. Only for turns it declined to answer. */
+export function findings(t: Troubled & { citations: { source_display_name: string }[] }): { found: string; missing: string } | null {
+  if (!t.done || isUnverified(t) || !(t.status === 'abstained' || t.outcome === 'insufficient_evidence')) return null;
+  if (t.outcome === 'unsupported_operation') return null;
+  const names = [...new Set(t.citations.map(c => c.source_display_name))];
+  const passages = t.citations.length === 1 ? '1 related passage' : `${t.citations.length} related passages`;
+  return {
+    found: names.length ? `${passages}, from ${names.join(', ')}` : t.abstentionReason === 'NO_EVIDENCE' ? 'Nothing relevant in the documents searched' : 'No passage was returned',
+    missing: 'Support for an answer to this question',
+  };
 }

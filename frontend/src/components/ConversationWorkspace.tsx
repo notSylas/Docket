@@ -1,6 +1,9 @@
 // The desk: one question and its answer on the left, what it was taken from (or what waits for approval) on the right.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { isUnverified, stampFor, troubleFor, type Stamp, type Step } from '../state/desk.ts';
+import { findings, isUnverified, stampFor, troubleFor, type Stamp, type Step } from '../state/desk.ts';
+import { calculation } from '../state/calc.ts';
+import { Calculation } from './Calculation.tsx';
+import { Unverified } from './Unverified.tsx';
 import { citationNotes, statusLabel, type Turn } from '../state/store.ts';
 import { friendlyWhen } from '../state/when.ts';
 import type { ActionView, Proposal } from '../ipc/contract.ts';
@@ -50,7 +53,7 @@ function LookupOffer({ label, onLookup }: { label: string; onLookup: (always: bo
   );
 }
 
-const SIGNS: Record<Stamp['tone'], string> = { ok: '✓', plain: '•', caution: '!', bad: '✕' };
+const SIGNS: Record<Stamp['tone'], string> = { ok: '✓', plain: 'i', caution: '!', bad: '✕' };
 export const StampMark = ({ stamp }: { stamp: Stamp }) => <p className={`stamp ${stamp.tone}`}><span aria-hidden="true">{SIGNS[stamp.tone]}</span>{stamp.text}</p>;
 
 function Working({ turn, onStop }: { turn: Turn; onStop: () => void }) {
@@ -124,6 +127,9 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
     reply: <button key="reply" onClick={onReply}>Reply</button>,
     library: <button key="library" onClick={onLibrary}>Add a document</button>,
   };
+  const short = turn ? findings(turn) : null;
+  // A calculation the service worded itself is laid out as a table; anything else is shown as written.
+  const parts = turn?.done && !unverified && !trouble && turn.answer ? calculation(turn.answer) : null;
   const announce = turn && arrived ? [trouble?.title, stamp?.text, turn.answer || statusLabel(turn)].filter(Boolean).join('. ') : '';
 
   return (
@@ -136,13 +142,17 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
             <p className="said" title={turn.at ? friendlyWhen(turn.at) : undefined}>{turn.question}</p>
             <h3 className="sr-only">Kivon answered</h3>
             {!turn.done && <Working turn={turn} onStop={onStop} />}
+            {/* How it is known comes before what is said. */}
+            {stamp && <StampMark stamp={stamp} />}
             {trouble && <><h2 className={`headline ${stamp?.tone ?? ''}`}>{trouble.title}</h2><p className="under">{trouble.didNot}</p></>}
+            {short && <dl className="findings"><div><dt>Found</dt><dd>{short.found}</dd></div><div><dt>Not found</dt><dd>{short.missing}</dd></div></dl>}
             {turn.answer && !onCard && (
               <div className={`said-answer ${trouble ? 'under' : size}`}>
-                <Answer text={turn.answer} arriving={arrived} failed={turn.outcome === 'infrastructure_failure'} quote={mark ? quote : ''} />
+                {unverified ? <Unverified text={turn.answer} arriving={arrived} />
+                  : parts ? <Calculation parts={parts} />
+                    : <Answer text={turn.answer} arriving={arrived} failed={turn.outcome === 'infrastructure_failure'} quote={mark ? quote : ''} />}
               </div>
             )}
-            {stamp && <StampMark stamp={stamp} />}
             {!onCard && !turn.lookupOff && !trouble && !unverified && statusLabel(turn) !== '' && <p className="status" data-outcome={turn.outcome ?? ''}>{statusLabel(turn)}</p>}
             {unverified && <p className="status">Kivon did not check this result. Compare it with the passages before you use it.</p>}
             {turn.details.length > 0 && <ul className="details">{turn.details.map(line => <li key={line}>{line}</li>)}</ul>}

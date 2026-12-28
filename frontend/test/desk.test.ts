@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { locate, stampFor, troubleFor, UNVERIFIED_LABEL } from '../src/state/desk.ts';
+import { findings, locate, stampFor, troubleFor, UNVERIFIED_LABEL } from '../src/state/desk.ts';
 
 const lease = 'The lease starts in March. The monthly rent is 1,450 pounds, due on the first of each month. The deposit is 2,900 pounds.';
 const found = (answer: string, passage = lease, question = 'How much is the rent?') => {
@@ -69,13 +69,22 @@ test('each failure the service reports has its own screen, and a good answer has
   const title = (over: object) => troubleFor(turn(over))?.title;
   assert.equal(title({}), undefined);
   assert.equal(title({ outcome: 'partial' }), undefined);
-  assert.match(title({ status: 'abstained', outcome: 'insufficient_evidence', abstentionReason: 'NO_EVIDENCE' })!, /didn’t find/);
-  assert.match(title({ status: 'abstained', outcome: 'insufficient_evidence' })!, /back an answer up/);
+  assert.match(title({ status: 'abstained', outcome: 'insufficient_evidence', abstentionReason: 'NO_EVIDENCE' })!, /Not found/);
+  assert.match(title({ status: 'abstained', outcome: 'insufficient_evidence' })!, /Not enough evidence/);
   assert.match(title({ outcome: 'partial', violations: ['source_conflict'] })!, /disagree/);
-  assert.match(title({ status: 'needs_clarification', outcome: null })!, /which you mean/);
-  assert.match(title({ status: 'denied', outcome: null })!, /not allowed/);
-  assert.match(title({ status: 'failed', outcome: 'infrastructure_failure' })!, /couldn’t finish/);
+  assert.match(title({ status: 'needs_clarification', outcome: null })!, /Clarification/);
+  assert.match(title({ status: 'denied', outcome: null })!, /Not permitted/);
+  assert.match(title({ status: 'failed', outcome: 'infrastructure_failure' })!, /Could not complete/);
   assert.match(title({ status: 'cancelled', outcome: 'cancelled' })!, /Stopped/);
-  assert.match(title({ outcome: 'unsupported_operation', status: 'abstained' })!, /can’t do that/);
+  assert.match(title({ outcome: 'unsupported_operation', status: 'abstained' })!, /not supported/);
   assert.equal(title({ grounding: 'unverified', outcome: 'unverified_calculation' }), undefined);
+});
+
+test('a refusal names only what the service returned', () => {
+  const no = { status: 'abstained', outcome: 'insufficient_evidence' };
+  assert.equal(findings(turn({ ...no, abstentionReason: 'NO_EVIDENCE', citations: [] }))?.found, 'Nothing relevant in the documents searched');
+  assert.equal(findings(turn({ ...no, citations: [] }))?.found, 'No passage was returned');
+  assert.equal(findings(turn(no))?.found, '1 related passage, from a.md');
+  assert.equal(findings(turn({})), null);
+  assert.equal(findings(turn({ ...no, grounding: 'unverified' })), null);
 });

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { isAmount } from '../state/calc.ts';
 import { blocks, spans } from './markdown.ts';
 
 /** An answer. `quote` is the words of it that were found in a source: they are underlined, and the thread starts there.
@@ -28,12 +29,16 @@ export function Answer({ text, arriving, failed, quote }: { text: string; arrivi
           case 'list': return b.start === null
             ? <ul key={i}>{b.items.map((t, n) => <li key={n}>{line(t)}</li>)}</ul>
             : <ol key={i} start={b.start}>{b.items.map((t, n) => <li key={n}>{line(t)}</li>)}</ol>;
-          case 'table': return (
-            <div key={i} className="tablewrap" tabIndex={0} role="region" aria-label="Table"><table>
-              <thead><tr>{b.head.map((c, n) => <th key={n}>{line(c)}</th>)}</tr></thead>
-              <tbody>{b.rows.map((r, n) => <tr key={n}>{r.map((c, m) => <td key={m}>{line(c)}</td>)}</tr>)}</tbody>
-            </table></div>
-          );
+          case 'table': {
+            const amounts = b.head.map((_, n) => b.rows.some(r => r[n]) && b.rows.every(r => !r[n] || isAmount(r[n])));
+            const at = (n: number) => (amounts[n] ? 'num' : undefined);
+            return (
+              <div key={i} className="tablewrap" tabIndex={0} role="region" aria-label="Table"><table className="data">
+                <thead><tr>{b.head.map((c, n) => <th key={n} scope="col" className={at(n)}>{line(c)}</th>)}</tr></thead>
+                <tbody>{b.rows.map((r, n) => <tr key={n}>{r.map((c, m) => <td key={m} className={at(m)}>{line(c)}</td>)}</tr>)}</tbody>
+              </table></div>
+            );
+          }
         }
       })}
     </div>

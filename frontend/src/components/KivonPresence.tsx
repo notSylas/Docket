@@ -3,17 +3,17 @@ import { Elapsed } from './Elapsed.tsx';
 
 /** What Kivon is doing, in words: a short name, a headline for the empty desk and what to know about it. */
 export const WORDS: Record<OrbState, [string, string, string]> = {
-  idle: ['Ready', 'What do you need?', 'Ask about your files, your mail or a task.'],
-  listening: ['Listening', 'I’m listening.', 'Speak. It sends by itself when you pause.'],
-  hearing: ['Listening', 'I can hear you.', 'It sends by itself when you pause.'],
-  transcribing: ['Writing it down', 'Writing down what you said.', 'This happens on this computer.'],
-  error: ['Microphone problem', 'I can’t hear you.', 'Nothing you say is being taken. Check the microphone under Settings, Voice & audio. Typing still works.'],
-  thinking: ['Working', 'Working on it.', 'You can stop at any time.'],
-  speaking: ['Speaking', 'Answering.', 'Press Esc or the microphone to interrupt.'],
-  interrupted: ['Stopped', 'Stopped.', 'Ready for your next request.'],
-  unavailable: ['Not connected', 'Kivon is not running.', 'Nothing can be asked until it is. This window connects by itself.'],
-  connecting: ['Starting', 'Starting Kivon…', 'This takes a few seconds.'],
-  starting: ['Getting voice ready', 'Getting voice ready…', 'The speech models are loading. Not listening yet. Typing works meanwhile.'],
+  idle: ['Ready', 'Ask about your documents', 'An answer from your files shows the passage it came from.'],
+  listening: ['Listening', 'Listening', 'Speak. It sends by itself when you pause.'],
+  hearing: ['Listening', 'Hearing you', 'It sends by itself when you pause.'],
+  transcribing: ['Writing it down', 'Writing down what you said', 'This happens on this computer.'],
+  error: ['Microphone problem', 'Microphone problem', 'Nothing you say is being taken. Check the microphone under Settings, Voice & audio. Typing still works.'],
+  thinking: ['Working', 'Working', 'You can stop at any time.'],
+  speaking: ['Speaking', 'Answering', 'Press Esc or the microphone to interrupt.'],
+  interrupted: ['Stopped', 'Stopped', 'Ready for your next request.'],
+  unavailable: ['Not connected', 'Kivon is not running', 'Nothing can be asked until it is. This window connects by itself.'],
+  connecting: ['Starting', 'Starting Kivon', 'This takes a few seconds.'],
+  starting: ['Getting voice ready', 'Getting voice ready', 'The speech models are loading. Not listening yet. Typing works meanwhile.'],
 };
 
 export interface Suggestion { label: string; run: () => void }
@@ -27,7 +27,7 @@ export function KivonPresence({ mode, partial, suggestions, since, library, noMo
   if (mode === 'idle' && noModel) {
     return (
       <>
-        <h1 className="headline">I can’t answer right now.</h1>
+        <h1 className="headline">No model available</h1>
         <p className="under">Nothing can be asked until a model is available. Your files are safe and you can still open them.</p>
         <div className="next"><button onClick={onLibrary}>Open the Library</button></div>
       </>
@@ -37,7 +37,7 @@ export function KivonPresence({ mode, partial, suggestions, since, library, noMo
     const { done, total } = library.reading;
     return (
       <>
-        <h1 className="headline">Still reading your files.</h1>
+        <h1 className="headline">Reading your files</h1>
         <p className="under">{total ? `${done} of ${total} done. ` : ''}You can ask now, but answers may miss what is not read yet.</p>
         {total > 0 && <progress className="reading" max={total} value={done} aria-label="Files read" />}
       </>
@@ -46,7 +46,7 @@ export function KivonPresence({ mode, partial, suggestions, since, library, noMo
   if (mode === 'idle' && library.empty) {
     return (
       <>
-        <h1 className="headline">There’s nothing to search yet.</h1>
+        <h1 className="headline">No documents yet</h1>
         <p className="under">Add files or a folder and Kivon reads them on this computer. You can also drag them onto the window.</p>
         <div className="next">
           <button onClick={() => library.add(false)} disabled={library.choosing}>Add files</button>

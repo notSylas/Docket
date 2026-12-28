@@ -9,11 +9,11 @@ const STATES: Record<string, string> = {
 };
 // How an action ended when it did not simply work. The service's own account of it follows.
 const ENDED_BADLY: Record<string, { tone: 'bad' | 'caution'; title: string; advice: string }> = {
-  failed: { tone: 'bad', title: 'That action failed.', advice: '' },
-  unknown_outcome: { tone: 'bad', title: 'I don’t know if it happened.', advice: 'Check where it would have gone before asking again, so that it is not done twice.' },
-  denied: { tone: 'bad', title: 'Not permitted.', advice: 'It was not done.' },
-  expired: { tone: 'caution', title: 'The approval ran out.', advice: 'It was not done. Ask again if you still want it.' },
-  invalidated: { tone: 'caution', title: 'Something changed, so it is no longer valid.', advice: 'Ask again to see it as it is now.' },
+  failed: { tone: 'bad', title: 'Action failed', advice: '' },
+  unknown_outcome: { tone: 'bad', title: 'Outcome unknown', advice: 'Check where it would have gone before asking again, so that it is not done twice.' },
+  denied: { tone: 'bad', title: 'Not permitted', advice: 'It was not done.' },
+  expired: { tone: 'caution', title: 'Approval expired', advice: 'It was not done. Ask again if you still want it.' },
+  invalidated: { tone: 'caution', title: 'No longer valid: something changed', advice: 'Ask again to see it as it is now.' },
 };
 
 export function ActionPreview({ action, confirmation }: { action: ActionView; confirmation: Confirmation }) {

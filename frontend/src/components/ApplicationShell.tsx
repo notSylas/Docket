@@ -4,6 +4,7 @@ import type { Activity, Conversations, Readiness, Status } from '../ipc/contract
 import { initial, lookupUnavailable, orbState, reduce, type Panel } from '../state/store.ts';
 import { voiceTrouble } from '../state/voice.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
+import { ConnectionsPanel } from './ConnectionsPanel.tsx';
 import { ConversationComposer, type Draft } from './ConversationComposer.tsx';
 import { Desk, PastQuestions } from './ConversationWorkspace.tsx';
 import { EvidencePanel } from './EvidencePanel.tsx';
@@ -29,7 +30,7 @@ import { Welcome } from './Welcome.tsx';
 
 const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
   conversation: ['Conversation', 'With Kivon, on this computer'], history: ['Conversations', 'Saved on this computer'],
-  library: ['Library', 'Your documents'], activity: ['Activity', 'Reminders, approvals and tasks'],
+  library: ['Library', 'Your documents'], connections: ['Connections', 'Accounts Kivon can read'], activity: ['Activity', 'Reminders, approvals and tasks'],
   settings: ['Settings', ''], voice: ['Settings', ''], evidence: ['Source', 'What the answer was taken from'],
 };
 
@@ -405,6 +406,7 @@ export function ApplicationShell() {
           <button onClick={startNew} disabled={!ready || state.busy !== null} data-tip={state.busy !== null ? 'Stop the current answer first' : 'New conversation (Ctrl+N)'} aria-label="New conversation">New</button>
           <button onClick={() => open('history')} aria-current={state.panel === 'history' ? 'page' : undefined} disabled={!ready} data-tip="Earlier conversations (Ctrl+K)">History</button>
           <button onClick={() => open('library')} aria-current={state.panel === 'library' ? 'page' : undefined}>Library</button>
+          <button onClick={() => open('connections')} aria-current={state.panel === 'connections' ? 'page' : undefined}>Connections</button>
           <button onClick={() => open('activity')} aria-label={waiting ? `Activity, ${waiting} waiting` : 'Activity'} aria-current={state.panel === 'activity' ? 'page' : undefined}>Activity{waiting > 0 && <b className="badge">{waiting}</b>}</button>
           <button onClick={() => { setSection('general'); toggle('settings'); }} data-tip="Settings (Ctrl+,)" aria-expanded={settings}>Settings</button>
         </nav>
@@ -449,7 +451,7 @@ export function ApplicationShell() {
             )}
             {failed && <div className="notice-line bad" role="alert"><span>Kivon could not answer what you said. Try again.<details><summary>Details</summary>{failed}</details></span></div>}
             {talk.problem && state.panel !== 'voice' && <div className="notice-line bad" role="alert"><span>{talk.problem}</span></div>}
-            {chatting && mode === 'error' && <div className="notice-line bad" role="alert"><span><b>I can’t hear you.</b> Nothing you say is being taken. Typing still works.</span><button onClick={() => open('voice')}>Voice settings</button></div>}
+            {chatting && mode === 'error' && <div className="notice-line bad" role="alert"><span><b>Microphone problem.</b> Nothing you say is being taken. Typing still works.</span><button onClick={() => open('voice')}>Voice settings</button></div>}
             {welcomed || chatting ? <ModelHelp models={models} busy={state.busy !== null || importing.running} /> : null}
             {state.selected.length > 0 && (
               <div className="scope">
@@ -484,6 +486,7 @@ export function ApplicationShell() {
             {state.panel === 'evidence' && state.evidence && <EvidencePanel {...state.evidence} onChunk={chunkId => dispatch({ type: 'evidence', taskId: state.evidence!.taskId, chunkId, chunks: state.evidence!.chunks })} onBack={() => open('conversation')} />}
             {state.panel === 'history' && <HistoryList history={history} hidden={going} busy={state.busy !== null} onSelect={select} onDelete={forget} />}
             {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} importing={importing} />}
+            {state.panel === 'connections' && <ConnectionsPanel ready={ready} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} onAsk={text => { dispatch({ type: 'panel', panel: '' }); window.setTimeout(() => write(text, 'add'), 0); }} />}
               </div>
             </div>

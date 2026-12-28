@@ -2,7 +2,7 @@
 import type { VoiceActivity } from './voice.ts';
 import type { TurnEvent, TurnRecord, Citation } from '../ipc/contract.ts';
 
-export type Panel = '' | 'conversation' | 'history' | 'library' | 'activity' | 'settings' | 'voice' | 'evidence';
+export type Panel = '' | 'conversation' | 'history' | 'library' | 'connections' | 'activity' | 'settings' | 'voice' | 'evidence';
 export interface Turn {
   requestId: string; question: string; answer: string; status: string; stages: string[];
   citations: Citation[]; taskId: string | null; grounding: string; done: boolean; outcome: string | null;

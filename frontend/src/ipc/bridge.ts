@@ -1,5 +1,5 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
-import type { DropEvent, LibraryInfo, ShellChanges, ShellSettings, Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Models, Reasoning, SavedModel, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
+import type { DropEvent, LibraryInfo, MailStatus, ShellChanges, ShellSettings, Activity, Conversation, Conversations, Documents, Endpoint, Evidence, ImportStatus, Models, Reasoning, SavedModel, Readiness, Status, VoiceCommand, VoiceDiagnosis, VoiceState, VoiceTestEvent, TurnEvent } from './contract.ts';
 
 // The whole surface of the native side, by name. There is deliberately no command that approves.
 export const bridge = {
@@ -57,6 +57,10 @@ export const bridge = {
   libraryOpen: () => invoke<void>('library_open'),
   shellSettings: () => invoke<ShellSettings>('shell_settings'),
   saveShellSettings: (changes: ShellChanges) => invoke<ShellSettings>('shell_settings_save', { changes }),
+  mail: () => invoke<MailStatus>('mail_status'),
+  /** Opens Google's sign-in page in the person's browser. The address never reaches this page. */
+  connectGmail: () => invoke<void>('mail_connect'),
+  disconnectGmail: () => invoke<MailStatus>('mail_disconnect'),
   activity: () => invoke<Activity>('activity'),
   cancelWork: (id: string) => invoke<unknown>('work_cancel', { id }),
   dismissNotice: (id: string) => invoke<unknown>('notice_dismiss', { id }),

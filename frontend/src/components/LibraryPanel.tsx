@@ -88,18 +88,23 @@ export function LibraryPanel({ ready, busy, selected, importing, onChoose, onLis
           {busy && ' Remove is available when the current answer is finished.'}
         </p>
       </>}
-      {visible.slice(0, most).map(d => {
-        const ticked = selected.some(c => c.id === d.document_id);
-        return (
-          <div className="item" key={d.document_id}>
-            <div className="row">
-              <label className="choose"><input type="checkbox" checked={ticked} disabled={full && !ticked} onChange={() => onChoose({ id: d.document_id, name: d.name })} /><strong>{d.name}</strong></label>
-              <button className="secondary" aria-label={`Remove ${d.name}`} disabled={!ready || busy || removing !== ''} onClick={() => remove(d.document_id)}>{removing === d.document_id ? 'Removing…' : 'Remove…'}</button>
-            </div>
-            <p>{typeName(d.file_type)} · {d.source_name}</p>
-          </div>
-        );
-      })}
+      {visible.length > 0 && (
+        <table className="data documents">
+          <thead><tr><th scope="col"><span className="sr-only">Ask only about</span></th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Added from</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
+          <tbody>{visible.slice(0, most).map(d => {
+            const ticked = selected.some(c => c.id === d.document_id);
+            return (
+              <tr key={d.document_id} className={ticked ? 'ticked' : undefined}>
+                <td className="tick"><label><input type="checkbox" aria-label={`Ask only about ${d.name}`} checked={ticked} disabled={full && !ticked} onChange={() => onChoose({ id: d.document_id, name: d.name })} /></label></td>
+                <td className="docname">{d.name}</td>
+                <td className="kind">{typeName(d.file_type)}</td>
+                <td className="kind">{d.source_name}</td>
+                <td className="num"><button className="secondary" aria-label={`Remove ${d.name}`} disabled={!ready || busy || removing !== ''} onClick={() => remove(d.document_id)}>{removing === d.document_id ? 'Removing…' : 'Remove…'}</button></td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      )}
       {list && list.documents.length > 0 && !visible.length && <p className="empty item">Nothing matches “{search}”.</p>}
       {visible.length > most && <div className="buttons"><button className="secondary" onClick={() => setMost(m => m + PAGE)}>Show more ({visible.length - most} left)</button></div>}
       {list && list.total > list.documents.length && <p className="small" role="status">Read {list.documents.length} of {list.total} documents so far.</p>}

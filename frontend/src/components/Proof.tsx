@@ -5,7 +5,8 @@ import { bridge } from '../ipc/bridge.ts';
 import type { Citation, Evidence, Passage } from '../ipc/contract.ts';
 import { locate, type Found } from '../state/desk.ts';
 import { citationNames, type Turn } from '../state/store.ts';
-import { present } from './passage.ts';
+import { present, tableRows } from './passage.ts';
+import { isAmount } from '../state/calc.ts';
 import { CopyButton } from './ConversationWorkspace.tsx';
 
 /** Text with the located sentences marked. */
@@ -17,6 +18,24 @@ export function Marked({ text, found }: { text: string; found: Found | null }) {
     end = s.to;
     return <Fragment key={s.from}>{before}<mark>{text.slice(s.from, s.to)}</mark></Fragment>;
   })}{text.slice(end)}</>;
+}
+
+/** One stored passage: rows of cells as a table, anything else as written. A row the answer was found in is marked. */
+function Text({ text, found }: { text: string; found: Found | null }) {
+  const rows = tableRows(text);
+  if (!rows) return <p className="passage"><Marked text={text} found={found} /></p>;
+  const [head, ...body] = rows;
+  const amounts = head.cells.map((_, n) => body.every(r => !r.cells[n] || isAmount(r.cells[n])));
+  const at = (n: number) => (amounts[n] ? 'num' : undefined);
+  return (
+    <div className="tablewrap" tabIndex={0} role="region" aria-label="Rows of the table"><table>
+      <thead><tr>{head.cells.map((c, n) => <th key={n} scope="col" className={at(n)}>{c}</th>)}</tr></thead>
+      <tbody>{body.map(r => {
+        const hit = found?.spans.some(s => s.from < r.to && s.to > r.from);
+        return <tr key={r.from}>{r.cells.map((c, n) => <td key={n} className={at(n)}>{hit && c ? <mark>{c}</mark> : c}</td>)}</tr>;
+      })}</tbody>
+    </table></div>
+  );
 }
 
 /** Which source to show first: the first one that holds the answer's words. */
@@ -56,7 +75,7 @@ function Page({ citation, name, turn, live, mark, onOpen, onFound }: { citation:
       <h3>{passage?.heading || name}</h3>
       <div className="from">{[passage?.heading ? name : '', where].filter(Boolean).join(' · ')}</div>
       {gone ? <p role="alert">{evidence.message ?? 'The passage is no longer available.'}</p>
-        : text ? parts.map((p, i) => (p.heading ? <h4 key={i}>{p.text}</h4> : <p key={i} className="passage"><Marked text={p.text} found={found[i]} /></p>))
+        : text ? parts.map((p, i) => (p.heading ? <h4 key={i}>{p.text}</h4> : <Text key={i} text={p.text} found={found[i]} />))
           : <p>The service returned no text for this source.</p>}
       {citation.note && <p className="warning">{citation.note}</p>}
       {!gone && around.length > 0 && <details><summary>Show the text around it</summary>{around.map(context)}</details>}

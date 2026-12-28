@@ -27,7 +27,7 @@ export const ConversationComposer = forwardRef<HTMLTextAreaElement, { ready: boo
       <>
         <form className={`composer${waves ? ' waving' : ''}`} onSubmit={e => { e.preventDefault(); send(); }}>
           <button type="button" onClick={onLibrary} aria-label="Documents" data-tip="Add or choose documents"><AttachIcon /></button>
-          <textarea ref={box} rows={1} value={text} maxLength={MAX_TEXT} aria-label="Ask Kivon" placeholder={listening ? 'Listening…' : 'Ask Kivon anything…'}
+          <textarea ref={box} rows={1} value={text} maxLength={MAX_TEXT} aria-label="Ask Kivon" placeholder={listening ? 'Listening…' : 'Ask a question'}
             onChange={e => { setText(e.target.value); setCut(false); }}
             onPaste={e => { const el = e.currentTarget; if (e.clipboardData.getData('text').length > MAX_TEXT - (el.value.length - (el.selectionEnd - el.selectionStart))) setCut(true); }}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
