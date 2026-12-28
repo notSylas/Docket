@@ -106,11 +106,13 @@ def install_command(
     out(dict(event="plan", **plan))
     if not as_json:
         for i in todo:
-            typer.echo(f"{i['action']:12} {_size(i['size']):>9}  {i['component']}: {i['name']}"
+            typer.echo(f"{i['action']:12} {_size(None if i['action'] == 'pull' else i['size']):>9}  {i['component']}: {i['name']}"
                        + (f"  <- {i['source']}" if i["source"] else f"  <- {i['url']}" if i["action"] != "unavailable"
                           else f"  ({i['reason']})"))
         typer.echo(f"To download: {_size(plan['download_bytes'])}. To copy from this computer: {_size(plan['copy_bytes'])}. "
                    f"Already present: {len(plan['items']) - len(todo)}.")
+        if any(i["action"] == "pull" for i in plan["items"]):
+            typer.echo("Models fetched by the model server are not counted: their size is known only when it fetches them.")
     if dry_run:
         return
     if not todo:
@@ -119,7 +121,8 @@ def install_command(
             typer.echo("Everything in this profile is installed.")
         return
     if plan["needs_confirmation"] and not yes:
-        question = f"Download {_size(plan['download_bytes'])} from the addresses listed above?"
+        question = (f"Download {_size(plan['download_bytes'])} from the addresses listed above?" if plan["download_bytes"]
+                    else "Fetch what is listed above?")
         if as_json or not sys.stdin.isatty():
             out(dict(event="result", ok=False, needs_confirmation=True, download_bytes=plan["download_bytes"]))
             typer.echo(question + " Nothing was done. Run again with --yes, or use --from DIR.", err=True)
