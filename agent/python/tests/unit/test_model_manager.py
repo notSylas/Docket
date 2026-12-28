@@ -8,6 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from docket.inference.models import manager
+from docket.core import config
 from docket.inference.models.inventory_data import COMPONENTS
 from docket.interfaces.cli import models_cmd
 
@@ -140,14 +141,29 @@ def test_cli_downloads_nothing_without_confirmation(tmp_path, server, monkeypatc
 
 
 def test_ollama_model_is_pulled_through_the_local_server_only(tmp_path, server):
-    model = dict(id="o", title="o", kind="ollama", profile="core", root="ollama", required=True, name="m:2",
-                 digest="d" * 64, size=10, license="UNKNOWN", license_source="", source="x", revision="x", note="")
-    env = env_for(tmp_path, OLLAMA_HOST=server)
+    model = dict(id="o", title="o", kind="ollama", profile="core", root="ollama", required=True,
+                 setting="DOCKET_GEN_MODEL", license="UNKNOWN", license_source="", source="x", revision="x", note="")
+    env = env_for(tmp_path, OLLAMA_HOST=server, DOCKET_GEN_MODEL="m:2")
     plan = manager.plan([model], env)
     assert plan["needs_confirmation"] and plan["items"][0]["action"] == "pull"
     assert manager.install([model], plan, env)["ok"] and ("/api/pull", None) in Handler.requests
     remote = manager.plan([model], env_for(tmp_path, OLLAMA_HOST="http://192.0.2.9:11434"))
     assert remote["items"][0]["action"] == "unavailable"
+
+
+def test_the_model_rows_follow_the_configured_models(tmp_path):
+    rows = [c for c in COMPONENTS if c["kind"] == "ollama"]
+    assert [c["setting"] for c in rows] == ["DOCKET_GEN_MODEL", "DOCKET_EMBED_MODEL"]
+    assert not any("name" in c or "digest" in c for c in rows), "no model is fixed in the inventory"
+    saved = tmp_path / "provider.env"
+    saved.write_text("DOCKET_GEN_MODEL=saved-model\n")
+    env = env_for(tmp_path, DOCKET_CONFIG_FILE=str(saved), DOCKET_EMBED_MODEL="other-embed:1b")
+    server = ({"saved-model:latest": "abc"}, "")
+    answer, search = [manager.component_report(c, manager.Roots(env), server=server) for c in rows]
+    assert (answer["name"], answer["status"]) == ("saved-model", "installed")
+    assert (search["name"], search["note"]) == ("other-embed:1b", "ollama pull other-embed:1b")
+    assert [i["name"] for i in manager.plan(rows, env, server=server)["items"]] == ["saved-model", "other-embed:1b"]
+    assert manager.model_name(rows[0], env_for(tmp_path)) == config.DEFAULT_GEN_MODEL
 
 
 def test_shipped_inventory_is_complete_and_honest():

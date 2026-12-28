@@ -90,7 +90,8 @@ Step details and acceptance checks: [04, section 9](04-architecture-context-and-
 
 ## Traps found while writing
 
-- The model installer's list still requires `qwen3:14b`; the product default is `qwen3.5:9b-q4_K_M`.
+- Fixed after the documents were written: the model installer now follows the configured models. Passages in documents
+  02 and 04 that say it requires `qwen3:14b` are out of date.
 - The default question path, the planner and memory search speak only to Ollama. OpenAI-compatible servers work only on
   the Python path.
 - Folder paths containing spaces break the launch commands, which affects standard Windows and macOS locations.

@@ -8,7 +8,7 @@ docket models list                      # what works now, what is missing (reads
 docket models verify [--profile P]      # re-read installed files and compare SHA-256
 docket models install --profile documents [--from DIR] [--yes] [--optional] [--component ID] [--dry-run]
 docket models install --profile voice     --from DIR
-docket models install --profile core      # asks your local Ollama to pull the two models
+docket models install --profile core      # asks your local Ollama to pull the configured models, if missing
 docket doctor                           # the whole setup, including these
 ```
 
@@ -81,7 +81,7 @@ is not managed here; the packaged voice program uses the CPU recogniser.
   ]
 }
 ```
-`files` is present for kind `files`, `packages` for `python`, `name` and `digest` for `ollama`; `program` and `system`
+`files` is present for kind `files`, `packages` for `python`, `name` (the configured model) for `ollama`; `program` and `system`
 rows carry only id, title, kind, profile, required, status and note. `unknown` means the model server did not answer.
 `size_bytes` is absent for `program` and `system`.
 

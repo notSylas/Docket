@@ -169,6 +169,15 @@ def ollama_models(env) -> tuple[dict | None, str]:
         return None, f"no model server answers at {host}"
 
 
+def model_name(component, env) -> str:
+    """The model an Ollama row stands for: the one configured (environment, then the settings file), else the built-in
+    default. No model or revision is fixed here."""
+    from docket.core.config import DEFAULT_EMBED_MODEL, DEFAULT_GEN_MODEL, effective_env
+
+    default = {"DOCKET_GEN_MODEL": DEFAULT_GEN_MODEL, "DOCKET_EMBED_MODEL": DEFAULT_EMBED_MODEL}[component["setting"]]
+    return (effective_env(env).get(component["setting"]) or "").strip() or default
+
+
 def component_report(component, roots: Roots, *, verify=False, server=None) -> dict:
     out = {k: component.get(k) for k in ("id", "title", "kind", "profile", "required", "license", "license_source",
                                          "source", "revision", "note")}
@@ -195,16 +204,16 @@ def component_report(component, roots: Roots, *, verify=False, server=None) -> d
                    location=str(voice_site(roots)) if roots.voice else None, downloadable=True)
     elif kind == "ollama":
         models, why = server if server is not None else ollama_models(roots.env)
-        name, digest = component["name"], component["digest"]
+        name = model_name(component, roots.env)
+        listed = name if ":" in name.rsplit("/", 1)[-1] else name + ":latest"
         if models is None:
             state, note = "unknown", why
-        elif name not in models:
+        elif listed not in models:
             state, note = "missing", f"ollama pull {name}"
         else:
-            state = "installed"
-            note = "" if models[name] == digest else "a different revision than the one Docket was tested with"
-        out.update(status=state, size_bytes=component["size"], name=name, digest=digest, note=note,
-                   installed_digest=(models or {}).get(name), downloadable=True, location="Ollama")
+            state, note = "installed", ""
+        out.update(status=state, size_bytes=None, name=name, note=note, installed_digest=(models or {}).get(listed),
+                   downloadable=True, location="Ollama")
     return out
 
 
@@ -362,8 +371,8 @@ def plan(chosen, env=None, *, from_dirs=(), server=None) -> dict:
                 items.append(item)
         elif kind == "ollama":
             state = component_report(component, roots, server=server or ollama_models(roots.env))
-            item = dict(component=cid, name=component["name"], size=component["size"], source=None,
-                        url=component["source"], digest=component["digest"])
+            # its size is not known before the server fetches it
+            item = dict(component=cid, name=state["name"], size=0, source=None, url=component["source"])
             if state["status"] == "installed":
                 item["action"] = "present"
             elif offline or state["status"] == "unknown":
