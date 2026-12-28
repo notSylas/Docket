@@ -6,14 +6,15 @@
 #   docket-uninstall --remove-data --confirm-delete-my-data           ALSO delete Docket's own data (listed first)
 #
 # Docket's data is the saved provider settings (config folder), the library (index, extracted text and copies of what was imported), the kernel records (conversations,
-# memory, reminders) and the state folder (logs, diagnostics). Your original documents are never touched: Docket only reads them.
+# memory, reminders), the state folder (logs, diagnostics) and the Gmail sign-in saved in your keyring. Your original documents
+# are never touched: Docket only reads them.
 set -euo pipefail
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 PREFIX="$(dirname "$(dirname "$SELF")")"; DRY=0; RMDATA=0; CONFIRM=0
 while [ $# -gt 0 ]; do case "$1" in
   --prefix) PREFIX="$(readlink -f "${2:?--prefix needs a folder}")"; shift 2 ;;
   --dry-run) DRY=1; shift ;; --remove-data) RMDATA=1; shift ;; --confirm-delete-my-data) CONFIRM=1; shift ;;
-  -h|--help) sed -n 2,11p "$0"; exit 0 ;; *) echo "error: unknown option $1" >&2; exit 2 ;; esac; done
+  -h|--help) sed -n 2,12p "$0"; exit 0 ;; *) echo "error: unknown option $1" >&2; exit 2 ;; esac; done
 die() { echo "docket-uninstall: $*" >&2; exit 1; }
 safe() { case "$(readlink -f "$1")" in ""|/|"$(readlink -f "$HOME")"|/home|/usr|/etc|/var|/tmp|/opt) return 1 ;; esac; return 0; }
 
@@ -28,6 +29,8 @@ LIBRARY=(docket.sqlite3 docket.sqlite3-wal docket.sqlite3-shm docket.sqlite3-jou
          index_manifest.json preferences.json .docket-kernel-scratch lancedb evidence_store feedback imports connectors removals
          kernel .kernel .alpha schema-backups formula_review)
 data_paths() { local n; safe "$DATA" || return 0; for n in "${LIBRARY[@]}"; do [ ! -e "$DATA/$n" ] || printf '%s\n' "$DATA/$n"; done; }
+# The saved Gmail sign-in is kept in the keyring under the folder the service was given for its records.
+KERNEL="${DOCKET_KERNEL_DIR:-$DATA/kernel}"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/docket"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications/docket.desktop"
 SOCK="${DOCKET_SOCKET:-${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/docket/docketd.sock}}"
@@ -64,6 +67,7 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/docket"
 if [ "$RMDATA" = 1 ]; then
   while IFS= read -r p; do echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done < <(data_paths)
   for p in "$STATE" "$CONF"; do [ -e "$p" ] && echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done
+  echo "Will DELETE your Docket data: the saved Gmail sign-in in your keyring, if there is one (library $KERNEL)"
   [ -n "$SOCK" ] && [ -S "$SOCK" ] && echo "(a socket is present at $SOCK; it is not removed while a service answers on it)"
   if [ "$CONFIRM" != 1 ]; then
     echo "Nothing was removed. To delete the data as well, repeat with:  --remove-data --confirm-delete-my-data" >&2; exit 2
@@ -78,6 +82,10 @@ for l in "${LINKS[@]}"; do rm -f "$l"; done
 # Move out of the folder before deleting it.
 cd /
 if [ "$RMDATA" = 1 ] && [ "$CONFIRM" = 1 ]; then
+  if [ -x "$PREFIX/bin/docket-record-key" ] && ! "$PREFIX/bin/docket-record-key" --gmail delete "$KERNEL"; then
+    echo "The saved Gmail sign-in could not be removed from your keyring (application=docket, purpose=gmail-sign-in)." >&2
+    echo "Remove it in your password manager, and withdraw access under myaccount.google.com/connections." >&2
+  fi
   while IFS= read -r p; do rm -rf --one-file-system -- "$p" && echo "Deleted $p"; done < <(data_paths)
   if [ -d "$DATA" ] && safe "$DATA"; then
     rmdir "$DATA" 2>/dev/null && echo "Deleted $DATA" || echo "Kept $DATA: it still holds files Docket did not make."
