@@ -151,9 +151,11 @@ impl Draft<'_> {
 fn lines_of(question: &str, answer: &str, cited: &[&Evidence]) -> Vec<String> {
     let mut printed: Vec<&str> = cited.iter().map(|p| p.trusted.as_str()).collect();
     printed.push(question);
+    let headings: Vec<&str> = cited.iter().filter_map(|p| p.section.as_deref()).collect();
     text::claim_lines(answer)
         .iter()
-        .map(|line| dates::printed_dates_as_years(line, &printed))
+        .map(|line| text::without_heading_names(line, &headings))
+        .map(|line| dates::printed_dates_as_years(&line, &printed))
         .map(|line| text::in_evidence_spelling(&line, &printed))
         .collect()
 }

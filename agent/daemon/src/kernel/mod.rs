@@ -2730,6 +2730,15 @@ impl Run<'_> {
             }
             None => {}
         }
+        if semantics::claims_about_documents(text)
+            && execute::is_question(&turn.original)
+            && !semantics::asks_about_assistant(&turn.original)
+        {
+            turn.notes.push(
+                "a reply saying what your documents hold, without a search, was withheld".into(),
+            );
+            return self.end(turn, Status::NeedsClarification, "I haven't searched your documents for this, so I won't say what they hold. Ask me to look it up in them.");
+        }
         turn.grounding = "model".into();
         let text = semantics::without_closer(text);
         // Asking the model for the user's units is not enough; general-knowledge wording is put into them here.
