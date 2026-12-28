@@ -95,19 +95,107 @@ All are **delegated** permissions: they work only while acting for the signed-in
 
 **Not requested:** calendars, files in SharePoint or OneDrive, meeting transcripts, contacts, or other people's mailboxes.
 
-## 6. What to register
+## 6. Exact permission list
 
-| Setting | Value |
+All of these are **Microsoft Graph > Delegated permissions**. Add none under "Application permissions".
+
+| # | Permission | Stage | Needed? | Admin consent by default |
+|---|---|---|---|---|
+| 1 | `User.Read` | 1 | Required | No |
+| 2 | `offline_access` | 1 | Required | No |
+| 3 | `Mail.Read` | 1 | Required | No |
+| 4 | `Mail.Send` | 2 | Required to send replies | No |
+| 5 | `Mail.ReadWrite` | 2 | Optional ("Edit in Outlook") | No |
+| 6 | `Chat.Read` | 3 | Required for Teams chats | No |
+| 7 | `Team.ReadBasic.All` | 3 | Required for channels | No |
+| 8 | `Channel.ReadBasic.All` | 3 | Required for channels | No |
+| 9 | `ChannelMessage.Read.All` | 3 | Required for channels | **Yes** |
+| 10 | `ChatMessage.Send` | 4 | Required to reply in chats | No |
+
+The safest start is **stage 1 only** (permissions 1 to 3). Later stages can be added to the same registration.
+
+## 7. Step by step
+
+**Microsoft Entra ID** is Microsoft's sign-in and access system for organisations (formerly Azure Active Directory). Registering an application there gives it an identity, and lets the organisation decide what it may access.
+
+### Step 1: agree the scope (requester and IT)
+
+Decide which stages are allowed, who will use the application (to start, only me), and who will do the steps below.
+
+### Step 2: register the application (IT)
+
+Needs at least the **Application Developer** role.
+
+1. Sign in to <https://entra.microsoft.com>.
+2. Go to **Entra ID > App registrations > New registration**.
+3. **Name:** `Docket`.
+4. **Supported account types:** **Single tenant only**.
+5. Select **Register**.
+
+### Step 3: set up desktop sign-in (IT)
+
+1. In the new registration, open **Manage > Authentication**.
+2. Select **Add a platform > Mobile and desktop applications**.
+3. Enter the redirect URI exactly: `http://localhost`, and save.
+4. Under **Advanced settings**, set **Allow public client flows** to **Yes**, and select **Save**.
+5. Create **no** client secret and upload no certificate.
+
+Microsoft's portal wording changes from time to time, so a label may differ slightly.
+
+### Step 4: add the permissions (IT)
+
+1. Open **API permissions > Add a permission > Microsoft Graph > Delegated permissions**.
+2. Tick the permissions agreed in step 1, using the list in section 6. `User.Read` is normally there already.
+3. Select **Add permissions**.
+
+### Step 5: give admin consent (IT)
+
+Can be done by a **Cloud Application Administrator**, **Application Administrator** or **Privileged Role Administrator**.
+
+1. On the same **API permissions** page, select **Grant admin consent for** (organisation name).
+2. Confirm, and check that each permission shows as granted.
+
+### Step 6: limit the application to named users (IT)
+
+Without this, other people in the organisation may be able to sign in to it.
+
+1. Go to **Entra ID > Enterprise apps > All applications** and open **Docket**.
+2. Under **Manage > Properties**, set **Assignment required** to **Yes**, and select **Save**.
+3. Under **Users and groups > Add user/group**, select the user, then **Assign**.
+
+Microsoft notes that Global Administrators can sign in regardless of this setting.
+
+### Step 7: send back two values (IT to requester)
+
+From the registration's **Overview** page:
+
+- **Application (client) ID**
+- **Directory (tenant) ID**
+
+Neither is a password. No secret or password should be sent to anyone.
+
+### Step 8: build and test (developer)
+
+1. Build the Microsoft connection for the approved stages.
+2. Test against made-up data first.
+3. Sign in with the approved account, and check that Microsoft's screen lists only the agreed permissions.
+4. Read a few of my own messages. For sending, send the first test message to myself.
+5. Report back to IT what was tested.
+
+### Removing access later (IT)
+
+| To | Do this |
 |---|---|
-| Supported accounts | This organisation only (single tenant) |
-| Platform | Mobile and desktop applications |
-| Redirect address | `http://localhost` |
-| Allow public client flows | Yes |
-| Client secret or certificate | None. Sign-in uses the authorisation code flow with PKCE |
+| Stop one user | **Enterprise apps > Docket > Users and groups**, select the user, **Remove** |
+| Block all sign-ins | **Enterprise apps > Docket > Properties**, set **Enabled for users to sign-in?** to **No** |
+| Withdraw one permission | **App registrations > Docket > API permissions**, the three dots beside it, **Revoke admin consent** |
+| Remove the application | **App registrations > Docket > Delete** |
 
-Please send back the **Directory (tenant) ID** and the **Application (client) ID**. Neither is a password.
+Blocking or revoking stops new access. An access token already issued can keep working for a short time until it expires.
 
-## 7. Data and security
+Microsoft's instructions: [register an app](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app), [desktop app setup](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration), [admin consent](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent), [assigning users](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal).
+
+## 8. Data and security
 
 These are commitments for the design. They must be checked once it is built.
 
@@ -117,13 +205,13 @@ These are commitments for the design. They must be checked once it is built.
 - Disconnecting removes the stored sign-in. IT can also revoke access in Entra at any time.
 - Every send is started by the user's click.
 
-## 8. Where the product stands today
+## 9. Where the product stands today
 
 - Docket is early and experimental, and currently runs on Linux only.
 - No Microsoft connection exists yet. A Gmail connection that only reads has been built, and has been tested only against a stand-in, not a real mailbox.
 - Drafting, sending and status summaries are not built.
 
-## 9. Decisions needed from IT
+## 10. Decisions needed from IT
 
 | Question | Answer |
 |---|---|
