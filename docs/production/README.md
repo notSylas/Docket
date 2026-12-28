@@ -21,7 +21,7 @@ commits ahead of `origin/rust-app` before them. **Push `rust-app` first**, or a 
 | [03. Installation and user workflows](03-installation-and-user-workflows.md) | Running from source, today's package, target installers, each user and administrator workflow |
 | [01. Porting to Windows and macOS](01-platform-porting.md) | Every Linux dependency in the code, its replacement, effort and porting order |
 | [05. Speed and accuracy report](05-performance-and-accuracy-report.md) | Recorded timings by phase, accuracy, gaps and how to improve |
-| [07. Microsoft 365 access request](07-microsoft-365-access-request.md) | One page for the IT administrator: read-only Outlook and Teams permissions |
+| [07. Microsoft 365 access request](07-microsoft-365-access-request.md) | For the IT administrator: Outlook and Teams permissions, with examples |
 
 ## The short answer
 

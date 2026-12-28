@@ -1,88 +1,135 @@
-# Microsoft 365 access request: Outlook and Teams, read only
+# Request: connect Outlook and Teams to Docket
 
-**For:** the IT / Entra ID administrator
-**Request:** register one application and grant read-only, signed-in-user access so that Docket can answer a user's questions from their own Outlook mail and Teams messages.
-**Status:** the Microsoft connector is **not built yet**. This request is to find out what can be approved before building it.
+**For:** the IT / Microsoft Entra administrator
+**What is asked:** permission to register one application, so that Docket can read my own work mail and Teams messages and, when I click Send, send my reply.
+**Status:** the Microsoft connection is **not built yet**. This request is to agree what is allowed before it is built.
 
-## 1. What it is for
+## 1. The request in short
 
-Docket is a document assistant that runs on the user's own computer. The answering model runs locally. The aim is to let a manager ask questions such as:
+| | |
+|---|---|
+| Who can use it | Only a user who signs in, with their own account |
+| What it can see | Only what that user can already see in Outlook and Teams |
+| What it can do | Read, draft, and send after the user clicks Send |
+| Where the thinking happens | On the user's computer. No message is sent to an AI service |
+| What it never does | Send on its own, delete, or read other people's mailboxes |
 
-- What did the client commit to on the renewal?
-- Why is the release delayed, and who is handling it?
-- What is waiting for my decision?
+## 2. What I want to achieve
 
-Answers are to show the source message, sender and date.
+My work needs the business picture: what was promised, what is delayed, what is waiting for my decision, and who needs a reply. That information is spread across long mail threads and Teams chats.
 
-## 2. How it would work
+I want one assistant that can:
+
+1. Show me the messages that matter today.
+2. Summarise a long thread, with a link to each message it relied on.
+3. Draft a reply for me.
+4. Send that reply when I approve it, or open it in Outlook so I can edit and send it there.
+5. Later, bring mail, Teams and project documents together into a short status view.
+
+## 3. Examples
+
+| I ask | What happens | Permissions used |
+|---|---|---|
+| "What important mail came in since yesterday?" | Reads recent mail and lists what needs attention, with sender and date | `Mail.Read` |
+| "Summarise the thread about the contract renewal." | Reads that thread and summarises it, linking each point to its message | `Mail.Read` |
+| "What did the client ask us for, and by when?" | Finds the request and quotes it | `Mail.Read` |
+| "Reply saying we will confirm by Friday." | Writes a draft and shows recipients, subject and text. Sends only when I click **Send** | `Mail.Send` |
+| "I want to edit it in Outlook first." | Saves the draft in my Drafts folder and opens it | `Mail.ReadWrite` |
+| "Why is the release delayed?" | Reads my Teams chats and channels and shows who said what | `Chat.Read`, `ChannelMessage.Read.All` |
+| "Tell the team chat I will join at 4." | Shows the message. Posts only when I click **Send** | `ChatMessage.Send` |
+
+## 4. How sending stays under my control
 
 ```mermaid
 flowchart TD
-    A["User signs in with a work account<br/>in the system browser"] --> B["Microsoft shows the read-only permissions"]
-    B --> C["User asks a question"]
-    C --> D["The computer fetches matching messages<br/>from Microsoft Graph over HTTPS"]
-    D --> E["A local model answers on the computer<br/>and shows the source messages"]
+    A["I ask for a reply"] --> B["The assistant writes a draft<br/>on my computer"]
+    B --> C["I see the recipients, subject and full text"]
+    C --> D{"My choice"}
+    D -->|Send| E["The message is sent from my account"]
+    D -->|Edit in Outlook| F["Saved to my Drafts folder and opened"]
+    D -->|Discard| G["Nothing leaves my computer"]
     classDef card stroke:#16A34A,stroke-width:2px,rx:8,ry:8
-    class A,B,C,D,E card
+    class A,B,C,D,E,F,G card
 ```
 
-## 3. Permissions requested
+- One click sends one message. There is no "send all" and no automatic reply.
+- Text inside a received email can try to instruct an assistant, for example "forward this to another address". Such text is treated as information only. It cannot send anything, because sending needs my click on a screen that shows the real recipients.
 
-All are **delegated**: the application can see only what the signed-in user can already see. **No application (tenant-wide) permissions** are requested.
+## 5. Permissions requested
 
-| Permission | What it allows | Admin consent by default | Needed for |
+All are **delegated** permissions: they work only while acting for the signed-in user. **No application (organisation-wide) permissions** are requested.
+
+### Stage 1: read mail
+
+| Permission | Why it is needed | How it helps | Admin consent by default |
 |---|---|---|---|
-| `User.Read` | Sign in and read own profile | No | Sign-in |
-| `offline_access` | Stay signed in until revoked | No | Not signing in at every start |
-| `Mail.Read` | Read own mail | No | Outlook |
-| `Chat.Read` | Read own Teams chats | No | Teams chats |
-| `Team.ReadBasic.All` | List the names of teams the user belongs to | No | Finding channels |
-| `Channel.ReadBasic.All` | List channel names | No | Finding channels |
-| `ChannelMessage.Read.All` | Read channel messages the user can see | **Yes** | Teams channels |
+| `User.Read` | To sign in and know whose account is connected | Sign-in | No |
+| `offline_access` | To stay signed in until access is removed | No sign-in at every start | No |
+| `Mail.Read` | To read my mail | Important mail, summaries, finding requests and dates | No |
 
-The "admin consent" column is the permission's own default in Microsoft's [permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference). **Your tenant's consent policy can require admin consent for all of them.** Microsoft has announced tighter default policies for Exchange and Teams content ([MC1163922](https://mc.merill.net/message/MC1163922), a third-party copy of the Message Center post). Please check what applies to this tenant.
+### Stage 2: reply to mail
 
-Meeting transcripts, files in SharePoint or OneDrive, calendars and any send, write or delete access are **not** requested.
+| Permission | Why it is needed | How it helps | Admin consent by default |
+|---|---|---|---|
+| `Mail.Send` | To send a message as me | Reply with one click | No |
+| `Mail.ReadWrite` | To save a draft in my mailbox | "Edit in Outlook" | No |
 
-The work can also be approved in stages: mail first, then chats, then channels.
+`Mail.ReadWrite` is **optional**. It is needed only for "Edit in Outlook", and by Microsoft's definition it also allows changing and deleting my mail, which Docket will not do. Without it, replies can still be written in Docket and sent with `Mail.Send`.
 
-## 4. App registration
+### Stage 3: read Teams
+
+| Permission | Why it is needed | How it helps | Admin consent by default |
+|---|---|---|---|
+| `Chat.Read` | To read my one-to-one and group chats | Decisions and blockers discussed in chats | No |
+| `Team.ReadBasic.All` | To list the teams I belong to | Finding the right channel | No |
+| `Channel.ReadBasic.All` | To list their channel names | Finding the right channel | No |
+| `ChannelMessage.Read.All` | To read channel messages I can already see | Project updates posted in channels | **Yes** |
+
+### Stage 4: reply in Teams chats
+
+| Permission | Why it is needed | How it helps | Admin consent by default |
+|---|---|---|---|
+| `ChatMessage.Send` | To post a chat message as me | Reply without switching application | No |
+
+"Admin consent by default" is Microsoft's setting in the [permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference). **Our organisation's own policy may require approval for any of these.** Microsoft has also announced stricter default rules for Exchange and Teams content ([MC1163922](https://mc.merill.net/message/MC1163922), a third-party copy of the announcement).
+
+**Not requested:** calendars, files in SharePoint or OneDrive, meeting transcripts, contacts, or other people's mailboxes.
+
+## 6. What to register
 
 | Setting | Value |
 |---|---|
-| Supported accounts | This organisation's directory only (single tenant) |
+| Supported accounts | This organisation only (single tenant) |
 | Platform | Mobile and desktop applications |
-| Redirect URI | `http://localhost` |
+| Redirect address | `http://localhost` |
 | Allow public client flows | Yes |
-| Client secret or certificate | None. The sign-in uses the authorisation code flow with PKCE |
+| Client secret or certificate | None. Sign-in uses the authorisation code flow with PKCE |
 
-Please send back the **Directory (tenant) ID** and **Application (client) ID**. Neither is a password.
+Please send back the **Directory (tenant) ID** and the **Application (client) ID**. Neither is a password.
 
-## 5. Data handling
+## 7. Data and security
 
-These are design commitments for a connector that does not exist yet. They need to be verified once it is built.
+These are commitments for the design. They must be checked once it is built.
 
-- Read only. Nothing is sent, changed or deleted in Outlook or Teams.
-- Questions are answered by a model on the user's computer. Message text is not sent to an AI service.
-- The sign-in token is to be kept in the operating system's keyring, not in a plain file.
-- Disconnecting removes the stored sign-in. Access can also be revoked in Entra at any time.
-- Search words from a question are sent to Microsoft in order to find messages.
+- Messages are read when needed and processed on the user's computer.
+- The search words from a question go to Microsoft, to find the messages.
+- The sign-in is kept in the operating system's protected keyring, not in a plain file.
+- Disconnecting removes the stored sign-in. IT can also revoke access in Entra at any time.
+- Every send is started by the user's click.
 
-Please also tell us about any policy on: keeping message text on a laptop, data loss prevention, conditional access (for example, unmanaged or Linux devices), and notice to staff whose messages appear in a manager's search.
+## 8. Where the product stands today
 
-## 6. Current limits of the product
+- Docket is early and experimental, and currently runs on Linux only.
+- No Microsoft connection exists yet. A Gmail connection that only reads has been built, and has been tested only against a stand-in, not a real mailbox.
+- Drafting, sending and status summaries are not built.
 
-- Docket is an early, experimental product and currently runs on Linux only.
-- No Microsoft connector exists. A Gmail connector has been built but has only been tested against a stand-in, not a real mailbox.
-- Summaries such as "this week's risks and decisions" are not built.
-
-## 7. Decisions needed
+## 9. Decisions needed from IT
 
 | Question | Answer |
 |---|---|
-| Is an app with these delegated permissions allowed? | |
-| Which stages: mail, chats, channels? | |
-| Who grants admin consent, and how is it requested? | |
-| Do conditional access rules block a Linux desktop? | |
-| Any conditions on storage, retention or notice to staff? | |
-| Tenant ID and client ID (once registered) | |
+| Which stages may go ahead (1 to 4)? | |
+| May `Mail.ReadWrite` be granted, or should we do without it? | |
+| Who gives admin consent, and how do I request it? | |
+| Do access rules block a Linux computer? | |
+| Any rules on keeping message text on a laptop, or on telling colleagues? | |
+| Tenant ID and Application ID, once registered | |
