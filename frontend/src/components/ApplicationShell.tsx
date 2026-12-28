@@ -3,15 +3,19 @@ import { bridge } from '../ipc/bridge.ts';
 import type { Activity, Conversations, Readiness, Status } from '../ipc/contract.ts';
 import { initial, lookupUnavailable, orbState, reduce, type Panel } from '../state/store.ts';
 import { voiceTrouble } from '../state/voice.ts';
+import { mentionsMail } from '../state/connections.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
-import { Aurora } from './Aurora.tsx';
 import { ConversationComposer, type Draft } from './ConversationComposer.tsx';
-import { ConversationWorkspace } from './ConversationWorkspace.tsx';
+import { Desk, PastQuestions } from './ConversationWorkspace.tsx';
 import { EvidencePanel } from './EvidencePanel.tsx';
 import { HistoryList } from './HistoryList.tsx';
 import { VoiceButtons, VoiceLines } from './FloatingDock.tsx';
-import { CloseIcon, ComposeIcon, InternetIcon, MicIcon, MuteIcon, SettingsIcon } from './icons.tsx';
-import { KivonPresence, type Suggestion } from './KivonPresence.tsx';
+import { CloseIcon, InternetIcon, MicIcon, MuteIcon, PluginIcon } from './icons.tsx';
+import { GmailLogo } from './GmailLogo.tsx';
+import { Menu } from './Menu.tsx';
+import { PluginsPanel } from './PluginsPanel.tsx';
+import { useMail } from './useMail.ts';
+import { KivonPresence, WORDS, type Suggestion } from './KivonPresence.tsx';
 import { LibraryPanel } from './LibraryPanel.tsx';
 import { ModelHelp } from './ModelHelp.tsx';
 import { ModelReadiness } from './ModelReadiness.tsx';
@@ -25,11 +29,12 @@ import { ENDINGS, useImport } from './useImport.ts';
 import { useModels } from './useModels.ts';
 import { useVoice } from './useVoice.ts';
 import { VoiceSettings } from './VoiceSettings.tsx';
+import { Waves } from './Waves.tsx';
 import { Welcome } from './Welcome.tsx';
 
 const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
   conversation: ['Conversation', 'With Kivon, on this computer'], history: ['Conversations', 'Saved on this computer'],
-  library: ['Library', 'Your documents'], activity: ['Activity', 'Reminders, approvals and tasks'],
+  library: ['Library', 'Your documents'], plugins: ['Plugins', 'What Kivon can be connected to'], activity: ['Activity', 'Reminders, approvals and tasks'],
   settings: ['Settings', ''], voice: ['Settings', ''], evidence: ['Source', 'What the answer was taken from'],
 };
 
@@ -37,7 +42,7 @@ const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
 const MOTION_KEY = 'docket.motion';
 const savedMotion = (): Motion => {
   const value = localStorage.getItem(MOTION_KEY);
-  return value === 'reduced' || value === 'low' || value === 'full' ? value : 'auto';
+  return value === 'reduced' || value === 'full' ? value : 'auto';
 };
 
 export function ApplicationShell() {
@@ -47,8 +52,7 @@ export function ApplicationShell() {
   const [activity, setActivity] = useState<Activity | null>(null);
   const [activityError, setActivityError] = useState('');
   const [motion, setMotion] = useState<Motion>(savedMotion);
-  useEffect(() => { localStorage.setItem(MOTION_KEY, motion); setLowered(false); }, [motion]);
-  const [lowered, setLowered] = useState(false);
+  useEffect(() => { localStorage.setItem(MOTION_KEY, motion); }, [motion]);
   const [systemReduced, setSystemReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [suspended, setSuspended] = useState(document.hidden);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
@@ -69,7 +73,6 @@ export function ApplicationShell() {
   const say = useCallback((text: string) => show({ id: text, text, ms: 8000 }), [show]);
   const ready = status?.ready === true;
   const reduced = motion === 'reduced' || (motion === 'auto' && systemReduced);
-  const low = motion === 'low' || (motion === 'auto' && lowered);
 
   const refreshActivity = useCallback(() => {
     bridge.activity().then(a => { setActivity(a); setActivityError(''); }, e => setActivityError(String(e)));
@@ -131,6 +134,11 @@ export function ApplicationShell() {
   const openVoiceSettings = useCallback(() => dispatch({ type: 'panel', panel: 'voice' }), []);
   const talk = useVoice({ sounds, say, onStartFailed: openVoiceSettings });
   const shell = useShell();
+  const mail = useMail(ready, state.panel);
+  const [plugin, setPlugin] = useState<'' | 'gmail'>('');
+  // Gmail named in the message box. It marks what is being asked about; it does not steer the service.
+  const [withGmail, setWithGmail] = useState(false);
+  useEffect(() => { if (mail.state !== 'connected') setWithGmail(false); }, [mail.state]);
   // Text size can also be changed from the keyboard, which the window program handles: read it again on opening.
   useEffect(() => { if (state.panel === 'settings' || state.panel === 'voice') shell.load(); }, [state.panel]);
   const { voice } = talk;
@@ -229,6 +237,12 @@ export function ApplicationShell() {
     if (panel === 'activity') refreshActivity();
     dispatch({ type: 'panel', panel });
   };
+  const showPlugins = (which: '' | 'gmail' = '') => { setPlugin(which); open('plugins'); };
+  const askGmail = (text: string) => {
+    setWithGmail(true);
+    dispatch({ type: 'panel', panel: '' });
+    window.setTimeout(() => { if (text) write(text, 'add'); else input.current?.focus(); }, 0);
+  };
   const toggle = (panel: Panel) => open(state.panel === panel ? '' : panel);
 
   const startNew = async () => {
@@ -299,20 +313,14 @@ export function ApplicationShell() {
   useEffect(() => { if (mode === 'listening' && !partial) setSaid(''); }, [mode]);
   const words = ['listening', 'hearing', 'transcribing', 'thinking', 'speaking'].includes(mode) && state.turns.at(-1)?.question !== said ? said : '';
 
-  // The chat follows new words only while the person is at the bottom of it.
+  // One question is on the desk at a time: the newest, unless an earlier one was chosen.
   const flow = useRef<HTMLDivElement>(null);
-  const [away, setAway] = useState(false);
-  const stuck = useRef(true);
-  const toEnd = () => { stuck.current = true; setAway(false); flow.current?.scrollTo({ top: flow.current.scrollHeight }); };
-  const onScroll = () => {
-    const el = flow.current!;
-    stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    setAway(!stuck.current);
-  };
-  // A new question, or another conversation, is always brought into view.
-  useEffect(() => { if (state.turns.length) toEnd(); }, [state.turns.length, state.conversation]);
+  const [picked, setPicked] = useState('');
   const lastTurn = state.turns.at(-1);
-  useEffect(() => { if (stuck.current && chatting) flow.current?.scrollTo({ top: flow.current.scrollHeight }); }, [mode, words, lastTurn?.answer, lastTurn?.draft, lastTurn?.stages.length, activity, chat]);
+  const shown = state.turns.find(t => t.requestId === picked) ?? lastTurn ?? null;
+  // A new question, or another conversation, is brought to the desk and read from its top.
+  useEffect(() => { setPicked(''); }, [state.turns.length, state.conversation]);
+  useEffect(() => { flow.current?.scrollTo({ top: 0 }); }, [shown?.requestId, shown?.done]);
 
   const scope = state.selected.map(d => d.id).join('\n');
   useEffect(() => { bridge.voiceScope(scope ? scope.split('\n') : []).catch(e => setProblem(String(e))); }, [scope, voice.running]);
@@ -333,11 +341,12 @@ export function ApplicationShell() {
     if (!always) bridge.lookup(false).then(setLookup, e => setProblem(`Internet lookup could not be turned off again: ${e}`));
   };
 
-  // What the documents suggest asking about.
+  // What the documents suggest asking about, and whether there are any.
   const [documents, setDocuments] = useState<string[]>([]);
+  const [empty, setEmpty] = useState(false);
   useEffect(() => {
-    if (ready && chat) bridge.documents().then(d => setDocuments(d.documents.slice(0, 1).map(x => x.name)), () => {});
-  }, [ready, chat]);
+    if (ready && chat) bridge.documents().then(d => { setDocuments(d.documents.slice(0, 1).map(x => x.name)); setEmpty(d.total === 0); }, () => setEmpty(false));
+  }, [ready, chat, importing.running]);
   const suggestions: Suggestion[] = [
     documents[0] ? { label: `Summarise ${documents[0].length > 30 ? `${documents[0].slice(0, 29)}…` : documents[0]}`, run: () => write(`Summarise ${documents[0]}`, 'suggest') }
       : { label: 'Add your first document', run: () => dispatch({ type: 'panel', panel: 'library' }) },
@@ -380,7 +389,6 @@ export function ApplicationShell() {
   const mutedNow = voice.running && (voice.mode === 'off' || voice.state === 'disabled');
 
   // The conversation is the window itself; everything else is a page over it.
-  const tab = chat ? 0 : state.panel === 'history' ? 1 : state.panel === 'library' ? 2 : state.panel === 'activity' ? 3 : -1;
   const [title, meta] = state.panel ? TITLES[state.panel] : ['', ''];
   const showSection = (s: SettingsSection) => { if (s === 'voice') open('voice'); else { setSection(s); open('settings'); } };
   const mine = activity?.actions.actions.filter(a => a.conversation === state.conversation) ?? [];
@@ -390,16 +398,9 @@ export function ApplicationShell() {
   const chatting = state.turns.length > 0 || mine.length > 0 || asked.length > 0;
 
   return (
-    <div id="app" className={[mode, reduced && 'reduced', low && 'low', suspended && 'suspended'].filter(Boolean).join(' ')}>
+    <div id="app" className={[mode, reduced && 'reduced', suspended && 'suspended'].filter(Boolean).join(' ')}>
       <header inert={settings}>
-        <div className="brand"><div className="mark" />KIVON</div>
-        <nav className="tabs" aria-label="Primary" data-at={tab}>
-          <i className="glide" aria-hidden="true" />
-          <button onClick={() => open('')} aria-current={chat ? 'page' : undefined}>Chat</button>
-          <button onClick={() => open('history')} aria-current={state.panel === 'history' ? 'page' : undefined} disabled={!ready} data-tip="Earlier conversations (Ctrl+K)">History</button>
-          <button onClick={() => open('library')} aria-current={state.panel === 'library' ? 'page' : undefined}>Library</button>
-          <button onClick={() => open('activity')} aria-label={waiting ? `Activity, ${waiting} waiting` : 'Activity'} aria-current={state.panel === 'activity' ? 'page' : undefined}>Activity{waiting > 0 && <b className="badge">{waiting}</b>}</button>
-        </nav>
+        <button className="brand" onClick={() => open('')} aria-label="Kivon: back to the chat">KIVON</button>
         <div className="tools">
           {(live || mutedNow) && (
             <button className={`chip mic${live ? ' live' : ''}`} onClick={talk.mute} data-tip={live ? 'The microphone is on. Press to mute.' : 'Press to unmute'}>
@@ -407,24 +408,39 @@ export function ApplicationShell() {
             </button>
           )}
           {importing.running && (
-            <button className="chip" onClick={() => open('library')} data-tip="Adding documents">
+            <button className="chip adding" onClick={() => open('library')} data-tip="Adding documents">
               <span className="working">Adding {importing.progress ? `${importing.progress.done}/${importing.progress.total}` : '…'}</span>
             </button>
           )}
           <button className={`chip net${lookup && !noLookup ? ' online' : ''}`} onClick={() => showSection('privacy')} data-tip={lookup && !noLookup ? 'Live questions are sent to search engines. Documents and mail are not.' : 'Internet lookup is off. Nothing you ask leaves this computer.'}>
             <InternetIcon /><span>{!ready ? 'Connecting' : lookup && !noLookup ? 'Internet on' : 'On-device'}</span>
           </button>
-          <button aria-label="New conversation" data-tip={state.busy !== null ? 'Stop the current answer first' : 'New conversation (Ctrl+N)'} onClick={startNew} disabled={!ready || state.busy !== null}><ComposeIcon /></button>
-          <button onClick={() => { setSection('general'); toggle('settings'); }} aria-label="Settings" data-tip="Settings (Ctrl+,)" aria-expanded={settings}><SettingsIcon /></button>
         </div>
+        <nav className="tabs" aria-label="Primary">
+          <button onClick={() => open('')} aria-current={chat ? 'page' : undefined}>Chat</button>
+          <button onClick={startNew} disabled={!ready || state.busy !== null} data-tip={state.busy !== null ? 'Stop the current answer first' : 'New conversation (Ctrl+N)'} aria-label="New conversation">New</button>
+          <button onClick={() => open('history')} aria-current={state.panel === 'history' ? 'page' : undefined} disabled={!ready} data-tip="Earlier conversations (Ctrl+K)">History</button>
+          <button onClick={() => open('library')} aria-current={state.panel === 'library' ? 'page' : undefined}>Library</button>
+          <button onClick={() => showPlugins()} aria-current={state.panel === 'plugins' ? 'page' : undefined}>Plugins</button>
+          <button onClick={() => open('activity')} aria-label={waiting ? `Activity, ${waiting} waiting` : 'Activity'} aria-current={state.panel === 'activity' ? 'page' : undefined}>Activity{waiting > 0 && <b className="badge">{waiting}</b>}</button>
+          <button onClick={() => { setSection('general'); toggle('settings'); }} data-tip="Settings (Ctrl+,)" aria-expanded={settings}>Settings</button>
+        </nav>
       </header>
       <main className="workspace" inert={settings}>
         <section className={`center ${chatting ? 'chatting' : 'fresh'}`} inert={!chat}>
-          <Aurora mode={mode} reduced={reduced} suspended={suspended || !chat} low={low} onSlow={() => setLowered(true)} />
-          <div className="flow" ref={flow} onScroll={onScroll}>
-            <div className="hero">
-              <KivonPresence mode={mode} partial={words} suggestions={suggestions} since={mode === 'starting' ? talk.since : state.busy ? lastTurn?.at ?? 0 : 0} onCancelStart={talk.cancelStart} />
-            </div>
+          <div className="flow" ref={flow}>
+            {!chatting && (
+              <div className="hero">
+                <KivonPresence mode={mode} partial={words} suggestions={suggestions} since={mode === 'starting' ? talk.since : 0} noModel={models.trouble !== null} onCancelStart={talk.cancelStart} onVoiceSettings={() => open('voice')} onLibrary={() => open('library')}
+                  library={{ empty: ready && empty, reading: importing.running ? { done: importing.progress?.done ?? 0, total: importing.progress?.total ?? 0 } : null, choosing: importing.choosing, add: folder => void importing.add(folder) }} />
+              </div>
+            )}
+            {ready && !welcomed && !chatting && <ModelHelp models={models} busy={state.busy !== null || importing.running} />}
+            {ready && !welcomed && !chatting && <Welcome models={models} documents={documents.length > 0} onDocuments={() => open('library')} onVoice={() => open('voice')} onDone={() => setWelcomed(true)} />}
+            {!ready && status && !connecting && <RecoveryState problem={status.problem ?? ''} />}
+            {chatting && <Desk turn={shown} latest={shown === null || shown === lastTurn} actions={mine} proposals={asked} confirmation={confirmation} busy={state.busy !== null} onRetry={send} onEdit={q => write(q, 'add')} onReply={() => input.current?.focus()} onStop={stop} onLibrary={() => open('library')} onLookup={lookup === false && !noLookup ? lookUp : undefined} onEvidence={(taskId, chunkId, chunks) => dispatch({ type: 'evidence', taskId, chunkId, chunks })} />}
+          </div>
+          <div className="deck">
             {voice.running && voice.asking && (
               <div className="asking" role="alertdialog" aria-label="Check what was heard">
                 <p>Did you say this?</p>
@@ -436,14 +452,9 @@ export function ApplicationShell() {
                 </div>
               </div>
             )}
-            {ready && !welcomed && !chatting && <ModelHelp models={models} busy={state.busy !== null || importing.running} />}
-            {ready && !welcomed && !chatting && <Welcome models={models} documents={documents.length > 0} onDocuments={() => open('library')} onVoice={() => open('voice')} onDone={() => setWelcomed(true)} />}
-            {!ready && status && !connecting && <RecoveryState problem={status.problem ?? ''} />}
-            {chatting && <div className="thread"><ConversationWorkspace turns={state.turns} actions={mine} proposals={asked} confirmation={confirmation} busy={state.busy !== null} onRetry={send} onEdit={q => write(q, 'add')} onLookup={lookup === false && !noLookup ? lookUp : undefined} onEvidence={(taskId, chunkId, chunks) => dispatch({ type: 'evidence', taskId, chunkId, chunks })} /></div>}
-          </div>
-          <div className="deck">
-            {away && chatting && <button className="jump" onClick={toEnd}>Jump to latest</button>}
             {elsewhere > 0 && <div className="notice-line" role="status"><span>{elsewhere === 1 ? 'Something is waiting for your approval.' : `${elsewhere} things are waiting for your approval.`}</span><button onClick={() => open('activity')}>Review</button></div>}
+            {chatting && shown !== lastTurn && (mine.some(a => a.state === 'awaiting_approval') || asked.length > 0) && <div className="notice-line" role="status"><span>Something in this conversation is waiting for your approval.</span><button onClick={() => setPicked('')}>Show</button></div>}
+            {importing.running && chatting && <div className="notice-line" role="status"><span>Still reading your files{importing.progress ? `: ${importing.progress.done} of ${importing.progress.total}` : ''}. Answers may miss what is not read yet.</span><button onClick={() => open('library')}>Show</button></div>}
             {problem && <div className="notice-line bad" role="alert"><span>{problem}</span><button onClick={() => setProblem('')} aria-label="Dismiss"><CloseIcon /></button></div>}
             {trouble && (
               <div className="notice-line bad" role="alert">
@@ -455,6 +466,7 @@ export function ApplicationShell() {
             )}
             {failed && <div className="notice-line bad" role="alert"><span>Kivon could not answer what you said. Try again.<details><summary>Details</summary>{failed}</details></span></div>}
             {talk.problem && state.panel !== 'voice' && <div className="notice-line bad" role="alert"><span>{talk.problem}</span></div>}
+            {chatting && mode === 'error' && <div className="notice-line bad" role="alert"><span><b>Microphone problem.</b> Nothing you say is being taken. Typing still works.</span><button onClick={() => open('voice')}>Voice settings</button></div>}
             {welcomed || chatting ? <ModelHelp models={models} busy={state.busy !== null || importing.running} /> : null}
             {state.selected.length > 0 && (
               <div className="scope">
@@ -465,10 +477,24 @@ export function ApplicationShell() {
                 <button onClick={() => dispatch({ type: 'unchoose' })}>Search all documents</button>
               </div>
             )}
+            <PastQuestions turns={state.turns} current={shown?.requestId ?? ''} onPick={setPicked} />
+            {chatting && !['idle', 'thinking', 'error'].includes(mode) && (
+              <p className="voice-state" role="status"><b>{WORDS[mode][0]}</b>{words && <span className="live">{words}</span>}</p>
+            )}
             <div className="write">
-              <ConversationComposer ref={input} draft={draft} ready={ready} busy={state.busy !== null} onSend={send} onStop={stop} onLibrary={() => open('library')} />
+              <ConversationComposer ref={input} draft={draft} ready={ready} busy={state.busy !== null} onSend={send} onStop={stop} onLibrary={() => open('library')}
+                onSent={() => setWithGmail(false)} hint={text => (!text.trim() || mentionsMail(text) ? '' : 'To look in your mail, mention “email” in your question.')}
+                tag={withGmail && <span className="tagged"><GmailLogo size={16} />Gmail<button type="button" onClick={() => { setWithGmail(false); input.current?.focus(); }} aria-label="Remove Gmail"><CloseIcon /></button></span>}
+                plugins={<Menu up label="Plugins" className="plugins-button" button={<><PluginIcon /><span>Plugins</span></>}>
+                  {mail.state === 'connected'
+                    ? <button type="button" onClick={() => askGmail('')}><GmailLogo size={18} />Gmail</button>
+                    : <button type="button" onClick={() => showPlugins('gmail')}><GmailLogo size={18} />Set up Gmail</button>}
+                  <button type="button" onClick={() => showPlugins()}>All plugins</button>
+                </Menu>}
+                listening={mode === 'listening' || mode === 'hearing'} micSends={talk.pressed || (voice.running && voice.ptt === true)}
+                waves={reduced ? null : mode === 'listening' || mode === 'hearing' ? <Waves source="in" /> : mode === 'speaking' && voice.running && voice.output_db !== undefined ? <Waves source="out" /> : null}
+                voice={<VoiceButtons stoppable={talking && state.busy === null} voice={voice} pressed={talk.pressed} before={talk.before} onStop={stop} onMic={talk.onMic} onMute={talk.mute} />} />
             </div>
-            <VoiceButtons stoppable={state.busy !== null || talking} voice={voice} pressed={talk.pressed} before={talk.before} onStop={stop} onMic={talk.onMic} onMute={talk.mute} />
             <VoiceLines voice={voice} reduced={reduced} />
           </div>
         </section>
@@ -483,6 +509,7 @@ export function ApplicationShell() {
             {state.panel === 'evidence' && state.evidence && <EvidencePanel {...state.evidence} onChunk={chunkId => dispatch({ type: 'evidence', taskId: state.evidence!.taskId, chunkId, chunks: state.evidence!.chunks })} onBack={() => open('conversation')} />}
             {state.panel === 'history' && <HistoryList history={history} hidden={going} busy={state.busy !== null} onSelect={select} onDelete={forget} />}
             {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} importing={importing} />}
+            {state.panel === 'plugins' && <PluginsPanel mail={mail} open={plugin} onOpen={setPlugin} onAsk={askGmail} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} onAsk={text => { dispatch({ type: 'panel', panel: '' }); window.setTimeout(() => write(text, 'add'), 0); }} />}
               </div>
             </div>
@@ -491,7 +518,7 @@ export function ApplicationShell() {
       </main>
       {settings && (
         <SettingsDialog section={state.panel === 'voice' ? 'voice' : section} onSection={showSection} onClose={() => dispatch({ type: 'panel', panel: '' })}
-          status={status} motion={motion} onMotion={setMotion} lowered={lowered} systemReduced={systemReduced} shell={shell} sounds={sounds} onSounds={setSounds}
+          status={status} motion={motion} onMotion={setMotion} systemReduced={systemReduced} shell={shell} sounds={sounds} onSounds={setSounds}
           onWelcome={() => { setWelcomed(false); dispatch({ type: 'panel', panel: '' }); }}
           voice={<VoiceSettings voice={voice} readiness={readiness} send={c => void talk.tell(c)} problem={talk.problem} shell={shell} onMute={talk.mute} onStart={talk.start} />}
           modelState={models} busy={state.busy !== null || importing.running}

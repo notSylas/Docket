@@ -27,7 +27,7 @@ export interface Conversation { turns: TurnRecord[] }
 export interface Status { ready: boolean; problem?: string | null; approvals: boolean; about?: Record<string, unknown> | null; status?: Record<string, unknown> | null }
 export interface ActionView {
   id: string; tool: string; state: string; target: string; conversation: string; preview: [string, string][];
-  expires_in_ms: number; report?: unknown; simulated?: boolean;
+  expires_in_ms: number; report?: unknown; simulated?: boolean; created_ms?: number;
 }
 /** Something to be remembered, forgotten or scheduled, waiting for the native confirmation. */
 export interface Proposal { id: string; conversation: string; kind: string; asks: string; expires_in_ms?: number }
@@ -104,3 +104,6 @@ export type ShellChanges = Partial<Omit<ShellSettings, 'voices'>>;
 /** What happened to something dragged onto the window. The page is never told a path. */
 export type DropEvent = { event: 'over' | 'left' } | { event: 'started'; import: { cancelled?: boolean; import_id?: string } } | { event: 'failed'; message: string };
 export interface LibraryInfo { folder: string; exists: boolean }
+/** Gmail as the service holds it (`GET /v1/kernel/mail`). `remembered`: the sign-in is kept for the next start. */
+export interface GmailConnection { configured: boolean; connected: boolean; connecting: boolean; account: string | null; error: string | null; remembered: boolean }
+export interface MailStatus { selected?: string; gmail_connection?: GmailConnection }

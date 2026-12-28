@@ -160,6 +160,11 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
   covered. Each new form needs the same code checks behind it.
 - The check is Rust only; the Python fallback still quotes the passages.
 
+## Desk interface (26 December 2026)
+- The desktop QA suites under `scripts/qa` were written for the chat window and were not run against the desk layout.
+- The service sends no distinct signal for an unreadable scanned page, an unreachable web page or an ignored instruction
+  inside a source, and offers no picture of the screen it acts on, so the window has no dedicated screen for these.
+
 ## Unverified calculations (26 December 2026)
 - `query/publish/unverified.rs` checks the arithmetic of a shown draft, not the reasoning: a first-year price stated as the
   whole-term price can be shown, labelled. Its wording rules were widened on the sets they are measured on.

@@ -2,7 +2,7 @@
 import type { VoiceActivity } from './voice.ts';
 import type { TurnEvent, TurnRecord, Citation } from '../ipc/contract.ts';
 
-export type Panel = '' | 'conversation' | 'history' | 'library' | 'activity' | 'settings' | 'voice' | 'evidence';
+export type Panel = '' | 'conversation' | 'history' | 'library' | 'plugins' | 'activity' | 'settings' | 'voice' | 'evidence';
 export interface Turn {
   requestId: string; question: string; answer: string; status: string; stages: string[];
   citations: Citation[]; taskId: string | null; grounding: string; done: boolean; outcome: string | null;
@@ -10,6 +10,8 @@ export interface Turn {
   /** The reply as far as it has been written; unchecked, and empty once the turn is settled. */
   draft: string;
   lookupOff: boolean;
+  /** Why it was not answered, or only partly: the engine's codes, used to choose what the window says. */
+  abstentionReason?: string | null; violations?: string[];
   /** When it was asked, for the time beside it. */
   at?: number;
 }
@@ -134,6 +136,7 @@ export function shownTurn(t: TurnRecord): Turn {
     // A withdrawn answer keeps no verdict: "partial" or "complete" would describe text that is no longer there.
     grounding: t.revoked ? '' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
     details: t.revoked ? [] : detailsOf(t),
+    abstentionReason: t.revoked ? null : t.abstention_reason ?? null, violations: t.revoked ? [] : t.citation_violations ?? [],
     draft: '', lookupOff: !t.revoked && t.lookup_off === true,
     at: t.at_ms,
   };

@@ -10,7 +10,7 @@ import type { ModelState } from './useModels.ts';
 import type { Shell } from './useShell.ts';
 import { lookupUnavailable } from '../state/store.ts';
 
-export type Motion = 'auto' | 'reduced' | 'low' | 'full';
+export type Motion = 'auto' | 'reduced' | 'full';
 
 const SECTIONS = [
   ['general', 'General', SettingsIcon], ['voice', 'Voice & audio', MicIcon], ['privacy', 'Privacy & data', InternetIcon],
@@ -42,12 +42,12 @@ export function Row({ title, help, children }: { title: string; help?: ReactNode
 
 interface Props {
   section: SettingsSection; onSection: (s: SettingsSection) => void; onClose: () => void; status: Status | null;
-  motion: Motion; onMotion: (m: Motion) => void; lowered: boolean; systemReduced: boolean;
+  motion: Motion; onMotion: (m: Motion) => void; systemReduced: boolean;
   shell: Shell; sounds: boolean; onSounds: (on: boolean) => void;
   onWelcome: () => void; voice: ReactNode; models: ReactNode; modelState: ModelState; busy: boolean;
 }
 
-export function SettingsDialog({ section, onSection, onClose, status, motion, onMotion, lowered, systemReduced, shell, sounds, onSounds, onWelcome, voice, models, modelState, busy }: Props) {
+export function SettingsDialog({ section, onSection, onClose, status, motion, onMotion, systemReduced, shell, sounds, onSounds, onWelcome, voice, models, modelState, busy }: Props) {
   const about = (status?.about ?? {}) as Record<string, unknown>;
   const capabilities = Array.isArray(about.capabilities) ? (about.capabilities as { name?: string; state?: string; note?: string }[]) : [];
   const never = Array.isArray(about.never) ? (about.never as string[]) : [];
@@ -85,11 +85,10 @@ export function SettingsDialog({ section, onSection, onClose, status, motion, on
             {kept && <Row title="Reminder sound" help="Plays with the desktop notification when something is due.">
               <Switch label="Reminder sound" checked={kept.notify_sound} onChange={on => shell.save({ notify_sound: on })} />
             </Row>}
-            <Row title="Animation" help={systemReduced ? 'Your computer asks for less motion, so motion stays reduced.' : lowered && motion === 'auto' ? 'Lowered, because the screen was drawing slowly.' : 'Automatic follows your computer.'}>
+            <Row title="Animation" help={systemReduced ? 'Your computer asks for less motion, so motion stays reduced.' : 'Automatic follows your computer.'}>
               <select aria-label="Animation" value={motion} onChange={e => onMotion(e.target.value as Motion)}>
                 <option value="auto">Automatic</option>
                 <option value="full" disabled={systemReduced}>Full</option>
-                <option value="low">Light</option>
                 <option value="reduced">Reduced motion</option>
               </select>
             </Row>

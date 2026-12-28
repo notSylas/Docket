@@ -1,61 +1,24 @@
 /* Additions for the connected product. The approved rules stay in reference.css. */
 #root,#app{height:100dvh}
-.turn{margin:0 0 22px}
-.turn .said{margin:0 0 8px;color:var(--text);font-size:13px;border:1px solid var(--line);border-radius:12px 12px 4px 12px;padding:9px 13px;background:#ffffff0a;width:fit-content;max-width:100%;margin-left:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-.turn .answer p,.turn .answer li,.turn .answer blockquote,.turn .answer td{white-space:pre-wrap}
-.turn .answer{overflow-wrap:anywhere;color:var(--text);line-height:1.65;font-size:14.5px}
-.turn .stages{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 8px;font-size:12px;color:var(--muted);list-style:none;padding:0}
-.turn .stages .now{color:var(--text)}
-.turn .status{margin-top:8px;font-size:12px;color:var(--muted)}
 .drawer-content .item{overflow-wrap:anywhere}
 .preview dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:10px}
 .preview dd{margin:2px 0 0;white-space:pre-wrap}
 .passage{white-space:pre-wrap;overflow-wrap:anywhere}
-.context{opacity:.62}
-.document .eyebrow{color:#536479}
 .recovery{margin:auto;max-width:520px;text-align:center;color:var(--muted)}
 .recovery code{display:block;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--text);user-select:all;overflow-wrap:anywhere}
-.dock button:disabled{opacity:.35}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* Adaptive quality: no blur, no slow ribbon layer. */
-.low .dock{backdrop-filter:none}
-.low .ribbon.second{display:none}
-.low #app,.low.idle .ribbon{animation-play-state:paused}
 /* Nothing moves while the window is hidden. */
 .suspended *,.suspended *:before,.suspended *:after{animation-play-state:paused!important}
-.reduced .ribbon{animation:none}
 .reduced *{transition-duration:.01ms!important}
-.unavailable .orb{filter:saturate(.3) brightness(.6);animation:none}
-.unavailable .ribbon{animation:none}
-/* Window height (the minimum window is 640x520): the orb gives up room first, so nothing slides under the composer and the
-   "Earlier conversations" row stays in view. Below that the column scrolls instead of overlapping. */
-.stage{flex-shrink:0;min-height:0}
-.center{justify-content:safe center}
-@media(max-height:850px){#app .orb-stage{height:230px;margin:10px 0}#app .orb{width:170px;height:170px}.dock{margin:17px 0 8px}}
-@media(max-height:750px){#app .orb-stage{height:170px;margin:6px 0}#app .orb{width:128px;height:128px}.headline{font-size:22px}}
-@media(max-height:600px){.center{padding:8px 12px}#app .orb-stage{height:92px;margin:2px 0}#app .orb{width:80px;height:80px}.headline{font-size:19px}.hint{display:none}.dock{margin:6px 0 2px;padding:5px 12px}.suggest{margin-top:2px}}
 .recovery p{margin:0}
 .recovery code+p{margin-top:10px}
 .recovery code{margin-top:6px}
 .endpoint input{user-select:text}
-/* Without a service the column also holds the recovery text: the orb gives up room so nothing runs into the composer. */
-@media(min-height:601px){#app.unavailable .orb-stage{height:150px;margin:6px 0}#app.unavailable .orb{width:112px;height:112px}#app.unavailable .stage{min-height:0}#app.unavailable .dock{margin:14px 0 8px}#app.unavailable .recovery{margin:14px auto}}
 .document h4{font-size:15px;margin:12px 0 6px}
 .drawer-content button[aria-pressed=true]{background:#ffffff14;border-color:var(--accent)}
 .choose{display:flex;gap:8px;align-items:flex-start;min-width:0;cursor:pointer}
 .choose input{margin:3px 0 0;flex-shrink:0;accent-color:var(--accent)}
-/* Voice states use the existing palette: hearing and listening glow, transcribing moves like thinking, errors are dimmed. */
-.orb{scale:calc(1 + var(--amp,0) * .09)}
-.hearing .orb{box-shadow:inset 0 0 32px #dbe8ff8a,0 0 calc(55px + var(--amp,0) * 45px) rgba(var(--glow),.38),0 15px 60px #0005}
-.listening .orb{box-shadow:inset 0 0 28px #dbe8ff6a,0 0 calc(45px + var(--amp,0) * 40px) rgba(var(--glow),.23),0 15px 60px #0005}
-.transcribing .ribbon{animation-duration:3s}
-.error .orb{filter:saturate(.35) brightness(.75);animation:none}
-.error .ribbon{animation:none}
-.error .state i{background:#d9a06b}
 .level{margin-top:14px}
 .level .row{margin-bottom:4px}
 .level .fill{height:100%;width:0;background:#aab9d0;border-radius:8px}
 .drawer-content .field select{text-overflow:ellipsis}
-.heard{font-size:14px;text-align:center;max-width:560px;margin:8px auto 0;padding:7px 14px;border:1px solid var(--line);border-radius:12px;background:#ffffff0a;overflow-wrap:anywhere}
-.heard.missed{border-color:#d9a06b66}
-.stage .choose{justify-content:center;margin-top:8px}
