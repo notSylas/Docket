@@ -8,7 +8,7 @@ export const isUnverified = (t: Pick<Turn, 'outcome' | 'grounding'>) => t.outcom
 
 export type Tone = 'ok' | 'plain' | 'caution' | 'bad';
 export interface Stamp { tone: Tone; text: string }
-type Stamped = Pick<Turn, 'done' | 'status' | 'outcome' | 'grounding' | 'citations'>;
+type Stamped = Pick<Turn, 'done' | 'status' | 'outcome' | 'grounding' | 'citations' | 'settled'>;
 
 const NOT_ANSWERED: Record<string, Stamp> = {
   abstained: { tone: 'caution', text: 'Not answered' }, needs_clarification: { tone: 'caution', text: 'Waiting for your reply' },
@@ -23,7 +23,8 @@ const OUTCOMES: Record<string, Stamp> = {
 };
 
 export function stampFor(t: Stamped): Stamp | null {
-  if (!t.done) return null;
+  // A settled request for a change asks nothing any more, so nothing is said to be waited for.
+  if (!t.done || t.settled) return null;
   if (isUnverified(t)) return { tone: 'caution', text: 'AI estimate, check it' };
   if (t.status !== 'answered') return (t.outcome && t.outcome !== 'partial' ? OUTCOMES[t.outcome] : undefined) ?? NOT_ANSWERED[t.status] ?? NOT_ANSWERED.failed;
   if (t.outcome && t.outcome !== 'complete') return OUTCOMES[t.outcome] ?? { tone: 'caution', text: 'Not verified' };
@@ -51,7 +52,7 @@ export interface Trouble { title: string; didNot: string; steps: Step[] }
 type Troubled = Stamped & { abstentionReason?: string | null; violations?: string[] };
 
 export function troubleFor(t: Troubled): Trouble | null {
-  if (!t.done || isUnverified(t)) return null;
+  if (!t.done || t.settled || isUnverified(t)) return null;
   const o = t.outcome ?? '';
   if (t.status === 'cancelled' || o === 'cancelled') return { title: 'Stopped', didNot: 'No answer was given.', steps: ['retry', 'edit'] };
   if (t.status === 'denied' || o === 'authorization_failure') return { title: 'Not permitted', didNot: 'It was not done.', steps: ['edit'] };

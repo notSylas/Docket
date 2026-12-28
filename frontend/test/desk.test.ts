@@ -104,3 +104,10 @@ test('a worked-out answer draws no thread', () => {
   assert.equal(threadFor({ grounding: 'computed' }, '1,450'), '');
   assert.equal(threadFor({ grounding: 'documents' }, '1,450'), '1,450');
 });
+
+test('a request for a change that has been settled says nothing is waited for', () => {
+  const asked = turn({ status: 'needs_clarification', outcome: null, grounding: '' });
+  assert.equal(stampFor(asked)?.text, 'Waiting for your reply');
+  assert.equal(stampFor({ ...asked, settled: true }), null);
+  assert.equal(troubleFor({ ...asked, settled: true }), null);
+});

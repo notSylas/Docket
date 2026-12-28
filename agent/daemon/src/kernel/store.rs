@@ -184,6 +184,12 @@ pub struct Turn {
     /// This turn is one request of a message that held several.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub step: Option<Box<super::plan::Link>>,
+    /// This turn asked the owner to agree to a change.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub asked_yes: bool,
+    /// Set only in what a client is shown, never stored: that question has since been answered or has lapsed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub settled: bool,
 }
 
 impl Turn {
@@ -223,6 +229,8 @@ impl Turn {
             diagnostic_trace: None,
             playback: None,
             step: None,
+            asked_yes: false,
+            settled: false,
         }
     }
 }

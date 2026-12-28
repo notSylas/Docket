@@ -11,6 +11,8 @@ export interface TurnRecord {
   at_ms?: number;
   /** Not answered because internet lookup is off. Absent when false. */
   lookup_off?: boolean;
+  /** It asked to change something and that question is no longer open. */
+  settled?: boolean;
   /** How the service handled it. `mail`: asked with Gmail named in the message box. */
   path?: string;
 }

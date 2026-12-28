@@ -342,6 +342,8 @@ impl Kernel {
                 diagnostic_trace: None,
                 playback: None,
                 step: None,
+                asked_yes: false,
+                settled: false,
             };
             if self
                 .store

@@ -114,7 +114,7 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
   const onCard = turn?.status === 'needs_clarification' && asked.length > 0;
   // The turn that asked for an action is stored as a question back; once that is settled, it asks nothing more.
   if (turn && (asked.length > 0 || own.length > 0)) proposed.add(turn.requestId);
-  const settled = !!turn && turn.status === 'needs_clarification' && asked.length === 0 && !waiting && proposed.has(turn.requestId);
+  const settled = !!turn && turn.status === 'needs_clarification' && asked.length === 0 && !waiting && (!!turn.settled || proposed.has(turn.requestId));
   const trouble = turn && !waiting && !settled ? troubleFor(turn) : null;
   const unsettled = own.find(a => a.state === 'failed' || a.state === 'unknown_outcome');
   const stamp: Stamp | null = waiting ? { tone: 'caution', text: 'Waiting for your approval' }

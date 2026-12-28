@@ -18,6 +18,8 @@ export interface Turn {
   mail?: boolean;
   /** The documents it was limited to when asked in this window; absent for a turn read back from the service. */
   only?: string[];
+  /** It asked to change something and that has since been agreed to, refused or has lapsed. */
+  settled?: boolean;
 }
 /** A document the next question is limited to. */
 export interface Chosen { id: string; name: string }
@@ -80,8 +82,8 @@ export const OUTCOME_WORDS: Record<string, string> = {
 };
 
 /** The label for a finished turn. A turn that was not answered can never read as complete, whatever outcome arrived with it. */
-export function statusLabel(t: Pick<Turn, 'status' | 'outcome' | 'grounding' | 'done'>): string {
-  if (!t.done) return '';
+export function statusLabel(t: Pick<Turn, 'status' | 'outcome' | 'grounding' | 'done' | 'settled'>): string {
+  if (!t.done || t.settled) return '';
   const o = t.outcome ?? '';
   if (t.status !== 'answered') return o && o !== 'complete' && o !== 'partial' && OUTCOME_WORDS[o] ? OUTCOME_WORDS[o] : (STATUS_WORDS[t.status] || 'Not completed.');
   // Nothing is said under an answer that needs no caveat, so that a status line is worth reading.
@@ -145,7 +147,7 @@ export function shownTurn(t: TurnRecord): Turn {
     details: t.revoked ? [] : detailsOf(t),
     abstentionReason: t.revoked ? null : t.abstention_reason ?? null, violations: t.revoked ? [] : t.citation_violations ?? [],
     draft: '', lookupOff: !t.revoked && t.lookup_off === true,
-    at: t.at_ms, mail: t.path === 'mail',
+    at: t.at_ms, mail: t.path === 'mail', settled: t.settled === true,
   };
 }
 

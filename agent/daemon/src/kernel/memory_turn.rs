@@ -168,6 +168,20 @@ impl Kernel {
             .get(session)
             .is_some_and(|held| held.iter().any(|p| turn.memories.contains(&p.id)))
     }
+
+    /// Whether a change this turn asked about can still be agreed to.
+    pub(super) fn still_asked(&self, session: &str, turn: &Turn) -> bool {
+        let now = self.clock.now();
+        self.pending_memory
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(session)
+            .is_some_and(|held| {
+                held.iter().any(|p| {
+                    turn.memories.contains(&p.id) && now.saturating_sub(p.at_ms) < PENDING_MS
+                })
+            })
+    }
 }
 
 impl Run<'_> {

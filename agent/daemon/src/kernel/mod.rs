@@ -203,6 +203,12 @@ impl KernelConfig {
                     Ok(mut cfg) => {
                         cfg.expected_account = var("DOCKET_GMAIL_ACCOUNT");
                         cfg.keyring_cmd = var("DOCKET_GMAIL_KEYRING_CMD");
+                        #[cfg(feature = "ui-test")]
+                        if var("DOCKET_ISOLATED").as_deref() == Some("1") {
+                            if let Some(base) = var("DOCKET_GMAIL_TEST_BASE") {
+                                cfg.stand_in(&base);
+                            }
+                        }
                         cfg
                     }
                     Err(why) => {
@@ -1388,6 +1394,7 @@ impl Kernel {
             }
         }
         let waiting = self.awaits_yes(session, turn);
+        turn.asked_yes |= waiting && turn.status == Status::NeedsClarification;
         self.store
             .amend(conv, |c| {
                 // Looked at under the store's lock: a disconnect either shows here or erases this turn after it is written.
@@ -3968,6 +3975,7 @@ async fn get_conversation(
     };
     // Re-check sources first, so a removed one is never shown again; what cannot be checked now is withheld.
     let shown = k.context(&id, &c.session, None).await;
+    let c_session = c.session.clone();
     let mut now = k.store.load(&id).unwrap_or(c);
     for t in &mut now.turns {
         let checked = shown.turns.iter().any(|s| s.id == t.id);
@@ -3981,6 +3989,10 @@ async fn get_conversation(
     let steps = now.turns.clone();
     for t in now.turns.iter_mut().filter(|t| t.path == plan::PLAN) {
         plan::compose(t, &steps);
+    }
+    // A change that was asked about and has since been agreed to, refused or has lapsed asks nothing any more.
+    for t in now.turns.iter_mut().filter(|t| t.asked_yes) {
+        t.settled = !k.still_asked(&c_session, t);
     }
     now.turns.retain(|t| t.step.is_none());
     Json(now).into_response()

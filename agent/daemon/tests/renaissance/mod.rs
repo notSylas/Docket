@@ -371,3 +371,34 @@ async fn a_confirmation_lapses_when_the_record_changes_or_time_passes() {
         "too old"
     );
 }
+
+/// A conversation read back says when what a turn asked to change is no longer waiting, so a window reopened after
+/// an approval or a refusal does not say it is still waiting for a reply.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_settled_request_no_longer_reads_as_waiting_when_the_conversation_is_read_back() {
+    let w = World::start_workspace().await;
+    let first = |v: &Value| v["turns"][0].clone();
+    let read = |conv: &str| format!("/v1/kernel/conversations/{conv}");
+    for (conv, yes) in [("yes", true), ("no", false)] {
+        web_say(
+            &w,
+            conv,
+            &format!("keep in mind that Ottoline handles the {conv} orders"),
+        )
+        .await;
+        let waiting = first(&w.http("GET", &read(conv), None).await.1);
+        assert_eq!(waiting["asked_yes"], true, "{waiting}");
+        assert_eq!(waiting["settled"], Value::Null, "still waiting: {waiting}");
+        let p = proposals(&w).await.remove(0);
+        let id = p["id"].as_str().unwrap();
+        if yes {
+            assert_eq!(consent(&w, id, p["digest"].as_str().unwrap()).await, 200);
+        } else {
+            w.http("POST", &format!("/v1/kernel/memory/reject/{id}"), None)
+                .await;
+        }
+        let after = first(&w.http("GET", &read(conv), None).await.1);
+        assert_eq!(after["settled"], true, "{conv}: {after}");
+        assert_eq!(after["status"], "needs_clarification", "the record is kept");
+    }
+}
