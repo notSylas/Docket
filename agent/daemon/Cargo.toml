@@ -8,6 +8,8 @@ publish.workspace = true
 [features]
 default = ["vendored-protoc"]
 vendored-protoc = ["docket-knowledge/vendored-protoc"]
+# Automated UI test only (scripts/qa/ui): lets the test point Gmail at a stand-in on this machine. Never in a release.
+ui-test = []
 
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "json"] }

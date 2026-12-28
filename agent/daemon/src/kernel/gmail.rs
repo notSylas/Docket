@@ -114,6 +114,16 @@ impl GmailConfig {
         ))
     }
 
+    /// UI test builds only (`--features ui-test`): everything the service itself calls goes to a stand-in on this
+    /// machine. The sign-in address stays Google's, so the window's own check of it is exercised.
+    #[cfg(feature = "ui-test")]
+    pub fn stand_in(&mut self, base: &str) {
+        if let Ok(local) = Self::local(base) {
+            (self.token_url, self.revoke_url, self.api) =
+                (local.token_url, local.revoke_url, local.api);
+        }
+    }
+
     /// A stand-in server on this machine, for transport tests. Only a loopback base is accepted.
     pub fn local(base: &str) -> Result<Self, String> {
         if !base.starts_with("http://127.0.0.1:") {
