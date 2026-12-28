@@ -77,8 +77,8 @@ async fn conversation_delete(app: State<'_, App>, id: String) -> Result<Value, S
 }
 
 #[tauri::command]
-async fn ask(app: State<'_, App>, text: String, conversation: Option<String>, request_id: String, documents: Vec<String>, on_event: tauri::ipc::Channel<Value>) -> Result<(), String> {
-    let body = daemon::turn_body(&text, conversation.as_deref(), &request_id, &documents)?;
+async fn ask(app: State<'_, App>, text: String, conversation: Option<String>, request_id: String, documents: Vec<String>, source: Option<String>, on_event: tauri::ipc::Channel<Value>) -> Result<(), String> {
+    let body = daemon::turn_body(&text, conversation.as_deref(), &request_id, &documents, source.as_deref())?;
     let socket = app.socket.clone();
     work(move || {
         daemon::turn(&socket, &body, |event| {

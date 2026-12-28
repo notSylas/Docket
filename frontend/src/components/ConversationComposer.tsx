@@ -7,8 +7,8 @@ export interface Draft { text: string; how: 'type' | 'suggest' | 'add'; n: numbe
 
 export const MAX_TEXT = 4000; // the service takes no more
 
-export const ConversationComposer = forwardRef<HTMLTextAreaElement, { ready: boolean; busy: boolean; onSend: (text: string) => void; onStop: () => void; onLibrary: () => void; draft: Draft; listening: boolean; waves: ReactNode; voice: ReactNode; micSends: boolean; plugins: ReactNode; tag: ReactNode; hint: (text: string) => string; onSent: () => void }>(
-  function Composer({ ready, busy, onSend, onStop, onLibrary, draft, listening, waves, voice, micSends, plugins, tag, hint, onSent }, ref) {
+export const ConversationComposer = forwardRef<HTMLTextAreaElement, { ready: boolean; busy: boolean; onSend: (text: string) => void; onStop: () => void; onLibrary: () => void; draft: Draft; listening: boolean; waves: ReactNode; voice: ReactNode; micSends: boolean; plugins: ReactNode; tag: ReactNode; onSent: () => void }>(
+  function Composer({ ready, busy, onSend, onStop, onLibrary, draft, listening, waves, voice, micSends, plugins, tag, onSent }, ref) {
     const [text, setText] = useState('');
     const [cut, setCut] = useState(false);
     const box = useRef<HTMLTextAreaElement>(null);
@@ -41,7 +41,6 @@ export const ConversationComposer = forwardRef<HTMLTextAreaElement, { ready: boo
             : !micSends && <button className="send" aria-label="Send" data-tip="Send (Enter)" disabled={!ready || !text.trim()}><SendIcon /></button>}
         </form>
         {(cut || text.length > MAX_TEXT - 500) && <p className="small limit" role="status">{cut ? `Only the first ${MAX_TEXT} characters were kept.` : `${text.length} of ${MAX_TEXT} characters`}</p>}
-        {tag && hint(text) !== '' && <p className="small limit" role="status">{hint(text)}</p>}
         {busy && text.trim() !== '' && <p className="small limit" role="status">You can send this when the answer is finished, or stop it first.</p>}
       </>
     );

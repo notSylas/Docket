@@ -62,6 +62,7 @@ function Gmail({ mail, leaving, setLeaving, onBack, onAsk }: { mail: Mail; leavi
       {state === 'not_set_up' && <p>This copy of Kivon has no Google app set up, so Gmail cannot be connected. Whoever installed it has to add one first.</p>}
       {state === 'not_connected' && <p>Connecting opens Google’s sign-in page in your browser. Google asks you to allow read-only access.</p>}
       {state === 'connecting' && <p role="status">Finish signing in in your browser. This page updates by itself.</p>}
+      {state === 'restoring' && <p role="status">Restoring your saved sign-in. This page updates by itself.</p>}
       {state === 'error' && <p role="alert" className="trouble">{g!.error}</p>}
       {problem && <p role="alert" className="trouble">{problem}</p>}
 
@@ -91,7 +92,8 @@ function Gmail({ mail, leaving, setLeaving, onBack, onAsk }: { mail: Mail; leavi
         </>}
       </dl>
       {connected && g!.error && <p role="alert" className="trouble">{g!.error}</p>}
-      {connected && (leaving
+      {/* A saved sign-in that cannot be restored yet can still be removed. */}
+      {(connected || (state === 'error' && g!.remembered)) && (leaving
         ? <div className="confirm" role="group" aria-label="Confirm disconnect">
           <p>Disconnect {g!.account ?? 'this account'}? Answers drawn from its mail are erased.</p>
           <div className="buttons"><button className="danger" onClick={disconnect} disabled={busy}>{busy ? 'Disconnecting…' : 'Disconnect'}</button><button autoFocus onClick={() => setLeaving(false)} disabled={busy}>Keep connected</button></div>

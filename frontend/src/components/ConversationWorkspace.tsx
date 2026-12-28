@@ -79,7 +79,7 @@ function Working({ turn, onStop }: { turn: Turn; onStop: () => void }) {
 
 interface Props {
   turn: Turn | null; latest: boolean; actions: ActionView[]; proposals: Proposal[]; confirmation: Confirmation; busy: boolean;
-  onRetry: (question: string) => void; onEdit: (question: string) => void; onReply: () => void; onStop: () => void; onLibrary: () => void;
+  onRetry: (question: string, mail?: boolean) => void; onEdit: (question: string, mail?: boolean) => void; onReply: () => void; onStop: () => void; onLibrary: () => void;
   onLookup?: (question: string, always: boolean) => void; onEvidence: (taskId: string, chunkId: string, chunks: string[]) => void;
 }
 
@@ -122,8 +122,8 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
   const quote = found.on === on ? found.quote : '';
   const size = !turn?.answer ? '' : turn.answer.length > 420 || /(^|\n)\s*(\||[-*] |\d+\. |```)/.test(turn.answer) ? 'long' : turn.answer.length > 140 ? 'medium' : 'short';
   const step: Record<Step, ReactNode> = {
-    retry: <button key="retry" onClick={() => onRetry(turn!.question)} disabled={busy}>Try again</button>,
-    edit: <button key="edit" onClick={() => onEdit(turn!.question)}>Ask it differently</button>,
+    retry: <button key="retry" onClick={() => onRetry(turn!.question, turn!.mail)} disabled={busy}>Try again</button>,
+    edit: <button key="edit" onClick={() => onEdit(turn!.question, turn!.mail)}>Ask it differently</button>,
     reply: <button key="reply" onClick={onReply}>Reply</button>,
     library: <button key="library" onClick={onLibrary}>Add a document</button>,
   };
@@ -163,8 +163,8 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
             )}
             <div className="acts">
               {turn.done && turn.answer && !onCard && <CopyButton text={turn.answer} label="Copy the answer">Copy</CopyButton>}
-              {latest && turn.done && !unsettled && !waiting && !trouble?.steps.includes('retry') && <button type="button" onClick={() => onRetry(turn.question)} disabled={busy}><RetryIcon />Ask again</button>}
-              <button type="button" onClick={() => onEdit(turn.question)}><EditIcon />Edit question</button>
+              {latest && turn.done && !unsettled && !waiting && !trouble?.steps.includes('retry') && <button type="button" onClick={() => onRetry(turn.question, turn.mail)} disabled={busy}><RetryIcon />Ask again</button>}
+              <button type="button" onClick={() => onEdit(turn.question, turn.mail)}><EditIcon />Edit question</button>
               <CopyButton text={turn.question} label="Copy your question">Copy question</CopyButton>
               {turn.at ? <time>{friendlyWhen(turn.at)}</time> : null}
             </div>

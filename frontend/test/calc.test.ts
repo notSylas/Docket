@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculation, isAmount, unverified } from '../src/state/calc.ts';
-import { gmailState, GMAIL_EXAMPLES, mentionsMail } from '../src/state/connections.ts';
+import { gmailState, GMAIL_EXAMPLES } from '../src/state/connections.ts';
 import { tableRows } from '../src/components/passage.ts';
 
 const footer = 'Computed by Docket from the table in Rents.xlsx, sheet 2026.';
@@ -66,7 +66,10 @@ test('the Gmail state comes only from what the service reports', () => {
   assert.equal(gmailState({}, ''), 'unavailable');
   assert.equal(of({ configured: false }), 'not_set_up');
   assert.equal(of({}), 'not_connected');
-  assert.equal(of({ connecting: true, error: 'old' }), 'connecting');
+  // Only an open browser sign-in can be cancelled; restoring a saved one cannot, whether or not the keyring has been read.
+  assert.equal(gmailState({ gmail: { state: 'waiting_for_consent' }, gmail_connection: { ...g, connecting: true, error: 'old', remembered: true } }, ''), 'connecting');
+  assert.equal(gmailState({ gmail: { state: 'not_connected' }, gmail_connection: { ...g, connecting: true, remembered: true } }, ''), 'restoring');
+  assert.equal(of({ connecting: true }), 'restoring');
   assert.equal(of({ connected: true, error: 'x' }), 'connected');
   assert.equal(of({ error: 'refused' }), 'error');
 });
@@ -79,10 +82,6 @@ test('an address is not an amount, and a stored row passage is read as a table o
   assert.equal(tableRows('| a | b |\n| x |'), null);
 });
 
-test('the Gmail examples only read, and each names mail so the service recognises it', () => {
-  for (const e of GMAIL_EXAMPLES) {
-    assert.ok(mentionsMail(e), e);
-    assert.doesNotMatch(e, /\b(?:draft|write|reply|send|forward|delete|archive|label|organi[sz]e|summari[sz]e)\b/i, e);
-  }
-  assert.ok(!mentionsMail('What is the rent?'));
+test('the Gmail examples only read', () => {
+  for (const e of GMAIL_EXAMPLES) assert.doesNotMatch(e, /\b(?:draft|write|reply|send|forward|delete|archive|label|organi[sz]e|summari[sz]e)\b/i, e);
 });

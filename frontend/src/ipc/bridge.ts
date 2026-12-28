@@ -8,10 +8,10 @@ export const bridge = {
   openConversation: (id: string) => invoke<Conversation>('conversation_open', { id }),
   newConversation: () => invoke<Conversations>('conversation_new'),
   deleteConversation: (id: string) => invoke<unknown>('conversation_delete', { id }),
-  ask(text: string, conversation: string | null, requestId: string, documents: string[], onEvent: (e: TurnEvent) => void) {
+  ask(text: string, conversation: string | null, requestId: string, documents: string[], mail: boolean, onEvent: (e: TurnEvent) => void) {
     const channel = new Channel<TurnEvent>();
     channel.onmessage = onEvent;
-    return invoke<void>('ask', { text, conversation, requestId, documents, onEvent: channel });
+    return invoke<void>('ask', { text, conversation, requestId, documents, source: mail ? 'mail' : null, onEvent: channel });
   },
   cancel: (requestId: string) => invoke<unknown>('cancel', { requestId }),
   /** What is ticked in a conversation, so that a spoken question keeps to it too. */

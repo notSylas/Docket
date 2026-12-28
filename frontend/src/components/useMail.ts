@@ -18,11 +18,13 @@ export function useMail(ready: boolean, look: unknown) {
   ), []);
   useEffect(() => { if (ready) void load(); }, [ready, look, load]);
   const state = gmailState(status, unread);
+  // Anything that changes without the window doing something: a sign-in in the browser, a restore, its later attempts.
+  const waiting = state === 'connecting' || state === 'restoring' || (state === 'error' && !!status?.gmail_connection?.remembered);
   useEffect(() => {
-    if (state !== 'connecting') return;
+    if (!waiting) return;
     const timer = window.setInterval(() => void load(), POLL_MS);
     return () => clearInterval(timer);
-  }, [state, load]);
+  }, [waiting, load]);
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
     setProblem('');

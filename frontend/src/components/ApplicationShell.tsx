@@ -3,7 +3,6 @@ import { bridge } from '../ipc/bridge.ts';
 import type { Activity, Conversations, Readiness, Status } from '../ipc/contract.ts';
 import { initial, lookupUnavailable, orbState, reduce, type Panel } from '../state/store.ts';
 import { voiceTrouble } from '../state/voice.ts';
-import { mentionsMail } from '../state/connections.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
 import { ConversationComposer, type Draft } from './ConversationComposer.tsx';
 import { Desk, PastQuestions } from './ConversationWorkspace.tsx';
@@ -136,7 +135,7 @@ export function ApplicationShell() {
   const shell = useShell();
   const mail = useMail(ready, state.panel);
   const [plugin, setPlugin] = useState<'' | 'gmail'>('');
-  // Gmail named in the message box. It marks what is being asked about; it does not steer the service.
+  // Gmail named in the message box: the question is asked of mail alone.
   const [withGmail, setWithGmail] = useState(false);
   useEffect(() => { if (mail.state !== 'connected') setWithGmail(false); }, [mail.state]);
   // Text size can also be changed from the keyboard, which the window program handles: read it again on opening.
@@ -157,12 +156,12 @@ export function ApplicationShell() {
     return () => clearTimeout(timer);
   }, [state.interrupted]);
 
-  const send = async (question: string) => {
+  const send = async (question: string, fromMail = false) => {
     const requestId = `ui-${crypto.randomUUID()}`;
     setProblem('');
-    dispatch({ type: 'asked', requestId, question });
+    dispatch({ type: 'asked', requestId, question, mail: fromMail });
     try {
-      await bridge.ask(question, state.conversation, requestId, state.selected.map(d => d.id), event => dispatch({ type: 'event', requestId, event }));
+      await bridge.ask(question, state.conversation, requestId, state.selected.map(d => d.id), fromMail, event => dispatch({ type: 'event', requestId, event }));
     } catch (e) {
       dispatch({ type: 'failed', requestId, message: String(e) });
     }
@@ -438,7 +437,7 @@ export function ApplicationShell() {
             {ready && !welcomed && !chatting && <ModelHelp models={models} busy={state.busy !== null || importing.running} />}
             {ready && !welcomed && !chatting && <Welcome models={models} documents={documents.length > 0} onDocuments={() => open('library')} onVoice={() => open('voice')} onDone={() => setWelcomed(true)} />}
             {!ready && status && !connecting && <RecoveryState problem={status.problem ?? ''} />}
-            {chatting && <Desk turn={shown} latest={shown === null || shown === lastTurn} actions={mine} proposals={asked} confirmation={confirmation} busy={state.busy !== null} onRetry={send} onEdit={q => write(q, 'add')} onReply={() => input.current?.focus()} onStop={stop} onLibrary={() => open('library')} onLookup={lookup === false && !noLookup ? lookUp : undefined} onEvidence={(taskId, chunkId, chunks) => dispatch({ type: 'evidence', taskId, chunkId, chunks })} />}
+            {chatting && <Desk turn={shown} latest={shown === null || shown === lastTurn} actions={mine} proposals={asked} confirmation={confirmation} busy={state.busy !== null} onRetry={send} onEdit={(q, fromMail) => { setWithGmail(!!fromMail && mail.state === 'connected'); write(q, 'add'); }} onReply={() => input.current?.focus()} onStop={stop} onLibrary={() => open('library')} onLookup={lookup === false && !noLookup ? lookUp : undefined} onEvidence={(taskId, chunkId, chunks) => dispatch({ type: 'evidence', taskId, chunkId, chunks })} />}
           </div>
           <div className="deck">
             {voice.running && voice.asking && (
@@ -482,8 +481,8 @@ export function ApplicationShell() {
               <p className="voice-state" role="status"><b>{WORDS[mode][0]}</b>{words && <span className="live">{words}</span>}</p>
             )}
             <div className="write">
-              <ConversationComposer ref={input} draft={draft} ready={ready} busy={state.busy !== null} onSend={send} onStop={stop} onLibrary={() => open('library')}
-                onSent={() => setWithGmail(false)} hint={text => (!text.trim() || mentionsMail(text) ? '' : 'To look in your mail, mention “email” in your question.')}
+              <ConversationComposer ref={input} draft={draft} ready={ready} busy={state.busy !== null} onSend={q => void send(q, !!withGmail)} onStop={stop} onLibrary={() => open('library')}
+                onSent={() => setWithGmail(false)}
                 tag={withGmail && <span className="tagged"><GmailLogo size={16} />Gmail<button type="button" onClick={() => { setWithGmail(false); input.current?.focus(); }} aria-label="Remove Gmail"><CloseIcon /></button></span>}
                 plugins={<Menu up label="Plugins" className="plugins-button" button={<><PluginIcon /><span>Plugins</span></>}>
                   {mail.state === 'connected'

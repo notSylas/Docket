@@ -14,6 +14,8 @@ export interface Turn {
   abstentionReason?: string | null; violations?: string[];
   /** When it was asked, for the time beside it. */
   at?: number;
+  /** Asked of Gmail alone, so that asking again asks the same place. */
+  mail?: boolean;
 }
 /** A document the next question is limited to. */
 export interface Chosen { id: string; name: string }
@@ -27,7 +29,7 @@ export interface State {
 export const initial: State = { selected: [], conversation: null, turns: [], busy: null, panel: '', wide: false, interrupted: false, evidence: null };
 
 export type Action =
-  | { type: 'asked'; requestId: string; question: string }
+  | { type: 'asked'; requestId: string; question: string; mail?: boolean }
   | { type: 'event'; requestId: string; event: TurnEvent }
   | { type: 'failed'; requestId: string; message: string }
   | { type: 'cancelled'; requestId: string }
@@ -138,7 +140,7 @@ export function shownTurn(t: TurnRecord): Turn {
     details: t.revoked ? [] : detailsOf(t),
     abstentionReason: t.revoked ? null : t.abstention_reason ?? null, violations: t.revoked ? [] : t.citation_violations ?? [],
     draft: '', lookupOff: !t.revoked && t.lookup_off === true,
-    at: t.at_ms,
+    at: t.at_ms, mail: t.path === 'mail',
   };
 }
 
@@ -161,7 +163,7 @@ const update = (state: State, requestId: string, change: (t: Turn) => Turn): Sta
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'asked': {
-      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [], draft: '', lookupOff: false, at: Date.now() };
+      const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null, details: [], draft: '', lookupOff: false, at: Date.now(), mail: !!action.mail };
       // Whatever panel was open, the question and its answer are what the person wants to see now.
       return { ...state, turns: [...state.turns, turn], busy: action.requestId, panel: 'conversation', interrupted: false };
     }

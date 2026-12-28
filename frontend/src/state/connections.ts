@@ -1,7 +1,7 @@
 // Which of the Gmail connection's states to show, from what the service reported and nothing else.
 import type { GmailConnection, MailStatus } from '../ipc/contract.ts';
 
-export type GmailState = 'checking' | 'unavailable' | 'not_set_up' | 'not_connected' | 'connecting' | 'connected' | 'error';
+export type GmailState = 'checking' | 'unavailable' | 'not_set_up' | 'not_connected' | 'connecting' | 'restoring' | 'connected' | 'error';
 
 export function gmailState(status: MailStatus | null, failed: string): GmailState {
   const g: GmailConnection | undefined = status?.gmail_connection;
@@ -9,13 +9,15 @@ export function gmailState(status: MailStatus | null, failed: string): GmailStat
   if (!g) return 'unavailable';
   if (g.connected) return 'connected';
   if (!g.configured) return 'not_set_up';
-  if (g.connecting) return 'connecting';
+  // `connecting` also covers restoring a saved sign-in. Only an open browser sign-in may be cancelled: cancelling a
+  // restore would disconnect the account and withdraw the saved sign-in.
+  if (g.connecting) return status.gmail?.state === 'waiting_for_consent' ? 'connecting' : 'restoring';
   return g.error ? 'error' : 'not_connected';
 }
 
 export const GMAIL_LABEL: Record<GmailState, string> = {
   checking: 'Checking…', unavailable: 'Unavailable', not_set_up: 'Not set up', not_connected: 'Not connected',
-  connecting: 'Waiting for sign-in', connected: 'Connected', error: 'Needs attention',
+  connecting: 'Waiting for sign-in', restoring: 'Reconnecting', connected: 'Connected', error: 'Needs attention',
 };
 
 /** What Gmail can be asked, each one a request the service answers from mail by quoting it: what needs attention, the
@@ -27,7 +29,3 @@ export const GMAIL_EXAMPLES = [
   'What are they asking me for in the email about ',
   'Show me the whole email thread about ',
 ];
-
-/** The words by which the service recognises that a request is about mail (`about_mail` in the daemon). Choosing Gmail in
- *  the message box cannot direct a request there, so the box says so when none of them is present. */
-export const mentionsMail = (text: string) => /\b(?:e-?mails?|inbox|mail|mailbox|sender)\b/i.test(text);
