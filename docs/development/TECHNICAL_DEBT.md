@@ -194,3 +194,11 @@ Each needs the service to say more than it does; the window shows the plain vers
 - An AI estimate names its files only through the service's own text; its inputs are not listed one by one.
 - A Gmail sign-in that timed out is not told apart from any other failed sign-in.
 - The window was not tested with a screen reader, a real microphone or real users, and contrast was not measured.
+
+## Window tests (29 December 2026, `python3 scripts/qa/ui/run.py`)
+- Library lists a file that could not be read (for example a PDF with the analysis models missing) like any other, with a
+  tick box; only the dismissable card says it was not read.
+- A table answer that is grouped, ranked or compared has no single typed figure, so it is still stamped "Found in your
+  file" and laid out as prose.
+- Chats stored before this change can still read "Waiting for your reply" for a request that was settled.
+- The harness drives a private display with no window manager; the native dialog is given the keyboard by the test.

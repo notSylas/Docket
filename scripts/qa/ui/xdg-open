@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for the person's browser inside the test sandbox: it only records the address it was given.
+echo "$1" >> "${XDG_STATE_HOME:?}/opened"
