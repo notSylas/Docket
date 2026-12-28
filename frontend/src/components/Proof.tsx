@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
 import type { Citation, Evidence, Passage } from '../ipc/contract.ts';
-import { locate, type Found } from '../state/desk.ts';
+import { locate, threadFor, type Found } from '../state/desk.ts';
 import { citationNames, type Turn } from '../state/store.ts';
 import { present, tableRows } from './passage.ts';
 import { isAmount } from '../state/calc.ts';
@@ -63,7 +63,7 @@ function Page({ citation, name, turn, live, mark, onOpen, onFound }: { citation:
   const found = parts.map(p => (mark && !gone && !p.heading ? locate(turn.answer, turn.question, p.text) : null));
   // A thread only when one sentence on the whole page is marked.
   const marked = found.flatMap(f => (f ? f.spans.map(() => f.quote) : []));
-  const quote = marked.length === 1 ? marked[0] : '';
+  const quote = threadFor(turn, marked.length === 1 ? marked[0] : '');
   useEffect(() => { onFound?.(quote); }, [quote]);
   // The service words a location with the label and the file name in front, which are already on the page.
   const where = passage?.page_start ? `Page ${passage.page_start}` : passage?.location?.replace(/^Location:\s*/, '').replace(`${citation.source_display_name} > `, '');

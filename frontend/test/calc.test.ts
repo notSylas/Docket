@@ -7,7 +7,7 @@ import { tableRows } from '../src/components/passage.ts';
 const footer = 'Computed by Docket from the table in Rents.xlsx, sheet 2026.';
 
 /** Every piece shown is a piece of the answer, and nothing of the answer is lost. */
-const shown = (answer: string) => (calculation(answer) ?? []).flatMap(p => p.kind === 'table'
+const shown = (answer: string) => (calculation(answer, 'computed') ?? []).flatMap(p => p.kind === 'table'
   ? [p.caption, ...p.rows.flatMap(r => [...r.cells, r.src])]
   : p.kind === 'result' ? [p.label, p.value, p.src] : [p.text, p.src]).filter(Boolean);
 const kept = (answer: string) => {
@@ -21,7 +21,7 @@ const kept = (answer: string) => {
 
 test('the values used become a table and the result stays as worded', () => {
   const answer = `- Rent where Unit is A: 1,450 [Rents.xlsx]\n- Rent where Unit is B: 1,250 [Rents.xlsx]\nDifference (first minus second): 200 pounds [Rents.xlsx]\n${footer}`;
-  const parts = calculation(answer)!;
+  const parts = calculation(answer, 'computed')!;
   assert.deepEqual(parts.map(p => p.kind), ['table', 'result', 'note']);
   assert.deepEqual(parts[0].kind === 'table' && parts[0].rows.map(r => r.cells), [['Rent where Unit is A', '1,450'], ['Rent where Unit is B', '1,250']]);
   assert.deepEqual(parts[1], { kind: 'result', label: 'Difference (first minus second)', value: '200 pounds', src: '[Rents.xlsx]' });
@@ -29,16 +29,19 @@ test('the values used become a table and the result stays as worded', () => {
 });
 
 test('a listing takes its column names, and a lookup its caption', () => {
-  const listing = calculation(`2 rows where Area is North:\n- Unit: A; Rent: 1,450 [r.csv]\n- Unit: B; Rent: empty (no value; not zero) [r.csv]\n${footer}`)!;
+  const listing = calculation(`2 rows where Area is North:\n- Unit: A; Rent: 1,450 [r.csv]\n- Unit: B; Rent: empty (no value; not zero) [r.csv]\n${footer}`, 'computed')!;
   assert.equal(listing[0].kind, 'table');
   assert.deepEqual(listing[0].kind === 'table' && [listing[0].head, listing[0].rows.length, listing[0].caption], [['Unit', 'Rent'], 2, '2 rows where Area is North']);
-  const ranked = calculation(`By Area, ranked from the highest Rent:\n1. North: 5,000\n2. South: 4,000\n${footer}`)!;
+  const ranked = calculation(`By Area, ranked from the highest Rent:\n1. North: 5,000\n2. South: 4,000\n${footer}`, 'computed')!;
   assert.deepEqual(ranked[0].kind === 'table' && ranked[0].rows[1].cells, ['2. South', '4,000']);
-  const sentence = calculation(`The total Rent where Area is North is 5,000, for A (3 rows).\n${footer}`)!;
+  const sentence = calculation(`The total Rent where Area is North is 5,000, for A (3 rows).\n${footer}`, 'computed')!;
   assert.deepEqual(sentence.map(p => p.kind), ['line', 'note']);
 });
 
 test('only an answer the service marks as computed is laid out', () => {
+  assert.equal(calculation(`- Rent: 1,450\n${footer}`, 'documents'), null, 'the words alone do not make it computed');
+  assert.equal(calculation(`- Unit: A; Rent: 1,450\n- Unit: B; Area: North\n${footer}`, 'computed'), null, 'rows with different columns');
+  assert.equal(calculation(`- Unit: A; Rent: 1,450\n- Unit B\n${footer}`, 'computed'), null, 'a row without the columns');
   assert.equal(calculation('- Rent: 1,450'), null);
   assert.equal(calculation('Total: 5'), null);
 });

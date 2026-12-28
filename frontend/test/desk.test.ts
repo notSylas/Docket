@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findings, locate, stampFor, troubleFor, UNVERIFIED_LABEL } from '../src/state/desk.ts';
+import { findings, locate, stampFor, threadFor, troubleFor, UNVERIFIED_LABEL } from '../src/state/desk.ts';
 
 const lease = 'The lease starts in March. The monthly rent is 1,450 pounds, due on the first of each month. The deposit is 2,900 pounds.';
 const found = (answer: string, passage = lease, question = 'How much is the rent?') => {
@@ -87,4 +87,20 @@ test('a refusal names only what the service returned', () => {
   assert.equal(findings(turn(no))?.found, '1 related passage, from a.md');
   assert.equal(findings(turn({})), null);
   assert.equal(findings(turn({ ...no, grounding: 'unverified' })), null);
+});
+
+test('a figure is matched only where its unit agrees', () => {
+  assert.equal(found('Notice is 30 days.', 'The unit is at 30 Harbour Road.'), null);
+  assert.equal(found('Notice is 30 days.', 'The load limit is 30 kg.'), null);
+  assert.equal(found('It weighs 25 kg.', 'The fee is £25.'), null);
+  assert.equal(found('It is 1,450 pounds.', 'The crane lifts 1,450 kg.'), null);
+  assert.equal(found('It is £1,450.', 'The deposit lasts 1,450 days.'), null);
+  assert.equal(found('It is 1,450 pounds.', 'The rent is GBP 1,450.')?.[0], '1,450');
+  assert.equal(found('It is £1,450.', 'Rent | 1,450')?.[0], '£1,450', 'a bare amount in a table may be the money');
+  assert.equal(found('Notice is 30 days.', 'Give 30 days’ notice.')?.[0], '30');
+});
+
+test('a worked-out answer draws no thread', () => {
+  assert.equal(threadFor({ grounding: 'computed' }, '1,450'), '');
+  assert.equal(threadFor({ grounding: 'documents' }, '1,450'), '1,450');
 });

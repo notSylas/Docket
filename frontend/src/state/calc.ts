@@ -24,10 +24,12 @@ const pair = (text: string): [string, string] | null => {
 
 export const isCalculation = (answer: string) => /^(?:Computed by Docket from the table|Two separate table calculations|Separate table calculations)/m.test(answer);
 
-export function calculation(answer: string): Part[] | null {
-  if (!isCalculation(answer)) return null;
+export function calculation(answer: string, grounding: string): Part[] | null {
+  if (grounding !== 'computed' || !isCalculation(answer)) return null;
   const out: Part[] = [];
   let caption = '';
+  // The columns of the listing being read: a row that does not have them means the lines were not split as written.
+  let columns = '';
   const add = (head: string[], row: Row) => {
     const last = out.at(-1);
     if (!caption && last?.kind === 'table' && last.head.join('\n') === head.join('\n')) last.rows.push(row);
@@ -42,7 +44,11 @@ export function calculation(answer: string): Part[] | null {
     if (bullet) {
       const pieces = text.split(/; (?=[^;:()]+: )/).map(pair);
       // Several "column: value" pieces on one line are one row of a listing, under those column names.
-      if (!bullet[1] && pieces.length > 1 && pieces.every(p => p)) { add(pieces.map(p => p![0]), { cells: pieces.map(p => p![1]), src }); continue; }
+      const listed = !bullet[1] && pieces.length > 1;
+      const head = listed ? pieces.map(p => p?.[0] ?? '').join('\n') : '';
+      if (listed ? pieces.some(p => !p) || (!caption && columns && columns !== head) : columns && !caption) return null;
+      columns = head;
+      if (listed) { add(pieces.map(p => p![0]), { cells: pieces.map(p => p![1]), src }); continue; }
       const one = pair(text);
       if (one) { add(['Item', 'Value'], { cells: [bullet[1] ? `${bullet[1]}. ${one[0]}` : one[0], one[1]], src }); continue; }
       flush();
@@ -50,6 +56,7 @@ export function calculation(answer: string): Part[] | null {
       continue;
     }
     flush();
+    columns = '';
     if (/^(?:Note:|Not verified|Computed by Docket|Row label as stored|Only the first passages|Compared across|Column headings|\(\d+ further rows)/.test(text)) out.push({ kind: 'note', text, src });
     else if (text.endsWith(':') && !src) caption = text.slice(0, -1);
     else {

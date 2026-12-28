@@ -69,6 +69,9 @@ export function troubleFor(t: Troubled): Trouble | null {
   return null;
 }
 
+/** The words to tie to the source by a line. A worked-out answer has none: its figure is not printed there. */
+export const threadFor = (t: Pick<Turn, 'grounding'>, quote: string) => (t.grounding === 'computed' ? '' : quote);
+
 export interface Span { from: number; to: number }
 export interface Found {
   /** The sentences of the passage to highlight. */
@@ -82,21 +85,37 @@ const NUMBER_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|tw
 const RUN = 5;
 const FIGURE = /(?<![\p{L}\p{N}.,])(?:[£$€₹][ \t]?)?\d+(?:[,.]\d+)*%?(?![\p{L}\p{N}])/gu;
 
-interface Figure { text: string; at: number; value: string; money: string; percent: boolean; minus: boolean; next: string }
+interface Figure { text: string; at: number; value: string; unit: string; money: string; percent: boolean; minus: boolean; next: string }
+
+const CURRENCY: Record<string, string> = { '£': 'gbp', '$': 'usd', '€': 'eur', '₹': 'inr', gbp: 'gbp', usd: 'usd', eur: 'eur', inr: 'inr', rs: 'inr', pound: 'gbp', dollar: 'usd', euro: 'eur', rupee: 'inr' };
+const MEASURE = /^(second|minute|hour|day|week|month|year|tonne|ton|kg|g|lb|mm|cm|m|metre|meter|km|mile|litre|liter|unit|item|piece|time|copie|copy|people|person|page|visit|seat|bag|box|boxe|pack)s?$/;
+/** What a figure counts, as far as the words beside it say: a currency, a percentage, a measure, or nothing. */
+function unitOf(symbol: string, before: string, next: string, percent: boolean): string {
+  if (percent) return '%';
+  const code = /\b(gbp|usd|eur|inr|rs\.?)\s*$/i.exec(before)?.[1].replace('.', '').toLowerCase();
+  const word = next.replace(/s$/, '');
+  return CURRENCY[symbol] ?? CURRENCY[code ?? ''] ?? CURRENCY[next] ?? CURRENCY[word] ?? (MEASURE.test(next) ? word : '');
+}
 function figures(text: string): Figure[] {
   return [...text.matchAll(FIGURE)].map(m => {
     const rest = text.slice(m.index + m[0].length);
+    const money = /^[£$€₹]/.test(m[0]) ? m[0][0] : '';
+    const percent = m[0].endsWith('%') || /^\s*(percent|per cent)\b/i.test(rest);
+    const next = (/^[\s-]*(\p{L}+)/u.exec(rest)?.[1] ?? '').toLowerCase();
     return {
-      text: m[0], at: m.index, value: m[0].replace(/[^\d.]/g, ''), money: /^[£$€₹]/.test(m[0]) ? m[0][0] : '',
-      percent: m[0].endsWith('%') || /^\s*(percent|per cent)\b/i.test(rest),
-      minus: /(^|\s)[-−]$/.test(text.slice(0, m.index)), next: (/^[\s-]*(\p{L}+)/u.exec(rest)?.[1] ?? '').toLowerCase(),
+      text: m[0], at: m.index, value: m[0].replace(/[^\d.]/g, ''), money, percent, next,
+      unit: unitOf(money, text.slice(Math.max(0, m.index - 6), m.index), next, percent),
+      minus: /(^|\s)[-−]$/.test(text.slice(0, m.index)),
     };
   });
 }
 // A single digit is found everywhere (a house number, a clause): it counts only as an amount of the same thing.
 const UNITS = /^(day|week|month|year|hour|minute|pound|dollar|euro|rupee|percent|per|time|copie|copy|people|person|unit|item)s?$/;
+// Units must agree. Only an amount of money may meet a bare figure, as one in a column of a table is.
+const money = (unit: string) => Object.values(CURRENCY).includes(unit);
+const agree = (a: string, b: string) => a === b || (!a && money(b)) || (!b && money(a));
 const same = (a: Figure, b: Figure) =>
-  a.value === b.value && a.percent === b.percent && a.minus === b.minus && (!a.money || !b.money || a.money === b.money)
+  a.value === b.value && a.percent === b.percent && a.minus === b.minus && agree(a.unit, b.unit)
   && (a.value.length > 1 || a.money !== '' || a.percent || (UNITS.test(a.next) && a.next === b.next));
 
 interface Word { word: string; from: number; to: number }

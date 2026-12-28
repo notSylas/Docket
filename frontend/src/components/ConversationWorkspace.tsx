@@ -129,7 +129,7 @@ export function Desk({ turn, latest, actions, proposals, confirmation, busy, onR
   };
   const short = turn ? findings(turn) : null;
   // A calculation the service worded itself is laid out as a table; anything else is shown as written.
-  const parts = turn?.done && !unverified && !trouble && turn.answer ? calculation(turn.answer) : null;
+  const parts = turn?.done && !unverified && !trouble && turn.answer ? calculation(turn.answer, turn.grounding) : null;
   const announce = turn && arrived ? [trouble?.title, stamp?.text, turn.answer || statusLabel(turn)].filter(Boolean).join('. ') : '';
 
   return (
