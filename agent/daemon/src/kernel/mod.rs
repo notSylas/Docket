@@ -2746,7 +2746,7 @@ impl Run<'_> {
             None => {}
         }
         if semantics::claims_about_documents(text)
-            && execute::is_question(&turn.original)
+            && semantics::asks_to_be_told(&turn.original)
             && !semantics::asks_about_assistant(&turn.original)
         {
             turn.notes.push(

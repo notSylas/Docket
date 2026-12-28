@@ -1527,6 +1527,7 @@ impl Run<'_> {
                 }
                 // Nothing is said about what the documents hold until they have been searched.
                 if semantics::claims_about_documents(&r.text)
+                    && semantics::asks_to_be_told(&turn.original)
                     && !semantics::asks_about_assistant(&turn.original)
                 {
                     turn.notes

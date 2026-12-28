@@ -394,3 +394,12 @@ async fn a_question_about_what_we_kept_is_not_turned_into_a_document_search() {
         assert_eq!(w.asked().len(), 0, "{asked}: {r}");
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_message_that_asks_nothing_is_not_turned_into_a_search_by_its_reply() {
+    let w = World::start_workspace().await;
+    let said = "Your files do not mention anything about that.";
+    let reading = json!({"gist": "g", "goal": "chat", "item": "", "property": "", "replaces": false, "text": said, "value": ""});
+    let r = w.ask_ws("c1", "Thanks, that is all for today.", reading).await;
+    assert_eq!(w.asked().len(), 0, "{r}");
+}
