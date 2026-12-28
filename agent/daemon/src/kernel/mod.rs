@@ -3625,6 +3625,8 @@ impl Run<'_> {
                 turn.citation_violations = r.citation_violations;
                 turn.completeness = r.completeness;
                 turn.grounding = "documents".into();
+                // The table engine states a typed figure only for an answer it computed itself and checked.
+                turn.from_rows = status == Status::Answered && r.resolved_value.is_some();
                 let found = turn.citations.clone();
                 if let Some((text, sources, evidence)) = if no_fallback {
                     None

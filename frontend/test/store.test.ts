@@ -140,3 +140,10 @@ test('a mail answer the service no longer holds says so, and why it can be', () 
   assert.equal(turn.grounding, '');
   assert.deepEqual(turn.citations, []);
 });
+
+test('a figure the service worked out from table rows is shown as worked out, not as found', () => {
+  const read = { ...record('answered', 'The total is 157 (4 rows).'), grounding: 'documents', outcome: 'complete' };
+  assert.equal(shownTurn(read).grounding, 'documents');
+  assert.equal(shownTurn({ ...read, from_rows: true }).grounding, 'computed');
+  assert.equal(shownTurn({ ...read, from_rows: true, revoked: true }).grounding, '');
+});

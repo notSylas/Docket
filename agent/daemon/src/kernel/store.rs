@@ -187,6 +187,9 @@ pub struct Turn {
     /// This turn asked the owner to agree to a change.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub asked_yes: bool,
+    /// The reply's figure was worked out by the table engine from a file's rows; it is not a figure printed in the file.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub from_rows: bool,
     /// Set only in what a client is shown, never stored: that question has since been answered or has lapsed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub settled: bool,
@@ -230,6 +233,7 @@ impl Turn {
             playback: None,
             step: None,
             asked_yes: false,
+            from_rows: false,
             settled: false,
         }
     }
@@ -637,6 +641,7 @@ impl Turn {
         self.warning_codes.clear();
         self.citation_violations.clear();
         self.completeness = None;
+        self.from_rows = false;
     }
 }
 

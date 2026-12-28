@@ -143,7 +143,7 @@ export function shownTurn(t: TurnRecord): Turn {
     requestId: t.request_id, question: t.original, answer: tidy(answer ?? ''), status: t.status, stages: [],
     citations: t.revoked ? [] : t.citations ?? [], taskId: t.action?.task_id ?? null, done: true,
     // A withdrawn answer keeps no verdict: "partial" or "complete" would describe text that is no longer there.
-    grounding: t.revoked ? '' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
+    grounding: t.revoked ? '' : t.from_rows && t.grounding === 'documents' ? 'computed' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
     details: t.revoked ? [] : detailsOf(t),
     abstentionReason: t.revoked ? null : t.abstention_reason ?? null, violations: t.revoked ? [] : t.citation_violations ?? [],
     draft: '', lookupOff: !t.revoked && t.lookup_off === true,

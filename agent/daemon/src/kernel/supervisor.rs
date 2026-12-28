@@ -343,6 +343,7 @@ impl Kernel {
                 playback: None,
                 step: None,
                 asked_yes: false,
+                from_rows: false,
                 settled: false,
             };
             if self

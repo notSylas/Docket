@@ -13,6 +13,7 @@ export interface TurnRecord {
   lookup_off?: boolean;
   /** It asked to change something and that question is no longer open. */
   settled?: boolean;
+  from_rows?: boolean;
   /** How the service handled it. `mail`: asked with Gmail named in the message box. */
   path?: string;
 }
