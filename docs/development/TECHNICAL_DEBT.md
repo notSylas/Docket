@@ -181,3 +181,7 @@ by a background task queues as interactive (`kernel/lookup/web.rs`).
 - Part of a row name picks the row only where it is two or more words or the name's last word, so "thimbles" for "Thimble
   pack" is now asked back.
 - A mail question that asks something back is answered through ordinary routing unless Gmail is named again.
+- Answers drawn from mail are erased when the service starts (by design: nothing read through a sign-in outlives it), but
+  the conversation then says the source "was removed or changed", which reads as if the mail itself changed. The record
+  needs to say why it erased an answer before the window can.
+- A denied change shows "Not permitted" twice: the outcome stamp and the heading carry the same words.

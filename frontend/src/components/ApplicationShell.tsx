@@ -138,6 +138,15 @@ export function ApplicationShell() {
   // Gmail named in the message box: the question is asked of mail alone.
   const [withGmail, setWithGmail] = useState(false);
   useEffect(() => { if (mail.state !== 'connected') setWithGmail(false); }, [mail.state]);
+  // Disconnecting erases the answers drawn from the account: read the conversation again, so they leave the screen too.
+  const account = mail.gmail ? `${mail.state === 'connected'} ${mail.gmail.remembered}` : '';
+  const accountShown = useRef('');
+  useEffect(() => {
+    if (!account || state.busy !== null || accountShown.current === account) return;
+    const first = !accountShown.current;
+    accountShown.current = account;
+    if (!first) void reload();
+  }, [account, state.busy]); // eslint-disable-line react-hooks/exhaustive-deps
   // Text size can also be changed from the keyboard, which the window program handles: read it again on opening.
   useEffect(() => { if (state.panel === 'settings' || state.panel === 'voice') shell.load(); }, [state.panel]);
   const { voice } = talk;
