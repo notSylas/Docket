@@ -196,14 +196,21 @@ impl KernelConfig {
             ),
             None => None,
         };
-        let gmail = match var("DOCKET_GMAIL_CLIENT") {
-            Some(path) => {
-                let mut cfg = gmail::GmailConfig::from_client_file(std::path::Path::new(&path))?;
-                cfg.expected_account = var("DOCKET_GMAIL_ACCOUNT");
-                Some(cfg)
-            }
-            None => None,
-        };
+        // A file that cannot be used leaves Gmail off and says why; it does not stop the service.
+        let gmail =
+            var("DOCKET_GMAIL_CLIENT").map(|path| {
+                match gmail::GmailConfig::from_client_file(std::path::Path::new(&path)) {
+                    Ok(mut cfg) => {
+                        cfg.expected_account = var("DOCKET_GMAIL_ACCOUNT");
+                        cfg.keyring_cmd = var("DOCKET_GMAIL_KEYRING_CMD");
+                        cfg
+                    }
+                    Err(why) => {
+                        tracing::warn!(target: "docketd", "Gmail is off: {why}");
+                        gmail::GmailConfig::broken(why)
+                    }
+                }
+            });
         let actions = (var("DOCKET_KERNEL_ACTIONS").as_deref() == Some("on")).then(|| {
             execute::ActionConfig {
                 ttl_ms: var("DOCKET_KERNEL_APPROVAL_TTL_S")
@@ -376,6 +383,8 @@ pub struct TurnRequest {
     pub documents: Vec<String>,
     /// For a spoken request: what the recogniser delivered.
     pub heard: Option<Heard>,
+    /// `"mail"`: handle this turn only as reading or searching mail. It narrows what is done and permits nothing more.
+    pub source: Option<String>,
     /// Ask for the lifecycle as server-sent events, ending with the result.
     #[serde(default)]
     pub stream: bool,
@@ -909,7 +918,7 @@ impl Kernel {
             .and_then(|a| a.approver.clone())
             .or_else(|| cfg.consent_window.clone())
             .map(|c| Arc::new(approver::Approver::new(c)));
-        // Sign-ins do not outlive the service, so neither does anything read through one.
+        // Nothing read through a sign-in outlives the service, even where the sign-in itself is kept in the keyring.
         store.erase_account(None);
         let kernel = Arc::new(Self {
             work,
@@ -919,7 +928,7 @@ impl Kernel {
             page_by_task: AtomicBool::new(false),
             myself: std::sync::OnceLock::new(),
             model: cfg.model,
-            mail: hub::MailHub::new(cfg.mailbox, cfg.gmail),
+            mail: hub::MailHub::new(cfg.mailbox, cfg.gmail, &cfg.dir),
             interpret: cfg.interpret,
             cognition: cfg.cognition,
             search_first: cfg.search_first,
@@ -1080,6 +1089,9 @@ impl Kernel {
         let started = Instant::now();
         if req.utterance.trim().is_empty() || req.utterance.chars().count() > MAX_UTTERANCE_CHARS {
             return Err("a message holds 1 to 8000 characters; import longer text as a document and ask about it");
+        }
+        if req.source.as_deref().is_some_and(|s| s != "mail") {
+            return Err("source may only be \"mail\"");
         }
         let session = req.session_id.clone().unwrap_or_else(|| "local".into());
         let request = req.request_id.clone().unwrap_or_else(|| self.id("r"));
@@ -2253,6 +2265,9 @@ impl Run<'_> {
                 let heard = said.trim_end_matches(['.', '!', '?', ',']);
                 return self.end(turn, Status::NeedsClarification, &format!("I think I heard \u{201c}{heard}\u{201d}. Did you mean that, or something else?"));
             }
+        }
+        if req.source.as_deref() == Some("mail") {
+            return self.mail_only(req, turn, &context).await;
         }
         if let Some(answer) = self.k.capability_answer(&said, &self.session) {
             return self.end(turn, Status::Answered, &answer);

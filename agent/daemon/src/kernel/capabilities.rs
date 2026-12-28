@@ -22,6 +22,89 @@ const POINTING: [&str; 14] = [
     "that", "this", "it", "its", "sender", "they", "them", "their", "earlier", "previous",
     "thread", "she", "he", "same",
 ];
+/// Which read a mail-only request asks for, as `(tool, show)`. `None`: it asks for a change.
+fn mail_request(said: &str, in_hand: bool) -> Option<(&'static str, &'static str)> {
+    let lower = said.to_lowercase();
+    let words: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let has = |set: &[&str]| words.iter().any(|w| set.contains(w));
+    let first = words
+        .iter()
+        .find(|w| {
+            ![
+                "please", "can", "could", "would", "you", "now", "and", "then", "just", "ok",
+                "okay",
+            ]
+            .contains(w)
+        })
+        .copied()
+        .unwrap_or_default();
+    let change = [
+        "send",
+        "reply",
+        "respond",
+        "draft",
+        "write",
+        "compose",
+        "forward",
+        "delete",
+        "archive",
+        "mark",
+        "label",
+        "move",
+        "unsubscribe",
+        "trash",
+    ];
+    if semantics::external_write(said) || (change.contains(&first) && !lower.contains("send me")) {
+        return None;
+    }
+    // Words that point at one email, not at the mailbox.
+    let one = has(&["about", "thread"]) || has(&POINTING);
+    let shown = has(&["show", "open", "read"]) && has(&["thread", "conversation"]);
+    Some(if shown || has(&["whole", "entire", "full", "history"]) {
+        ("mail.read", "history")
+    } else if has(&["deadline", "deadlines", "due"]) {
+        if one || (in_hand && !has(&["deadlines"])) {
+            ("mail.read", "deadlines")
+        } else {
+            ("mail.attention", "deadlines")
+        }
+    } else if has(&["attention", "important", "urgent", "priority"])
+        || (has(&["emails"]) && has(&["need", "needs"]))
+    {
+        ("mail.attention", "attention")
+    } else if has(&[
+        "ask",
+        "asks",
+        "asking",
+        "asked",
+        "want",
+        "wants",
+        "need",
+        "needs",
+        "expect",
+        "expects",
+        "expecting",
+        "requesting",
+    ]) {
+        ("mail.read", "expectation")
+    } else if has(&["change", "changes", "changed"]) {
+        ("mail.read", "changes")
+    } else if has(&["attachment", "attachments", "attached"]) {
+        ("mail.read", "attachment")
+    } else if !one
+        && mail::specific_words(said)
+            .iter()
+            .all(|w| NOT_IDENTIFYING.contains(&w.as_str()))
+    {
+        ("mail.attention", "attention")
+    } else {
+        ("mail.search", "latest")
+    })
+}
+
 const ORDINALS: [&str; 5] = ["first", "second", "third", "fourth", "fifth"];
 /// Request words that happen to occur in subjects but identify no message.
 const NOT_IDENTIFYING: [&str; 40] = [
@@ -646,6 +729,26 @@ impl Run<'_> {
             format!("{}\n{}", out.text, mb.note)
         };
         self.finish(turn, status, &text);
+    }
+
+    /// A turn the client marked as being about mail: read or searched by the words alone, with no model, and never
+    /// answered from documents or the web, remembered, or turned into a change.
+    pub(super) async fn mail_only(
+        &mut self,
+        req: &TurnRequest,
+        turn: &mut Turn,
+        context: &Context,
+    ) {
+        turn.path = "mail".into();
+        if !self.k.mail.configured() || matches!(self.k.mail.active(), Err(MailError::NotConnected))
+        {
+            return self.end(turn, Status::Failed, "No mail account is connected, so there is no mail to read. Connect Gmail and ask again.");
+        }
+        let Some((tool, show)) = mail_request(&turn.normalized, one_thread_in_hand(context)) else {
+            return self.end(turn, Status::Denied, "With Gmail selected I can only read and search your mail, so nothing has been sent, changed or deleted.");
+        };
+        let args = MailArgs::from(&BTreeMap::from([("show".to_string(), show.to_string())]));
+        self.mail_tool(req, turn, context, tool, args).await;
     }
 
     pub(super) async fn mail_tool(
