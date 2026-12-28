@@ -1029,6 +1029,29 @@ fn invoice_with(total: &str) -> Arc<Library> {
 }
 
 #[tokio::test]
+async fn a_total_printed_in_the_same_passage_as_the_rows_is_still_read() {
+    let mut lib = Library::with(vec![passage(
+        "chk_rows",
+        "v1",
+        "Lifting strop 6 m 4 132.00 528.00\nWire rope 10 mm metre 60 3.40 204.00\nThimble pack 5 11.00 55.00\nTotal GBP 944.40",
+    )]);
+    lib.tables = invoice_with("").tables.clone();
+    let chosen = Arc::new(Script::saying(&[r#"{"choice":"c3"}"#]));
+    let r = run_with(
+        Arc::new(lib),
+        chosen,
+        ask("What is the total on invoice RW-0772?"),
+        5000,
+        None,
+    )
+    .await
+    .result
+    .unwrap();
+    assert!(r.resolved_value.is_none(), "{}", r.answer);
+    assert!(r.answer.contains("Total GBP 944.40"), "{}", r.answer);
+}
+
+#[tokio::test]
 async fn a_sum_of_rows_never_stands_in_for_the_total_the_file_states() {
     let asked = "What is the total on invoice RW-0772?";
     let chosen = || Arc::new(Script::saying(&[r#"{"choice":"c3"}"#]));

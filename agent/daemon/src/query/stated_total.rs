@@ -46,24 +46,73 @@ fn plain(number: &str) -> String {
     }
 }
 
-/// The sentences of `text` that print a total, each with the figure printed.
+/// Sentences of one line. A full stop that only abbreviates ("inc.", "Rs.") ends nothing.
+fn sentences(line: &str) -> Vec<&str> {
+    let mut out = vec![];
+    let mut start = 0;
+    for (at, _) in line.match_indices(". ") {
+        let word = line[start..at]
+            .rsplit(|c: char| !c.is_alphabetic())
+            .next()
+            .unwrap_or_default()
+            .to_lowercase();
+        if !matches!(word.as_str(), "inc" | "incl" | "excl" | "rs" | "approx") {
+            out.push(&line[start..at + 1]);
+            start = at + 2;
+        }
+    }
+    out.push(&line[start..]);
+    out
+}
+
+/// The sentences of `text` that print a total of the document, each with the figure printed. A tax total, a part total
+/// ("Sub total") and a count ("a total of 3 items") are not one.
 fn stated(text: &str) -> Vec<(String, String)> {
     static TOTAL: std::sync::LazyLock<Option<regex::Regex>> = std::sync::LazyLock::new(|| {
         regex::Regex::new(
-            r"(?i)\btotal(?:\s+(?:amount|due|payable|price|cost|value|charge|to\s+pay|including\s+vat|inc\.?\s+vat))*\s*(?:[:=]|is\b|of\b|was\b)?\s*(?:(?:gbp|usd|eur|inr|rs\.?)\b\s*|[£$€₹]\s*)?(\d[\d,]*(?:\.\d+)?)",
+            r"(?i)\btotal(?:\s+(?:amount|due|payable|price|cost|value|charge|to\s+pay|(?:including|incl?\.?)\s+vat)|\s*\(\s*(?:gbp|usd|eur|inr|rs\.?|[£$€₹]|(?:including|incl?\.?)\s+vat)\s*\))*\s*(?:[:=]|is\b|of\b|was\b)?\s*(?:(?:gbp|usd|eur|inr)\b\s*|rs\b\.?\s*|[£$€₹]\s*)?(\d[\d,]*(?:\.\d+)?)",
         )
         .ok()
     });
-    let Some(total) = TOTAL.as_ref() else {
+    static OTHER: std::sync::LazyLock<Option<regex::Regex>> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)\b(?:sub|vat|tax|gst)[\s-]*$").ok());
+    static COUNT: std::sync::LazyLock<Option<regex::Regex>> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(
+            r"(?i)^\s*(?:items?|units?|lines?|pieces?|rows?|pages?|days?|hours?|weeks?|months?|years?|visits?|deliver(?:y|ies)|people|boxes|packs?)\b",
+        )
+        .ok()
+    });
+    let (Some(total), Some(other), Some(count)) = (TOTAL.as_ref(), OTHER.as_ref(), COUNT.as_ref())
+    else {
         return vec![];
     };
     text.lines()
-        .flat_map(|line| line.split_inclusive(". "))
+        .flat_map(sentences)
         .filter_map(|sentence| {
-            let figure = total.captures(sentence)?.get(1)?.as_str();
+            let figure = total.captures_iter(sentence).find_map(|found| {
+                let (whole, figure) = (found.get(0)?, found.get(1)?);
+                (!other.is_match(&sentence[..whole.start()])
+                    && !count.is_match(&sentence[figure.end()..]))
+                .then(|| figure.as_str())
+            })?;
             Some((sentence.trim().to_string(), plain(figure)))
         })
         .collect()
+}
+
+/// Whether a sentence is one of the table's own rows written out: it holds two or more cells of one row. A row that is
+/// itself a total is what the file states, so it does not count.
+fn is_row(sentence: &str, table: &Table) -> bool {
+    table.rows.iter().any(|row| {
+        let cells: BTreeSet<&str> = row
+            .cells
+            .iter()
+            .map(|c| c.trim())
+            .filter(|c| !c.is_empty())
+            .collect();
+        !cells.iter().any(|c| words(c).iter().any(|w| w == "total"))
+            && cells.iter().filter(|c| sentence.contains(*c)).count() > 1
+    })
 }
 
 /// `computed` as it is, unless the table's file prints a total that is a different figure.
@@ -84,19 +133,14 @@ pub async fn checked(
     let own = Boundary {
         version_ids: vec![version.clone()],
     };
-    let rows: BTreeSet<&String> = table
-        .rows
-        .iter()
-        .flat_map(|r| r.chunk_id.iter().chain(r.cell_chunk_ids.iter().flatten()))
-        .collect();
     let mut quotes = vec![];
     let mut differs = false;
     for passage in knowledge.search("total", None, &own, SEARCHED).await? {
-        if passage.version_id != *version || rows.contains(&passage.chunk_id) {
+        if passage.version_id != *version {
             continue;
         }
         for (sentence, figure) in stated(&passage.text) {
-            if showable(&sentence) && quotes.len() < QUOTED {
+            if showable(&sentence) && !is_row(&sentence, table) && quotes.len() < QUOTED {
                 differs |= figure != plain(&value);
                 quotes.push((sentence, passage.clone()));
             }
@@ -146,4 +190,41 @@ pub async fn checked(
         resolved_value: None,
         ..computed
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stated;
+
+    fn figures(text: &str) -> Vec<String> {
+        stated(text).into_iter().map(|(_, f)| f).collect()
+    }
+
+    #[test]
+    fn a_printed_total_is_read_however_its_currency_and_tax_are_written() {
+        for text in [
+            "Total inc. VAT 944.40",
+            "Total incl. VAT: GBP 944.40",
+            "Total Rs. 944.40",
+            "Total (GBP) 944.40",
+            "Total (inc. VAT) £944.40",
+            "Grand total: 944.40",
+            "The work comes to a total of GBP 944.40.",
+        ] {
+            assert_eq!(figures(text), ["944.4"], "{text}");
+        }
+    }
+
+    #[test]
+    fn a_tax_total_a_part_total_and_a_count_are_not_the_document_total() {
+        for text in [
+            "VAT total GBP 157.40",
+            "Tax total: 157.40",
+            "Sub total GBP 787.00",
+            "Sub-total 787.00",
+            "We delivered a total of 3 items.",
+        ] {
+            assert!(figures(text).is_empty(), "{text}: {:?}", figures(text));
+        }
+    }
 }
