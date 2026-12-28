@@ -255,6 +255,72 @@ pub fn asks_about_assistant(text: &str) -> bool {
         .any(|p| t.starts_with(p))
 }
 
+/// A sentence that says what the person's documents hold or do not hold. Offers ("I can search your files") are not.
+pub fn claims_about_documents(text: &str) -> bool {
+    text.split(['.', '!', '?', ';', '\n']).any(|sentence| {
+        let w = words(&sentence.replace('\u{2019}', "'"));
+        let t = format!(" {} ", w.join(" "));
+        let offered = [
+            " i can ",
+            " i could ",
+            " would you ",
+            " should i ",
+            " shall i ",
+            " ask me ",
+            " if you ",
+        ]
+        .iter()
+        .any(|p| t.starts_with(p));
+        let held = w.iter().enumerate().any(|(i, noun)| {
+            matches!(
+                noun.as_str(),
+                "documents" | "document" | "files" | "records" | "library" | "paperwork"
+            ) && w[i.saturating_sub(3)..i].iter().any(|d| {
+                matches!(
+                    d.as_str(),
+                    "your" | "the" | "these" | "those" | "imported" | "uploaded" | "indexed"
+                )
+            })
+        });
+        let says = w.iter().any(|v| {
+            matches!(
+                v.as_str(),
+                "cover"
+                    | "covers"
+                    | "contain"
+                    | "contains"
+                    | "mention"
+                    | "mentions"
+                    | "list"
+                    | "lists"
+                    | "include"
+                    | "includes"
+                    | "say"
+                    | "says"
+                    | "state"
+                    | "states"
+                    | "specify"
+                    | "specifies"
+                    | "show"
+                    | "shows"
+                    | "address"
+                    | "addresses"
+                    | "describe"
+                    | "describes"
+                    | "no"
+                    | "not"
+                    | "none"
+                    | "nothing"
+                    | "don't"
+                    | "doesn't"
+                    | "isn't"
+                    | "aren't"
+            )
+        });
+        !offered && held && says
+    })
+}
+
 /// Wording that says an answer was read from somewhere.
 pub fn claims_a_source(text: &str) -> bool {
     let t = format!(" {} ", words(text).join(" "));
@@ -576,5 +642,29 @@ mod tests {
         ));
         assert!(!claims_a_source("Read it from the page one onwards."));
         assert!(claims_a_source("Based on the notes, the launch is late."));
+    }
+}
+
+#[cfg(test)]
+mod claim_tests {
+    use super::claims_about_documents;
+
+    #[test]
+    fn saying_what_the_documents_hold_is_told_from_offering_to_look() {
+        for claim in [
+            "Your imported documents cover marina rules, but none of them list pre-requisites for welding.",
+            "There is nothing about welding in your documents.",
+            "The files don\u{2019}t mention a deposit.",
+        ] {
+            assert!(claims_about_documents(claim), "{claim}");
+        }
+        for other in [
+            "I can search your documents and tell you what they say.",
+            "Would you like me to check the files?",
+            "Keep important documents somewhere dry.",
+            "Welding usually needs a permit.",
+        ] {
+            assert!(!claims_about_documents(other), "{other}");
+        }
     }
 }

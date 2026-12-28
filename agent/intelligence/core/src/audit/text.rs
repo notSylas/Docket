@@ -159,6 +159,31 @@ pub(crate) fn in_evidence_spelling(line: &str, evidence: &[&str]) -> String {
         .into_owned()
 }
 
+/// A line without the figures that are part of a name a cited passage's heading prints: "25 tonne" under "25 Tonne
+/// Mobile Crane". The figure and the word after it must both be the heading's, and a word that would make the figure a
+/// quantity of time, money or share never counts.
+pub(crate) fn without_heading_names(line: &str, headings: &[&str]) -> String {
+    let named = re!(r"(?<![\w.,$£€₹-])(\d+)([\s-])([A-Za-z]{2,})");
+    let measure = re!(
+        r"(?i)^(?:days?|weeks?|months?|years?|hours?|minutes?|percent|per|pct|gbp|usd|eur|inr|pounds?|dollars?|euros?|rupees?|pence|thousand|million|billion|lakhs?|crores?|to|and|or|of|in|on|at|from|for)$"
+    );
+    let printed: Vec<(String, String)> = headings
+        .iter()
+        .flat_map(|h| captures(named, h))
+        .map(|c| (c[1].to_string(), c[3].to_lowercase()))
+        .collect();
+    named
+        .replace_all(line, |c: &fancy_regex::Captures| {
+            let (number, word) = (c[1].to_string(), c[3].to_lowercase());
+            if !is_match(measure, &word) && printed.contains(&(number, word.clone())) {
+                c[3].to_string()
+            } else {
+                c[0].to_string()
+            }
+        })
+        .into_owned()
+}
+
 /// "three months" as "3 months" and "5 per cent" as "5%".
 fn canonical_words(text: &str) -> String {
     let text = re!(

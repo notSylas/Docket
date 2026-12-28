@@ -575,6 +575,48 @@ pub fn publish_screened(
 mod tests {
     use super::*;
 
+    /// A number that is part of the name in the cited passage's own heading ("25 Tonne Mobile Crane") is not a figure
+    /// the answer claims; the same number used as an amount or a duration still is.
+    #[test]
+    fn a_number_in_the_cited_heading_s_name_does_not_withhold_the_answer() {
+        let passage = Passage {
+            chunk_id: "chk_45f36c65e9a4".into(),
+            source_id: "s1".into(),
+            version_id: "v1".into(),
+            document_id: None,
+            source_name: "crane_hire_agreement.docx".into(),
+            citation_label: "[crane_hire_agreement.docx #chk_45f36c65]".into(),
+            text: "### Charges The Hirer pays GBP 1,940 per month, invoiced on the first working day of the month. Delivery to site is charged once at GBP 650.".into(),
+            score: 1.0,
+            page: None,
+            section: Some("Crane Hire Agreement - 25 Tonne Mobile Crane > Charges".into()),
+        };
+        let boundary = Boundary {
+            version_ids: vec!["v1".into()],
+        };
+        let ask = |draft: &str| {
+            publish(
+                "What is the monthly charge for the mobile crane?",
+                draft,
+                std::slice::from_ref(&passage),
+                &boundary,
+                &[],
+            )
+        };
+        let out = ask("The monthly charge for the 25 tonne mobile crane is GBP 1,940 [crane_hire_agreement.docx #chk_45f36c65].");
+        assert!(!out.abstained && out.answer.contains("1,940"), "{out:?}");
+        for wrong in [
+            "The monthly charge is GBP 25 [crane_hire_agreement.docx #chk_45f36c65].",
+            "The monthly charge for the 30 tonne mobile crane is GBP 1,940 [crane_hire_agreement.docx #chk_45f36c65].",
+        ] {
+            let out = ask(wrong);
+            assert!(
+                !out.answer.contains("GBP 25 ") && !out.answer.contains("30 tonne"),
+                "{out:?}"
+            );
+        }
+    }
+
     /// The figure of the end-to-end check's "derived" question, which the worker publishes.
     #[test]
     fn a_sum_of_two_sentences_of_one_passage_is_published_with_its_parts() {

@@ -614,3 +614,50 @@ fn a_question_about_a_headerless_file_is_still_refused() {
     assert!(ask(&more).is_none());
     assert!(ask(&[]).is_none());
 }
+
+fn invoice() -> Table {
+    table(
+        "invoice_AB-1.csv",
+        "Goods|Quantity|Price GBP|Line GBP
+         Lifting strop 6 m|4|132.00|528.00
+         Wire rope 10 mm metre|60|3.40|204.00
+         Thimble pack|5|11.00|55.00",
+    )
+}
+
+#[test]
+fn part_of_a_row_name_never_offers_a_figure_over_every_row() {
+    let t = invoice();
+    let decision = decide(
+        "How many lifting strops were billed on invoice AB-1?",
+        std::slice::from_ref(&t),
+    );
+    let Decision::Choose(selection) = decision else {
+        panic!("expected a choice, got {decision:?}");
+    };
+    assert!(
+        selection
+            .candidates
+            .iter()
+            .all(|c| c.plan.cells.len() == 1 && c.plan.cells[0].row_id == t.rows[0].row_id),
+        "{:?}",
+        selection.candidates
+    );
+    let quantity = &selection.candidates[0].plan;
+    let request = bind(quantity, &t, &["v1".into()]).unwrap();
+    assert_eq!(execute(&request).unwrap().value.unwrap(), "4");
+    // words of two rows, or one two rows share, are asked back rather than added over everything
+    let t = [table(
+        "invoice_AB-2.csv",
+        "Goods|Quantity
+         Lifting strop 6 m|4
+         Lifting strop 8 m|2
+         Thimble pack|5",
+    )];
+    for question in [
+        "How many lifting strops were billed on invoice AB-2?",
+        "How many thimble strops were billed on invoice AB-2?",
+    ] {
+        assert_eq!(kind(question, &t), "clarify", "{question}");
+    }
+}

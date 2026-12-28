@@ -980,6 +980,10 @@ fn read(asked: &[String], table: &Table) -> Reading {
             && unknown.len() <= MAX_UNKNOWN_FOR_MODEL
             && (numeric || engaged)
         {
+            let values = match partly_named(&view, asked, &unknown, values, &periods) {
+                Ok(values) => values,
+                Err(why) => return outcome(Outcome::Clarify(why)),
+            };
             let candidates = enumerate(&view, &cues, &values, &periods);
             return if candidates.is_empty() {
                 nothing(score)
@@ -1198,6 +1202,81 @@ fn enumerate(view: &View, cues: &Cues, values: &[Named], periods: &[Named]) -> V
         .filter_map(|c| assemble(view, operation, cues, &[c], values, periods).ok())
         .map(|plan| select::candidate(view, plan))
         .collect()
+}
+
+/// Words the question leaves unread that are part of a row's name ("lifting strops" for "Lifting strop 6 m") pick out
+/// rows as surely as a whole name does, so no reading over every row may be offered. One such row is the only reading;
+/// several, or words from different rows, are asked back.
+fn partly_named(
+    view: &View,
+    asked: &[String],
+    unknown: &[usize],
+    mut values: Vec<Named>,
+    periods: &[Named],
+) -> Result<Vec<Named>, String> {
+    let labels: Vec<usize> = (0..view.columns.len())
+        .filter(|&c| view.columns[c].kind == Kind::Label)
+        .collect();
+    let rows: Vec<(usize, Vec<String>)> = view
+        .table
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| !view.total_label(row))
+        .map(|(i, row)| {
+            (
+                i,
+                labels.iter().flat_map(|&c| words(cell(row, c))).collect(),
+            )
+        })
+        .collect();
+    let holds = |held: &[String], i: usize| held.iter().any(|w| same(w, &asked[i]));
+    let part: Vec<usize> = unknown
+        .iter()
+        .copied()
+        .filter(|&i| rows.iter().any(|(_, held)| holds(held, i)))
+        .collect();
+    if part.is_empty() {
+        return Ok(values);
+    }
+    let selected: Vec<&(usize, Vec<String>)> = rows
+        .iter()
+        .filter(|(r, _)| values.iter().all(|v| v.rows.contains(r)))
+        .collect();
+    let meant: Vec<usize> = selected
+        .iter()
+        .filter(|(_, held)| part.iter().all(|&i| holds(held, i)))
+        .map(|(r, _)| *r)
+        .collect();
+    // every row in view is one of them, so nothing is left out or added
+    if !meant.is_empty() && meant.len() == selected.len() {
+        return Ok(values);
+    }
+    let said = part
+        .iter()
+        .map(|&i| asked[i].as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let why = format!("{said:?} names only part of the rows; name the row as the file prints it");
+    let (&[row], true, true) = (&meant[..], values.is_empty(), periods.is_empty()) else {
+        return Err(why);
+    };
+    let Some(column) = labels.iter().copied().find(|&c| {
+        words(cell(&view.table.rows[row], c))
+            .iter()
+            .any(|w| part.iter().any(|&i| same(w, &asked[i])))
+    }) else {
+        return Err(why);
+    };
+    values.push(Named {
+        at: part[0],
+        column,
+        rows: [row].into(),
+        said: cell(&view.table.rows[row], column).trim().to_string(),
+        period: None,
+        summed: false,
+    });
+    Ok(values)
 }
 
 /// The rows the named values and periods select: any of the values of one column, and all columns together.
