@@ -154,7 +154,7 @@ fn lines_of(question: &str, answer: &str, cited: &[&Evidence]) -> Vec<String> {
     let headings: Vec<&str> = cited.iter().filter_map(|p| p.section.as_deref()).collect();
     text::claim_lines(answer)
         .iter()
-        .map(|line| text::without_heading_names(line, &headings))
+        .map(|line| text::without_heading_names(line, &headings, question))
         .map(|line| dates::printed_dates_as_years(&line, &printed))
         .map(|line| text::in_evidence_spelling(&line, &printed))
         .collect()
