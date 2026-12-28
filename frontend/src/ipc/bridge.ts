@@ -60,6 +60,8 @@ export const bridge = {
   mail: () => invoke<MailStatus>('mail_status'),
   /** Opens Google's sign-in page in the person's browser. The address never reaches this page. */
   connectGmail: () => invoke<void>('mail_connect'),
+  /** Stops the sign-in open in the browser; the account and a saved sign-in are not touched. */
+  cancelGmail: () => invoke<MailStatus>('mail_cancel'),
   disconnectGmail: () => invoke<MailStatus>('mail_disconnect'),
   activity: () => invoke<Activity>('activity'),
   cancelWork: (id: string) => invoke<unknown>('work_cancel', { id }),

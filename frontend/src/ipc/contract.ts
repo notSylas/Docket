@@ -107,5 +107,5 @@ export type ShellChanges = Partial<Omit<ShellSettings, 'voices'>>;
 export type DropEvent = { event: 'over' | 'left' } | { event: 'started'; import: { cancelled?: boolean; import_id?: string } } | { event: 'failed'; message: string };
 export interface LibraryInfo { folder: string; exists: boolean }
 /** Gmail as the service holds it (`GET /v1/kernel/mail`). `remembered`: the sign-in is kept for the next start. */
-export interface GmailConnection { configured: boolean; connected: boolean; connecting: boolean; account: string | null; error: string | null; remembered: boolean }
-export interface MailStatus { selected?: string; gmail?: { state?: string }; gmail_connection?: GmailConnection }
+export interface GmailConnection { configured: boolean; connected: boolean; connecting: boolean; restoring: boolean; account: string | null; error: string | null; remembered: boolean }
+export interface MailStatus { selected?: string; gmail_connection?: GmailConnection }

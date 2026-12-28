@@ -35,6 +35,7 @@ export function useMail(ready: boolean, look: unknown) {
   return {
     state, unread, problem, busy, load, gmail: status?.gmail_connection,
     connect: () => run(() => bridge.connectGmail()),
+    cancel: () => run(async () => setStatus(await bridge.cancelGmail())),
     disconnect: () => run(async () => setStatus(await bridge.disconnectGmail())),
   };
 }

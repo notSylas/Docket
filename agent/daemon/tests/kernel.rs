@@ -4925,7 +4925,7 @@ fn stand_in_keyring() -> (tempfile::TempDir, String) {
     let script = dir.path().join("keyring.sh");
     std::fs::write(
         &script,
-        "d=$(dirname \"$0\")\n[ ! -e \"$d/broken\" ] || exit 1\ncase $1 in\n\
+        "d=$(dirname \"$0\")\n[ ! -e \"$d/broken\" ] || exit 1\n[ ! -e \"$d/slow\" ] || sleep 1\ncase $1 in\n\
          load) [ -f \"$d/held\" ] || exit 3; cat \"$d/held\" ;;\nsave) cat > \"$d/held\" ;;\n\
          delete) rm -f \"$d/held\" ;;\nesac\n",
     )
@@ -4941,7 +4941,7 @@ async fn gmail_connection(w: &World) -> Value {
 async fn restored(w: &World) -> Value {
     for _ in 0..100 {
         let v = gmail_connection(w).await;
-        if v["connecting"] == false {
+        if v["connecting"] == false && v["restoring"] == false {
             return v;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -4956,7 +4956,7 @@ async fn a_sign_in_is_kept_in_the_keyring_restored_and_deleted_on_disconnect() {
     let (mut w, google) = gmail_world(|c| c.keyring_cmd = Some(command.clone())).await;
     assert_eq!(
         restored(&w).await,
-        json!({"configured": true, "connected": false, "connecting": false, "account": null, "error": null, "remembered": false})
+        json!({"configured": true, "connected": false, "connecting": false, "restoring": false, "account": null, "error": null, "remembered": false})
     );
     w.http(
         "POST",
@@ -4972,7 +4972,7 @@ async fn a_sign_in_is_kept_in_the_keyring_restored_and_deleted_on_disconnect() {
     );
     assert_eq!(
         v["gmail_connection"],
-        json!({"configured": true, "connected": true, "connecting": false, "account": "me@test.example", "error": null, "remembered": true})
+        json!({"configured": true, "connected": true, "connecting": false, "restoring": false, "account": "me@test.example", "error": null, "remembered": true})
     );
     assert!(!v.to_string().contains("refresh-"), "{v}");
     let secret: Value = serde_json::from_str(&std::fs::read_to_string(&entry).unwrap()).unwrap();
@@ -5008,7 +5008,7 @@ async fn a_sign_in_is_kept_in_the_keyring_restored_and_deleted_on_disconnect() {
         .1;
     assert_eq!(
         v["gmail_connection"],
-        json!({"configured": true, "connected": false, "connecting": false, "account": null, "error": null, "remembered": false})
+        json!({"configured": true, "connected": false, "connecting": false, "restoring": false, "account": null, "error": null, "remembered": false})
     );
     assert!(!entry.exists());
     assert_eq!(google.lock().unwrap().revoked.last().unwrap(), "refresh-2");
@@ -5050,7 +5050,7 @@ async fn without_a_keyring_the_sign_in_is_in_memory_and_a_bad_client_file_is_off
     let w = World::start_full(None, true, None, Some(cfg)).await;
     assert_eq!(
         gmail_connection(&w).await,
-        json!({"configured": false, "connected": false, "connecting": false, "account": null,
+        json!({"configured": false, "connected": false, "connecting": false, "restoring": false, "account": null,
                "error": "the Gmail client file is not JSON", "remembered": false})
     );
     assert_eq!(
@@ -5103,7 +5103,7 @@ async fn cancelling_a_sign_in_stops_it_and_touches_nothing_else() {
     assert_eq!(code, 200);
     assert_eq!(
         v["gmail_connection"],
-        json!({"configured": true, "connected": false, "connecting": false, "account": null, "error": null, "remembered": false})
+        json!({"configured": true, "connected": false, "connecting": false, "restoring": false, "account": null, "error": null, "remembered": false})
     );
     // The browser coming back late finds nobody listening, and no token was asked for.
     let port = field(open.split_once('?').unwrap().1, "redirect_uri").unwrap();
@@ -5118,6 +5118,31 @@ async fn cancelling_a_sign_in_stops_it_and_touches_nothing_else() {
     }
     assert!(google.lock().unwrap().seen.is_empty());
     assert!(!held.path().join("held").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn restoring_a_saved_sign_in_is_not_a_sign_in_that_can_be_cancelled() {
+    let (held, command) = stand_in_keyring();
+    let (mut w, google) = gmail_world(|c| c.keyring_cmd = Some(command.clone())).await;
+    connect(&w, &google).await;
+    std::fs::write(held.path().join("slow"), "").unwrap();
+    w.restart().await;
+    let v = gmail_connection(&w).await;
+    assert!(v["connecting"] == false && v["restoring"] == true, "{v}");
+    let (code, _) = w
+        .http("POST", "/v1/kernel/mail/cancel", Some(json!({})))
+        .await;
+    assert_eq!(code, 200);
+    let v = restored(&w).await;
+    assert!(v["connected"] == true && v["remembered"] == true, "{v}");
+    // and once connected, a late cancel does nothing either
+    let v = w
+        .http("POST", "/v1/kernel/mail/cancel", Some(json!({})))
+        .await
+        .1;
+    assert_eq!(v["gmail_connection"]["connected"], true, "{v}");
+    assert!(held.path().join("held").exists());
+    assert!(google.lock().unwrap().revoked.is_empty());
 }
 
 // ---- the mail tag: `source: "mail"` -----------------------------------------------------------------------------------

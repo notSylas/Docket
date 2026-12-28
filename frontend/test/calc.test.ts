@@ -62,17 +62,16 @@ test('an unverified calculation is split from what the files say, or shown whole
 });
 
 test('the Gmail state comes only from what the service reports', () => {
-  const g = { configured: true, connected: false, connecting: false, account: null, error: null, remembered: false };
+  const g = { configured: true, connected: false, connecting: false, restoring: false, account: null, error: null, remembered: false };
   const of = (over: object) => gmailState({ gmail_connection: { ...g, ...over } }, '');
   assert.equal(gmailState(null, ''), 'checking');
   assert.equal(gmailState(null, 'no'), 'unavailable');
   assert.equal(gmailState({}, ''), 'unavailable');
   assert.equal(of({ configured: false }), 'not_set_up');
   assert.equal(of({}), 'not_connected');
-  // Only an open browser sign-in can be cancelled; restoring a saved one cannot, whether or not the keyring has been read.
-  assert.equal(gmailState({ gmail: { state: 'waiting_for_consent' }, gmail_connection: { ...g, connecting: true, error: 'old', remembered: true } }, ''), 'connecting');
-  assert.equal(gmailState({ gmail: { state: 'not_connected' }, gmail_connection: { ...g, connecting: true, remembered: true } }, ''), 'restoring');
-  assert.equal(of({ connecting: true }), 'restoring');
+  assert.equal(of({ connecting: true, error: 'old' }), 'connecting');
+  // A saved sign-in being restored is its own state, so that no Cancel is offered for it.
+  assert.equal(of({ restoring: true, remembered: true }), 'restoring');
   assert.equal(of({ connected: true, error: 'x' }), 'connected');
   assert.equal(of({ error: 'refused' }), 'error');
 });

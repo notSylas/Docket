@@ -9,7 +9,7 @@
     "allow-consent-review", "allow-consent-discard",
     "allow-endpoint", "allow-endpoint-save", "allow-lookup", "allow-models", "allow-model-save", "allow-restart",
     "allow-document-remove", "allow-import-choose", "allow-import-folder", "allow-drop-watch", "allow-library-info", "allow-library-open", "allow-shell-settings", "allow-shell-settings-save", "allow-import-status", "allow-import-cancel", "allow-voice-state", "allow-voice-command", "allow-readiness",
-    "allow-mail-status", "allow-mail-connect", "allow-mail-disconnect",
+    "allow-mail-status", "allow-mail-connect", "allow-mail-cancel", "allow-mail-disconnect",
     "allow-voice-diagnose", "allow-voice-devices-save", "allow-voice-scope", "allow-voice-start", "allow-voice-stop", "allow-voice-test", "allow-voice-test-stop"
   ]
 }

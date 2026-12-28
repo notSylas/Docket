@@ -267,9 +267,20 @@ impl Gmail {
         lock(&self.pending).is_some()
     }
 
-    /// A sign-in, or the restoring of a saved one, is under way.
-    pub fn connecting(&self) -> bool {
-        self.awaiting_consent() || self.restoring.load(Ordering::SeqCst)
+    /// A saved sign-in is being restored.
+    pub fn restoring(&self) -> bool {
+        self.restoring.load(Ordering::SeqCst)
+    }
+
+    /// Stop the sign-in that is open in the browser, if one is. The account, its saved sign-in and a restore of it are
+    /// left as they are.
+    pub fn cancel_sign_in(&self) -> bool {
+        let Some(pending) = lock(&self.pending).take() else {
+            return false;
+        };
+        pending.store(true, Ordering::SeqCst);
+        *lock(&self.last_error) = None;
+        true
     }
 
     /// Whether the keyring holds the sign-in.

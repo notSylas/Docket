@@ -4175,6 +4175,7 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route("/v1/kernel/mail", get(hub::status))
         .route("/v1/kernel/mail/select", post(hub::select))
         .route("/v1/kernel/mail/connect", post(hub::connect))
+        .route("/v1/kernel/mail/cancel", post(hub::cancel))
         .route("/v1/kernel/mail/disconnect", post(hub::disconnect))
         .with_state(kernel)
 }

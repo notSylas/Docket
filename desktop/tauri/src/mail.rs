@@ -30,6 +30,12 @@ pub async fn mail_connect(app: tauri::State<'_, App>) -> Result<(), String> {
     open(url)
 }
 
+/// Stops the sign-in open in the browser; a connected or saved account is not touched.
+#[tauri::command]
+pub async fn mail_cancel(app: tauri::State<'_, App>) -> Result<Value, String> {
+    crate::request(app, "POST", "/v1/kernel/mail/cancel".into(), None).await
+}
+
 #[tauri::command]
 pub async fn mail_disconnect(app: tauri::State<'_, App>) -> Result<Value, String> {
     let socket = app.socket.clone();

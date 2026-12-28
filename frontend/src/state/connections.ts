@@ -9,9 +9,8 @@ export function gmailState(status: MailStatus | null, failed: string): GmailStat
   if (!g) return 'unavailable';
   if (g.connected) return 'connected';
   if (!g.configured) return 'not_set_up';
-  // `connecting` also covers restoring a saved sign-in. Only an open browser sign-in may be cancelled: cancelling a
-  // restore would disconnect the account and withdraw the saved sign-in.
-  if (g.connecting) return status.gmail?.state === 'waiting_for_consent' ? 'connecting' : 'restoring';
+  if (g.connecting) return 'connecting';
+  if (g.restoring) return 'restoring';
   return g.error ? 'error' : 'not_connected';
 }
 

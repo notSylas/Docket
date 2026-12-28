@@ -53,7 +53,7 @@ function Gmail({ mail, leaving, setLeaving, onBack, onAsk }: { mail: Mail; leavi
         <div><h3>Gmail</h3><p>Read your Gmail</p></div>
         {state === 'not_connected' && <button className="primary" onClick={mail.connect} disabled={busy}>Connect Gmail</button>}
         {state === 'error' && <button className="primary" onClick={mail.connect} disabled={busy}>Try again</button>}
-        {state === 'connecting' && <button onClick={disconnect} disabled={busy}>Cancel sign-in</button>}
+        {state === 'connecting' && <button onClick={mail.cancel} disabled={busy}>Cancel sign-in</button>}
         {connected && <button className="primary" onClick={() => onAsk('')}>Try in chat</button>}
         {state === 'unavailable' && <button onClick={() => void mail.load()}>Check again</button>}
       </header>

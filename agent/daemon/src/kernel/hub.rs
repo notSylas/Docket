@@ -163,7 +163,8 @@ impl MailHub {
             "gmail_connection": {
                 "configured": gmail.is_some(),
                 "connected": account.is_some(),
-                "connecting": account.is_none() && gmail.is_some_and(|g| g.connecting()),
+                "connecting": account.is_none() && gmail.is_some_and(|g| g.awaiting_consent()),
+                "restoring": account.is_none() && gmail.is_some_and(|g| g.restoring() && !g.awaiting_consent()),
                 "account": account,
                 "error": error,
                 "remembered": remembered,
@@ -215,6 +216,14 @@ pub async fn connect(State(k): State<Arc<Kernel>>) -> Response {
         }
         Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, e.say()),
     }
+}
+
+/// Stops a sign-in open in the browser. It never disconnects an account or removes a saved sign-in.
+pub async fn cancel(State(k): State<Arc<Kernel>>) -> Response {
+    if k.mail.gmail.as_ref().is_some_and(|g| g.cancel_sign_in()) {
+        k.store.journal("mail_connect_cancelled", json!({}));
+    }
+    Json(k.mail.describe()).into_response()
 }
 
 pub async fn disconnect(State(k): State<Arc<Kernel>>) -> Response {
