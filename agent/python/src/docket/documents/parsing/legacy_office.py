@@ -34,6 +34,8 @@ import threading
 from pathlib import Path
 from typing import Callable, Iterator
 
+from docket.core import platform as osx
+
 # legacy extension -> modern format handed to the existing parsers
 LEGACY_TARGETS: dict[str, str] = {
     ".doc": "docx",
@@ -70,10 +72,8 @@ def find_soffice(configured: str | None = None) -> str | None:
 
 
 def _kill_group(proc: subprocess.Popen) -> None:
-    with contextlib.suppress(ProcessLookupError, PermissionError, OSError):
-        os.killpg(proc.pid, signal.SIGKILL)
     with contextlib.suppress(Exception):
-        proc.kill()
+        osx.kill_tree(proc)
 
 
 def _run_subprocess(cmd: list[str], timeout_s: float) -> int:

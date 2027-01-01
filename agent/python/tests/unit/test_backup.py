@@ -1,7 +1,6 @@
 import hashlib
 import json
 import os
-import selectors
 import sqlite3
 import subprocess
 import sys
@@ -12,7 +11,9 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
-
+from tests import needs
+from docket.core import platform as osx
+from tests.pipes import first_line
 from docket.core.db.models import Chunk, EvidenceVersion
 from docket.core.writer_lock import LOCK_FILENAME, LibraryReplacedError, WriterLock, WriterLockBusyError, lock_for_sessions
 from docket.inference.providers.gateway import FakeInferenceGateway
@@ -48,16 +49,14 @@ with WriterLock(sys.argv[1]).hold('indexing temporary fixtures'):
         env={**os.environ, "DOCKET_DATA_DIR": str(root)}, stdin=subprocess.PIPE,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        with selectors.DefaultSelector() as ready:
-            ready.register(process.stdout, selectors.EVENT_READ)
-            assert ready.select(5), "holder did not start"
-        assert process.stdout.readline().strip() == "ready"
+        assert first_line(process, 5) == "ready", "holder did not start"
         yield process
     finally:
         process.kill()
         process.communicate(timeout=5)
 
 
+@needs.restore
 @pytest.mark.parametrize("suffix", ["", ".zip"])
 def test_feedback_round_trip_preserves_private_permissions(library, tmp_path, suffix):
     from docket.operations.feedback import FeedbackStore
@@ -73,6 +72,7 @@ def test_feedback_round_trip_preserves_private_permissions(library, tmp_path, su
     assert restored.path.parent.stat().st_mode & 0o777 == 0o700
 
 
+@needs.restore
 @pytest.mark.parametrize("suffix", ["", ".zip"])
 def test_round_trip_with_wal_originals_vectors_preferences_and_lock(library, tmp_path, suffix):
     root = library.settings.data_dir
@@ -103,6 +103,7 @@ def test_round_trip_with_wal_originals_vectors_preferences_and_lock(library, tmp
         pass
 
 
+@needs.restore
 def test_force_retains_previous_and_refuses_nonempty(library, tmp_path):
     root = library.settings.data_dir
     snapshot = snapshots.backup(root, tmp_path / "snapshot")
@@ -131,6 +132,7 @@ def test_interrupted_backup_never_publishes_partial(library, tmp_path, monkeypat
         pass
 
 
+@needs.restore
 def test_corrupt_archive_and_file_hash_leave_target_unchanged(library, tmp_path):
     archive = tmp_path / "broken.zip"
     archive.write_bytes(b"not a zip")
@@ -146,6 +148,7 @@ def test_corrupt_archive_and_file_hash_leave_target_unchanged(library, tmp_path)
     assert (target / "keep").read_bytes() == b"safe"
 
 
+@needs.restore
 def test_missing_blob_even_with_updated_manifest_is_refused(library, tmp_path):
     snapshot = snapshots.backup(library.settings.data_dir, tmp_path / "snapshot")
     manifest = json.loads((snapshot / snapshots.MANIFEST).read_text())
@@ -158,6 +161,7 @@ def test_missing_blob_even_with_updated_manifest_is_refused(library, tmp_path):
     assert not (tmp_path / "target" / "docket.sqlite3").exists()
 
 
+@needs.restore
 @pytest.mark.parametrize("operation", ["backup", "restore"])
 def test_locked_library_wait_is_bounded(library, tmp_path, operation):
     root = library.settings.data_dir
@@ -172,6 +176,7 @@ def test_locked_library_wait_is_bounded(library, tmp_path, operation):
     assert not (tmp_path / "blocked").exists()
 
 
+@needs.restore
 def test_swap_failure_and_postcheck_failure_keep_previous(library, tmp_path, monkeypatch):
     root = library.settings.data_dir
     snapshot = snapshots.backup(root, tmp_path / "snapshot")
@@ -194,6 +199,7 @@ def test_swap_failure_and_postcheck_failure_keep_previous(library, tmp_path, mon
     assert (target / "keep").read_text() == "old"
 
 
+@needs.restore
 def test_archive_traversal_is_rejected(library, tmp_path):
     snapshot = snapshots.backup(library.settings.data_dir, tmp_path / "snapshot")
     manifest = json.loads((snapshot / snapshots.MANIFEST).read_text())
@@ -208,6 +214,7 @@ def test_archive_traversal_is_rejected(library, tmp_path):
     assert not (tmp_path / "escaped").exists()
 
 
+@needs.restore
 def test_index_dimension_metadata_mismatch_is_refused(library, tmp_path):
     snapshot = snapshots.backup(library.settings.data_dir, tmp_path / "snapshot")
     path = snapshot / "index_manifest.json"
@@ -222,6 +229,7 @@ def test_index_dimension_metadata_mismatch_is_refused(library, tmp_path):
         snapshots.restore(tmp_path / "target", snapshot)
 
 
+@needs.restore
 def test_old_windows_cannot_write_through_stale_handles_after_restore(library, tmp_path):
     root = library.settings.data_dir
     snapshot = snapshots.backup(root, tmp_path / "snapshot")
@@ -239,6 +247,7 @@ def test_old_windows_cannot_write_through_stale_handles_after_restore(library, t
         pass
 
 
+@needs.restore
 def test_cli_defaults_restore_force_and_plain_errors(library, tmp_path, monkeypatch):
     from typer.testing import CliRunner
     from docket.interfaces.cli.main import app
@@ -259,6 +268,7 @@ def test_cli_defaults_restore_force_and_plain_errors(library, tmp_path, monkeypa
     assert "Traceback" not in result.output
 
 
+@needs.restore
 def test_symlinks_unlisted_files_and_destination_inside_library_refused(library, tmp_path):
     root = library.settings.data_dir
     with pytest.raises(snapshots.BackupError, match="outside"):
@@ -291,10 +301,7 @@ snapshots.backup(Path(sys.argv[1]), Path(sys.argv[2]))
         env={**os.environ, "DOCKET_DATA_DIR": str(root)}, stdin=subprocess.PIPE,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        with selectors.DefaultSelector() as ready:
-            ready.register(process.stdout, selectors.EVENT_READ)
-            assert ready.select(5), "backup process did not reach the copy stage"
-        assert process.stdout.readline().strip() == "copying"
+        assert first_line(process, 5) == "copying", "backup process did not reach the copy stage"
         process.kill()
         process.communicate(timeout=5)
         assert not target.exists()
@@ -369,6 +376,7 @@ def test_backup_reads_each_stored_original_once(library, tmp_path, monkeypatch):
     assert reads.count(digest) == 1
 
 
+@needs.restore
 def test_restore_reads_each_stored_original_once(library, tmp_path, monkeypatch):
     destination = snapshots.backup(library.settings.data_dir, tmp_path / "snap")
     with library.session_factory() as session:
@@ -380,6 +388,7 @@ def test_restore_reads_each_stored_original_once(library, tmp_path, monkeypatch)
     assert digest not in reads  # proven by the manifest pass in _read_snapshot
 
 
+@needs.restore
 def test_incremental_backup_links_unchanged_originals_and_round_trips(library, tmp_path, monkeypatch):
     root = library.settings.data_dir
     first = snapshots.backup(root, tmp_path / "first")
@@ -401,6 +410,7 @@ def test_incremental_backup_links_unchanged_originals_and_round_trips(library, t
     assert (target / rel).read_bytes() == library.store.get(digest)
 
 
+@needs.restore
 def test_incremental_backup_ignores_damaged_or_missing_previous(library, tmp_path):
     root = library.settings.data_dir
     first = snapshots.backup(root, tmp_path / "first")
@@ -450,6 +460,7 @@ def test_backup_survives_object_trashed_after_snapshot(library, tmp_path, monkey
     assert moved and (out / "evidence_store" / "objects" / digest[:2] / digest).is_file()
 
 
+@needs.restore
 def test_zip_round_trip_with_stored_originals(library, tmp_path):
     destination = snapshots.backup(library.settings.data_dir, tmp_path / "snap.zip")
     with zipfile.ZipFile(destination) as z:
@@ -471,6 +482,7 @@ def _write(root, *names, text="x"):
         path.write_text(text)
 
 
+@needs.restore
 @pytest.mark.parametrize("suffix", ["", ".zip"])
 @pytest.mark.parametrize("records", ["kernel", ".kernel/records"])
 def test_backup_holds_records_and_copies_but_no_runtime_or_browser_data(library, tmp_path, records, suffix):
@@ -496,6 +508,7 @@ def test_backup_holds_records_and_copies_but_no_runtime_or_browser_data(library,
         assert not (target / name).exists(), name
 
 
+@needs.symlinks
 def test_a_link_among_the_records_is_refused(library, tmp_path):
     root = library.settings.data_dir
     (root / "imports").mkdir()
@@ -505,6 +518,7 @@ def test_a_link_among_the_records_is_refused(library, tmp_path):
     assert not (tmp_path / "snap").exists()
 
 
+@needs.restore
 def test_restoring_a_backup_without_records_keeps_the_current_ones(library, tmp_path):
     root = library.settings.data_dir
     old = snapshots.backup(root, tmp_path / "old")  # taken before there were any conversations
@@ -517,6 +531,7 @@ def test_restoring_a_backup_without_records_keeps_the_current_ones(library, tmp_
         assert (root / name).exists() and (previous / name).exists(), name
 
 
+@needs.restore
 def test_restore_replaces_what_the_backup_holds_and_keeps_the_newer_copy_aside(library, tmp_path):
     root = library.settings.data_dir
     _write(root, "kernel/conversations/old.json", "kernel/web/state")
@@ -530,6 +545,7 @@ def test_restore_replaces_what_the_backup_holds_and_keeps_the_newer_copy_aside(l
     assert (root / "kernel/vault.check").exists()  # a sealed library stays sealed
 
 
+@needs.restore
 def test_restore_elsewhere_points_imported_documents_at_the_new_folder(library, tmp_path):
     root = library.settings.data_dir
     (root / "imports").mkdir()
@@ -546,6 +562,7 @@ def test_restore_elsewhere_points_imported_documents_at_the_new_folder(library, 
     assert str(target / "imports" / "note.txt") in files
 
 
+@needs.restore
 def test_restore_refused_while_the_service_runs_on_the_library(library, tmp_path):
     root = library.settings.data_dir
     saved = snapshots.backup(root, tmp_path / "snap")
@@ -563,13 +580,15 @@ def test_restore_refused_while_the_service_runs_on_the_library(library, tmp_path
 def test_the_command_uses_the_library_the_window_opened(tmp_path, monkeypatch):
     from docket.core.config import Settings, default_data_dir
 
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    for name, folder in (("HOME", "home"), ("USERPROFILE", "home"), ("LOCALAPPDATA", "local"),
+                         ("XDG_CONFIG_HOME", "config")):
+        monkeypatch.setenv(name, str(tmp_path / folder))
     monkeypatch.delenv("DOCKET_DATA_DIR")
-    standard = tmp_path / "home" / ".local" / "share" / "docket"
+    standard = osx.library_dir()
+    assert standard.is_relative_to(tmp_path)
     assert Settings().data_dir == standard
     window = tmp_path / "docket-product"
-    pointer = tmp_path / "config" / "docket" / "library"
+    pointer = osx.config_dir() / "library"
     pointer.parent.mkdir(parents=True)
     pointer.write_text(f"{window}\n")
     assert default_data_dir() == standard  # a folder that is gone is not followed

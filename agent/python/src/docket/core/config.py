@@ -7,6 +7,8 @@ from typing import Literal, Mapping
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
+from docket.core import platform as osx
+
 #: The models used when nothing chooses others. The one definition of them in Python.
 DEFAULT_GEN_MODEL = "qwen3.5:9b-q4_K_M"
 DEFAULT_EMBED_MODEL = "qwen3-embedding:0.6b"
@@ -28,8 +30,8 @@ def provider_file(environ: Mapping[str, str] | None = None) -> Path | None:
         return Path(env["DOCKET_CONFIG_FILE"])
     if env.get("DOCKET_ISOLATED") == "1":
         return None
-    base = env.get("XDG_CONFIG_HOME") or (os.path.join(env["HOME"], ".config") if env.get("HOME") else "")
-    return Path(base) / "docket" / "provider.env" if base else None
+    base = osx.config_dir(env)
+    return base / "provider.env" if base else None
 
 
 def provider_file_values(environ: Mapping[str, str] | None = None) -> dict[str, str]:
@@ -69,6 +71,8 @@ def available_memory_bytes(
     """Memory this process can still use: the system's available memory, or less
     under a cgroup limit. `None` when neither can be read (not Linux)."""
     found: list[int] = []
+    if (free := osx.windows_available_memory()) is not None:
+        found.append(free)
     try:
         for line in Path(meminfo).read_text().splitlines():
             if line.startswith("MemAvailable:"):
@@ -104,14 +108,14 @@ def default_data_dir() -> Path:
 
     ``./docket start`` records the library its window opened in ``<config>/docket/library``, so the ``docket``
     command works on the same one. Without that record (or when the folder is gone) it is the standard place."""
-    config = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+    config = osx.config_dir() or Path.home() / ".config" / "docket"
     try:
-        named = Path((Path(config) / "docket" / "library").read_text(encoding="utf-8").strip())
+        named = Path((config / "library").read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
         named = None
     if named is not None and named.is_absolute() and named.is_dir():
         return named
-    return Path.home() / ".local" / "share" / "docket"
+    return osx.library_dir()
 
 
 def _make_private(folder: Path) -> None:

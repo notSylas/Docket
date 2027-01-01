@@ -7,7 +7,7 @@ file in the same format. `scripts/alpha/guard.py` installs this in the project's
 It does not and cannot see other programs: a shell's curl, another user's process, or a Python outside those environments.
 `scripts/alpha/reconcile.py` compares the ledger with Ollama's own log to show what was missed.
 """
-import fcntl, json, os, pathlib, sys, time, urllib.parse
+import json, os, pathlib, sys, time, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_LOG = ROOT / "research" / "ledgers" / "docket-generations.jsonl"   # used when a run names none: counted, never silent
@@ -65,12 +65,22 @@ def generates(method: str, port: int | None, path: str, body, headers=None) -> s
     return str(data.get("model") or "unknown")
 
 
+def _lock(f) -> None:
+    try:
+        import fcntl
+    except ImportError:  # Windows
+        from docket.core.platform import lock
+        lock(f.fileno())
+    else:
+        fcntl.flock(f, fcntl.LOCK_EX)
+
+
 def reserve(by: str, model: str) -> None:
     log = os.environ.get("ALPHA_GEN_LOG") or str(DEFAULT_LOG)
     cap = os.environ.get("ALPHA_GEN_CAP", "").strip()
     pathlib.Path(log).parent.mkdir(parents=True, exist_ok=True)
     with open(log, "a+") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+        _lock(f)  # released when the file is closed
         f.seek(0)
         n = sum(1 for line in f if line.strip())
         if cap and n >= int(cap):

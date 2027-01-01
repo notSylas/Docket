@@ -1,10 +1,10 @@
 from types import SimpleNamespace
-import select
 import subprocess
 import sys
 
 import pytest
 from typer.testing import CliRunner
+from tests.pipes import first_line
 from docket.core.config import Settings
 from docket.core.writer_lock import LOCK_FILENAME
 from docket.knowledge.index.manifest import new_manifest, write_manifest
@@ -82,7 +82,7 @@ def test_busy_writer_is_reported_without_waiting_or_changing_owner(tmp_path):
     code = "from pathlib import Path; import sys; from docket.core.writer_lock import WriterLock\nwith WriterLock(Path(sys.argv[1])).hold('updating test documents'):\n print('ready',flush=True)\n sys.stdin.read()"
     proc = subprocess.Popen([sys.executable, "-c", code, str(tmp_path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     try:
-        assert select.select([proc.stdout], [], [], 5)[0] and proc.stdout.readline().strip() == "ready"
+        assert first_line(proc, 5) == "ready"
         before = (tmp_path / LOCK_FILENAME).read_bytes()
         result = doctor.lock_check(tmp_path)
         assert result.status == "WARN" and str(proc.pid) in result.detail and "started" in result.detail

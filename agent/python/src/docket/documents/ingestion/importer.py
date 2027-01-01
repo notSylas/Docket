@@ -12,7 +12,6 @@ never absolute paths or document text.
 from __future__ import annotations
 
 import errno
-import fcntl
 import hashlib
 import itertools
 import json
@@ -27,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, IO
 
+from docket.core import platform as osx
 from docket.core.db.models import EvidenceVersion, SourceStatus, VersionStatus
 from docket.documents.ingestion import skips
 from docket.documents.ingestion.failure import condense_error, plain_failure_reason
@@ -140,13 +140,13 @@ def _close_lock_fds_in_child() -> None:
     _lock_fds.clear()
 
 
-os.register_at_fork(after_in_child=_close_lock_fds_in_child)
+osx.register_at_fork(_close_lock_fds_in_child)
 
 
 def _acquire_import_lock(folder: Path) -> int:
-    fd = os.open(folder / LOCK_FILENAME, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    fd = osx.open_nofollow(folder / LOCK_FILENAME, os.O_RDWR | os.O_CREAT)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        osx.lock(fd, blocking=False)
     except OSError as exc:
         os.close(fd)
         if exc.errno in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES):
@@ -321,7 +321,7 @@ def _publish_no_overwrite(tmp: Path, target: Path) -> None:
         if exc.errno not in (errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EMLINK, errno.EXDEV):
             raise
     # No hard links on this filesystem: exclusive-create and copy instead.
-    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    fd = osx.open_nofollow(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
     try:
         with os.fdopen(fd, "wb") as out, open(tmp, "rb") as inp:
             shutil.copyfileobj(inp, out, _COPY_BLOCK)
@@ -333,10 +333,9 @@ def _publish_no_overwrite(tmp: Path, target: Path) -> None:
 def _open_validated(src: Path) -> int:
     """A descriptor for the very file `validate` accepted: `src` is symlink-free, so a link put in its place (or in
     place of one of its folders) is refused, and a FIFO or device never blocks the import."""
-    fd = os.open(src, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    fd = osx.open_nofollow(src, os.O_RDONLY | osx.NONBLOCK)
     try:
-        opened = f"/proc/self/fd/{fd}"
-        if not _stat.S_ISREG(os.fstat(fd).st_mode) or (os.path.islink(opened) and os.readlink(opened) != str(src)):
+        if not _stat.S_ISREG(os.fstat(fd).st_mode) or not osx.same_path(osx.path_of(fd), src):
             raise CopyChangedError
     except BaseException:
         os.close(fd)
@@ -358,7 +357,7 @@ def _copy_into(
     only when the same parser would read them."""
     _check_cancel()
     tmp = folder / f"{TMP_PREFIX}{os.getpid()}-{next(_tmp_counter)}{TMP_SUFFIX}"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    fd = osx.open_nofollow(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
     try:
         digest = hashlib.sha256()
         copied = 0

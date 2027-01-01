@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import sys
 import pytest
 
 from docket.documents.parsing.legacy_office import (
@@ -90,6 +91,7 @@ def test_timeout_propagates(tmp_path: Path) -> None:
             pass
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a shell script; LibreOffice is not ported")
 def test_real_subprocess_timeout_kills_process_group(tmp_path: Path) -> None:
     pidfile = tmp_path / "pid"
     # A shell that spawns a child sleeper in the same group, like soffice.bin.

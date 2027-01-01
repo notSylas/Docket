@@ -55,6 +55,7 @@ from typing import Any, Callable, Iterator
 import pyarrow as pa
 from sqlalchemy import Engine, bindparam, text
 
+from docket.core import platform as osx
 from docket.core.writer_lock import WriterLock
 from docket.core.db.models import SourceStatus, VersionStatus
 from docket.knowledge.index.context import INDEX_TEXT_VERSION, index_text_for_chunk
@@ -123,8 +124,7 @@ class _Checkpoint:
         self.tables[table] = {"rows": rows, "digest": digest}
         tmp = self.path.with_name(self.path.name + ".tmp")
         tmp.write_text(json.dumps({"embed_model": self.embed_model, "tables": self.tables}), encoding="utf-8")
-        with open(tmp, "rb") as handle:
-            os.fsync(handle.fileno())
+        osx.sync_file(tmp)
         os.replace(tmp, self.path)
 
     def clear(self) -> None:

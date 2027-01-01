@@ -55,6 +55,10 @@ fn main() {
     // The library, its database, indexes and copies, the logs and the socket are their owner's alone, whatever umask
     // the service was started with. Children (the worker, imports, helpers) inherit it.
     docket_platform::fsx::private_umask();
+    // Python otherwise reads and writes text in the Windows code page. Set before any thread or child starts.
+    if cfg!(windows) {
+        std::env::set_var("PYTHONUTF8", "1");
+    }
     // On Windows, everything this service starts ends with it, however it ends.
     if let Err(e) = docket_platform::process::contain_descendants() {
         eprintln!("docketd: cannot tie helpers to this process: {e}");

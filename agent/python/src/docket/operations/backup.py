@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import stat
 import tempfile
@@ -26,6 +27,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
+from docket.core import platform as osx
 from docket import __version__
 from docket.core.config import default_data_dir
 from docket.core.db.models import AuthorizedSource, EvidenceVersion, IngestionFileResult, IngestQueueItem, Source
@@ -298,18 +300,13 @@ def _stamp() -> str:
 
 
 def _sync_directory(path: Path) -> None:
-    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
+    osx.sync_folder(path)
 
 
 def _sync_tree(root: Path, *, files: bool = True) -> None:
     if files:
         for path in _files(root):
-            with path.open("rb") as stream:
-                os.fsync(stream.fileno())
+            osx.sync_file(path)
     for path in sorted((p for p in root.rglob("*") if p.is_dir()),
                        key=lambda p: len(p.parts), reverse=True):
         _sync_directory(path)
@@ -380,8 +377,7 @@ def backup(data_dir: Path, destination: Path | None = None, *, writer_lock: Writ
                     _copy_database(source, copied)
             database = payload / "docket.sqlite3"
             records["docket.sqlite3"] = (database.stat().st_size, _hash(database))
-            with database.open("rb") as stream:
-                os.fsync(stream.fileno())
+            osx.sync_file(database)
             for name in sorted(ROOT_FILES - {"docket.sqlite3"}):
                 path = root / name
                 if path.is_symlink():
@@ -457,8 +453,7 @@ def backup(data_dir: Path, destination: Path | None = None, *, writer_lock: Writ
         }
         (payload / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
         _sync_tree(payload, files=False)
-        with (payload / MANIFEST).open("rb") as stream:
-            os.fsync(stream.fileno())
+        osx.sync_file(payload / MANIFEST)
         if target.suffix.lower() == ".zip":
             archive = staging / "snapshot.zip"
             with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as out:
@@ -469,8 +464,7 @@ def backup(data_dir: Path, destination: Path | None = None, *, writer_lock: Writ
                         else zipfile.ZIP_DEFLATED
                     out.write(path, relative.as_posix(), compress_type=method)
             archive.chmod(0o600)
-            with archive.open("rb") as stream:
-                os.fsync(stream.fileno())
+            osx.sync_file(archive)
             # Publishing a ZIP must not replace a concurrently created
             # destination. Both paths are on the same filesystem.
             os.link(archive, target)
@@ -548,7 +542,13 @@ def _read_snapshot(source: Path, staging: Path) -> dict:
 
 def _exchange(left: Path, right: Path) -> None:
     """Linux renameat2(RENAME_EXCHANGE): neither library path disappears."""
-    libc = ctypes.CDLL(None, use_errno=True)
+    # Windows has no call that swaps two folders; the Rust restore refuses there too.
+    libc = None if osx.WINDOWS else ctypes.CDLL(None, use_errno=True)
+    if osx.MACOS:
+        if libc.renamex_np(os.fsencode(left), os.fsencode(right), 2) != 0:  # RENAME_SWAP
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error))
+        return
     rename = getattr(libc, "renameat2", None)
     if rename is None:
         raise BackupError("Safe directory restore is unavailable on this platform.")
@@ -561,8 +561,23 @@ def _exchange(left: Path, right: Path) -> None:
         raise OSError(error, os.strerror(error))
 
 
+def _service_answers() -> bool:
+    path = os.environ.get("DOCKET_SOCKET") or Path.home() / "Library/Application Support/Docket/run/docketd.sock"
+    with socket.socket(socket.AF_UNIX) as probe:
+        probe.settimeout(1)
+        try:
+            probe.connect(os.fspath(path))
+        except OSError:
+            return False
+    return True
+
+
 def _service_using(root: Path) -> int | None:
     """Process id of a running Docket service on this library, else None."""
+    if not osx.LINUX:
+        # Which library a running service holds cannot be read here, so any service on the usual socket stops a
+        # restore. (Windows cannot replace a library at all: see `_exchange`.)
+        return 0 if osx.MACOS and _service_answers() else None
     for entry in Path("/proc").glob("[0-9]*"):
         try:
             argv0 = (entry / "cmdline").read_bytes().split(b"\0", 1)[0]
@@ -612,8 +627,7 @@ def _carry_over(root: Path, staging: Path, covered: set[str]) -> list[str]:
                 os.symlink(os.readlink(path), target)
             elif stat.S_ISREG(mode):
                 shutil.copy2(path, target)
-                with target.open("rb") as stream:
-                    os.fsync(stream.fileno())
+                osx.sync_file(target)
             else:
                 continue  # a socket or pipe of a stopped service
             carried.add(_category(relative.parts) or relative.parts[0])
@@ -656,6 +670,9 @@ def restore(data_dir: Path, source: Path, *, force: bool = False,
 
     Nothing is deleted: the previous library stays whole beside the new one, and whatever the snapshot does not
     hold is copied into the restored library. ``kept`` receives the names of what was carried over."""
+    if osx.WINDOWS:
+        # No call swaps two folders there, and a restore must never leave the library half replaced.
+        raise BackupError("Restoring a backup is not available on Windows yet. Nothing was changed.")
     root = Path(data_dir).expanduser().resolve()
     source = Path(source).expanduser().resolve()
     if source == root or root in source.parents:

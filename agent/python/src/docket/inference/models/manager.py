@@ -6,7 +6,6 @@ person confirmed. `--from DIR` means offline: nothing is ever requested from the
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import hashlib
 import http.client
 import importlib.metadata
@@ -22,6 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from docket.core import platform as osx
 from docket.inference.models.inventory_data import COMPONENTS
 
 SCHEMA = 1
@@ -407,13 +407,13 @@ def _install_lock(destination: Path):
     """
     destination.parent.mkdir(parents=True, exist_ok=True)
     lock = Path(str(destination) + ".install.lock")
-    fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    fd = osx.open_nofollow(lock, os.O_CREAT | os.O_RDWR)
     with os.fdopen(fd, "a+b") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        osx.lock(handle.fileno())
         try:
             yield
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            osx.unlock(handle.fileno())
 
 
 def _verified_destination(destination: Path, sha: str) -> bool:

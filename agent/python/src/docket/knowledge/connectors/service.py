@@ -14,6 +14,7 @@ from typing import Callable
 
 from sqlalchemy import select
 
+from docket.core import platform as osx
 from docket.core.db.models import ConnectorAccount
 from docket.core.writer_lock import lock_for_sessions
 from docket.knowledge.connectors.base import Connector, ConnectorError, ConsentRequired
@@ -136,7 +137,7 @@ class ConnectorService:
                         steps.append((target, None))
                     elif change.raw is not None:
                         staged = staging / f"{len(steps)}.part"
-                        fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                        fd = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_EXCL | osx.BINARY, 0o600)
                         with os.fdopen(fd, "wb") as handle:
                             handle.write(change.raw)
                         steps.append((target, staged))

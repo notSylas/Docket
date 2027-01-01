@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
 import tempfile
 from pathlib import Path
 
@@ -48,4 +49,9 @@ def isolate() -> Path:
         "DOCKET_IMPORT_CMD": "/bin/false",
         "PATH": f"{blocked}{os.pathsep}{os.environ.get('PATH', os.defpath)}",
     })
+    if sys.platform in ("win32", "darwin"):
+        # Settings and the library are found under the home folder there, not through XDG variables.
+        home = scratch / "home"
+        home.mkdir()
+        os.environ.update({"HOME": str(home), "USERPROFILE": str(home), "LOCALAPPDATA": str(home / "AppData" / "Local")})
     return scratch

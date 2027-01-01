@@ -1,9 +1,11 @@
+import sys
 import json
 import logging
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from tests import needs
 from docket.eval.schema import load_gold_set
 from docket.operations.feedback import FeedbackError, FeedbackStore
 
@@ -36,8 +38,9 @@ def test_capture_is_private_durable_keeps_versions_and_never_logs(tmp_path, capl
     with caplog.at_level(logging.DEBUG):
         item_id = capture(store, correction="PRIVATE correction\nsecond line")
     assert not caplog.records
-    assert store.path.stat().st_mode & 0o777 == 0o600
-    assert store.path.parent.stat().st_mode & 0o777 == 0o700
+    if sys.platform != "win32":  # Windows has no permission bits; the folder's access list protects the file
+        assert store.path.stat().st_mode & 0o777 == 0o600
+        assert store.path.parent.stat().st_mode & 0o777 == 0o700
     item = FeedbackStore(tmp_path).items()[0]
     assert item["id"] == item_id and item["label"] == "good"
     assert item["question"] == "What was approved?" and "[1]" in item["answer"]
@@ -83,6 +86,7 @@ def test_export_drops_unavailable_reviewed_evidence_and_rejects_bad_review(tmp_p
     assert skipped == 1 and "questions: []" in output and "SECRET" not in output
 
 
+@needs.symlinks
 def test_partial_final_append_keeps_prior_items_and_symlinks_are_refused(tmp_path):
     store = FeedbackStore(tmp_path / "data", True)
     capture(store)
