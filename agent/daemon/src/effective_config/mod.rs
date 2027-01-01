@@ -11,6 +11,7 @@
 mod tests;
 
 use crate::inference;
+use docket_platform::places;
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -106,9 +107,13 @@ fn path_text(raw: &str) -> String {
         .components()
         .filter(|c| !matches!(c, std::path::Component::CurDir))
         .collect();
-    match parts.to_string_lossy() {
-        text if text.is_empty() => ".".into(),
-        text => text.into_owned(),
+    let text = parts.to_string_lossy();
+    if text.is_empty() {
+        return ".".into();
+    }
+    match cfg!(windows) {
+        true => text.replace('/', "\\"),
+        false => text.into_owned(),
     }
 }
 
@@ -192,17 +197,14 @@ fn default_parse_workers() -> i64 {
 
 /// `default_data_dir`: the library the window last opened, else the standard place.
 fn default_data_dir(env: &Env) -> String {
-    let home = PathBuf::from(get(env, "HOME"));
-    let config = match get(env, "XDG_CONFIG_HOME") {
-        "" => home.join(".config"),
-        dir => PathBuf::from(dir),
-    };
-    let named = std::fs::read_to_string(config.join("docket/library"))
-        .ok()
+    let var = |name: &str| env.get(name).map(std::ffi::OsString::from);
+    let named = places::config_dir(&var)
+        .and_then(|config| std::fs::read_to_string(config.join("library")).ok())
         .map(|t| PathBuf::from(t.trim()))
         .filter(|p| p.is_absolute() && p.is_dir());
     named
-        .unwrap_or_else(|| home.join(".local/share/docket"))
+        .or_else(|| places::library_dir(&var))
+        .unwrap_or_default()
         .to_string_lossy()
         .into_owned()
 }
@@ -525,7 +527,9 @@ fn resolve(v: &Values, env: &Env) -> Result<Provider, String> {
 fn loose(path: &str, env: &Env) -> bool {
     // Without permission bits (Windows) the folder's access list protects the file.
     let path = match path.strip_prefix("~/") {
-        Some(rest) => Path::new(get(env, "HOME")).join(rest),
+        Some(rest) => {
+            Path::new(get(env, if cfg!(windows) { "USERPROFILE" } else { "HOME" })).join(rest)
+        }
         None => PathBuf::from(path),
     };
     !path.as_os_str().is_empty()

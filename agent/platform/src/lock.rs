@@ -33,7 +33,14 @@ fn lock(file: &File, flags: u32) -> io::Result<()> {
         let mut overlapped: windows_sys::Win32::System::IO::OVERLAPPED = std::mem::zeroed();
         overlapped.Anonymous.Anonymous.Offset = WINDOWS_LOCK_OFFSET as u32;
         overlapped.Anonymous.Anonymous.OffsetHigh = (WINDOWS_LOCK_OFFSET >> 32) as u32;
-        crate::win::check(LockFileEx(file.as_raw_handle(), flags, 0, 1, 0, &mut overlapped))
+        crate::win::check(LockFileEx(
+            file.as_raw_handle(),
+            flags,
+            0,
+            1,
+            0,
+            &mut overlapped,
+        ))
     }
 }
 

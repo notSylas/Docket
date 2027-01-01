@@ -1061,6 +1061,7 @@ mod deadline_tests {
         assert!(supervisor.child.is_none());
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn caller_budget_includes_a_slow_scripted_worker_startup() {
         let dir = tempfile::tempdir().unwrap();

@@ -4,10 +4,10 @@
 //! not protect against a program running as the same user, which can ask for the key too, and it does not cover the
 //! document library, pictures of test applications or the service's memory while it runs.
 
+use docket_platform::fsx::Private;
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM, NONCE_LEN};
 use ring::rand::{SecureRandom, SystemRandom};
 use std::io::{Error, ErrorKind, Write};
-use docket_platform::fsx::Private;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -56,7 +56,7 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     f.sync_all()?;
     std::fs::rename(&tmp, path)?;
     // The rename itself has to survive a crash before anything is done on the strength of it.
-    std::fs::File::open(path.parent().unwrap_or(Path::new(".")))?.sync_all()
+    docket_platform::fsx::sync_dir(path.parent().unwrap_or(Path::new(".")))
 }
 
 impl Vault {
@@ -192,7 +192,8 @@ mod tests {
         std::fs::write(&old, "the Atlas deadline is Friday").unwrap();
         let key = dir.path().join("key");
         std::fs::write(&key, "11".repeat(32)).unwrap();
-        let cmd = format!("cat {}", key.display());
+        let cat = if cfg!(windows) { "cmd /c type" } else { "cat" };
+        let cmd = format!("{cat} {}", key.display());
         let v = Vault::open(dir.path(), Some(&cmd)).unwrap();
         // What was there is sealed, and reads back.
         let held = std::fs::read(&old).unwrap();

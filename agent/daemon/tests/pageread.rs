@@ -1,6 +1,8 @@
 //! The optional page reader at turn level: a real daemon, a scripted model, the real bubblewrap sandbox, and a stand-in for
 //! the reader program (a shell script; the real binary is exercised by the ignored acceptance tests in the library, which
 //! can serve a local fixture). No network is used and no public page is read. Off by default.
+// These drive Unix sockets, shell stand-ins and permission bits.
+#![cfg(unix)]
 
 use docket_proto::client;
 use docketd::config::Config;

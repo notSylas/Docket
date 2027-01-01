@@ -51,7 +51,14 @@ impl Clock {
 
 pub fn local(ms: u64) -> Local {
     let t = docket_platform::time::local((ms / 1000) as i64);
-    Local { year: t.year, month: t.month, day: t.day, hour: t.hour, minute: t.minute, weekday: t.weekday }
+    Local {
+        year: t.year,
+        month: t.month,
+        day: t.day,
+        hour: t.hour,
+        minute: t.minute,
+        weekday: t.weekday,
+    }
 }
 
 /// A local wall-clock time as an instant. A day or month past the end rolls over, and the zone's clock changes are applied.

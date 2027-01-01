@@ -32,7 +32,8 @@ pub fn no_follow(options: &mut OpenOptions) -> &mut OpenOptions {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_NOCTTY | libc::O_CLOEXEC);
+        options
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_NOCTTY | libc::O_CLOEXEC);
     }
     #[cfg(windows)]
     {
@@ -46,7 +47,10 @@ pub fn no_follow(options: &mut OpenOptions) -> &mut OpenOptions {
 pub fn open_nofollow(path: &Path) -> io::Result<File> {
     let file = no_follow(OpenOptions::new().read(true)).open(path)?;
     if file.metadata()?.file_type().is_symlink() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "a link is not followed here"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "a link is not followed here",
+        ));
     }
     Ok(file)
 }
@@ -135,18 +139,32 @@ pub fn identity(file: &File) -> io::Result<(FileId, u64)> {
     {
         use std::os::unix::fs::MetadataExt;
         let meta = file.metadata()?;
-        Ok((FileId { dev: meta.dev(), ino: meta.ino() }, meta.nlink()))
+        Ok((
+            FileId {
+                dev: meta.dev(),
+                ino: meta.ino(),
+            },
+            meta.nlink(),
+        ))
     }
     #[cfg(windows)]
     {
         use std::os::windows::io::AsRawHandle;
-        use windows_sys::Win32::Storage::FileSystem::{GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION};
+        use windows_sys::Win32::Storage::FileSystem::{
+            GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+        };
         // SAFETY: an open handle and a zeroed structure of the expected type.
         unsafe {
             let mut info: BY_HANDLE_FILE_INFORMATION = std::mem::zeroed();
             crate::win::check(GetFileInformationByHandle(file.as_raw_handle(), &mut info))?;
             let ino = u64::from(info.nFileIndexHigh) << 32 | u64::from(info.nFileIndexLow);
-            Ok((FileId { dev: u64::from(info.dwVolumeSerialNumber), ino }, u64::from(info.nNumberOfLinks)))
+            Ok((
+                FileId {
+                    dev: u64::from(info.dwVolumeSerialNumber),
+                    ino,
+                },
+                u64::from(info.nNumberOfLinks),
+            ))
         }
     }
 }
@@ -157,7 +175,10 @@ pub fn path_identity(path: &Path) -> io::Result<FileId> {
     {
         use std::os::unix::fs::MetadataExt;
         let meta = fs::symlink_metadata(path)?;
-        Ok(FileId { dev: meta.dev(), ino: meta.ino() })
+        Ok(FileId {
+            dev: meta.dev(),
+            ino: meta.ino(),
+        })
     }
     #[cfg(windows)]
     {
@@ -220,7 +241,12 @@ pub fn path_of(file: &File) -> io::Result<std::path::PathBuf> {
         let mut buffer = vec![0u16; 32768];
         // SAFETY: the stated capacity is the buffer's.
         let length = unsafe {
-            GetFinalPathNameByHandleW(file.as_raw_handle(), buffer.as_mut_ptr(), buffer.len() as u32, 0)
+            GetFinalPathNameByHandleW(
+                file.as_raw_handle(),
+                buffer.as_mut_ptr(),
+                buffer.len() as u32,
+                0,
+            )
         } as usize;
         if length == 0 || length >= buffer.len() {
             return Err(io::Error::last_os_error());
@@ -279,7 +305,8 @@ pub fn rename_exchange(a: &Path, b: &Path) -> io::Result<()> {
 #[cfg(unix)]
 fn c_path(path: &Path) -> io::Result<std::ffi::CString> {
     use std::os::unix::ffi::OsStrExt;
-    std::ffi::CString::new(path.as_os_str().as_bytes()).map_err(|_| io::ErrorKind::InvalidInput.into())
+    std::ffi::CString::new(path.as_os_str().as_bytes())
+        .map_err(|_| io::ErrorKind::InvalidInput.into())
 }
 
 #[cfg(target_os = "linux")]
@@ -287,7 +314,14 @@ fn linux_rename(from: &Path, to: &Path, flags: libc::c_uint) -> io::Result<()> {
     let (from, to) = (c_path(from)?, c_path(to)?);
     // SAFETY: two terminated paths, resolved from the current folder.
     let done = unsafe {
-        libc::syscall(libc::SYS_renameat2, libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, to.as_ptr(), flags)
+        libc::syscall(
+            libc::SYS_renameat2,
+            libc::AT_FDCWD,
+            from.as_ptr(),
+            libc::AT_FDCWD,
+            to.as_ptr(),
+            flags,
+        )
     };
     if done == 0 {
         Ok(())
@@ -384,10 +418,33 @@ pub fn symlink(target: &Path, link: &Path) -> io::Result<()> {
 pub fn hard_link_unsupported(error: &io::Error) -> bool {
     #[cfg(unix)]
     {
-        matches!(error.raw_os_error(), Some(libc::EPERM | libc::EOPNOTSUPP | libc::EMLINK | libc::EXDEV))
+        matches!(
+            error.raw_os_error(),
+            Some(libc::EPERM | libc::EOPNOTSUPP | libc::EMLINK | libc::EXDEV)
+        )
     }
     #[cfg(not(unix))]
     {
-        !matches!(error.kind(), io::ErrorKind::AlreadyExists | io::ErrorKind::NotFound)
+        !matches!(
+            error.kind(),
+            io::ErrorKind::AlreadyExists | io::ErrorKind::NotFound
+        )
     }
+}
+
+/// Make a finished file durable. Windows flushes only through a handle that may write.
+pub fn sync_file(path: &Path) -> io::Result<()> {
+    OpenOptions::new()
+        .read(true)
+        .write(cfg!(windows))
+        .open(path)?
+        .sync_all()
+}
+
+/// Make the names in a folder durable. Windows has no such call for folders; NTFS journals the names itself.
+pub fn sync_dir(path: &Path) -> io::Result<()> {
+    if cfg!(windows) {
+        return Ok(());
+    }
+    File::open(path)?.sync_all()
 }

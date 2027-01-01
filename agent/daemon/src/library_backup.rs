@@ -4,13 +4,13 @@
 //!
 //! The library is always named with `--data`: there is no default, so nothing is opened that was not asked for.
 
+use docket_platform::fsx::{self, NoFollow, Private};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::ffi::OsStr;
-#[cfg(target_os = "linux")]
-use std::os::unix::ffi::OsStrExt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
-use docket_platform::fsx::{self, NoFollow, Private};
+#[cfg(target_os = "linux")]
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -216,10 +216,7 @@ fn pipe(
 }
 
 fn open_nofollow(path: &Path) -> io::Result<File> {
-    OpenOptions::new()
-        .read(true)
-        .nofollow()
-        .open(path)
+    OpenOptions::new().read(true).nofollow().open(path)
 }
 
 fn hash(path: &Path) -> io::Result<(u64, String)> {
@@ -559,7 +556,7 @@ impl Drop for Staging {
 }
 
 fn sync_directory(path: &Path) -> io::Result<()> {
-    File::open(path)?.sync_all()
+    fsx::sync_dir(path)
 }
 
 /// Flush every folder, deepest first. Files were flushed as they were written.
@@ -750,7 +747,7 @@ pub fn backup(
         let copy = payload.join(DATABASE);
         copy_database(&source, &copy)?;
         drop(source);
-        File::open(&copy)?.sync_all()?;
+        fsx::sync_file(&copy)?;
         records.insert(DATABASE.into(), hash(&copy)?);
         for name in ROOT_FILES.iter().filter(|n| **n != DATABASE) {
             let path = root.join(name);
@@ -956,7 +953,12 @@ fn rename(left: &Path, right: &Path, how: Publish) -> Result<()> {
     };
     match done {
         Ok(()) => Ok(()),
-        Err(e) if matches!(e.kind(), io::ErrorKind::Unsupported | io::ErrorKind::InvalidInput) => {
+        Err(e)
+            if matches!(
+                e.kind(),
+                io::ErrorKind::Unsupported | io::ErrorKind::InvalidInput
+            ) =>
+        {
             fail("This filesystem does not support safe directory restore.")
         }
         Err(e) => Err(e.into()),
@@ -966,13 +968,13 @@ fn rename(left: &Path, right: &Path, how: Publish) -> Result<()> {
 #[cfg(target_os = "linux")]
 /// The library used when `DOCKET_DATA_DIR` is not set (`core.config.default_data_dir`).
 fn default_data_dir(var: impl Fn(&str) -> Option<PathBuf>) -> PathBuf {
-    let home = var("HOME").unwrap_or_default();
-    let config = var("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
-    fs::read_to_string(config.join("docket/library"))
-        .ok()
+    let var = |name: &str| var(name).map(PathBuf::into_os_string);
+    docket_platform::places::config_dir(&var)
+        .and_then(|config| fs::read_to_string(config.join("library")).ok())
         .map(|t| PathBuf::from(t.trim()))
         .filter(|p| p.is_absolute() && p.is_dir())
-        .unwrap_or_else(|| home.join(".local/share/docket"))
+        .or_else(|| docket_platform::places::library_dir(&var))
+        .unwrap_or_default()
 }
 
 /// Systems without `/proc` cannot say which library a running service holds, so any service answering on the usual

@@ -60,7 +60,10 @@ fn tokenizer_file(model: &str, env: impl Fn(&str) -> Option<OsString>) -> Option
         .or_else(|| set("HUGGINGFACE_HUB_CACHE"))
         .or_else(|| set("HF_HOME").map(|home| home.join("hub")))
         .or_else(|| set("XDG_CACHE_HOME").map(|cache| cache.join("huggingface/hub")))
-        .or_else(|| set("HOME").map(|home| home.join(".cache/huggingface/hub")))?;
+        .or_else(|| {
+            let var = |name: &str| env(name).map(Into::into);
+            docket_platform::places::home(&var).map(|home| home.join(".cache/huggingface/hub"))
+        })?;
     let repository = hub.join(format!("models--{}", model.replace('/', "--")));
     let revision = std::fs::read_to_string(repository.join("refs/main")).ok()?;
     let revision = revision.trim();

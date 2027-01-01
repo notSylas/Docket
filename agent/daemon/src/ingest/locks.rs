@@ -35,8 +35,15 @@ pub struct ImportLock {
 
 /// Never waits: a running import means there is nothing to do.
 pub fn import_lock(folder: &Path) -> Result<ImportLock, LockError> {
-    let file = fsx::no_follow(OpenOptions::new().read(true).write(true).create(true).truncate(false).private_mode(0o600))
-        .open(folder.join(IMPORT_LOCK))?;
+    let file = fsx::no_follow(
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .private_mode(0o600),
+    )
+    .open(folder.join(IMPORT_LOCK))?;
     if !lock::try_exclusive(&file)? {
         return Err(LockError::Busy);
     }

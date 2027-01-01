@@ -60,8 +60,8 @@ fn prepare(root: &Path) -> std::io::Result<String> {
     if !root.is_absolute() {
         return bad("it must be an absolute path");
     }
-    if let Some(home) = std::env::var_os("HOME") {
-        if Path::new(&home).starts_with(root) {
+    if let Some(home) = docket_platform::places::home(&|name| std::env::var_os(name)) {
+        if home.starts_with(root) {
             return bad("it is the home folder or above it");
         }
     }
@@ -148,7 +148,7 @@ impl Workspace {
     fn set_grant(&self, g: &Grant) -> std::io::Result<()> {
         let tmp = self.dir.join("grant.tmp");
         std::fs::write(&tmp, serde_json::to_vec_pretty(g)?)?;
-        std::fs::File::open(&tmp)?.sync_all()?;
+        docket_platform::fsx::sync_file(&tmp)?;
         std::fs::rename(tmp, self.dir.join("grant.json"))
     }
 
@@ -774,6 +774,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_workspace_is_only_made_in_a_new_or_its_own_folder() {
         let dir = tempfile::tempdir().unwrap();
@@ -796,8 +797,8 @@ mod tests {
             !base.join("repo/ws").exists(),
             "nothing is created for a refused folder"
         );
-        if let Some(home) = std::env::var_os("HOME") {
-            assert!(open(PathBuf::from(home)).is_err());
+        if let Some(home) = docket_platform::places::home(&|name| std::env::var_os(name)) {
+            assert!(open(home).is_err());
         }
         let w = open(base.join("new/ws")).unwrap();
         assert!(

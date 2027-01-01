@@ -13,10 +13,10 @@ pub use self::windows::{pipe_name, Listener, Stream};
 
 #[cfg(feature = "tokio")]
 mod asynch;
-#[cfg(feature = "tokio")]
-pub use asynch::{child_channel, AsyncChannel, PendingChannel};
 #[cfg(all(windows, feature = "tokio"))]
 pub use asynch::AsyncListener;
+#[cfg(feature = "tokio")]
+pub use asynch::{child_channel, AsyncChannel, PendingChannel};
 
 /// Whether a daemon answers at `path` right now.
 pub fn answers(path: &std::path::Path) -> bool {
@@ -24,7 +24,11 @@ pub fn answers(path: &std::path::Path) -> bool {
 }
 
 /// The descriptor number on Unix; the pipe name on Windows.
-const APPROVAL: &str = if cfg!(windows) { "DOCKET_APPROVAL_PIPE" } else { "DOCKET_APPROVAL_FD" };
+const APPROVAL: &str = if cfg!(windows) {
+    "DOCKET_APPROVAL_PIPE"
+} else {
+    "DOCKET_APPROVAL_FD"
+};
 
 /// In a process started with [`child_channel`]: take the private channel to the parent. Call first, before any thread or
 /// child process exists. `None` if there is none.

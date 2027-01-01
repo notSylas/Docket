@@ -1,6 +1,7 @@
 //! Policy and transport against local stand-ins only. A "remote" name is dialled at a loopback server; nothing is
 //! looked up and nothing leaves the machine.
 
+#![cfg_attr(not(unix), allow(unused_imports, dead_code))]
 use super::*;
 use crate::query::model::OllamaProvider;
 use docket_core::query::{Generation, ModelProvider};
@@ -111,6 +112,7 @@ fn a_bad_address_is_refused_without_repeating_it() {
     }
 }
 
+#[cfg(unix)]
 /// A throwaway self-signed certificate for `NAME`: (certificate file, acceptor).
 fn certificate(dir: &std::path::Path) -> (String, TlsAcceptor) {
     let (cert, key) = (dir.join("cert.pem"), dir.join("key.pem"));
@@ -272,6 +274,7 @@ fn lines(log: &std::path::Path) -> usize {
     std::fs::read_to_string(log).map_or(0, |t| t.lines().count())
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn a_remote_server_is_reached_over_verified_tls_with_its_token() {
     let dir = tempfile::tempdir().unwrap();
@@ -303,6 +306,7 @@ async fn a_remote_server_is_reached_over_verified_tls_with_its_token() {
     }
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn an_unverified_certificate_gets_nothing_and_is_not_retried() {
     let dir = tempfile::tempdir().unwrap();

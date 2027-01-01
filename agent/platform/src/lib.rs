@@ -6,6 +6,7 @@ pub mod fsx;
 pub mod interrupt;
 pub mod ipc;
 pub mod lock;
+pub mod places;
 pub mod process;
 pub mod sys;
 pub mod time;
@@ -14,5 +15,8 @@ mod win;
 
 /// The error for a protection or feature this operating system does not provide here.
 pub fn unsupported(what: &str) -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::Unsupported, format!("{what} is not available on this operating system"))
+    std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        format!("{what} is not available on this operating system"),
+    )
 }

@@ -41,8 +41,7 @@ fn path(var: &impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
     if var("DOCKET_ISOLATED").is_some_and(|v| v == "1") {
         return None;
     }
-    let config = set("XDG_CONFIG_HOME").or_else(|| set("HOME").map(|h| h.join(".config")))?;
-    Some(config.join("docket/provider.env"))
+    Some(docket_platform::places::config_dir(var)?.join("provider.env"))
 }
 
 /// The settings of the file that the environment does not already hold. A later line wins over an earlier one.
@@ -127,10 +126,13 @@ mod tests {
         assert_eq!(path(&env(&home)), None);
         let named = [("DOCKET_ISOLATED", "1"), ("DOCKET_CONFIG_FILE", "/t/p.env")];
         assert_eq!(path(&env(&named)), Some("/t/p.env".into()));
+        // The default locations of the other systems are tested where they are defined.
+        #[cfg(target_os = "linux")]
         assert_eq!(
             path(&env(&[("HOME", "/h")])),
             Some("/h/.config/docket/provider.env".into())
         );
+        #[cfg(target_os = "linux")]
         assert_eq!(
             path(&env(&[("HOME", "/h"), ("XDG_CONFIG_HOME", "/c")])),
             Some("/c/docket/provider.env".into())

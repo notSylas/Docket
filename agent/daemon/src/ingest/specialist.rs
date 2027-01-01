@@ -5,10 +5,10 @@ use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
 
+use docket_platform::process::NewGroup;
 use ring::digest::{digest, SHA256};
 use serde::Deserialize;
 use tokio::io::AsyncReadExt;
-use docket_platform::process::NewGroup;
 use tokio::process::Command;
 
 const SCHEMA: u32 = 1;
@@ -159,6 +159,7 @@ impl Drop for Group {
 
 #[cfg(test)]
 mod tests {
+    #![cfg_attr(not(unix), allow(unused_imports, dead_code))]
     use super::*;
 
     async fn run(script: &str, timeout: Duration) -> Result<Extraction, SpecialistError> {
@@ -174,6 +175,7 @@ mod tests {
         )
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn answers_are_typed_and_checked() {
         let long = Duration::from_secs(20);

@@ -580,7 +580,13 @@ impl Root {
     pub fn rename(&self, _from: &str, _to: &str) -> Result<(), Fs> {
         Err(Fs::Unsupported)
     }
-    pub fn replace(&self, _rel: &str, _expected: &Version, _bytes: &[u8], _tag: &str) -> Result<(), Fs> {
+    pub fn replace(
+        &self,
+        _rel: &str,
+        _expected: &Version,
+        _bytes: &[u8],
+        _tag: &str,
+    ) -> Result<(), Fs> {
         Err(Fs::Unsupported)
     }
 }

@@ -64,8 +64,10 @@ pub fn all_refused(paths: &[String]) -> Option<Vec<ImportFile>> {
 
 #[cfg(test)]
 mod tests {
+    #![cfg_attr(not(unix), allow(unused_imports, dead_code))]
     use super::*;
 
+    #[cfg(unix)]
     #[test]
     fn only_a_wholly_refused_import_is_decided_here() {
         let dir = tempfile::tempdir().unwrap();

@@ -69,7 +69,8 @@ impl Approver {
             let pid = child.id();
             Ok::<_, std::io::Error>((pending, pid, std::thread::spawn(move || child.wait())))
         })();
-        let (pending, pid, _child) = started.inspect_err(|_| self.open.store(false, Ordering::SeqCst))?;
+        let (pending, pid, _child) =
+            started.inspect_err(|_| self.open.store(false, Ordering::SeqCst))?;
         let channel = self.channels.fetch_add(1, Ordering::SeqCst) + 1;
         let me = self.clone();
         tokio::spawn(async move {

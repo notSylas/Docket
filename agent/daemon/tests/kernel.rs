@@ -1,5 +1,7 @@
 //! The read-only agent kernel end to end: a real daemon on a real socket, a scratch worker, and a scripted model server
 //! in place of Ollama. No model runs. What was dispatched is read from the worker's own log, not from the reply.
+// These drive Unix sockets, shell stand-ins and permission bits.
+#![cfg(unix)]
 
 use docket_proto::client;
 use docketd::config::Config;

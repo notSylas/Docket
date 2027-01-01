@@ -35,10 +35,18 @@ fn a_local_connection_carries_bytes_times_out_and_shuts_down() {
     client.read_exact(&mut back).unwrap();
     assert_eq!(&back, b"ping");
 
-    client.set_read_timeout(Some(Duration::from_millis(200))).unwrap();
+    client
+        .set_read_timeout(Some(Duration::from_millis(200)))
+        .unwrap();
     let started = Instant::now();
     let error = client.read(&mut back).unwrap_err();
-    assert!(matches!(error.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock), "{error:?}");
+    assert!(
+        matches!(
+            error.kind(),
+            std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+        ),
+        "{error:?}"
+    );
     assert!(started.elapsed() >= Duration::from_millis(150));
 
     // A shutdown from a clone ends a read that is waiting.
@@ -59,7 +67,15 @@ fn a_local_connection_carries_bytes_times_out_and_shuts_down() {
 fn one_holder_at_a_time_and_the_text_stays_readable() {
     let dir = scratch("lock");
     let path = dir.join("writer.lock");
-    let open = || OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&path).unwrap();
+    let open = || {
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&path)
+            .unwrap()
+    };
     let mut first = open();
     assert!(lock::try_exclusive(&first).unwrap());
     first.write_all(b"{\"pid\":1}").unwrap();
@@ -79,14 +95,23 @@ fn files_are_identified_and_publishing_does_not_replace() {
     let (a, b) = (dir.join("a"), dir.join("b"));
     fs::write(&a, b"a").unwrap();
     fs::write(&b, b"b").unwrap();
-    assert_ne!(fsx::path_identity(&a).unwrap(), fsx::path_identity(&b).unwrap());
+    assert_ne!(
+        fsx::path_identity(&a).unwrap(),
+        fsx::path_identity(&b).unwrap()
+    );
     let opened = fsx::open_nofollow(&a).unwrap();
-    assert_eq!(fsx::identity(&opened).unwrap(), (fsx::path_identity(&a).unwrap(), 1));
+    assert_eq!(
+        fsx::identity(&opened).unwrap(),
+        (fsx::path_identity(&a).unwrap(), 1)
+    );
     assert_eq!(
         fs::canonicalize(fsx::path_of(&opened).unwrap()).unwrap(),
         fs::canonicalize(&a).unwrap()
     );
-    assert!(fsx::rename_noreplace(&a, &b).is_err(), "an existing name is not replaced");
+    assert!(
+        fsx::rename_noreplace(&a, &b).is_err(),
+        "an existing name is not replaced"
+    );
     assert_eq!(fs::read(&b).unwrap(), b"b");
     drop(opened);
     fsx::rename_noreplace(&a, &dir.join("c")).unwrap();
@@ -104,7 +129,10 @@ fn sleeper() -> Command {
         c.arg("60");
         c
     };
-    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     command
 }
 

@@ -8,9 +8,9 @@
 //!
 //! The user's own file is never deleted. Every step can be repeated.
 
+use docket_platform::fsx;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
-use docket_platform::fsx;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -238,16 +238,20 @@ fn write_journal(path: &Path, entry: &Entry) -> Result<()> {
     let folder = path.parent().ok_or_else(|| storage("journal folder"))?;
     fsx::make_private_dir(folder).map_err(storage)?;
     let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
-    let mut file = fsx::mode(std::fs::OpenOptions::new().write(true).create(true).truncate(true), 0o600)
-        .open(&temporary)
-        .map_err(storage)?;
+    let mut file = fsx::mode(
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true),
+        0o600,
+    )
+    .open(&temporary)
+    .map_err(storage)?;
     file.write_all(&serde_json::to_vec(entry).map_err(storage)?)
         .map_err(storage)?;
     file.sync_all().map_err(storage)?;
     std::fs::rename(&temporary, path).map_err(storage)?;
-    std::fs::File::open(folder)
-        .and_then(|f| f.sync_all())
-        .map_err(storage)
+    docket_platform::fsx::sync_dir(folder).map_err(storage)
 }
 
 fn delete_file(path: &Path) -> Result<()> {
@@ -596,9 +600,15 @@ fn purge_feedback(
         .flat_map(|e| e.0.iter().copied().chain(*b"\n"))
         .collect();
     let temporary = folder.join(format!(".items-{}.tmp", std::process::id()));
-    let mut file = fsx::mode(std::fs::OpenOptions::new().write(true).create(true).truncate(true), 0o600)
-        .open(&temporary)
-        .map_err(storage)?;
+    let mut file = fsx::mode(
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true),
+        0o600,
+    )
+    .open(&temporary)
+    .map_err(storage)?;
     file.write_all(&kept).map_err(storage)?;
     file.sync_all().map_err(storage)?;
     std::fs::rename(&temporary, &path).map_err(storage)

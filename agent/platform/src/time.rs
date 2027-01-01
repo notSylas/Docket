@@ -41,7 +41,9 @@ mod imp {
             let name = if tm.tm_zone.is_null() {
                 String::new()
             } else {
-                std::ffi::CStr::from_ptr(tm.tm_zone).to_string_lossy().into_owned()
+                std::ffi::CStr::from_ptr(tm.tm_zone)
+                    .to_string_lossy()
+                    .into_owned()
             };
             (tm, name)
         };
@@ -75,7 +77,9 @@ mod imp {
 mod imp {
     use super::Civil;
     use windows_sys::Win32::Foundation::SYSTEMTIME;
-    use windows_sys::Win32::System::Time::{SystemTimeToTzSpecificLocalTime, TzSpecificLocalTimeToSystemTime};
+    use windows_sys::Win32::System::Time::{
+        SystemTimeToTzSpecificLocalTime, TzSpecificLocalTimeToSystemTime,
+    };
 
     /// Days since 1970-01-01 of a civil date (H. Hinnant's algorithm); days past a month's end carry over.
     fn days(year: i64, month: i64, day: i64) -> i64 {

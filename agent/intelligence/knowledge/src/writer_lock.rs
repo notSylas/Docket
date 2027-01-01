@@ -64,9 +64,16 @@ pub fn lock_library(
     wait: Duration,
 ) -> Result<Option<WriterGuard>> {
     let before = identity(data_dir)?;
-    let mut file = fsx::mode(OpenOptions::new().read(true).write(true).create(true).truncate(false), 0o600)
-        .open(data_dir.join(LOCK_FILENAME))
-        .map_err(storage)?;
+    let mut file = fsx::mode(
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false),
+        0o600,
+    )
+    .open(data_dir.join(LOCK_FILENAME))
+    .map_err(storage)?;
     let deadline = Instant::now() + wait;
     loop {
         match lock::try_exclusive(&file) {

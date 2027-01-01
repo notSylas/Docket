@@ -8,7 +8,8 @@ use windows_sys::Win32::Security::Authorization::{
     ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
 };
 use windows_sys::Win32::Security::{
-    GetTokenInformation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER,
+    GetTokenInformation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
+    TOKEN_USER,
 };
 use windows_sys::Win32::System::Threading::{
     GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -52,7 +53,13 @@ fn sid_of(process: HANDLE) -> io::Result<String> {
         let mut size = 0;
         GetTokenInformation(token.0, TokenUser, null_mut(), 0, &mut size);
         let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
-        check(GetTokenInformation(token.0, TokenUser, buffer.as_mut_ptr().cast(), size, &mut size))?;
+        check(GetTokenInformation(
+            token.0,
+            TokenUser,
+            buffer.as_mut_ptr().cast(),
+            size,
+            &mut size,
+        ))?;
         let user = &*buffer.as_ptr().cast::<TOKEN_USER>();
         let mut text: *mut u16 = null_mut();
         check(ConvertSidToStringSidW(user.User.Sid, &mut text))?;
@@ -96,7 +103,12 @@ impl OwnerOnlySecurity {
         let mut descriptor = null_mut();
         // SAFETY: a terminated string and an out-pointer; the result is freed on drop.
         unsafe {
-            check(ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), 1, &mut descriptor, null_mut()))?;
+            check(ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                sddl.as_ptr(),
+                1,
+                &mut descriptor,
+                null_mut(),
+            ))?;
         }
         Ok(Self { descriptor })
     }

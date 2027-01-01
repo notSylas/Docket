@@ -2,8 +2,8 @@
 //! managed source of the `imports` folder, the empty vector table and the index manifest. Only what is absent is made, and
 //! never beside existing documents: a library that holds any version is left exactly as it is.
 
-use std::fs::OpenOptions;
 use docket_platform::{fsx, lock, sys};
+use std::fs::OpenOptions;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -39,9 +39,12 @@ fn new_id(prefix: &str) -> Result<String> {
 /// The database alone, complete or not there at all. `ensure_schema`'s lock keeps a Python process from migrating the
 /// same empty file at the same time.
 fn create_database(database: &Path) -> Result<()> {
-    let guard = fsx::mode(OpenOptions::new().create(true).truncate(false).write(true), 0o600)
-        .open(database.with_extension("sqlite3.migrate.lock"))
-        .map_err(storage)?;
+    let guard = fsx::mode(
+        OpenOptions::new().create(true).truncate(false).write(true),
+        0o600,
+    )
+    .open(database.with_extension("sqlite3.migrate.lock"))
+    .map_err(storage)?;
     lock::exclusive(&guard).map_err(storage)?;
     if database.exists() {
         return Ok(());

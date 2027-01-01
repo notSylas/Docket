@@ -1,8 +1,8 @@
 //! The vector leg over the LanceDB table Python writes (a Lance dataset), with the same prefilter, over-fetch and exact eligibility check
 //! as `knowledge/retrieval/hybrid.py`. The table is opened per question and only read.
 
-use std::collections::{BTreeSet, HashMap};
 use docket_platform::fsx;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 

@@ -16,7 +16,10 @@ fn the_child_that_was_started_gets_the_channel() {
         assert_eq!(&answer, b"ok");
         return;
     }
-    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
     runtime.block_on(async {
         let mut command = Command::new(std::env::current_exe().unwrap());
         command

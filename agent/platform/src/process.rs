@@ -30,7 +30,13 @@ pub fn die_with_parent(command: &mut Command) -> &mut Command {
         unsafe {
             let parent = libc::getpid();
             command.pre_exec(move || {
-                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as libc::c_ulong, 0, 0, 0);
+                libc::prctl(
+                    libc::PR_SET_PDEATHSIG,
+                    libc::SIGTERM as libc::c_ulong,
+                    0,
+                    0,
+                    0,
+                );
                 if libc::getppid() != parent {
                     libc::raise(libc::SIGTERM);
                 }
@@ -88,9 +94,9 @@ mod imp {
     use windows_sys::Win32::Foundation::WAIT_TIMEOUT;
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation,
-        JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject, TerminateJobObject,
-        JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
+        TerminateJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
     use windows_sys::Win32::System::Threading::{
         GetCurrentProcess, OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_SET_QUOTA,
@@ -99,7 +105,9 @@ mod imp {
 
     fn jobs() -> MutexGuard<'static, HashMap<u32, Owned>> {
         static JOBS: OnceLock<Mutex<HashMap<u32, Owned>>> = OnceLock::new();
-        JOBS.get_or_init(Default::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+        JOBS.get_or_init(Default::default)
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     fn kill_on_close_job() -> io::Result<Owned> {
@@ -129,7 +137,8 @@ mod imp {
     }
 
     pub fn adopt_pid(pid: u32) -> io::Result<()> {
-        let process = open(pid, PROCESS_SET_QUOTA | PROCESS_TERMINATE).ok_or_else(io::Error::last_os_error)?;
+        let process = open(pid, PROCESS_SET_QUOTA | PROCESS_TERMINATE)
+            .ok_or_else(io::Error::last_os_error)?;
         let job = kill_on_close_job()?;
         // SAFETY: two live handles.
         check(unsafe { AssignProcessToJobObject(job.0, process.0) })?;
@@ -167,7 +176,9 @@ mod imp {
 
     pub fn group_alive(pid: u32) -> bool {
         let jobs = jobs();
-        let Some(job) = jobs.get(&pid) else { return alive(pid) };
+        let Some(job) = jobs.get(&pid) else {
+            return alive(pid);
+        };
         // SAFETY: the buffer matches the information class.
         unsafe {
             let mut info: JOBOBJECT_BASIC_ACCOUNTING_INFORMATION = std::mem::zeroed();
@@ -193,11 +204,15 @@ mod imp {
 
     pub fn alive(pid: u32) -> bool {
         // SAFETY: a wait of zero on a live handle.
-        open(pid, PROCESS_SYNCHRONIZE).is_some_and(|p| unsafe { WaitForSingleObject(p.0, 0) } == WAIT_TIMEOUT)
+        open(pid, PROCESS_SYNCHRONIZE)
+            .is_some_and(|p| unsafe { WaitForSingleObject(p.0, 0) } == WAIT_TIMEOUT)
     }
 }
 
-pub use imp::{adopt, adopt_pid, alive, contain_descendants, group_alive, kill, kill_group, terminate, terminate_group};
+pub use imp::{
+    adopt, adopt_pid, alive, contain_descendants, group_alive, kill, kill_group, terminate,
+    terminate_group,
+};
 
 /// Call `stop` once when this process is asked to end (SIGTERM, SIGINT, SIGHUP; on Windows console close events), then
 /// exit with status 128 plus the signal number.
@@ -255,21 +270,23 @@ mod termination {
                 }
             }
         }
-        std::thread::Builder::new().name("docket-signals".into()).spawn(move || {
-            let mut byte = 0u8;
-            loop {
-                // SAFETY: reads one byte into a local.
-                let n = unsafe { libc::read(read_end, (&mut byte as *mut u8).cast(), 1) };
-                if n == 1 {
-                    stop();
-                    // SAFETY: ends the process without running destructors that might wait on a window system.
-                    unsafe { libc::_exit(128 + i32::from(byte)) };
+        std::thread::Builder::new()
+            .name("docket-signals".into())
+            .spawn(move || {
+                let mut byte = 0u8;
+                loop {
+                    // SAFETY: reads one byte into a local.
+                    let n = unsafe { libc::read(read_end, (&mut byte as *mut u8).cast(), 1) };
+                    if n == 1 {
+                        stop();
+                        // SAFETY: ends the process without running destructors that might wait on a window system.
+                        unsafe { libc::_exit(128 + i32::from(byte)) };
+                    }
+                    if n < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                        return;
+                    }
                 }
-                if n < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
-                    return;
-                }
-            }
-        })?;
+            })?;
         Ok(())
     }
 }

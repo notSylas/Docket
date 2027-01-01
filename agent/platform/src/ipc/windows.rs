@@ -8,18 +8,20 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use windows_sys::Win32::Foundation::{
-    ERROR_BROKEN_PIPE, ERROR_IO_PENDING, ERROR_NO_DATA, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED,
-    GENERIC_READ, GENERIC_WRITE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
+    ERROR_BROKEN_PIPE, ERROR_IO_PENDING, ERROR_NO_DATA, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED,
+    ERROR_PIPE_NOT_CONNECTED, GENERIC_READ, GENERIC_WRITE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    CreateFileW, ReadFile, WriteFile, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, OPEN_EXISTING,
-    PIPE_ACCESS_DUPLEX, SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT,
+    CreateFileW, ReadFile, WriteFile, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED,
+    OPEN_EXISTING, PIPE_ACCESS_DUPLEX, SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT,
 };
 use windows_sys::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeClientProcessId, GetNamedPipeServerProcessId, WaitNamedPipeW,
-    PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
+    ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeClientProcessId, GetNamedPipeServerProcessId,
+    WaitNamedPipeW, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
 };
-use windows_sys::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE};
+use windows_sys::Win32::System::Threading::{
+    CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE,
+};
 use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 
 /// The pipe a socket path stands for. A path that already is a pipe name is used as it is.
@@ -33,7 +35,9 @@ pub fn pipe_name(path: &Path) -> String {
         .replace('/', r"\")
         .to_lowercase()
         .bytes()
-        .fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+        .fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+        });
     format!(r"\\.\pipe\docket-{hash:016x}")
 }
 
@@ -57,7 +61,11 @@ struct Shared {
 
 impl Shared {
     /// Run one overlapped operation to its end, a timeout or a shutdown. `Ok(None)` means shut down.
-    fn run(&self, timeout: u64, start: impl FnOnce(*mut OVERLAPPED) -> i32) -> io::Result<Option<u32>> {
+    fn run(
+        &self,
+        timeout: u64,
+        start: impl FnOnce(*mut OVERLAPPED) -> i32,
+    ) -> io::Result<Option<u32>> {
         if self.is_closed.load(Ordering::SeqCst) {
             return Ok(None);
         }
@@ -76,7 +84,11 @@ impl Shared {
                 return Err(error);
             }
             let events = [done.0, self.closed.0];
-            let wait = if timeout == 0 { INFINITE } else { timeout.min(u64::from(INFINITE - 1)) as u32 };
+            let wait = if timeout == 0 {
+                INFINITE
+            } else {
+                timeout.min(u64::from(INFINITE - 1)) as u32
+            };
             // SAFETY: two live event handles.
             let signalled = unsafe { WaitForMultipleObjects(2, events.as_ptr(), 0, wait) };
             if signalled != WAIT_OBJECT_0 {
@@ -144,7 +156,10 @@ impl Stream {
                 check(unsafe { GetNamedPipeServerProcessId(stream.shared.pipe.0, &mut pid) })?;
                 // Someone else may have created the name first: never send them anything.
                 if !same_user(pid)? {
-                    return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the pipe belongs to another user"));
+                    return Err(io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        "the pipe belongs to another user",
+                    ));
                 }
                 return Ok(stream);
             }
@@ -171,7 +186,9 @@ impl Stream {
     }
 
     pub fn try_clone(&self) -> io::Result<Self> {
-        Ok(Self { shared: Arc::clone(&self.shared) })
+        Ok(Self {
+            shared: Arc::clone(&self.shared),
+        })
     }
 
     /// Ends reads and writes on this stream and its clones.
@@ -184,7 +201,10 @@ impl Stream {
 
 fn ended(error: &io::Error) -> bool {
     let code = error.raw_os_error().unwrap_or(0) as u32;
-    matches!(code, ERROR_BROKEN_PIPE | ERROR_PIPE_NOT_CONNECTED | ERROR_NO_DATA)
+    matches!(
+        code,
+        ERROR_BROKEN_PIPE | ERROR_PIPE_NOT_CONNECTED | ERROR_NO_DATA
+    )
 }
 
 impl Read for &Stream {
@@ -193,7 +213,15 @@ impl Read for &Stream {
         let length = buf.len().min(1 << 20) as u32;
         let result = shared.run(shared.read_timeout.load(Ordering::SeqCst), |overlapped| {
             // SAFETY: `buf` outlives the operation, which `run` always waits for.
-            unsafe { ReadFile(shared.pipe.0, buf.as_mut_ptr(), length, null_mut(), overlapped) }
+            unsafe {
+                ReadFile(
+                    shared.pipe.0,
+                    buf.as_mut_ptr(),
+                    length,
+                    null_mut(),
+                    overlapped,
+                )
+            }
         });
         match result {
             Ok(count) => Ok(count.unwrap_or(0) as usize),
@@ -248,7 +276,13 @@ pub struct Listener {
 fn instance(name: &[u16], first: bool) -> io::Result<Owned> {
     let security = OwnerOnlySecurity::new(false)?;
     let attributes = security.attributes();
-    let mode = PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | if first { FILE_FLAG_FIRST_PIPE_INSTANCE } else { 0 };
+    let mode = PIPE_ACCESS_DUPLEX
+        | FILE_FLAG_OVERLAPPED
+        | if first {
+            FILE_FLAG_FIRST_PIPE_INSTANCE
+        } else {
+            0
+        };
     // SAFETY: a terminated name and attributes that live until the call returns.
     let handle = unsafe {
         CreateNamedPipeW(
@@ -272,13 +306,20 @@ impl Listener {
     pub fn bind(path: impl AsRef<Path>) -> io::Result<Self> {
         let name = wide(pipe_name(path.as_ref()));
         let first = instance(&name, true)?;
-        Ok(Self { name, first: std::sync::Mutex::new(Some(first)) })
+        Ok(Self {
+            name,
+            first: std::sync::Mutex::new(Some(first)),
+        })
     }
 
     /// The second value stands where a Unix listener returns the caller's address.
     pub fn accept(&self) -> io::Result<(Stream, ())> {
         loop {
-            let waiting = self.first.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
+            let waiting = self
+                .first
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
             let pipe = match waiting {
                 Some(pipe) => pipe,
                 None => instance(&self.name, false)?,
@@ -290,7 +331,11 @@ impl Listener {
                 unsafe { ConnectNamedPipe(shared.pipe.0, overlapped) }
             })?;
             // Keep one instance waiting, so a caller never finds the name missing.
-            *self.first.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(instance(&self.name, false)?);
+            *self
+                .first
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                Some(instance(&self.name, false)?);
             let mut pid = 0;
             // SAFETY: a connected pipe handle and a local out-value.
             check(unsafe { GetNamedPipeClientProcessId(shared.pipe.0, &mut pid) })?;

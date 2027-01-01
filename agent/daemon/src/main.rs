@@ -118,7 +118,10 @@ async fn service() {
     // Windows has no SIGTERM: Ctrl-C and closing the console end the service; whoever started it ends it otherwise.
     #[cfg(windows)]
     let shutdown = async {
-        let (Ok(mut ctrl_c), Ok(mut close)) = (tokio::signal::windows::ctrl_c(), tokio::signal::windows::ctrl_close()) else {
+        let (Ok(mut ctrl_c), Ok(mut close)) = (
+            tokio::signal::windows::ctrl_c(),
+            tokio::signal::windows::ctrl_close(),
+        ) else {
             std::future::pending::<()>().await;
             return;
         };

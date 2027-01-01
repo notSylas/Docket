@@ -1,5 +1,7 @@
 //! The native ingestion modules against the Python code they stand beside, on temporary directories. Needs a Python
 //! with the package's dependencies: `DOCKET_TEST_PYTHON=.../bin/python`; without it the tests say so and pass.
+// These drive Unix sockets, shell stand-ins and permission bits.
+#![cfg(unix)]
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

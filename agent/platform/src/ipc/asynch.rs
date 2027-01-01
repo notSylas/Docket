@@ -36,10 +36,16 @@ mod imp {
                 Ok(())
             });
         }
-        Ok(Pending { ours, _theirs: theirs })
+        Ok(Pending {
+            ours,
+            _theirs: theirs,
+        })
     }
 
-    pub async fn connect(pending: Pending, _child: u32) -> io::Result<Box<dyn super::AsyncChannel>> {
+    pub async fn connect(
+        pending: Pending,
+        _child: u32,
+    ) -> io::Result<Box<dyn super::AsyncChannel>> {
         pending.ours.set_nonblocking(true)?;
         Ok(Box::new(tokio::net::UnixStream::from_std(pending.ours)?))
     }
@@ -58,9 +64,17 @@ mod imp {
         let security = OwnerOnlySecurity::new(false)?;
         let mut attributes = security.attributes();
         let mut options = ServerOptions::new();
-        options.first_pipe_instance(first).reject_remote_clients(true).max_instances(instances);
+        options
+            .first_pipe_instance(first)
+            .reject_remote_clients(true)
+            .max_instances(instances);
         // SAFETY: the attributes and the descriptor they point to live until the call returns.
-        unsafe { options.create_with_security_attributes_raw(name, std::ptr::from_mut(&mut attributes).cast()) }
+        unsafe {
+            options.create_with_security_attributes_raw(
+                name,
+                std::ptr::from_mut(&mut attributes).cast(),
+            )
+        }
     }
 
     pub(super) fn client_pid(pipe: &NamedPipeServer) -> io::Result<u32> {
@@ -79,7 +93,13 @@ mod imp {
     pub fn prepare(command: &mut Command) -> io::Result<Pending> {
         let mut random = [0u8; 16];
         crate::sys::random(&mut random)?;
-        let name = format!(r"\\.\pipe\docket-approval-{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>());
+        let name = format!(
+            r"\\.\pipe\docket-approval-{}",
+            random
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        );
         let pipe = server(&name, true, 1)?;
         command.env(super::super::APPROVAL, &name);
         Ok(Pending { pipe })
@@ -88,9 +108,17 @@ mod imp {
     pub async fn connect(pending: Pending, child: u32) -> io::Result<Box<dyn super::AsyncChannel>> {
         tokio::time::timeout(Duration::from_secs(60), pending.pipe.connect())
             .await
-            .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "the approval window did not connect"))??;
+            .map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "the approval window did not connect",
+                )
+            })??;
         if client_pid(&pending.pipe)? != child {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "another process took the approval channel"));
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "another process took the approval channel",
+            ));
         }
         Ok(Box::new(pending.pipe))
     }
@@ -124,7 +152,10 @@ impl AsyncListener {
         let name = super::pipe_name(path);
         let waiting = imp::server(&name, true, 254).map_err(|e| {
             if e.kind() == io::ErrorKind::PermissionDenied {
-                io::Error::new(io::ErrorKind::AddrInUse, "another docketd is already running")
+                io::Error::new(
+                    io::ErrorKind::AddrInUse,
+                    "another docketd is already running",
+                )
             } else {
                 e
             }
@@ -137,7 +168,10 @@ impl AsyncListener {
             self.waiting.connect().await?;
             let next = imp::server(&self.name, false, 254)?;
             let connected = std::mem::replace(&mut self.waiting, next);
-            if imp::client_pid(&connected).and_then(crate::win::same_user).unwrap_or(false) {
+            if imp::client_pid(&connected)
+                .and_then(crate::win::same_user)
+                .unwrap_or(false)
+            {
                 return Ok(connected);
             }
         }

@@ -1,5 +1,7 @@
 //! Typed addresses answered from the page in a chat turn: a real daemon, the real sandbox, a stand-in reader program.
 //! No network and no model.
+// These drive Unix sockets, shell stand-ins and permission bits.
+#![cfg(unix)]
 
 use docket_proto::client;
 use docketd::config::Config;

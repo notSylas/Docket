@@ -3,11 +3,11 @@
 
 use super::provenance::{Arg, Value as Figure};
 use super::vault::Vault;
+use docket_platform::fsx::Private;
 use docket_proto::api::Citation;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::Write;
-use docket_platform::fsx::Private;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -728,8 +728,9 @@ mod tests {
                     < 1000
         );
         assert_eq!(
-            docket_platform::fsx::unix_mode(&std::fs::metadata(dir.path().join("conversations/c1.json")).unwrap())
-                & 0o777,
+            docket_platform::fsx::unix_mode(
+                &std::fs::metadata(dir.path().join("conversations/c1.json")).unwrap()
+            ) & 0o777,
             0o600
         );
         assert!(store.list("local", None).iter().any(|s| s.damaged));

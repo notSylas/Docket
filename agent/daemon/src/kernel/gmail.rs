@@ -1091,11 +1091,7 @@ fn local_date(ms: i64) -> String {
     let t = docket_platform::time::local(ms / 1000);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}",
-        t.year,
-        t.month,
-        t.day,
-        t.hour,
-        t.minute
+        t.year, t.month, t.day, t.hour, t.minute
     )
 }
 

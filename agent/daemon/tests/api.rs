@@ -1,5 +1,7 @@
 //! End-to-end tests: real daemon on a real Unix socket, driving a fake worker
 //! script that speaks the worker protocol.
+// These drive Unix sockets, shell stand-ins and permission bits.
+#![cfg(unix)]
 
 use docket_proto::api::{ApiError, AskResult, Phase, SourcesResponse, StatusResponse, WorkerState};
 use docket_proto::client;

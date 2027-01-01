@@ -675,7 +675,7 @@ pub fn title_of(md: &str, url: &str) -> String {
         .unwrap_or_else(|| url.to_string())
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;

@@ -33,9 +33,14 @@ pub(crate) fn file_name(path: &str) -> String {
 }
 
 fn expand_user(path: &str) -> String {
-    match (path.strip_prefix('~'), std::env::var("HOME")) {
-        (Some(rest), Ok(home)) if rest.is_empty() || rest.starts_with('/') => {
-            format!("{home}{rest}")
+    let home = docket_platform::places::home(&|name| std::env::var_os(name));
+    match (path.strip_prefix('~'), home) {
+        (Some(rest), Some(home))
+            if rest.is_empty()
+                || rest.starts_with('/')
+                || rest.starts_with(std::path::MAIN_SEPARATOR) =>
+        {
+            format!("{}{rest}", home.display())
         }
         _ => path.to_string(),
     }

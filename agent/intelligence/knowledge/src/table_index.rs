@@ -2,8 +2,8 @@
 //! does not parse every stored record to list the tables and again to find the one it reads. Eligibility and the
 //! version's identity are still read from the database on every call.
 
-use std::collections::HashMap;
 use docket_platform::fsx;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};

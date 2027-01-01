@@ -5,10 +5,10 @@
 //! (invisible to search), then its units, chunks, keyword rows and `READY` are committed in one transaction. A killed
 //! import therefore leaves a `PENDING` version without rows, which either startup recovery settles.
 
+use docket_platform::{fsx, sys};
 use std::collections::BTreeSet;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
-use docket_platform::{fsx, sys};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -86,10 +86,12 @@ fn new_id(prefix: &str) -> Result<String> {
 
 /// Seconds since 1970 as Python's `st_mtime` has them: whole seconds plus nanoseconds, each converted on its own.
 fn epoch_seconds(meta: &std::fs::Metadata) -> std::io::Result<f64> {
-    Ok(match meta.modified()?.duration_since(std::time::UNIX_EPOCH) {
-        Ok(after) => after.as_secs() as f64 + 1e-9 * f64::from(after.subsec_nanos()),
-        Err(before) => -before.duration().as_secs_f64(),
-    })
+    Ok(
+        match meta.modified()?.duration_since(std::time::UNIX_EPOCH) {
+            Ok(after) => after.as_secs() as f64 + 1e-9 * f64::from(after.subsec_nanos()),
+            Err(before) => -before.duration().as_secs_f64(),
+        },
+    )
 }
 
 /// A UTC time as SQLAlchemy stores a datetime.

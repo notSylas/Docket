@@ -2,8 +2,8 @@
 //! figure with its unit from the cell, the heading, the number format or a note printed with the table. The checks of
 //! `intelligence/tables/{integrity,units}.py`; where Python labels a doubtful result, this refuses it.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
 use docket_platform::fsx;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 
@@ -432,9 +432,13 @@ pub(crate) fn read(
     plain: bool,
 ) -> Result<Option<FileReading>> {
     let path = record_path(data_dir, version);
-    let stamp = std::fs::metadata(&path)
-        .ok()
-        .map(|f| (fsx::path_identity(&path).map_or(0, |id| id.ino), f.len(), f.modified().ok()));
+    let stamp = std::fs::metadata(&path).ok().map(|f| {
+        (
+            fsx::path_identity(&path).map_or(0, |id| id.ino),
+            f.len(),
+            f.modified().ok(),
+        )
+    });
     let key = (path, text(&table["id"]));
     let checked = || CHECKED.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some((then, found)) = checked().get(&key) {

@@ -891,7 +891,11 @@ fn write_manifest(id: &str, paths: &[String]) -> std::io::Result<PathBuf> {
         "docketd-{id}-{}-{seq}-{nanos:x}.json",
         std::process::id()
     ));
-    let mut f = docket_platform::fsx::mode(std::fs::OpenOptions::new().write(true).create_new(true), 0o600).open(&file)?;
+    let mut f = docket_platform::fsx::mode(
+        std::fs::OpenOptions::new().write(true).create_new(true),
+        0o600,
+    )
+    .open(&file)?;
     f.write_all(serde_json::json!({ "paths": paths }).to_string().as_bytes())?;
     Ok(file)
 }
@@ -923,6 +927,13 @@ mod tests {
                     Some(status) => {
                         let reply = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
                         let _ = stream.write_all(reply.as_bytes()).await;
+                        // Closing with part of the request unread resets the connection on Windows before the
+                        // answer is read: close this side only and read the rest.
+                        tokio::spawn(async move {
+                            let _ = stream.shutdown().await;
+                            let mut rest = [0; 4096];
+                            while stream.read(&mut rest).await.is_ok_and(|n| n > 0) {}
+                        });
                     }
                     None => held.push(stream),
                 }

@@ -4,10 +4,10 @@
 //! Every doubt before the first file is indexed answers [`Outcome::Fallback`], and the Python importer then does the
 //! whole import; whatever this has copied or settled by then it does again with the same result.
 
+use docket_platform::fsx::{self, NoFollow, Private};
 use std::collections::{HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
-use docket_platform::fsx::{self, NoFollow, Private};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -201,10 +201,7 @@ const RELOCK: Duration = Duration::from_secs(120);
 /// by now. `resolved` is canonical; a link put in it or above it since is refused, as is anything over `max` bytes
 /// (0: no limit).
 fn read_source(resolved: &Path, max: u64) -> io::Result<(std::fs::Metadata, Vec<u8>)> {
-    let file = OpenOptions::new()
-        .read(true)
-        .nofollow()
-        .open(resolved)?;
+    let file = OpenOptions::new().read(true).nofollow().open(resolved)?;
     let meta = file.metadata()?;
     let refused = |why: &'static str| io::Error::new(io::ErrorKind::InvalidData, why);
     if !meta.is_file() {
@@ -805,7 +802,10 @@ fn import_files(
             Err(error) => {
                 let (code, text) = match error {
                     CopyError::Io(e)
-                        if matches!(e.kind(), io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded) =>
+                        if matches!(
+                            e.kind(),
+                            io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded
+                        ) =>
                     {
                         ("no_space", message("no_space"))
                     }
@@ -982,6 +982,7 @@ mod tests {
         assert_eq!(safe_name(&format!("{}.txt", "é".repeat(200))).len(), 200);
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_source_swapped_or_grown_after_validation_is_not_read() {
         let dir = tempfile::tempdir().unwrap();

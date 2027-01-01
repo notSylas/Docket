@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// When the Python worker runs (`DOCKET_WORKER_LIFECYCLE`).
@@ -197,16 +197,28 @@ impl Config {
 }
 
 /// What an isolated run must not reach, under the person's home: the library, the installed builds and the installed CLI.
-const INSTALLED: [&str; 4] = [
+const INSTALLED: [&str; 6] = [
+    "Library/Application Support/Docket",
+    "AppData/Local/Docket",
     ".local/share/docket",
     ".local/share/pipx",
     ".local/opt",
     ".local/bin",
 ];
 
+/// A path in the form containment compares. Windows and macOS file names ignore case, and Windows spells one path
+/// with either separator and with or without its `\\?\` prefix.
+fn comparable(path: &Path) -> PathBuf {
+    if !cfg!(any(windows, target_os = "macos")) {
+        return path.to_path_buf();
+    }
+    let text = path.to_string_lossy().replace('\\', "/").to_lowercase();
+    PathBuf::from(text.strip_prefix("//?/").unwrap_or(&text))
+}
+
 fn check_isolated(var: impl Fn(&str) -> Option<String>) -> Result<(), String> {
     let refuse = |what: String| Err(format!("isolated run refused: {what}"));
-    let home = var("HOME").map(PathBuf::from);
+    let home = var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
     let mut named = vec![];
     for name in ["DOCKET_DATA_DIR", "DOCKET_SOCKET", "DOCKET_WORKER_CMD"] {
         match var(name).filter(|v| !v.trim().is_empty()) {
@@ -228,8 +240,9 @@ fn check_isolated(var: impl Fn(&str) -> Option<String>) -> Result<(), String> {
             let installed = home.as_deref().is_some_and(|home| {
                 let path = std::fs::canonicalize(word).unwrap_or_else(|_| PathBuf::from(word));
                 INSTALLED.iter().any(|dir| {
-                    path.starts_with(home.join(dir))
-                        || std::path::Path::new(word).starts_with(home.join(dir))
+                    let installed = comparable(&home.join(dir));
+                    comparable(&path).starts_with(&installed)
+                        || comparable(Path::new(word)).starts_with(&installed)
                 })
             });
             if installed {
@@ -271,6 +284,7 @@ mod isolation_tests {
     fn check(changes: &[(&str, Option<&str>)]) -> Result<(), String> {
         let mut env: HashMap<&str, &str> = HashMap::from([
             ("HOME", "/home/someone"),
+            ("USERPROFILE", "/home/someone"),
             ("DOCKET_DATA_DIR", "/tmp/t/data"),
             ("DOCKET_SOCKET", "/tmp/t/d.sock"),
             ("DOCKET_WORKER_CMD", "/usr/bin/python3 fake_worker.py"),
