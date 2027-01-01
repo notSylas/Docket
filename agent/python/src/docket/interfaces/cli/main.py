@@ -10,6 +10,7 @@ import typer
 import typer.core
 import typer.main
 
+from docket.core import platform as osx
 from docket import __version__
 from docket.core.writer_lock import LibraryReplacedError, WriterLockBusyError
 from docket.knowledge.index.manifest import IndexManifestMismatchError
@@ -210,7 +211,7 @@ def feedback_export(
         if out is None:
             typer.echo(content, nl=False)
         else:
-            fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            fd = osx.open_nofollow(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
                 stream.write(content)
                 stream.flush()
@@ -757,11 +758,11 @@ def import_run(
         importer.request_cancel()
         try:
             signal.setitimer(signal.ITIMER_REAL, importer.cancel_grace_seconds())
-        except (ValueError, OSError):
+        except (ValueError, AttributeError, OSError):  # Windows has no alarm timer
             raise KeyboardInterrupt from None
 
     previous = signal.signal(signal.SIGTERM, _terminate)
-    previous_alarm = signal.signal(signal.SIGALRM, _hard_interrupt)
+    previous_alarm = signal.signal(signal.SIGALRM, _hard_interrupt) if hasattr(signal, "SIGALRM") else None
     try:
         context = build_context()
         importer.run_import(context, paths, emit)
@@ -777,7 +778,8 @@ def import_run(
     finally:
         importer.disarm_hard_interrupt()
         signal.signal(signal.SIGTERM, previous)
-        signal.signal(signal.SIGALRM, previous_alarm)
+        if previous_alarm is not None:
+            signal.signal(signal.SIGALRM, previous_alarm)
 
 
 # -- ingest --------------------------------------------------------------

@@ -14,6 +14,7 @@ from alembic import command
 from sqlalchemy import create_engine, inspect
 from typer.testing import CliRunner
 
+from tests import needs
 from docket.core.db.models import ConnectorAccount, SourceStatus
 from docket.documents.parsing.mail_family import MAIL_EXTENSIONS
 from docket.interfaces.cli.context import AppContext
@@ -337,6 +338,7 @@ def test_doctor_reports_allowed_connector_host(tmp_path, ctx, server):
     assert "imap.gmail.com" in check.detail and "only during sync" in check.detail
 
 
+@needs.sandbox
 def test_ingest_and_query_paths_make_no_network_calls(tmp_path, ctx, server, monkeypatch):
     """After sync, indexing/reading the synced mail opens no sockets at all."""
     from sqlalchemy import select

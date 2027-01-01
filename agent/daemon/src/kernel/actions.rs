@@ -9,10 +9,9 @@ use super::approval::{self, Approval};
 use super::store::now_ms;
 use super::tools::Effect;
 use super::vault::Vault;
+use docket_platform::fsx::Private;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -499,23 +498,21 @@ pub struct Journal {
 impl Drop for Journal {
     /// Closing is not enough: a child being started holds a copy of the descriptor until it execs, and with it the lock.
     fn drop(&mut self) {
-        // SAFETY: flock on a descriptor this value owns; no memory is involved.
-        unsafe { libc::flock(self._owner.as_raw_fd(), libc::LOCK_UN) };
+        let _ = docket_platform::lock::unlock(&self._owner);
     }
 }
 
 impl Journal {
     pub fn open(dir: PathBuf, ttl_ms: u64, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        docket_platform::fsx::protect_dir(&dir)?;
         let owner = std::fs::OpenOptions::new()
             .create(true)
             .write(true)
             .truncate(false)
-            .mode(0o600)
+            .private_mode(0o600)
             .open(dir.join("owner.lock"))?;
-        // SAFETY: flock on a descriptor this function owns; no memory is involved.
-        if unsafe { libc::flock(owner.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+        if !docket_platform::lock::try_exclusive(&owner)? {
             return Err(std::io::Error::other(
                 "another service already owns the action journal",
             ));

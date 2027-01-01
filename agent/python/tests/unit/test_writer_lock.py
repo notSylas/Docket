@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import selectors
 import subprocess
 import sys
 import threading
@@ -16,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 from typer.testing import CliRunner
 
+from tests.pipes import first_line
 from docket.core.writer_lock import LOCK_FILENAME, WriterLock, WriterLockBusyError
 
 HOLDER = """
@@ -47,10 +47,7 @@ def holder(data_dir):
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
     )
     try:
-        with selectors.DefaultSelector() as ready:
-            ready.register(process.stdout, selectors.EVENT_READ)
-            assert ready.select(timeout=5), "lock holder did not start"
-        assert process.stdout.readline().strip() == "locked"
+        assert first_line(process, 5) == "locked", "lock holder did not start"
         yield process
     finally:
         if process.poll() is None:

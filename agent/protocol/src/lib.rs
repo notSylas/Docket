@@ -18,3 +18,14 @@ pub mod rpc;
 pub mod status;
 pub mod task;
 pub mod turn;
+
+/// A configured helper command as program and arguments. A JSON array keeps paths with spaces whole (as under Windows'
+/// user folders or macOS' Application Support); anything else is split on whitespace, as before.
+pub fn split_command(command: &str) -> Vec<String> {
+    if command.trim_start().starts_with('[') {
+        if let Ok(words) = serde_json::from_str(command) {
+            return words;
+        }
+    }
+    command.split_whitespace().map(String::from).collect()
+}

@@ -197,20 +197,17 @@ def _schema_lock(sqlite_path: Path):
     The daemon's worker and the import subprocess both open a brand-new library at about the same moment; two
     `alembic upgrade head` runs racing on an empty database can each try to add the same column and one crashes
     ("duplicate column name"). An exclusive advisory lock on a file next to the database makes the second run wait
-    and then find the schema current. Where file locks are unavailable the migration runs unguarded, as before."""
-    try:
-        import fcntl
-    except ImportError:  # pragma: no cover - not POSIX
-        yield
-        return
+    and then find the schema current."""
+    from docket.core import platform as osx
+
     path = Path(str(sqlite_path) + ".migrate.lock")
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        osx.lock(handle.fileno())
         try:
             yield
         finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+            osx.unlock(handle.fileno())
 
 
 class AppContext:

@@ -38,7 +38,6 @@ the vector index agrees with SQLite.
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import sqlite3
@@ -48,6 +47,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from docket.core import platform as osx
 from docket.documents.ingestion import skips as _skips
 
 # ---- closed code sets -----------------------------------------------------
@@ -112,12 +112,12 @@ def writer_lock_state(data_dir: Path) -> str:
         return "free"
     fd = None
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = osx.open_nofollow(path, os.O_RDONLY)
         try:
-            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            osx.lock(fd, shared=True, blocking=False)
         except BlockingIOError:
             return "held"
-        fcntl.flock(fd, fcntl.LOCK_UN)
+        osx.unlock(fd)
         return "free"
     except OSError:
         return "unknown"

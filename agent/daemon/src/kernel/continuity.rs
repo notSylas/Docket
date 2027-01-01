@@ -123,14 +123,28 @@ impl Run<'_> {
             .store
             .list(&self.session, None)
             .into_iter()
-            .filter(|s| s.id != self.conv && !s.damaged && !self.k.earlier(&s.id, &self.session).is_empty())
+            .filter(|s| {
+                s.id != self.conv && !s.damaged && !self.k.earlier(&s.id, &self.session).is_empty()
+            })
             .collect();
         let mut words = super::cognition::distinctive(about);
         // The model often leaves the subject out; what was typed still has it.
         if words.is_empty() {
             const ASKING: [&str; 14] = [
-                "carry", "chat", "conversation", "talk", "talking", "yesterday", "were", "what",
-                "continue", "pick", "back", "earlier", "last", "discussion",
+                "carry",
+                "chat",
+                "conversation",
+                "talk",
+                "talking",
+                "yesterday",
+                "were",
+                "what",
+                "continue",
+                "pick",
+                "back",
+                "earlier",
+                "last",
+                "discussion",
             ];
             words = super::cognition::distinctive(&turn.original);
             words.retain(|w| !ASKING.contains(&w.as_str()) && w != "lets");
@@ -175,7 +189,10 @@ impl Run<'_> {
             let text = if others.is_empty() {
                 "I have no earlier conversation saved.".to_string()
             } else {
-                format!("I can't find an earlier conversation about {}.", about.trim())
+                format!(
+                    "I can't find an earlier conversation about {}.",
+                    about.trim()
+                )
             };
             return self.end(turn, Status::Answered, &text);
         };

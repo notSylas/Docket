@@ -6,6 +6,9 @@ says what ties it to Linux, what each tie protects, what to put in its place on 
 Everything stays on the machine. No step here adds a cloud dependency. Build-time downloads (crates, wheels, models) are
 the only network use, and they can be mirrored.
 
+Update, 2 January 2027: part of this is built (`agent/platform`, `docket/core/platform.py`). What is ported, what was
+tested and what is still missing is in `docs/development/TECHNICAL_DEBT.md`. The text below is as first written.
+
 ## 0. How to read this
 
 **Claim labels**

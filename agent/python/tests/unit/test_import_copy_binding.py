@@ -6,9 +6,11 @@ import os
 
 import pytest
 
+from tests import needs
 from docket.documents.ingestion.importer import CopyChangedError, _copy_into
 
 
+@needs.symlinks
 def test_a_link_put_in_place_of_the_validated_file_is_not_followed(tmp_path):
     folder, inbox = tmp_path / "managed", tmp_path / "inbox"
     folder.mkdir()
@@ -23,12 +25,13 @@ def test_a_link_put_in_place_of_the_validated_file_is_not_followed(tmp_path):
     moved = tmp_path / "moved"
     moved.mkdir()
     (moved / "a.txt").write_text("other")
-    (tmp_path / "dir").symlink_to(moved)
+    (tmp_path / "dir").symlink_to(moved, target_is_directory=True)
     with pytest.raises(CopyChangedError):
         _copy_into(folder, tmp_path / "dir" / "a.txt", "a.txt")
-    os.mkfifo(inbox / "pipe.txt")
-    with pytest.raises(CopyChangedError):
-        _copy_into(folder, inbox / "pipe.txt", "pipe.txt")
+    if hasattr(os, "mkfifo"):
+        os.mkfifo(inbox / "pipe.txt")
+        with pytest.raises(CopyChangedError):
+            _copy_into(folder, inbox / "pipe.txt", "pipe.txt")
     assert list(folder.iterdir()) == []
 
 

@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
 
+use docket_platform::process::NewGroup;
 use ring::digest::{digest, SHA256};
 use serde::Deserialize;
 use tokio::io::AsyncReadExt;
@@ -114,13 +115,16 @@ pub async fn extract(
     let mut child = Command::new(program)
         .args(args)
         .arg(file)
-        .process_group(0)
+        .new_group()
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
         .map_err(|_| SpecialistError::Start)?;
+    if let Some(pid) = child.id() {
+        let _ = docket_platform::process::adopt_pid(pid);
+    }
     let group = Group(child.id());
     let stdout = child.stdout.take().ok_or(SpecialistError::Start)?;
     let mut output = Vec::new();
@@ -147,21 +151,15 @@ struct Group(Option<u32>);
 
 impl Drop for Group {
     fn drop(&mut self) {
-        if let Some(pid) = self
-            .0
-            .and_then(|p| i32::try_from(p).ok())
-            .filter(|p| *p > 1)
-        {
-            // SAFETY: kill(2) on a process group this module created.
-            unsafe {
-                libc::kill(-pid, libc::SIGKILL);
-            }
+        if let Some(pid) = self.0.filter(|p| *p > 1) {
+            docket_platform::process::kill_group(pid);
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    #![cfg_attr(not(unix), allow(unused_imports, dead_code))]
     use super::*;
 
     async fn run(script: &str, timeout: Duration) -> Result<Extraction, SpecialistError> {
@@ -177,6 +175,7 @@ mod tests {
         )
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn answers_are_typed_and_checked() {
         let long = Duration::from_secs(20);

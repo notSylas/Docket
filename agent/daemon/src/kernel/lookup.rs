@@ -12,7 +12,6 @@ mod web;
 
 use super::{store::Status, store::Turn, Run};
 use docket_proto::api::Citation;
-use std::path::PathBuf;
 use std::time::Duration;
 
 const LIMIT: Duration = Duration::from_secs(150);
@@ -119,11 +118,8 @@ pub(super) fn enabled() -> bool {
         Some("on") => true,
         Some(_) => false,
         None if std::env::var("DOCKET_ISOLATED").is_ok_and(|v| v == "1") => false,
-        None => std::env::var_os("XDG_CONFIG_HOME")
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-            .and_then(|d| std::fs::read_to_string(d.join("docket/lookup")).ok())
+        None => docket_platform::places::config_dir(&|name| std::env::var_os(name))
+            .and_then(|d| std::fs::read_to_string(d.join("lookup")).ok())
             .is_some_and(|t| t.trim() == "on"),
     }
 }

@@ -27,7 +27,7 @@ docket-knowledge = { path = "../intelligence/knowledge", default-features = fals
 docket-proto = { version = "0.1.0", path = "../protocol" }
 fancy-regex = "0.16"
 futures-util = "0.3.34"
-libc = "0.2.191"
+docket-platform = { path = "../platform", features = ["tokio"] }
 # Screening patterns that need no look around; already built as part of fancy-regex's tree.
 regex = "1.13"
 # The screening threads; already built as part of lance's tree.
@@ -50,3 +50,6 @@ workspace = true
 
 [dev-dependencies]
 tempfile = "3.27.0"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"

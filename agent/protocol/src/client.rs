@@ -1,11 +1,11 @@
-//! Minimal blocking HTTP/1.1 client over a Unix domain socket.
+//! Minimal blocking HTTP/1.1 client over the local connection (a Unix socket, or a named pipe on Windows).
 //!
 //! Enough for `docketd`'s local API: sends `Connection: close`, understands
 //! `Content-Length`, chunked and read-until-close bodies, and exposes the body
 //! as a `Read` so server-sent events can be consumed as they arrive.
 
+use docket_platform::ipc::Stream;
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -38,7 +38,7 @@ enum Mode {
 }
 
 pub struct Body {
-    inner: BufReader<UnixStream>,
+    inner: BufReader<Stream>,
     mode: Mode,
 }
 
@@ -97,7 +97,7 @@ pub fn request(
     body: Option<&[u8]>,
     read_timeout: Option<Duration>,
 ) -> io::Result<HttpResponse> {
-    let mut stream = UnixStream::connect(socket)?;
+    let mut stream = Stream::connect(socket)?;
     stream.set_read_timeout(read_timeout)?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut head = format!("{method} {path} HTTP/1.1\r\nHost: docketd\r\nConnection: close\r\n");
@@ -244,12 +244,24 @@ pub fn sse_events<R: Read>(body: R) -> impl Iterator<Item = io::Result<SseEvent>
     })
 }
 
-/// `$XDG_RUNTIME_DIR/docket/docketd.sock`, the daemon's default socket.
+/// The daemon's default socket: `$XDG_RUNTIME_DIR/docket/docketd.sock` on Linux, a folder in the user's application
+/// data on macOS and Windows (where the path names a pipe).
 pub fn default_socket_path() -> Result<PathBuf, String> {
-    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+    let (variable, below): (&str, &[&str]) = if cfg!(windows) {
+        ("LOCALAPPDATA", &["Docket", "run"])
+    } else if cfg!(target_os = "macos") {
+        ("HOME", &["Library", "Application Support", "Docket", "run"])
+    } else {
+        ("XDG_RUNTIME_DIR", &["docket"])
+    };
+    let dir = std::env::var_os(variable)
         .filter(|v| !v.is_empty())
-        .ok_or("XDG_RUNTIME_DIR is not set; set DOCKET_SOCKET to choose a socket path")?;
-    Ok(PathBuf::from(dir).join("docket").join("docketd.sock"))
+        .ok_or(format!(
+            "{variable} is not set; set DOCKET_SOCKET to choose a socket path"
+        ))?;
+    let mut path = PathBuf::from(dir);
+    path.extend(below);
+    Ok(path.join("docketd.sock"))
 }
 
 #[cfg(test)]
@@ -269,14 +281,14 @@ mod tests {
 #[cfg(test)]
 mod early_answer {
     use super::*;
-    use std::os::unix::net::UnixListener;
+    use docket_platform::ipc::Listener;
 
     /// A service that refuses from the headers alone and closes, with most of the body unread.
     #[test]
     fn an_answer_sent_before_the_body_was_read_is_still_received() {
         let path = std::env::temp_dir().join(format!("docket-early-{}.sock", std::process::id()));
         let _ = std::fs::remove_file(&path);
-        let listener = UnixListener::bind(&path).unwrap();
+        let listener = Listener::bind(&path).unwrap();
         let server = std::thread::spawn(move || {
             for _ in 0..20 {
                 let (mut s, _) = listener.accept().unwrap();

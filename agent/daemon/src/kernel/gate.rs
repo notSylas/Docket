@@ -151,16 +151,9 @@ impl Gate {
     }
 }
 
-/// Free system memory, in MiB, as Linux reports it. `None` where it cannot be read.
+/// Free system memory, in MiB, as the system reports it. `None` where it cannot be read.
 pub fn available_mib() -> Option<u64> {
-    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
-    text.lines()
-        .find_map(|l| l.strip_prefix("MemAvailable:"))?
-        .split_whitespace()
-        .next()?
-        .parse::<u64>()
-        .ok()
-        .map(|k| k / 1024)
+    docket_platform::sys::memory().map(|(_, available)| available >> 20)
 }
 
 #[cfg(test)]

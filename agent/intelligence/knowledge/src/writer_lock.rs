@@ -1,9 +1,9 @@
 //! The library's one-writer lock, shared with `core/writer_lock.py`: an exclusive `flock` on the permanent file
 //! `library-writer.lock`. The file is never unlinked; its JSON only says who holds it.
 
-use std::fs::{File, OpenOptions, TryLockError};
+use docket_platform::{fsx, lock};
+use std::fs::{File, OpenOptions};
 use std::io::Write;
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -26,9 +26,9 @@ impl Drop for WriterGuard {
     }
 }
 
-fn identity(data_dir: &Path) -> Result<(u64, u64)> {
-    let meta = std::fs::metadata(data_dir).map_err(storage)?;
-    Ok((meta.dev(), meta.ino()))
+fn identity(data_dir: &Path) -> Result<fsx::FileId> {
+    // The folder the path leads to, so resolve a link first.
+    fsx::path_identity(&std::fs::canonicalize(data_dir).map_err(storage)?).map_err(storage)
 }
 
 /// ISO 8601 in UTC, as `datetime.isoformat` prints it.
@@ -64,26 +64,28 @@ pub fn lock_library(
     wait: Duration,
 ) -> Result<Option<WriterGuard>> {
     let before = identity(data_dir)?;
-    let mut file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .mode(0o600)
-        .open(data_dir.join(LOCK_FILENAME))
-        .map_err(storage)?;
+    let mut file = fsx::mode(
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false),
+        0o600,
+    )
+    .open(data_dir.join(LOCK_FILENAME))
+    .map_err(storage)?;
     let deadline = Instant::now() + wait;
     loop {
-        match file.try_lock() {
-            Ok(()) => break,
-            Err(TryLockError::WouldBlock) => {
+        match lock::try_exclusive(&file) {
+            Ok(true) => break,
+            Ok(false) => {
                 let left = deadline.saturating_duration_since(Instant::now());
                 if left.is_zero() {
                     return Ok(None);
                 }
                 std::thread::sleep(left.min(Duration::from_millis(50)));
             }
-            Err(TryLockError::Error(e)) => return Err(storage(e)),
+            Err(e) => return Err(storage(e)),
         }
     }
     // A restore swaps the folder: the lock just taken would guard the retained old library.

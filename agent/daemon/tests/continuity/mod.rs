@@ -48,21 +48,28 @@ async fn an_earlier_conversation_is_picked_up_after_a_restart_and_followed_up() 
     assert!(!seen.contains("basil"), "{seen}");
 
     // Deleted means no longer carried. The quotation the user was shown here stays part of this conversation.
-    w.http("DELETE", "/v1/kernel/conversations/trip", None).await;
+    w.http("DELETE", "/v1/kernel/conversations/trip", None)
+        .await;
     w.will(goal("chat", "", "All right."));
     w.say("today", "and shoes?").await;
     let seen = context_of(w.model_calls().last().unwrap());
     assert!(!seen.contains(carried), "{seen}");
 
     w.will(goal("resume_conversation", "quantum physics", ""));
-    let r = w.say("other", "continue our talk about quantum physics").await;
+    let r = w
+        .say("other", "continue our talk about quantum physics")
+        .await;
     assert!(text(&r).contains("can't find"), "{r}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_follow_up_after_a_restart_still_sees_the_conversation_and_what_was_cut_off() {
     let mut w = resolver(&[]).await;
-    w.will(goal("chat", "", "First boil water. Then add salt. Then add pasta."));
+    w.will(goal(
+        "chat",
+        "",
+        "First boil water. Then add salt. Then add pasta.",
+    ));
     let r = w.say("cook", "how do I cook pasta").await;
     let request = r["turn"]["request_id"].as_str().unwrap().to_string();
     let (status, _) = w
@@ -129,7 +136,11 @@ async fn a_follow_up_straight_after_resuming_stays_with_the_file_that_was_cited(
     w.will(goal("resume_conversation", "rent", ""));
     w.say("today", "let's carry on with the chat about the rent")
         .await;
-    w.will(goal("ask_documents", "", "How much notice would ending it need?"));
+    w.will(goal(
+        "ask_documents",
+        "",
+        "How much notice would ending it need?",
+    ));
     w.say("today", "how much notice would ending it need?")
         .await;
     assert_eq!(
@@ -142,7 +153,11 @@ async fn a_follow_up_straight_after_resuming_stays_with_the_file_that_was_cited(
     w.will(goal("resume_conversation", "rent", ""));
     w.say("later", "let's carry on with the chat about the rent")
         .await;
-    w.will(goal("ask_documents", "", "What does the handbook say about leave?"));
+    w.will(goal(
+        "ask_documents",
+        "",
+        "What does the handbook say about leave?",
+    ));
     w.say("later", "what does the handbook say about leave?")
         .await;
     assert!(w.asked().pop().unwrap()["scope"].is_null());

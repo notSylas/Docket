@@ -798,6 +798,7 @@ pub async fn propose(
 mod provider_metadata_tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn status_distinguishes_disabled_fixture_and_real_without_delivering_input() {
         assert_eq!(status_value(None), json!({"enabled": false}));

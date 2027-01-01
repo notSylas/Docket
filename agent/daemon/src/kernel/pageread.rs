@@ -68,7 +68,8 @@ impl PageReadConfig {
 
     /// The binary and the sandbox tool both exist. Checked at the moment of use, so a removed binary is reported at once.
     pub fn available(&self) -> bool {
-        is_executable(&self.obscura) && which(&self.bwrap).is_some()
+        // The reader runs only inside the Linux sandbox.
+        cfg!(target_os = "linux") && is_executable(&self.obscura) && which(&self.bwrap).is_some()
     }
 }
 
@@ -320,10 +321,8 @@ async fn check_resolution(t: &Target) -> Result<(), PageError> {
 
 // ---- running the reader ---------------------------------------------------------------------------------------------
 
-fn is_executable(p: &std::path::Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    p.is_file() && std::fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
-}
+use docket_platform::fsx::is_executable;
+use docket_platform::process::NewGroup;
 
 fn which(p: &std::path::Path) -> Option<PathBuf> {
     if p.components().count() > 1 {
@@ -434,9 +433,10 @@ fn obscura_args(c: &PageReadConfig, url: &str) -> Vec<String> {
 
 fn kill_group(pid: u32) {
     // The child leads its own process group; the sandbox's pid namespace takes the rest with it.
-    unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
+    docket_platform::process::kill_group(pid);
 }
 
+#[cfg(target_os = "linux")]
 fn limit(resource: libc::__rlimit_resource_t, value: u64) {
     let l = libc::rlimit {
         rlim_cur: value as _,
@@ -490,7 +490,8 @@ pub async fn read_page(
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .kill_on_drop(true)
-        .process_group(0);
+        .new_group();
+    #[cfg(target_os = "linux")]
     unsafe {
         cmd.pre_exec(|| {
             limit(libc::RLIMIT_CPU, 60);
@@ -674,7 +675,7 @@ pub fn title_of(md: &str, url: &str) -> String {
         .unwrap_or_else(|| url.to_string())
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;

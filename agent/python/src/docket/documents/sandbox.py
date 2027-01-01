@@ -22,7 +22,6 @@ import importlib
 import json
 import os
 import pickle
-import resource
 import select
 import signal
 import struct
@@ -32,6 +31,8 @@ import sysconfig
 import threading
 import time
 from pathlib import Path, PurePath
+
+from docket.core import platform as osx
 
 BWRAP = "/usr/bin/bwrap"
 _RESULT_PACKAGE = "docket.documents.parsing."
@@ -44,6 +45,9 @@ DEFAULT_TIMEOUT_S = 600.0
 
 UNAVAILABLE = ("this file cannot be read safely here: the document sandbox (bubblewrap) is not available; install "
                "bubblewrap and allow unprivileged user namespaces")
+if not osx.LINUX:
+    UNAVAILABLE = ("this file cannot be read safely here: the document sandbox is not available on this system yet; "
+                   "the file was not opened")
 
 
 class SandboxError(RuntimeError):
@@ -220,6 +224,8 @@ def _command() -> list[str]:
 
 
 def _limits() -> None:
+    import resource  # Linux only, as is this sandbox
+
     for kind, value in ((resource.RLIMIT_DATA, MEMORY_LIMIT), (resource.RLIMIT_CPU, CPU_LIMIT_S),
                         (resource.RLIMIT_FSIZE, WRITE_LIMIT), (resource.RLIMIT_NOFILE, 1024),
                         (resource.RLIMIT_CORE, 0)):
@@ -240,10 +246,7 @@ class _Child:
         process, self.process = self.process, None
         if process is None:
             return
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            process.kill()
+        osx.kill_tree(process)
         process.wait()
         for pipe in (process.stdin, process.stdout):
             try:
@@ -252,7 +255,8 @@ class _Child:
                 pass
 
     def _start(self) -> None:
-        if not os.access(BWRAP, os.X_OK):
+        # bubblewrap is Linux only: elsewhere these files are not read at all, never in a plain subprocess.
+        if not osx.LINUX or not os.access(BWRAP, os.X_OK):
             raise SandboxError(UNAVAILABLE)
         try:
             self.process = subprocess.Popen(_command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,

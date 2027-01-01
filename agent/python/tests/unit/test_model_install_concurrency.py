@@ -1,5 +1,6 @@
 """Scratch-only installation races with scripted download bytes; no HTTP/model calls."""
 from concurrent.futures import ThreadPoolExecutor
+import os
 import hashlib
 import io
 import multiprocessing
@@ -88,7 +89,7 @@ def _copy_process(source, destination, barrier, queue):
 
 
 def test_lock_serializes_two_process_installers(tmp_path):
-    ctx = multiprocessing.get_context('fork')
+    ctx = multiprocessing.get_context('fork' if hasattr(os, 'fork') else 'spawn')
     source = tmp_path / 'source'; source.write_bytes(DATA)
     destination = tmp_path / 'component'
     barrier, queue = ctx.Barrier(2), ctx.Queue()

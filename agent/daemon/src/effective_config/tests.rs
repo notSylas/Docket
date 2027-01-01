@@ -44,7 +44,9 @@ fn values_are_read_as_the_python_settings_read_them() {
     assert_eq!(setting(&report, "gen_model")["value"], "m:1");
     assert_eq!(setting(&report, "gen_model")["source"], "environment");
     assert_eq!(setting(&report, "unified_engine_enabled")["value"], false);
-    assert_eq!(setting(&report, "data_dir")["value"], "/tmp/x/y");
+    // Written with the system's own separator, as Python's `str(Path)` does.
+    let plain = "/tmp/x/y".replace('/', std::path::MAIN_SEPARATOR_STR);
+    assert_eq!(setting(&report, "data_dir")["value"], plain);
     assert_eq!(setting(&report, "parse_workers")["value"], 2);
     for bad in [
         ("DOCKET_PARSE_WORKERS", "many"),

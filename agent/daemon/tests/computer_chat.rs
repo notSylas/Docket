@@ -112,7 +112,7 @@ impl World {
             _stop: stop,
         };
         let t0 = Instant::now();
-        while !(w.sock.exists()
+        while !(docket_platform::ipc::answers(&w.sock)
             && w.http("GET", "/v1/status", None).await.1["worker"]["state"] == "up")
         {
             assert!(t0.elapsed() < T, "daemon did not start");

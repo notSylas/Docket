@@ -2,9 +2,13 @@
 //! from a request or a model. Each runs in `bwrap` with no network, an empty home and only the one file it was given —
 //! the approved bytes themselves, so that what it opens cannot be swapped underneath it. Docket closes only what it
 //! started, and everything it started ends with it.
+// Most of this module is the Linux implementation.
+#![cfg_attr(not(target_os = "linux"), allow(dead_code, unused_imports))]
 
 use serde_json::{json, Value};
+#[cfg(target_os = "linux")]
 use std::io::{Seek, Write};
+#[cfg(target_os = "linux")]
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -37,6 +41,7 @@ pub const APPS: [App; 2] = [
 
 const MAX_OPEN: usize = 4;
 /// Where the descriptor with the file's bytes is found by `bwrap`.
+#[cfg(target_os = "linux")]
 const DATA_FD: i32 = 200;
 
 fn extension(name: &str) -> String {
@@ -79,6 +84,7 @@ pub struct Apps {
     running: Mutex<Vec<Running>>,
 }
 
+#[cfg(target_os = "linux")]
 /// An anonymous file holding the bytes, read position at the start.
 fn memory_file(bytes: &[u8]) -> std::io::Result<std::fs::File> {
     // SAFETY: a static NUL-terminated name; the descriptor is owned by the File returned.
@@ -105,6 +111,19 @@ impl Apps {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// The test applications run only inside the Linux sandbox.
+    #[cfg(not(target_os = "linux"))]
+    pub async fn open(
+        &self,
+        _id: &str,
+        _app: &'static App,
+        _path: &str,
+        _bytes: &[u8],
+    ) -> Result<Value, String> {
+        Err("applications are not available on this operating system".into())
+    }
+
+    #[cfg(target_os = "linux")]
     /// Start the application on these bytes and wait for it to say what it opened.
     pub async fn open(
         &self,

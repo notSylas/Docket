@@ -1,5 +1,6 @@
 //! REAL acceptance tests for the linux-atspi backend. Ignored by default: run `tests/real/run.sh`, which starts a private
 //! Xvfb, a private dbus session and AT-SPI bus, and a disposable GTK test app, then runs these with the gate variables set.
+#![cfg(target_os = "linux")]
 use docket_computer_control::contract::*;
 use docket_computer_control::exec::*;
 use docket_computer_control::linux_atspi::{LinuxAtspi, LinuxConfig, Revocation};

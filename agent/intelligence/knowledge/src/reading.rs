@@ -2,8 +2,8 @@
 //! figure with its unit from the cell, the heading, the number format or a note printed with the table. The checks of
 //! `intelligence/tables/{integrity,units}.py`; where Python labels a doubtful result, this refuses it.
 
+use docket_platform::fsx;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 
@@ -418,7 +418,7 @@ fn notes(lines: &BTreeSet<String>) -> std::result::Result<Stated, String> {
 /// A verdict is kept while the record file is the one it was made from: checking a PDF table reads its whole original,
 /// and one question reads every table it might be about. The record names the content, so the original cannot differ.
 type Key = (PathBuf, String);
-type Stamp = (u64, u64, i64, i64);
+type Stamp = (u64, u64, Option<std::time::SystemTime>);
 static CHECKED: LazyLock<Mutex<HashMap<Key, (Stamp, FileReading)>>> = LazyLock::new(Mutex::default);
 const REMEMBERED: usize = 256;
 
@@ -432,9 +432,13 @@ pub(crate) fn read(
     plain: bool,
 ) -> Result<Option<FileReading>> {
     let path = record_path(data_dir, version);
-    let stamp = std::fs::metadata(&path)
-        .ok()
-        .map(|f| (f.ino(), f.len(), f.mtime(), f.mtime_nsec()));
+    let stamp = std::fs::metadata(&path).ok().map(|f| {
+        (
+            fsx::path_identity(&path).map_or(0, |id| id.ino),
+            f.len(),
+            f.modified().ok(),
+        )
+    });
     let key = (path, text(&table["id"]));
     let checked = || CHECKED.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some((then, found)) = checked().get(&key) {

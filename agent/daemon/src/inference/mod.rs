@@ -262,10 +262,15 @@ impl Endpoint {
             (Some(name), None) => Auth::Env(name.trim().to_string()),
             (None, Some(path)) => {
                 let path = path.trim();
-                Auth::File(match (path.strip_prefix("~/"), var("HOME")) {
-                    (Some(rest), Some(home)) => PathBuf::from(home).join(rest),
-                    _ => PathBuf::from(path),
-                })
+                Auth::File(
+                    match (
+                        path.strip_prefix("~/"),
+                        var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }),
+                    ) {
+                        (Some(rest), Some(home)) => PathBuf::from(home).join(rest),
+                        _ => PathBuf::from(path),
+                    },
+                )
             }
             (None, None) => Auth::None,
         };

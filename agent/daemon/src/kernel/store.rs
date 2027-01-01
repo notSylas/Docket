@@ -3,11 +3,11 @@
 
 use super::provenance::{Arg, Value as Figure};
 use super::vault::Vault;
+use docket_platform::fsx::Private;
 use docket_proto::api::Citation;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::Write;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -297,7 +297,7 @@ pub fn valid_id(s: &str) -> bool {
 impl Store {
     pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(dir.join("conversations"))?;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        docket_platform::fsx::protect_dir(&dir)?;
         let store = Self {
             dir,
             lock: Mutex::new(()),
@@ -576,7 +576,7 @@ impl Store {
             .create(true)
             .write(true)
             .truncate(true)
-            .mode(0o600)
+            .private_mode(0o600)
             .open(self.dir.join(format!("current-{session}")))?
             .write_all(id.as_bytes())
     }
@@ -625,7 +625,7 @@ impl Store {
         let done = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
-            .mode(0o600)
+            .private_mode(0o600)
             .open(path)
             .and_then(|mut f| writeln!(f, "{rec}"));
         if done.is_err() {
@@ -728,11 +728,9 @@ mod tests {
                     < 1000
         );
         assert_eq!(
-            std::fs::metadata(dir.path().join("conversations/c1.json"))
-                .unwrap()
-                .permissions()
-                .mode()
-                & 0o777,
+            docket_platform::fsx::unix_mode(
+                &std::fs::metadata(dir.path().join("conversations/c1.json")).unwrap()
+            ) & 0o777,
             0o600
         );
         assert!(store.list("local", None).iter().any(|s| s.damaged));

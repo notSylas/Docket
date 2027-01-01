@@ -9,7 +9,6 @@
 //! there is no seccomp filter, so the kernel's system call surface stays reachable from inside the sandbox.
 
 use std::io::{Read, Write};
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{mpsc, OnceLock};
@@ -30,7 +29,9 @@ const MAX_HEADER: usize = 64 * 1024 * 1024;
 const MAX_ANSWER: usize = 4 * 1024;
 const MAX_REASON: usize = 600;
 const WALL: Duration = Duration::from_secs(60);
+#[cfg(target_os = "linux")]
 const CPU_SECONDS: u64 = 30;
+#[cfg(target_os = "linux")]
 const ADDRESS_SPACE: u64 = 2 << 30;
 
 const UNAVAILABLE: &str =
@@ -60,6 +61,10 @@ pub(crate) fn problem(record: &Value, table: &Value, original: &[u8]) -> Option<
     let header = request.to_string().into_bytes();
     if original.len() > MAX_ORIGINAL || header.len() > MAX_HEADER {
         return Some("the PDF table is too large to check".into());
+    }
+    if !cfg!(target_os = "linux") {
+        // There is no isolated reader here yet, and the file is never opened without one.
+        return Some(UNAVAILABLE.into());
     }
     let program = PROGRAM.get().filter(|p| p.is_file());
     let Some((program, library)) = program.zip(pdfium::location()) else {
@@ -115,6 +120,7 @@ fn sandbox(program: &Path, library: &Path) -> Command {
 }
 
 /// Limits inherited by `bwrap` and the helper; the helper cannot raise them again.
+#[cfg(target_os = "linux")]
 fn restrict() -> std::io::Result<()> {
     for (resource, value) in [
         (libc::RLIMIT_AS, ADDRESS_SPACE),
@@ -155,8 +161,11 @@ fn supervise(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
+    #[cfg(target_os = "linux")]
     // SAFETY: `restrict` makes only async-signal-safe system calls and allocates nothing.
-    unsafe { command.pre_exec(restrict) };
+    unsafe {
+        std::os::unix::process::CommandExt::pre_exec(&mut command, restrict)
+    };
     let mut child = command.spawn().map_err(|_| UNAVAILABLE)?;
     let deadline = Instant::now() + wall;
     let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
@@ -268,7 +277,8 @@ fn answer() -> Option<Value> {
     })
 }
 
-#[cfg(test)]
+// The stand-in helpers are shell scripts.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

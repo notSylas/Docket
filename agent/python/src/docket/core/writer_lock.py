@@ -8,7 +8,6 @@ and processes wait for at most the configured timeout.
 
 from __future__ import annotations
 
-import fcntl
 import json
 import math
 import os
@@ -20,6 +19,8 @@ from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 from typing import Callable, Iterator
+
+from docket.core import platform as osx
 
 LOCK_FILENAME = "library-writer.lock"
 DEFAULT_WAIT_SECONDS = 5.0
@@ -72,7 +73,7 @@ def _after_fork() -> None:
     _registry_mutex = threading.Lock()
 
 
-os.register_at_fork(after_in_child=_after_fork)
+osx.register_at_fork(_after_fork)
 
 
 class WriterLock:
@@ -110,12 +111,12 @@ class WriterLock:
                     state.depth -= 1
                 return
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            fd = os.open(self.path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+            fd = os.open(self.path, os.O_RDWR | os.O_CREAT | osx.CLOEXEC | osx.BINARY, 0o600)
             state.fd = fd
             try:
                 while True:
                     try:
-                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        osx.lock(fd, blocking=False)
                         break
                     except BlockingIOError:
                         remaining = deadline - time.monotonic()

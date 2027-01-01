@@ -201,10 +201,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "docket-proto"
+name = "docket-platform"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "windows-sys",
+]
+
+[[package]]
+name = "docket-proto"
+version = "0.1.0"
+dependencies = [
+ "docket-platform",
  "serde",
  "serde_json",
 ]

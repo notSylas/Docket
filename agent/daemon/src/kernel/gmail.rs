@@ -303,7 +303,7 @@ impl Gmail {
     /// One run of the keyring helper: its exit code and output. Its error output is dropped, so nothing it might say
     /// about the token reaches a log.
     fn keyring(&self, action: &str, input: Option<&[u8]>) -> Option<(i32, Vec<u8>)> {
-        let mut words = self.cfg.keyring_cmd.as_deref()?.split_whitespace();
+        let mut words = docket_proto::split_command(self.cfg.keyring_cmd.as_deref()?).into_iter();
         let mut child = Command::new(words.next()?)
             .args(words)
             .arg(action)
@@ -1088,20 +1088,10 @@ fn walk(part: &Value, out: &mut Parts, depth: usize) {
 }
 
 fn local_date(ms: i64) -> String {
-    let secs = (ms / 1000) as libc::time_t;
-    // SAFETY: localtime_r writes only into the zeroed struct passed to it.
-    let tm = unsafe {
-        let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&secs, &mut tm);
-        tm
-    };
+    let t = docket_platform::time::local(ms / 1000);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}",
-        tm.tm_year + 1900,
-        tm.tm_mon + 1,
-        tm.tm_mday,
-        tm.tm_hour,
-        tm.tm_min
+        t.year, t.month, t.day, t.hour, t.minute
     )
 }
 

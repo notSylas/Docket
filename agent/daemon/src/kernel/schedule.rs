@@ -5,7 +5,6 @@
 use super::clock::{self, Local};
 use super::vault::Vault;
 use serde::{Deserialize, Serialize};
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
@@ -266,7 +265,7 @@ impl Schedule {
         for d in ["jobs", "notices"] {
             std::fs::create_dir_all(dir.join(d))?;
         }
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        docket_platform::fsx::protect_dir(&dir)?;
         Ok(Self {
             dir,
             vault,

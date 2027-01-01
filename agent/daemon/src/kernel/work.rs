@@ -9,7 +9,6 @@ use super::store::{now_ms, Evidence};
 use super::vault::Vault;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
@@ -193,7 +192,7 @@ pub struct Tasks {
 impl Tasks {
     pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        docket_platform::fsx::protect_dir(&dir)?;
         Ok(Self {
             dir,
             vault,

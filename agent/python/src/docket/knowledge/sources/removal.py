@@ -29,6 +29,7 @@ from pathlib import Path
 
 from sqlalchemy import select, text
 
+from docket.core import platform as osx
 from docket.core.db.models import Chunk, EvidenceVersion, Source, VersionStatus
 from docket.core.writer_lock import lock_for_sessions
 from docket.knowledge.evidence.references import count_blob_references, delete_blob_references_for
@@ -62,7 +63,7 @@ def pending_removals(context) -> list[Path]:
 def _write_journal(path: Path, entry: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     tmp = path.with_suffix(f".{os.getpid()}.tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | osx.BINARY, 0o600)
     with os.fdopen(fd, "w") as handle:
         json.dump(entry, handle)
         handle.flush()

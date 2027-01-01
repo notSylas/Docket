@@ -2298,6 +2298,7 @@ mod tests {
 
     use super::*;
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn an_application_that_ends_by_itself_is_released_to_other_sessions() {
         use std::os::unix::fs::PermissionsExt;

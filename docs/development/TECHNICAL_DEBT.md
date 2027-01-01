@@ -3,6 +3,27 @@
 Recorded on 25 December 2026, when the native query path was integrated. Nothing here has been investigated further unless
 said. Full regression, packaging and qualification wait for a release milestone.
 
+## Windows and macOS port (2 January 2027)
+The service, `docket-cli` (with `start`, `stop`, `status`) and the Python worker are ported. Windows was tested under
+Wine only, never on real Windows. macOS was compile-checked only, never run.
+
+Not ported or not available:
+- The desktop window (`desktop/tauri`, GTK), including the approval dialog. No approvals, so no actions, on Windows or macOS.
+- Voice (`voice/runtime`), installers, CI for either system, a locked dependency file for either system.
+- Document sandbox: PDF, DOCX and other worker-read formats are refused. Text, Markdown, CSV, XLSX and PPTX import in Rust.
+- File tools (`fsafe`), local applications, page reading and computer control report unavailable off Linux.
+- Restoring a backup is refused on Windows (no folder swap; needs a journalled swap).
+- The launcher starts only the base application with a model server on this computer.
+
+Weaker than on Linux:
+- macOS has no "end with the parent" for helpers; Windows relies on Job Objects.
+- `docket stop` on Windows terminates the service (no polite signal without a console).
+- The approval channel on Windows cannot keep out code running as the same user as well as Linux does.
+- A library folder chosen outside `%LOCALAPPDATA%` is not checked for an access list that admits others.
+
+Test environment only: Wine 9 lacks `crealf` (current numpy) and `CopyFile2` and creates no symbolic links, so the
+link-refusal tests are skipped there.
+
 ## Not verified
 - The full Python suite on the integrated code (a run was stopped before it finished).
 - `tests/e2e/test_evidence_e2e.py` `test_11c` and `test_11d` time out on very large text; they also did on `99c7b45`.

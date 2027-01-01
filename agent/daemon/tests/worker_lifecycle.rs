@@ -67,7 +67,7 @@ impl Daemon {
             let _ = rx.await;
         }));
         let t0 = Instant::now();
-        while !sock.exists() {
+        while !docket_platform::ipc::answers(&sock) {
             assert!(t0.elapsed() < T, "socket never appeared");
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
@@ -314,14 +314,22 @@ async fn a_crash_during_a_question_is_not_restarted_until_the_next_one() {
 
 /// A worker that starts a child and never answers the first ping.
 fn stuck(dir: &TempDir) -> Vec<String> {
-    let script = dir.path().join("stuck.sh");
-    let at = dir.path().display();
+    // Python rather than a shell script, so that every system runs the same worker.
+    let script = dir.path().join("stuck.py");
     std::fs::write(
         &script,
-        format!("echo $$ > {at}/pid\nsleep 600 &\necho $! > {at}/childpid\nwait\n"),
+        concat!(
+            "import os, subprocess, sys\n",
+            "def put(name, pid):\n",
+            "    with open(os.path.join(os.path.dirname(__file__), name), 'w') as f: f.write(str(pid))\n",
+            "put('pid', os.getpid())\n",
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(600)'])\n",
+            "put('childpid', child.pid)\n",
+            "child.wait()\n",
+        ),
     )
     .unwrap();
-    vec!["sh".into(), script.display().to_string()]
+    vec!["python3".into(), script.display().to_string()]
 }
 
 #[tokio::test]

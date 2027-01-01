@@ -7,11 +7,10 @@
 //!
 //! `DOCKET_SHARED_DAEMON=1` is the explicit exception: the app starts a daemon for the whole session and leaves it running
 //! on exit, for other windows, the voice companion or a terminal to keep using.
+use docket_platform::process;
 use std::io;
-use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -43,35 +42,18 @@ pub enum Started {
 
 /// Start `command` as the daemon. Its stdin is closed and its standard output discarded.
 pub fn spawn_command(mut command: Command, shared: bool) -> io::Result<Started> {
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .process_group(0);
+    command.stdin(Stdio::null()).stdout(Stdio::null());
+    process::new_group(&mut command);
     if !shared {
-        // An owned daemon must not outlive the app that owns it, even when the app is killed (SIGKILL, a crash, the OOM killer):
-        // none of the cleanup below can run then. The kernel sends the daemon SIGTERM when its parent thread ends, and the
-        // daemon's own SIGTERM path stops the worker. The spawning thread is the app's main thread, which lives as long as the app.
-        // SAFETY: prctl and getppid are async-signal-safe and touch no memory of the parent; this runs between fork and exec.
-        unsafe {
-            let parent = libc::getpid();
-            command.pre_exec(move || {
-                libc::prctl(
-                    libc::PR_SET_PDEATHSIG,
-                    libc::SIGTERM as libc::c_ulong,
-                    0,
-                    0,
-                    0,
-                );
-                // The parent may already be gone between fork and the prctl call.
-                if libc::getppid() != parent {
-                    libc::raise(libc::SIGTERM);
-                }
-                Ok(())
-            });
-        }
+        // An owned daemon must not outlive the app that owns it, even when the app is killed: none of the cleanup below
+        // can run then. Linux sends it SIGTERM (and the daemon's own path stops the worker); Windows ends it with the app.
+        // macOS cannot, which is recorded as technical debt.
+        process::die_with_parent(&mut command);
+        process::contain_descendants()?;
     }
     let mut child = command.spawn()?;
     let pid = child.id();
+    process::adopt(&child)?;
     if shared {
         // Reap it when it ends so a long session leaves no zombie; nothing else is done with it.
         std::thread::spawn(move || {
@@ -93,18 +75,13 @@ pub fn spawn_daemon(bin: &Path) -> io::Result<Started> {
     spawn_command(Command::new(bin), shared_requested())
 }
 
-fn group_alive(pgid: i32) -> bool {
-    // SAFETY: signal 0 only checks that the group exists.
-    unsafe { libc::kill(-pgid, 0) == 0 }
-}
-
 fn stop(child: &mut Child) {
-    let pgid = child.id() as i32;
-    // SAFETY: plain signals to a process group this process created.
-    unsafe { libc::kill(pgid, libc::SIGTERM) };
+    let pid = child.id();
+    process::terminate(pid);
     let start = Instant::now();
     let mut exited = false;
-    while start.elapsed() < GRACE {
+    // Windows has no request to stop, so there is nothing to wait for.
+    while !cfg!(windows) && start.elapsed() < GRACE {
         if matches!(child.try_wait(), Ok(Some(_))) {
             exited = true;
             break;
@@ -112,22 +89,19 @@ fn stop(child: &mut Child) {
         std::thread::sleep(Duration::from_millis(25));
     }
     if !exited {
-        // SAFETY: as above.
-        unsafe { libc::kill(-pgid, libc::SIGKILL) };
+        process::kill_group(pid);
         let _ = child.wait();
         return;
     }
     // The daemon is gone; whatever it started in the group (the worker, a window) is asked to stop, then forced.
-    if group_alive(pgid) {
-        // SAFETY: as above.
-        unsafe { libc::kill(-pgid, libc::SIGTERM) };
+    if process::group_alive(pid) {
+        process::terminate_group(pid);
         let start = Instant::now();
-        while group_alive(pgid) && start.elapsed() < Duration::from_secs(2) {
+        while process::group_alive(pid) && start.elapsed() < Duration::from_secs(2) {
             std::thread::sleep(Duration::from_millis(25));
         }
-        if group_alive(pgid) {
-            // SAFETY: as above.
-            unsafe { libc::kill(-pgid, libc::SIGKILL) };
+        if process::group_alive(pid) {
+            process::kill_group(pid);
         }
     }
 }
@@ -151,63 +125,13 @@ pub fn owns_daemon() -> bool {
         .is_some()
 }
 
-static SIGNAL_PIPE: AtomicI32 = AtomicI32::new(-1);
-
-extern "C" fn on_signal(sig: libc::c_int) {
-    let fd = SIGNAL_PIPE.load(Ordering::Relaxed);
-    if fd >= 0 {
-        let byte = sig as u8;
-        // SAFETY: write(2) is async-signal-safe; the descriptor stays open for the life of the process.
-        unsafe { libc::write(fd, (&byte as *const u8).cast(), 1) };
-    }
-}
-
-/// On SIGTERM, SIGINT or SIGHUP stop the owned daemon (and its group), then end this process with status 128+signal.
-/// The handler only writes one byte to a pipe; a thread does the work, so nothing unsafe runs in signal context.
+/// When this process is asked to end, stop the owned daemon (and its group), then end with status 128+signal.
 pub fn install_signal_handlers() -> io::Result<()> {
-    if SIGNAL_PIPE.load(Ordering::Relaxed) >= 0 {
-        return Ok(());
-    }
-    let mut fds = [0i32; 2];
-    // SAFETY: fds has room for two descriptors.
-    if unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_CLOEXEC) } != 0 {
-        return Err(io::Error::last_os_error());
-    }
-    SIGNAL_PIPE.store(fds[1], Ordering::Relaxed);
-    let read_end = fds[0];
-    for sig in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
-        // SAFETY: a zeroed sigaction with our handler, restart flag and an empty mask.
-        unsafe {
-            let mut action: libc::sigaction = std::mem::zeroed();
-            action.sa_sigaction = on_signal as extern "C" fn(libc::c_int) as usize;
-            action.sa_flags = libc::SA_RESTART;
-            libc::sigemptyset(&mut action.sa_mask);
-            if libc::sigaction(sig, &action, std::ptr::null_mut()) != 0 {
-                return Err(io::Error::last_os_error());
-            }
-        }
-    }
-    std::thread::Builder::new()
-        .name("docket-signals".into())
-        .spawn(move || {
-            let mut byte = 0u8;
-            loop {
-                // SAFETY: reads one byte into a local.
-                let n = unsafe { libc::read(read_end, (&mut byte as *mut u8).cast(), 1) };
-                if n == 1 {
-                    shutdown();
-                    // SAFETY: ends the process without running destructors that might wait on a window system.
-                    unsafe { libc::_exit(128 + i32::from(byte)) };
-                }
-                if n < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
-                    return;
-                }
-            }
-        })?;
-    Ok(())
+    process::on_termination(shutdown)
 }
 
-#[cfg(test)]
+// The stand-in daemon is a shell script.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

@@ -9,7 +9,8 @@ use std::path::Path;
 use tokio::net::UnixListener;
 
 fn current_uid() -> io::Result<u32> {
-    Ok(fs::metadata("/proc/self")?.uid())
+    // SAFETY: geteuid has no preconditions and cannot fail.
+    Ok(unsafe { libc::geteuid() })
 }
 
 /// Create `dir` with mode 0700 (and parents as needed). If it exists it must be

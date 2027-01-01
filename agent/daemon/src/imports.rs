@@ -15,6 +15,7 @@ use crate::kernel::embed::Embedder;
 use crate::kernel::gate::Gate;
 use crate::lines::{read_line, Line};
 use crate::worker::CancelToken;
+use docket_platform::process::{self, NewGroup};
 use docket_proto::import::{
     ImportFile, ImportFileState, ImportState, ImportStatus, MAX_IMPORT_FILES, MAX_IMPORT_PATH_BYTES,
 };
@@ -210,7 +211,7 @@ impl Imports {
         let mut cmd = Command::new(exe);
         cmd.args(args)
             .arg("--recover-only")
-            .process_group(0)
+            .new_group()
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -222,6 +223,9 @@ impl Imports {
             warn!(target: "docketd::import", "recovery could not start");
             return;
         };
+        if let Some(pid) = child.id() {
+            let _ = process::adopt_pid(pid);
+        }
         let Some(out) = child.stdout.take() else {
             return;
         };
@@ -450,7 +454,7 @@ impl Imports {
         cmd.args(args)
             .arg("--manifest")
             .arg(&manifest)
-            .process_group(0)
+            .new_group()
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -464,6 +468,9 @@ impl Imports {
             StartError::Spawn
         })?;
         let pid = child.id();
+        if let Some(pid) = pid {
+            let _ = process::adopt_pid(pid);
+        }
         if let Ok(mut g) = self.inner.lock() {
             if let Some(j) = g.jobs.get_mut(id) {
                 j.pid = pid;
@@ -471,7 +478,7 @@ impl Imports {
         }
         // A cancel that arrived before the process existed had nothing to signal.
         if self.cancel_requested(id) {
-            signal_group(pid, libc::SIGTERM);
+            signal_group(pid, false);
         }
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
@@ -509,9 +516,9 @@ impl Imports {
                             warn!(target: "docketd::import", "import reported nothing for too long; stopping it");
                             stalled = true;
                             this.mark_stalled(&id);
-                            signal_group(pid, libc::SIGTERM);
+                            signal_group(pid, false);
                             tokio::time::sleep(KILL_AFTER.min(Duration::from_secs(5))).await;
-                            signal_group(pid, libc::SIGKILL);
+                            signal_group(pid, true);
                             break;
                         }
                         Ok(Ok(Line::End)) | Ok(Err(_)) => break,
@@ -705,7 +712,7 @@ impl Imports {
             job.status.state = ImportState::Cancelling;
             job.pid
         };
-        signal_group(pid, libc::SIGTERM);
+        signal_group(pid, false);
         let this = self.clone();
         let id = id.to_string();
         tokio::spawn(async move {
@@ -715,7 +722,7 @@ impl Imports {
                 .lock()
                 .ok()
                 .and_then(|g| g.jobs.get(&id).and_then(|j| j.pid));
-            signal_group(pid, libc::SIGKILL);
+            signal_group(pid, true);
         });
         CancelOutcome::Accepted
     }
@@ -740,7 +747,7 @@ impl Imports {
                 return;
             }
             if t0.elapsed() >= grace {
-                signal_group(pid, libc::SIGKILL);
+                signal_group(pid, true);
                 return;
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -861,11 +868,12 @@ fn settle_unfinished(status: &mut ImportStatus, cancelled: bool) {
     }
 }
 
-fn signal_group(pid: Option<u32>, sig: i32) {
-    if let Some(pid) = pid.and_then(|p| i32::try_from(p).ok()).filter(|p| *p > 1) {
-        // SAFETY: kill(2) on a process group this module created.
-        unsafe {
-            libc::kill(-pid, sig);
+fn signal_group(pid: Option<u32>, force: bool) {
+    if let Some(pid) = pid.filter(|p| *p > 1) {
+        if force {
+            process::kill_group(pid);
+        } else {
+            process::terminate_group(pid);
         }
     }
 }
@@ -873,7 +881,6 @@ fn signal_group(pid: Option<u32>, sig: i32) {
 /// A private (0600) manifest in the temp directory; removed when the import ends.
 fn write_manifest(id: &str, paths: &[String]) -> std::io::Result<PathBuf> {
     use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
     static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -884,11 +891,11 @@ fn write_manifest(id: &str, paths: &[String]) -> std::io::Result<PathBuf> {
         "docketd-{id}-{}-{seq}-{nanos:x}.json",
         std::process::id()
     ));
-    let mut f = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&file)?;
+    let mut f = docket_platform::fsx::mode(
+        std::fs::OpenOptions::new().write(true).create_new(true),
+        0o600,
+    )
+    .open(&file)?;
     f.write_all(serde_json::json!({ "paths": paths }).to_string().as_bytes())?;
     Ok(file)
 }
@@ -920,6 +927,13 @@ mod tests {
                     Some(status) => {
                         let reply = format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\n\r\n");
                         let _ = stream.write_all(reply.as_bytes()).await;
+                        // Closing with part of the request unread resets the connection on Windows before the
+                        // answer is read: close this side only and read the rest.
+                        tokio::spawn(async move {
+                            let _ = stream.shutdown().await;
+                            let mut rest = [0; 4096];
+                            while stream.read(&mut rest).await.is_ok_and(|n| n > 0) {}
+                        });
                     }
                     None => held.push(stream),
                 }

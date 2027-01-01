@@ -4,7 +4,6 @@ beyond a loopback fake HTTP server."""
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import sqlite3
@@ -14,6 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from docket.core import platform as osx
 from docket.core.db.engine import get_session_factory
 from docket.core.writer_lock import LOCK_FILENAME
 from docket.operations import status as st
@@ -183,7 +183,7 @@ def test_interrupted_job_is_detected_with_free_writer_lock(lib):
     assert r["readiness"] == "partial"
     fd = os.open(lib.data_dir / LOCK_FILENAME, os.O_RDWR | os.O_CREAT)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        osx.lock(fd)
         live = report(lib)
         assert live["counts"]["job"]["interrupted"] is False and live["readiness"] == "indexing"
         assert st.writer_lock_state(lib.data_dir) == "held"

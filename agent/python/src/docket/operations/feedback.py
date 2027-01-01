@@ -10,9 +10,16 @@ from pathlib import Path
 import uuid
 
 import yaml
+from docket.core import platform as osx
 from docket.core.writer_lock import WriterLock
 from docket.core.privacy import redact_text
 from docket.eval.schema import GoldSet, Question
+
+
+def _read_at(fd: int, count: int, offset: int) -> bytes:
+    """`os.pread`, which Windows lacks. The file is opened for appending, so moving the position changes no write."""
+    os.lseek(fd, offset, os.SEEK_SET)
+    return os.read(fd, count)
 
 
 class FeedbackError(ValueError):
@@ -37,16 +44,17 @@ class FeedbackStore:
                     raise FeedbackError("The feedback folder must not be a symbolic link.")
                 folder.mkdir(mode=0o700, parents=True, exist_ok=True)
                 folder.chmod(0o700)
-                fd = os.open(self.path, os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+                fd = osx.open_nofollow(self.path, os.O_RDWR | os.O_APPEND | os.O_CREAT)
                 try:
-                    os.fchmod(fd, 0o600)
+                    if hasattr(os, "fchmod"):
+                        os.fchmod(fd, 0o600)
                     # Discard only an incomplete trailing event after a crash.
                     end = os.lseek(fd, 0, os.SEEK_END)
-                    if end and os.pread(fd, 1, end - 1) != b"\n":
+                    if end and _read_at(fd, 1, end - 1) != b"\n":
                         cursor = end
                         while cursor:
                             start = max(0, cursor - 65536)
-                            block = os.pread(fd, cursor - start, start)
+                            block = _read_at(fd, cursor - start, start)
                             newline = block.rfind(b"\n")
                             if newline >= 0:
                                 os.ftruncate(fd, start + newline + 1)
@@ -88,7 +96,7 @@ class FeedbackStore:
                 return 0
             temp = self.path.with_name(f".items-{uuid.uuid4().hex}.tmp")
             try:
-                with open(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
+                with open(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | osx.BINARY, 0o600), "wb") as out:
                     out.write(b"".join(line + b"\n" for line, item_id, _ in events if item_id not in gone))
                     out.flush()
                     os.fsync(out.fileno())

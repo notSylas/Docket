@@ -9,6 +9,7 @@ import pytest
 
 from sqlalchemy import select
 
+from tests import needs
 from docket.core.db.models import Chunk, EvidenceVersion, VersionStatus
 from docket.knowledge.sources import removal
 from docket.knowledge.sources.documents import list_documents
@@ -57,6 +58,7 @@ def bytes_holding(root: Path, word: str) -> list[str]:
     return [str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and word.encode() in p.read_bytes()]
 
 
+@needs.sandbox
 def test_removed_document_cannot_be_recovered_and_others_survive(ctx, tmp_path):
     folder, source_id = library(ctx, tmp_path)
     data = Path(ctx.settings.data_dir)
@@ -81,6 +83,7 @@ def test_a_rescan_does_not_bring_a_removed_folder_file_back(ctx, tmp_path):
     assert [d["name"] for d in list_documents(ctx.session_factory)["documents"]] == ["keep.txt"]
 
 
+@needs.sandbox
 @pytest.mark.parametrize("step", ["delete_structures", "_compact"])
 def test_an_interrupted_removal_never_serves_the_document_and_finishes_later(ctx, tmp_path, monkeypatch, step):
     library(ctx, tmp_path)
@@ -101,6 +104,7 @@ def test_an_interrupted_removal_never_serves_the_document_and_finishes_later(ctx
         assert {v.status for v in session.query(EvidenceVersion)} == {VersionStatus.READY}
 
 
+@needs.sandbox
 def test_imported_copy_is_deleted_and_the_original_is_not(ctx, tmp_path):
     from docket.documents.ingestion.importer import MANAGED_DIRNAME, run_import
 
@@ -141,6 +145,7 @@ def test_unknown_and_malformed_ids_change_nothing(ctx, tmp_path):
     assert len(list_documents(ctx.session_factory)["documents"]) == 2
 
 
+@needs.sandbox
 def test_removal_destroys_feedback_that_quoted_the_document(ctx, tmp_path):
     """SAF-31: saved questions and answers kept the removed document's content."""
     from docket.operations.feedback import FeedbackStore

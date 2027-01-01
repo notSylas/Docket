@@ -245,7 +245,7 @@ impl SimMail {
         std::fs::create_dir_all(&self.dir)?;
         let tmp = self.dir.join("outbox.tmp");
         std::fs::write(&tmp, serde_json::to_vec_pretty(o)?)?;
-        std::fs::File::open(&tmp)?.sync_all()?;
+        docket_platform::fsx::sync_file(&tmp)?;
         std::fs::rename(tmp, self.dir.join("outbox.json"))
     }
 

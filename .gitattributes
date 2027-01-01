@@ -1,0 +1,14 @@
+# Text is stored and checked out with LF on every system: a Windows clone must not change scripts or hashed files.
+* text=auto eol=lf
+
+# Fixtures are compared byte for byte, and some recorded CSV files use CRLF on purpose.
+agent/python/tests/fixtures/** -text
+scripts/alpha/sample-docs/** -text
+
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.png binary
+*.ico binary
+*.woff2 binary

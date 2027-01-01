@@ -1,7 +1,6 @@
 """Read-only operational checks. The only HTTP operation is local GET /api/tags."""
 from contextlib import closing
 from dataclasses import dataclass
-import fcntl
 import ipaddress
 import json
 import os
@@ -15,6 +14,7 @@ import urllib.request
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from docket.core import platform as osx
 from docket.core.writer_lock import LOCK_FILENAME
 from docket.knowledge.index.manifest import SCHEMA_VERSION, read_manifest
 from docket.inference.providers.health import _installed_names, _normalize
@@ -73,9 +73,9 @@ def lock_check(root: Path) -> Check:
         return Check("Writer lock", "OK", "No library writer is active.")
     fd = None
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        fd = osx.open_nofollow(path, os.O_RDONLY)
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            osx.lock(fd, blocking=False)
         except BlockingIOError:
             try:
                 owner = json.loads(os.read(fd, 4096))
@@ -86,7 +86,7 @@ def lock_check(root: Path) -> Check:
             except (ValueError, KeyError, IndexError, TypeError):
                 detail = "Another Docket process is updating the library."
             return Check("Writer lock", "WARN", detail, "Wait for that update to finish; reading documents is still available.")
-        fcntl.flock(fd, fcntl.LOCK_UN)
+        osx.unlock(fd)
         return Check("Writer lock", "OK", "No library writer is active; stale owner text is harmless.")
     except OSError:
         return Check("Writer lock", "BLOCK", "The library lock cannot be inspected.", "Check data-folder ownership and lock-file permissions.")

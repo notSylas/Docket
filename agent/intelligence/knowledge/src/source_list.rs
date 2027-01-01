@@ -40,10 +40,10 @@ fn writer_lock(data_dir: &Path) -> &'static str {
         _ => return "unknown",
     }
     match std::fs::File::open(&path) {
-        Ok(file) => match file.try_lock_shared() {
-            Ok(()) => "free",
-            Err(std::fs::TryLockError::WouldBlock) => "held",
-            Err(std::fs::TryLockError::Error(_)) => "unknown",
+        Ok(file) => match docket_platform::lock::try_shared(&file) {
+            Ok(true) => "free",
+            Ok(false) => "held",
+            Err(_) => "unknown",
         },
         Err(_) => "unknown",
     }
