@@ -256,7 +256,9 @@ pub fn default_socket_path() -> Result<PathBuf, String> {
     };
     let dir = std::env::var_os(variable)
         .filter(|v| !v.is_empty())
-        .ok_or(format!("{variable} is not set; set DOCKET_SOCKET to choose a socket path"))?;
+        .ok_or(format!(
+            "{variable} is not set; set DOCKET_SOCKET to choose a socket path"
+        ))?;
     let mut path = PathBuf::from(dir);
     path.extend(below);
     Ok(path.join("docketd.sock"))

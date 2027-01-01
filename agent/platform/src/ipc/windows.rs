@@ -134,6 +134,14 @@ impl Stream {
         Self::connect_named(Path::new(&pipe_name(path.as_ref())))
     }
 
+    /// The process that created this end's pipe.
+    pub(crate) fn server_pid(&self) -> io::Result<u32> {
+        let mut pid = 0;
+        // SAFETY: a connected pipe handle and a local out-value.
+        check(unsafe { GetNamedPipeServerProcessId(self.shared.pipe.0, &mut pid) })?;
+        Ok(pid)
+    }
+
     pub(crate) fn connect_named(name: &Path) -> io::Result<Self> {
         let wide_name = wide(name);
         for _ in 0..50 {

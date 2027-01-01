@@ -161,3 +161,18 @@ fn the_machine_can_be_asked() {
     sys::random(&mut b).unwrap();
     assert_ne!(a, b);
 }
+
+#[test]
+fn an_opened_file_is_the_one_named() {
+    let dir = scratch("same-path");
+    let real = fs::canonicalize(&dir).unwrap();
+    let file = real.join("a.txt");
+    fs::write(&file, b"x").unwrap();
+    // The spelling a program is given need not be the canonical one.
+    let plain = std::path::PathBuf::from(file.to_string_lossy().trim_start_matches(r"\\?\"));
+    let opened = fs::File::open(&plain).unwrap();
+    let at = fsx::path_of(&opened).unwrap();
+    assert!(fsx::same_path(&at, &plain), "{at:?} {plain:?}");
+    assert!(fsx::same_path(&at, &file), "{at:?} {file:?}");
+    assert!(!fsx::same_path(&at, &real.join("b.txt")));
+}

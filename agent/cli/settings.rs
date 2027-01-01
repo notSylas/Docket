@@ -9,8 +9,9 @@ fn quoted(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
-fn lines(settings: &Value) -> Result<String, String> {
-    let mut out = String::new();
+/// The settings as environment variables.
+fn variables(settings: &Value) -> Result<Vec<(String, String)>, String> {
+    let mut out = Vec::new();
     for (key, value) in settings
         .as_object()
         .ok_or("the settings file is not an object")?
@@ -25,18 +26,29 @@ fn lines(settings: &Value) -> Result<String, String> {
         let value = value
             .as_str()
             .map_or_else(|| value.to_string(), str::to_owned);
-        out += &format!(
-            "export DOCKET_{}={}\n",
-            key.to_ascii_uppercase(),
-            quoted(&value)
-        );
+        out.push((format!("DOCKET_{}", key.to_ascii_uppercase()), value));
     }
     Ok(out)
 }
 
-pub fn exports(file: &str) -> Result<String, String> {
+fn lines(settings: &Value) -> Result<String, String> {
+    Ok(variables(settings)?
+        .into_iter()
+        .map(|(name, value)| format!("export {name}={}\n", quoted(&value)))
+        .collect())
+}
+
+fn read(file: &str) -> Result<Value, String> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
-    lines(&serde_json::from_str(&text).map_err(|e| format!("{file}: {e}"))?)
+    serde_json::from_str(&text).map_err(|e| format!("{file}: {e}"))
+}
+
+pub fn environment(file: &str) -> Result<Vec<(String, String)>, String> {
+    variables(&read(file)?)
+}
+
+pub fn exports(file: &str) -> Result<String, String> {
+    lines(&read(file)?)
 }
 
 #[cfg(test)]

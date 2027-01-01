@@ -142,12 +142,12 @@ impl Config {
             None => (default_socket_path()?, true),
         };
         let cmd = std::env::var("DOCKET_WORKER_CMD").unwrap_or_else(|_| "docket worker".into());
-        let worker_cmd: Vec<String> = cmd.split_whitespace().map(String::from).collect();
+        let worker_cmd = docket_proto::split_command(&cmd);
         if worker_cmd.is_empty() {
             return Err("DOCKET_WORKER_CMD is empty".into());
         }
         let import_cmd: Vec<String> = match std::env::var("DOCKET_IMPORT_CMD") {
-            Ok(c) => c.split_whitespace().map(String::from).collect(),
+            Ok(c) => docket_proto::split_command(&c),
             Err(_) => {
                 let mut c = worker_cmd.clone();
                 match c.last_mut() {
@@ -228,15 +228,18 @@ fn check_isolated(var: impl Fn(&str) -> Option<String>) -> Result<(), String> {
     }
     named.extend(var("DOCKET_IMPORT_CMD").map(|v| ("DOCKET_IMPORT_CMD", v)));
     for (name, value) in named {
+        let words = match name.ends_with("_CMD") {
+            true => docket_proto::split_command(&value),
+            false => vec![value.clone()],
+        };
         if name.ends_with("_CMD")
-            && value
-                .split_whitespace()
-                .next()
-                .is_some_and(|program| matches!(program, "docket" | "docketd"))
+            && words
+                .first()
+                .is_some_and(|program| matches!(program.as_str(), "docket" | "docketd"))
         {
             return refuse(format!("{name} would run whatever `docket` is on PATH"));
         }
-        for word in value.split_whitespace() {
+        for word in &words {
             let installed = home.as_deref().is_some_and(|home| {
                 let path = std::fs::canonicalize(word).unwrap_or_else(|_| PathBuf::from(word));
                 INSTALLED.iter().any(|dir| {

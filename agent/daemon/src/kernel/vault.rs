@@ -72,7 +72,7 @@ impl Vault {
             }
             return Ok(Self::default());
         };
-        let mut words = cmd.split_whitespace();
+        let mut words = docket_proto::split_command(cmd).into_iter();
         let program = words
             .next()
             .ok_or_else(|| bad("the key command is empty"))?;

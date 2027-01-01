@@ -260,6 +260,19 @@ pub fn path_of(file: &File) -> io::Result<std::path::PathBuf> {
     }
 }
 
+/// Whether two absolute paths name the same place. Windows and macOS file names ignore case, and Windows reports an
+/// open file with a `\\?\` prefix that the name it was opened by may not carry.
+pub fn same_path(left: &Path, right: &Path) -> bool {
+    if !cfg!(any(windows, target_os = "macos")) {
+        return left == right;
+    }
+    let spelled = |path: &Path| {
+        let text = path.to_string_lossy().replace('\\', "/").to_lowercase();
+        text.strip_prefix("//?/").unwrap_or(&text).to_string()
+    };
+    spelled(left) == spelled(right)
+}
+
 /// Rename `from` to `to` only if nothing is called `to`.
 pub fn rename_noreplace(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(target_os = "linux")]

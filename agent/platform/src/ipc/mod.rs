@@ -53,3 +53,46 @@ pub fn adopt_channel() -> Option<Stream> {
         Stream::connect_named(std::path::Path::new(&value)).ok()
     }
 }
+
+/// The process serving at `path`, asked of the system on a live connection, so a reused number is never returned.
+pub fn server_pid(path: &std::path::Path) -> Option<u32> {
+    let stream = Stream::connect(path).ok()?;
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd;
+        let mut peer: libc::ucred = unsafe { std::mem::zeroed() };
+        let mut size = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+        // SAFETY: a connected socket and an out-value of the stated size.
+        let done = unsafe {
+            libc::getsockopt(
+                stream.as_raw_fd(),
+                libc::SOL_SOCKET,
+                libc::SO_PEERCRED,
+                (&mut peer as *mut libc::ucred).cast(),
+                &mut size,
+            )
+        };
+        (done == 0 && peer.pid > 0).then_some(peer.pid as u32)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::fd::AsRawFd;
+        let mut pid: libc::pid_t = 0;
+        let mut size = std::mem::size_of::<libc::pid_t>() as libc::socklen_t;
+        // SAFETY: as above. Level 0 is SOL_LOCAL.
+        let done = unsafe {
+            libc::getsockopt(
+                stream.as_raw_fd(),
+                0,
+                libc::LOCAL_PEERPID,
+                (&mut pid as *mut libc::pid_t).cast(),
+                &mut size,
+            )
+        };
+        (done == 0 && pid > 0).then_some(pid as u32)
+    }
+    #[cfg(windows)]
+    {
+        stream.server_pid().ok()
+    }
+}

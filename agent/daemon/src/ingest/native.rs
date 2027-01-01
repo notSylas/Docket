@@ -207,7 +207,7 @@ fn read_source(resolved: &Path, max: u64) -> io::Result<(std::fs::Metadata, Vec<
     if !meta.is_file() {
         return Err(refused("not a regular file"));
     }
-    if fsx::path_of(&file)? != resolved {
+    if !fsx::same_path(&fsx::path_of(&file)?, resolved) {
         return Err(refused("the path changed"));
     }
     let limit = if max == 0 { u64::MAX } else { max };
