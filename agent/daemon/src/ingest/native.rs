@@ -7,8 +7,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use docket_platform::fsx::{self, NoFollow, Private};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -204,14 +203,14 @@ const RELOCK: Duration = Duration::from_secs(120);
 fn read_source(resolved: &Path, max: u64) -> io::Result<(std::fs::Metadata, Vec<u8>)> {
     let file = OpenOptions::new()
         .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .nofollow()
         .open(resolved)?;
     let meta = file.metadata()?;
     let refused = |why: &'static str| io::Error::new(io::ErrorKind::InvalidData, why);
     if !meta.is_file() {
         return Err(refused("not a regular file"));
     }
-    if std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))? != resolved {
+    if fsx::path_of(&file)? != resolved {
         return Err(refused("the path changed"));
     }
     let limit = if max == 0 { u64::MAX } else { max };
@@ -331,20 +330,15 @@ fn private_new(path: &Path) -> io::Result<std::fs::File> {
     OpenOptions::new()
         .write(true)
         .create_new(true)
-        .mode(0o600)
-        .custom_flags(libc::O_NOFOLLOW)
+        .private_mode(0o600)
+        .nofollow()
         .open(path)
 }
 
 /// Make the bytes of `temporary` appear at `target` without ever replacing anything.
 fn publish(temporary: &Path, target: &Path) -> io::Result<()> {
     match std::fs::hard_link(temporary, target) {
-        Err(e)
-            if matches!(
-                e.raw_os_error(),
-                Some(libc::EPERM | libc::EOPNOTSUPP | libc::EMLINK | libc::EXDEV)
-            ) =>
-        {
+        Err(e) if fsx::hard_link_unsupported(&e) => {
             let bytes = std::fs::read(temporary)?;
             let mut out = private_new(target)?;
             out.write_all(&bytes).inspect_err(|_| {
@@ -376,7 +370,7 @@ fn copy_into(
             _ => CopyError::Io(e),
         })?;
         out.write_all(&bytes)?;
-        let stamp = |m: &std::fs::Metadata| (m.len(), m.mtime(), m.mtime_nsec());
+        let stamp = |m: &std::fs::Metadata| (m.len(), m.modified().ok());
         if stamp(&before) != stamp(&source.symlink_metadata()?)
             || bytes.len() as u64 != before.len()
         {
@@ -759,7 +753,7 @@ fn import_files(
     let folder = data_dir.join(MANAGED_DIR);
     std::fs::DirBuilder::new()
         .recursive(true)
-        .mode(0o700)
+        .private_mode(0o700)
         .create(&folder)
         .map_err(|_| Unsure("folder"))?;
     let _import = match locks::import_lock(&folder) {
@@ -811,7 +805,7 @@ fn import_files(
             Err(error) => {
                 let (code, text) = match error {
                     CopyError::Io(e)
-                        if matches!(e.raw_os_error(), Some(libc::ENOSPC | libc::EDQUOT)) =>
+                        if matches!(e.kind(), io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded) =>
                     {
                         ("no_space", message("no_space"))
                     }

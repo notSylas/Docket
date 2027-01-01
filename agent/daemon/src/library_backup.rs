@@ -5,11 +5,12 @@
 //! The library is always named with `--data`: there is no default, so nothing is opened that was not asked for.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::ffi::{CString, OsStr};
+use std::ffi::OsStr;
+#[cfg(target_os = "linux")]
+use std::os::unix::ffi::OsStrExt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+use docket_platform::fsx::{self, NoFollow, Private};
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -217,7 +218,7 @@ fn pipe(
 fn open_nofollow(path: &Path) -> io::Result<File> {
     OpenOptions::new()
         .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .nofollow()
         .open(path)
 }
 
@@ -228,7 +229,7 @@ fn hash(path: &Path) -> io::Result<(u64, String)> {
 fn private_dirs(path: &Path) -> io::Result<()> {
     fs::DirBuilder::new()
         .recursive(true)
-        .mode(0o700)
+        .private_mode(0o700)
         .create(path)
 }
 
@@ -245,7 +246,7 @@ fn copy_hashed(source: &Path, target: &Path) -> io::Result<(u64, String)> {
 }
 
 fn chmod(path: &Path, mode: u32) -> io::Result<()> {
-    fs::set_permissions(path, fs::Permissions::from_mode(mode))
+    fsx::set_mode(path, mode)
 }
 
 /// Owner-only permissions on everything private in a snapshot or a restored library.
@@ -542,7 +543,7 @@ fn new_folder(parent: &Path, prefix: &str) -> Result<PathBuf> {
         .fill(&mut bytes)
         .map_err(|_| Failure(WRITE_FAILED.into()))?;
     let path = parent.join(format!("{prefix}{}", hex(&bytes)));
-    fs::DirBuilder::new().mode(0o700).create(&path)?;
+    fs::DirBuilder::new().private_mode(0o700).create(&path)?;
     Ok(path)
 }
 
@@ -871,7 +872,7 @@ pub fn backup(
     )?;
     file.sync_all()?;
     sync_tree(&payload)?;
-    rename(&payload, &target, libc::RENAME_NOREPLACE)?;
+    rename(&payload, &target, Publish::New)?;
     sync_directory(&parent)?;
     Ok(target)
 }
@@ -939,33 +940,30 @@ fn read_snapshot(source: &Path, staging: &Path) -> Result<Value> {
     Ok(manifest)
 }
 
-/// Linux `renameat2`: with `RENAME_EXCHANGE` neither library path ever disappears.
-fn rename(left: &Path, right: &Path, flags: libc::c_uint) -> Result<()> {
-    let text =
-        |p: &Path| CString::new(p.as_os_str().as_bytes()).map_err(|_| Failure("path".into()));
-    let (left, right) = (text(left)?, text(right)?);
-    // SAFETY: both strings are NUL-terminated and outlive the call.
-    let done = unsafe {
-        libc::renameat2(
-            libc::AT_FDCWD,
-            left.as_ptr(),
-            libc::AT_FDCWD,
-            right.as_ptr(),
-            flags,
-        )
+#[derive(Clone, Copy)]
+enum Publish {
+    /// Only if nothing has the name.
+    New,
+    /// Swap two folders in one step, so neither library path ever disappears. Not available on Windows, where a restore
+    /// over an existing library is therefore refused.
+    Exchange,
+}
+
+fn rename(left: &Path, right: &Path, how: Publish) -> Result<()> {
+    let done = match how {
+        Publish::New => fsx::rename_noreplace(left, right),
+        Publish::Exchange => fsx::rename_exchange(left, right),
     };
-    if done == 0 {
-        return Ok(());
-    }
-    let error = io::Error::last_os_error();
-    match error.raw_os_error() {
-        Some(libc::ENOSYS | libc::EINVAL | libc::ENOTSUP) => {
+    match done {
+        Ok(()) => Ok(()),
+        Err(e) if matches!(e.kind(), io::ErrorKind::Unsupported | io::ErrorKind::InvalidInput) => {
             fail("This filesystem does not support safe directory restore.")
         }
-        _ => Err(error.into()),
+        Err(e) => Err(e.into()),
     }
 }
 
+#[cfg(target_os = "linux")]
 /// The library used when `DOCKET_DATA_DIR` is not set (`core.config.default_data_dir`).
 fn default_data_dir(var: impl Fn(&str) -> Option<PathBuf>) -> PathBuf {
     let home = var("HOME").unwrap_or_default();
@@ -977,7 +975,18 @@ fn default_data_dir(var: impl Fn(&str) -> Option<PathBuf>) -> PathBuf {
         .unwrap_or_else(|| home.join(".local/share/docket"))
 }
 
+/// Systems without `/proc` cannot say which library a running service holds, so any service answering on the usual
+/// socket stops a restore.
+#[cfg(not(target_os = "linux"))]
+fn service_using(_root: &Path) -> Option<u32> {
+    let socket = std::env::var_os("DOCKET_SOCKET")
+        .map(PathBuf::from)
+        .or_else(|| docket_proto::client::default_socket_path().ok())?;
+    docket_platform::ipc::answers(&socket).then_some(0)
+}
+
 /// Process id of a running Docket service on this library.
+#[cfg(target_os = "linux")]
 fn service_using(root: &Path) -> Option<u32> {
     for entry in fs::read_dir("/proc").ok()?.flatten() {
         let Some(pid) = entry
@@ -1048,7 +1057,7 @@ fn carry_over(root: &Path, staging: &Path, covered: &HashSet<&str>) -> Result<Ve
             if meta.is_dir() {
                 if !target.exists() {
                     fs::DirBuilder::new()
-                        .mode(meta.mode() & 0o7777 | 0o700)
+                        .private_mode(fsx::unix_mode(&meta) & 0o7777 | 0o700)
                         .create(&target)?;
                 }
                 stack.push(path);
@@ -1059,7 +1068,7 @@ fn carry_over(root: &Path, staging: &Path, covered: &HashSet<&str>) -> Result<Ve
                 continue;
             }
             if meta.file_type().is_symlink() {
-                std::os::unix::fs::symlink(fs::read_link(&path)?, &target)?;
+                fsx::symlink(&fs::read_link(&path)?, &target)?;
             } else if meta.is_file() {
                 fs::copy(&path, &target)?;
                 // Writable for the time it takes to keep the original's modification time.
@@ -1214,13 +1223,13 @@ pub fn restore(data_dir: &Path, source: &Path, force: bool) -> Result<Restored> 
     // Waiting writers may already hold this inode open; linking it keeps them all on the same lock.
     fs::hard_link(root.join(LOCK_FILENAME), folder.join(LOCK_FILENAME))?;
     sync_tree(&folder)?;
-    rename(&root, &folder, libc::RENAME_EXCHANGE)?;
+    rename(&root, &folder, Publish::Exchange)?;
     // From here `folder` is the previous library and is never removed.
     staging.0 = None;
     let checked =
         check_library(&root, &index, revision, &proven).and_then(|_| Ok(sync_directory(parent)?));
     if let Err(error) = checked {
-        rename(&root, &folder, libc::RENAME_EXCHANGE)?;
+        rename(&root, &folder, Publish::Exchange)?;
         staging.0 = Some(folder);
         sync_directory(parent)?;
         return Err(error);

@@ -2,10 +2,10 @@
 //! `imports/.import.lock` (one importer at a time) and `library-writer.lock` (one writer per data directory,
 //! `core/writer_lock.py`). Both files are permanent; closing the descriptor releases the lock.
 
+use docket_platform::fsx::{self, Private};
+use docket_platform::lock;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -27,18 +27,6 @@ impl From<io::Error> for LockError {
     }
 }
 
-fn try_lock(file: &File) -> io::Result<bool> {
-    // SAFETY: flock(2) on a descriptor this process owns.
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
-        return Ok(true);
-    }
-    let error = io::Error::last_os_error();
-    match error.kind() {
-        io::ErrorKind::WouldBlock => Ok(false),
-        _ => Err(error),
-    }
-}
-
 /// Held until dropped.
 #[derive(Debug)]
 pub struct ImportLock {
@@ -47,15 +35,9 @@ pub struct ImportLock {
 
 /// Never waits: a running import means there is nothing to do.
 pub fn import_lock(folder: &Path) -> Result<ImportLock, LockError> {
-    let file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .mode(0o600)
-        .custom_flags(libc::O_NOFOLLOW)
+    let file = fsx::no_follow(OpenOptions::new().read(true).write(true).create(true).truncate(false).private_mode(0o600))
         .open(folder.join(IMPORT_LOCK))?;
-    if !try_lock(&file)? {
+    if !lock::try_exclusive(&file)? {
         return Err(LockError::Busy);
     }
     Ok(ImportLock { _file: file })
@@ -73,8 +55,9 @@ impl Drop for WriterLock {
     }
 }
 
-fn identity(directory: &Path) -> io::Result<(u64, u64)> {
-    std::fs::metadata(directory).map(|m| (m.dev(), m.ino()))
+/// Of the folder itself: callers pass a canonical path.
+fn identity(directory: &Path) -> io::Result<fsx::FileId> {
+    fsx::path_identity(directory)
 }
 
 /// Wait at most `timeout` to become the library's one writer. `operation` is what another window shows.
@@ -90,10 +73,10 @@ pub fn writer_lock(
         .write(true)
         .create(true)
         .truncate(false)
-        .mode(0o600)
+        .private_mode(0o600)
         .open(directory.join(WRITER_LOCK))?;
     let deadline = Instant::now() + timeout;
-    while !try_lock(&file)? {
+    while !lock::try_exclusive(&file)? {
         if Instant::now() >= deadline {
             return Err(LockError::Busy);
         }

@@ -1088,20 +1088,14 @@ fn walk(part: &Value, out: &mut Parts, depth: usize) {
 }
 
 fn local_date(ms: i64) -> String {
-    let secs = (ms / 1000) as libc::time_t;
-    // SAFETY: localtime_r writes only into the zeroed struct passed to it.
-    let tm = unsafe {
-        let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&secs, &mut tm);
-        tm
-    };
+    let t = docket_platform::time::local(ms / 1000);
     format!(
         "{:04}-{:02}-{:02}T{:02}:{:02}",
-        tm.tm_year + 1900,
-        tm.tm_mon + 1,
-        tm.tm_mday,
-        tm.tm_hour,
-        tm.tm_min
+        t.year,
+        t.month,
+        t.day,
+        t.hour,
+        t.minute
     )
 }
 

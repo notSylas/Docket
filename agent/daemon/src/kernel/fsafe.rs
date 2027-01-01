@@ -1,11 +1,17 @@
 //! Files under one held directory, and nothing else. Every path is resolved by the kernel relative to that descriptor
 //! with `openat2`, which refuses to leave it, to follow any link or to cross a mount; every decision is then made on the
 //! descriptor that was opened, never on the path again. Without `openat2` nothing is opened at all.
+// Most of this module is the Linux implementation.
+#![cfg_attr(not(target_os = "linux"), allow(dead_code, unused_imports))]
 
+#[cfg(target_os = "linux")]
 use std::ffi::{CStr, CString};
 use std::fs::File;
+#[cfg(target_os = "linux")]
 use std::io::{Read, Write};
+#[cfg(target_os = "linux")]
 use std::os::fd::{AsRawFd, FromRawFd};
+#[cfg(target_os = "linux")]
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
@@ -24,6 +30,7 @@ const MAX_NAME: usize = 120;
 /// Our own half-written files. Hidden, so no tool ever lists or opens one.
 const TEMP: &str = ".docket-tmp-";
 
+#[cfg(target_os = "linux")]
 #[repr(C)]
 struct OpenHow {
     flags: u64,
@@ -56,6 +63,7 @@ impl Fs {
         }
     }
 
+    #[cfg(target_os = "linux")]
     fn last() -> Fs {
         let e = std::io::Error::last_os_error();
         match e.raw_os_error() {
@@ -164,10 +172,12 @@ pub fn sha256(bytes: &[u8]) -> String {
         .collect()
 }
 
+#[cfg(target_os = "linux")]
 fn cstr(s: &str) -> Result<CString, Fs> {
     CString::new(s).map_err(|_| Fs::Refused("that is not a path inside the workspace"))
 }
 
+#[cfg(target_os = "linux")]
 /// A regular file with one name, within the size limit.
 fn plain_file(f: &File) -> Result<std::fs::Metadata, Fs> {
     let m = f.metadata().map_err(|e| Fs::Io(e.kind().to_string()))?;
@@ -185,10 +195,12 @@ fn plain_file(f: &File) -> Result<std::fs::Metadata, Fs> {
     Ok(m)
 }
 
+#[cfg(target_os = "linux")]
 pub struct Root {
     fd: File,
 }
 
+#[cfg(target_os = "linux")]
 impl Root {
     pub fn open(path: &Path) -> Result<Root, Fs> {
         let c = CString::new(path.as_os_str().as_encoded_bytes())
@@ -540,7 +552,40 @@ impl Root {
     }
 }
 
-#[cfg(test)]
+/// Resolving a path beneath a folder without being led out of it needs the kernel's help, which only Linux gives here. On
+/// other systems there are no file tools: nothing is opened.
+#[cfg(not(target_os = "linux"))]
+pub struct Root;
+
+#[cfg(not(target_os = "linux"))]
+impl Root {
+    pub fn open(_path: &Path) -> Result<Root, Fs> {
+        Err(Fs::Unsupported)
+    }
+    pub fn read(&self, _rel: &str) -> Result<(Vec<u8>, Version), Fs> {
+        Err(Fs::Unsupported)
+    }
+    pub fn exists(&self, _rel: &str) -> Result<bool, Fs> {
+        Err(Fs::Unsupported)
+    }
+    pub fn stat(&self, _rel: &str) -> Result<Entry, Fs> {
+        Err(Fs::Unsupported)
+    }
+    pub fn walk(&self, _under: &str, _deep: bool) -> Result<Listing, Fs> {
+        Err(Fs::Unsupported)
+    }
+    pub fn create(&self, _rel: &str, _bytes: &[u8], _tag: &str) -> Result<(), Fs> {
+        Err(Fs::Unsupported)
+    }
+    pub fn rename(&self, _from: &str, _to: &str) -> Result<(), Fs> {
+        Err(Fs::Unsupported)
+    }
+    pub fn replace(&self, _rel: &str, _expected: &Version, _bytes: &[u8], _tag: &str) -> Result<(), Fs> {
+        Err(Fs::Unsupported)
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
 

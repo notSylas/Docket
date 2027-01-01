@@ -297,3 +297,17 @@ mod termination {
         Ok(())
     }
 }
+
+/// [`new_group`] for the async runtime's commands, so it can sit in a builder chain.
+#[cfg(feature = "tokio")]
+pub trait NewGroup {
+    fn new_group(&mut self) -> &mut Self;
+}
+
+#[cfg(feature = "tokio")]
+impl NewGroup for tokio::process::Command {
+    fn new_group(&mut self) -> &mut Self {
+        new_group(self.as_std_mut());
+        self
+    }
+}

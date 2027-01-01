@@ -8,7 +8,7 @@ use axum::http::HeaderMap;
 use ring::rand::{SecureRandom, SystemRandom};
 use std::collections::BTreeMap;
 use std::io::Write;
-use std::os::unix::fs::OpenOptionsExt;
+use docket_platform::fsx::Private;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
@@ -68,7 +68,7 @@ impl Sessions {
                 .write(true)
                 .create(true)
                 .truncate(true)
-                .mode(0o600)
+                .private_mode(0o600)
                 .open(&temp)?;
             f.write_all(&serde_json::to_vec(&*held)?)?;
             f.sync_all()?;

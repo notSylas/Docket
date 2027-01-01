@@ -10,7 +10,7 @@ publish.workspace = true
 tokio = ["dep:tokio"]
 
 [dependencies]
-tokio = { version = "1.54.1", features = ["net", "io-util", "time"], optional = true }
+tokio = { version = "1.54.1", features = ["net", "io-util", "time", "process"], optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"

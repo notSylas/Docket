@@ -122,7 +122,7 @@ impl Net {
 
     /// Every request that can leave the machine is written here before it is made. No log, no request.
     pub fn record(&self, purpose: &str, destination: &str, sent: &str) -> Result<(), Blocked> {
-        use std::os::unix::fs::OpenOptionsExt;
+        use docket_platform::fsx::Private;
         // Queries and addresses carry the person's words, and this file outlives the conversation they came from.
         let mut line = serde_json::json!({"time": now(), "purpose": purpose, "destination": destination, "sent_chars": sent.chars().count()});
         if self.log_content {
@@ -138,7 +138,7 @@ impl Net {
             let mut f = std::fs::OpenOptions::new()
                 .create(true)
                 .append(true)
-                .mode(0o600)
+                .private_mode(0o600)
                 .open(&self.audit)?;
             f.write_all(format!("{line}\n").as_bytes())
         };

@@ -14,15 +14,12 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::os::fd::AsRawFd;
-use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 /// The descriptor the approval window finds its channel on.
-const CHANNEL_FD: i32 = 3;
 
 pub struct Approver {
     command: PathBuf,
@@ -41,8 +38,12 @@ struct Request {
 
 /// Other processes of this user may not attach to this one or open its descriptors.
 pub fn undumpable() {
+    // Linux only. macOS relies on the signed app's hardened runtime; Windows has no equivalent against the same user.
+    #[cfg(target_os = "linux")]
     // SAFETY: a process-wide flag; no memory is involved.
-    unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) };
+    unsafe {
+        libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0)
+    };
 }
 
 impl Approver {
@@ -61,35 +62,22 @@ impl Approver {
             return Ok(());
         }
         let started = (|| {
-            let (ours, theirs) = std::os::unix::net::UnixStream::pair()?;
             let mut command = std::process::Command::new(&self.command);
-            command
-                .env("DOCKET_APPROVAL_FD", CHANNEL_FD.to_string())
-                .env_remove("DOCKET_KERNEL_APPROVER");
-            let fd = theirs.as_raw_fd();
-            // SAFETY: only async-signal-safe calls between fork and exec; dup2 clears close-on-exec on the copy.
-            unsafe {
-                command.pre_exec(move || {
-                    if fd == CHANNEL_FD {
-                        libc::fcntl(fd, libc::F_SETFD, 0);
-                    } else if libc::dup2(fd, CHANNEL_FD) < 0 {
-                        return Err(std::io::Error::last_os_error());
-                    }
-                    Ok(())
-                });
-            }
+            command.env_remove("DOCKET_KERNEL_APPROVER");
+            let pending = docket_platform::ipc::child_channel(&mut command)?;
             let mut child = command.spawn()?;
-            ours.set_nonblocking(true)?;
-            Ok::<_, std::io::Error>((
-                tokio::net::UnixStream::from_std(ours)?,
-                std::thread::spawn(move || child.wait()),
-            ))
+            let pid = child.id();
+            Ok::<_, std::io::Error>((pending, pid, std::thread::spawn(move || child.wait())))
         })();
-        let (stream, _child) = started.inspect_err(|_| self.open.store(false, Ordering::SeqCst))?;
+        let (pending, pid, _child) = started.inspect_err(|_| self.open.store(false, Ordering::SeqCst))?;
         let channel = self.channels.fetch_add(1, Ordering::SeqCst) + 1;
         let me = self.clone();
         tokio::spawn(async move {
-            let (read, mut write) = stream.into_split();
+            let Ok(stream) = pending.connect(pid).await else {
+                me.open.store(false, Ordering::SeqCst);
+                return;
+            };
+            let (read, mut write) = tokio::io::split(stream);
             let mut lines = BufReader::new(read).lines();
             while let Ok(Some(line)) = lines.next_line().await {
                 let reply = match serde_json::from_str::<Request>(&line) {

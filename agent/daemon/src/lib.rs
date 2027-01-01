@@ -16,6 +16,10 @@ mod lines;
 pub mod models_api;
 pub mod provider_env;
 pub mod query;
+#[cfg(unix)]
+pub mod socket;
+#[cfg(windows)]
+#[path = "socket_windows.rs"]
 pub mod socket;
 pub mod tasks;
 pub mod worker;

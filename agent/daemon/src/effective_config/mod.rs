@@ -523,13 +523,14 @@ fn resolve(v: &Values, env: &Env) -> Result<Provider, String> {
 
 /// Whether the token file is readable by group or others.
 fn loose(path: &str, env: &Env) -> bool {
-    use std::os::unix::fs::PermissionsExt;
+    // Without permission bits (Windows) the folder's access list protects the file.
     let path = match path.strip_prefix("~/") {
         Some(rest) => Path::new(get(env, "HOME")).join(rest),
         None => PathBuf::from(path),
     };
     !path.as_os_str().is_empty()
-        && std::fs::metadata(path).is_ok_and(|m| m.permissions().mode() & 0o077 != 0)
+        && cfg!(unix)
+        && std::fs::metadata(path).is_ok_and(|m| docket_platform::fsx::unix_mode(&m) & 0o077 != 0)
 }
 
 // --- the report ------------------------------------------------------------------------------------------------------

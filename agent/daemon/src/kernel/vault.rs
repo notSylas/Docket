@@ -7,7 +7,7 @@
 use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM, NONCE_LEN};
 use ring::rand::{SecureRandom, SystemRandom};
 use std::io::{Error, ErrorKind, Write};
-use std::os::unix::fs::OpenOptionsExt;
+use docket_platform::fsx::Private;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -50,7 +50,7 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         .create(true)
         .write(true)
         .truncate(true)
-        .mode(0o600)
+        .private_mode(0o600)
         .open(&tmp)?;
     f.write_all(bytes)?;
     f.sync_all()?;

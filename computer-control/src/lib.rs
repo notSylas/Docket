@@ -6,6 +6,10 @@
 pub mod atspi_shape;
 pub mod contract;
 pub mod exec;
+#[cfg(target_os = "linux")]
+pub mod linux_atspi;
+#[cfg(not(target_os = "linux"))]
+#[path = "atspi_unavailable.rs"]
 pub mod linux_atspi;
 pub mod mock;
 pub mod validate;

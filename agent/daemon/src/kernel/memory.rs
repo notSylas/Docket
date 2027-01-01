@@ -6,7 +6,6 @@
 use super::vault::Vault;
 use super::{semantics, store};
 use serde::{Deserialize, Serialize};
-use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
@@ -146,7 +145,7 @@ const CANDIDATES: usize = 3;
 impl Memory {
     pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(dir.join("records"))?;
-        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        docket_platform::fsx::protect_dir(&dir)?;
         let mut held = vec![];
         for e in std::fs::read_dir(dir.join("records"))?.flatten() {
             let path = e.path();

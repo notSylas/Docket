@@ -8,7 +8,7 @@ use crate::worker::CancelToken;
 use serde_json::{json, Value};
 use std::io::{Read, Seek, Write};
 use std::net::SocketAddr;
-use std::os::fd::AsRawFd;
+use docket_platform::fsx;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -126,8 +126,8 @@ impl Model {
             .append(true)
             .open(path)
             .map_err(|_| ModelError::Failed)?;
-        // SAFETY: flock on a descriptor that stays open until `f` is dropped, which also releases the lock.
-        if unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX) } != 0 {
+        // Held until `f` is dropped.
+        if docket_platform::lock::exclusive(&f).is_err() {
             return Err(ModelError::Failed);
         }
         let used = counted(path, &mut f).map_err(|_| ModelError::Failed)?;
@@ -485,18 +485,18 @@ type Seen = (u64, u64, u64, usize);
 /// The non-empty lines in the counter, reading only what was appended since the last look. A file that was replaced or
 /// got shorter is read again from the start.
 fn counted(path: &std::path::Path, f: &mut std::fs::File) -> std::io::Result<usize> {
-    use std::os::unix::fs::MetadataExt;
     static SEEN: std::sync::Mutex<std::collections::BTreeMap<PathBuf, Seen>> =
         std::sync::Mutex::new(std::collections::BTreeMap::new());
     let meta = f.metadata()?;
+    let (fsx::FileId { dev, ino: inode }, _) = fsx::identity(f)?;
     let mut seen = SEEN
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let (dev, ino, mut from, mut lines) = seen
         .get(path)
         .copied()
-        .filter(|s| (s.0, s.1) == (meta.dev(), meta.ino()) && s.2 <= meta.len())
-        .unwrap_or((meta.dev(), meta.ino(), 0, 0));
+        .filter(|s| (s.0, s.1) == (dev, inode) && s.2 <= meta.len())
+        .unwrap_or((dev, inode, 0, 0));
     let mut tail = Vec::new();
     f.seek(std::io::SeekFrom::Start(from))?;
     f.read_to_end(&mut tail)?;

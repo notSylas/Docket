@@ -13,6 +13,7 @@
 
 use crate::config::{Config, WorkerLifecycle};
 use crate::lines::{read_line, Line};
+use docket_platform::process::{self, NewGroup};
 use docket_proto::api::{WorkerInfo, WorkerState, WorkerStatus};
 use docket_proto::rpc::{self, Incoming, Request, RpcError};
 use docket_proto::task::{CancelSource, WorkerExit};
@@ -634,7 +635,7 @@ impl Supervisor {
         let mut cmd = Command::new(&self.cfg.worker_cmd[0]);
         cmd.args(&self.cfg.worker_cmd[1..])
             // Own process group, so a kill reaches anything the worker spawned.
-            .process_group(0)
+            .new_group()
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -662,6 +663,9 @@ impl Supervisor {
                 return Err(CallError::Unavailable("could not start the worker".into()));
             }
         };
+        if let Some(pid) = child.id() {
+            let _ = process::adopt_pid(pid);
+        }
         let (Some(stdin), Some(stdout), Some(stderr)) =
             (child.stdin.take(), child.stdout.take(), child.stderr.take())
         else {
@@ -895,7 +899,7 @@ impl Supervisor {
         let was_dead = matches!(r.child.try_wait(), Ok(Some(_)));
         if !was_dead {
             if urgent {
-                signal_group(r.pid, libc::SIGTERM);
+                signal_group(r.pid, false);
             }
             drop(r.stdin);
         }
@@ -904,23 +908,24 @@ impl Supervisor {
         } else if tokio::time::timeout(grace, r.child.wait()).await.is_ok() {
             WorkerExit::Exited
         } else {
-            signal_group(r.pid, libc::SIGKILL);
+            signal_group(r.pid, true);
             let _ = tokio::time::timeout(Duration::from_secs(5), r.child.wait()).await;
             WorkerExit::Killed
         };
         // Sweep stragglers (children the worker started) in the same group.
-        signal_group(r.pid, libc::SIGKILL);
+        signal_group(r.pid, true);
         how
     }
 }
 
 /// Signal every process in the worker's process group (the worker is its
 /// leader). ESRCH (group already empty) is expected and ignored.
-fn signal_group(pid: Option<u32>, sig: i32) {
-    if let Some(pid) = pid.and_then(|p| i32::try_from(p).ok()).filter(|p| *p > 1) {
-        // SAFETY: plain kill(2) on a negative pid (a process group we created).
-        unsafe {
-            libc::kill(-pid, sig);
+fn signal_group(pid: Option<u32>, force: bool) {
+    if let Some(pid) = pid.filter(|p| *p > 1) {
+        if force {
+            process::kill_group(pid);
+        } else {
+            process::terminate_group(pid);
         }
     }
 }

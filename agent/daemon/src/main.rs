@@ -1,10 +1,11 @@
 use docketd::{config::Config, provider_env, serve};
+#[cfg(unix)]
 use tokio::signal::unix::{signal, SignalKind};
 
 /// glibc gives each busy thread its own heap (up to eight per core) and keeps what a question freed: after questions over
 /// 8,000 passages the service held 262 MiB of anonymous memory, 140 MiB with these limits, at the same latency
 /// (`docs/development/RUST_PERFORMANCE.md`). Set before any thread starts; the `MALLOC_*` variables still take precedence.
-#[cfg(target_env = "gnu")]
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
 fn bound_allocator() {
     const THRESHOLD: libc::c_int = 128 * 1024;
     for (variable, option, value) in [
@@ -19,7 +20,7 @@ fn bound_allocator() {
     }
 }
 
-#[cfg(not(target_env = "gnu"))]
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
 fn bound_allocator() {}
 
 fn main() {
@@ -32,8 +33,7 @@ fn main() {
     // `docketd library-backup|library-restore --data DIR`: snapshots of the library the caller names; no service.
     if let Some(name @ ("library-backup" | "library-restore")) = std::env::args().nth(1).as_deref()
     {
-        // SAFETY: umask(2) only sets this process's file creation mask.
-        unsafe { libc::umask(0o077) };
+        docket_platform::fsx::private_umask();
         std::process::exit(docketd::library_backup::command(
             name,
             std::env::args_os().skip(2),
@@ -54,8 +54,12 @@ fn main() {
     }
     // The library, its database, indexes and copies, the logs and the socket are their owner's alone, whatever umask
     // the service was started with. Children (the worker, imports, helpers) inherit it.
-    // SAFETY: umask(2) only sets this process's file creation mask.
-    unsafe { libc::umask(0o077) };
+    docket_platform::fsx::private_umask();
+    // On Windows, everything this service starts ends with it, however it ends.
+    if let Err(e) = docket_platform::process::contain_descendants() {
+        eprintln!("docketd: cannot tie helpers to this process: {e}");
+        std::process::exit(1);
+    }
     bound_allocator();
     // Before the runtime: nothing else may be reading the environment while it is written. `execute` is a child of the
     // worker, which was given these settings already.
@@ -100,6 +104,7 @@ async fn service() {
             std::process::exit(2);
         }
     };
+    #[cfg(unix)]
     let shutdown = async {
         let (Ok(mut term), Ok(mut int)) = (
             signal(SignalKind::terminate()),
@@ -109,6 +114,15 @@ async fn service() {
             return;
         };
         tokio::select! { _ = term.recv() => {}, _ = int.recv() => {} }
+    };
+    // Windows has no SIGTERM: Ctrl-C and closing the console end the service; whoever started it ends it otherwise.
+    #[cfg(windows)]
+    let shutdown = async {
+        let (Ok(mut ctrl_c), Ok(mut close)) = (tokio::signal::windows::ctrl_c(), tokio::signal::windows::ctrl_close()) else {
+            std::future::pending::<()>().await;
+            return;
+        };
+        tokio::select! { _ = ctrl_c.recv() => {}, _ = close.recv() => {} }
     };
     if let Err(e) = serve(cfg, shutdown).await {
         eprintln!("docketd: {e}");

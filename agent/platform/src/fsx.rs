@@ -306,3 +306,88 @@ fn mac_rename(from: &Path, to: &Path, flags: libc::c_uint) -> io::Result<()> {
         Err(io::Error::last_os_error())
     }
 }
+
+/// The Unix builder methods, usable on every system.
+pub trait Private {
+    /// Create with these Unix permission bits. On Windows the folder's access list applies.
+    fn private_mode(&mut self, bits: u32) -> &mut Self;
+}
+
+impl Private for OpenOptions {
+    fn private_mode(&mut self, bits: u32) -> &mut Self {
+        mode(self, bits)
+    }
+}
+
+impl Private for fs::DirBuilder {
+    fn private_mode(&mut self, bits: u32) -> &mut Self {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            self.mode(bits);
+        }
+        let _ = bits;
+        self
+    }
+}
+
+pub trait NoFollow {
+    /// See [`no_follow`].
+    fn nofollow(&mut self) -> &mut Self;
+}
+
+impl NoFollow for OpenOptions {
+    fn nofollow(&mut self) -> &mut Self {
+        no_follow(self)
+    }
+}
+
+/// The permission bits of a file; on systems without them, owner-only.
+pub fn unix_mode(meta: &fs::Metadata) -> u32 {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode()
+    }
+    #[cfg(not(unix))]
+    {
+        if meta.is_dir() {
+            0o700
+        } else {
+            0o600
+        }
+    }
+}
+
+/// Whether this file may be run: an execute bit on Unix, an existing file elsewhere.
+pub fn is_executable(path: &Path) -> bool {
+    path.is_file() && (!cfg!(unix) || fs::metadata(path).is_ok_and(|m| unix_mode(&m) & 0o111 != 0))
+}
+
+/// A symbolic link. Windows allows it only with a privilege, and the error is returned as it is.
+pub fn symlink(target: &Path, link: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(target, link)
+    }
+    #[cfg(windows)]
+    {
+        if target.is_dir() {
+            std::os::windows::fs::symlink_dir(target, link)
+        } else {
+            std::os::windows::fs::symlink_file(target, link)
+        }
+    }
+}
+
+/// Whether a failed hard link means the file system cannot do it (copy instead), rather than that something is wrong.
+pub fn hard_link_unsupported(error: &io::Error) -> bool {
+    #[cfg(unix)]
+    {
+        matches!(error.raw_os_error(), Some(libc::EPERM | libc::EOPNOTSUPP | libc::EMLINK | libc::EXDEV))
+    }
+    #[cfg(not(unix))]
+    {
+        !matches!(error.kind(), io::ErrorKind::AlreadyExists | io::ErrorKind::NotFound)
+    }
+}

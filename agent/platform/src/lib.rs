@@ -8,6 +8,7 @@ pub mod ipc;
 pub mod lock;
 pub mod process;
 pub mod sys;
+pub mod time;
 #[cfg(windows)]
 mod win;
 

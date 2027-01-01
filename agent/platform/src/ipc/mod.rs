@@ -23,7 +23,8 @@ pub fn answers(path: &std::path::Path) -> bool {
     Stream::connect(path).is_ok()
 }
 
-const APPROVAL: &str = "DOCKET_APPROVAL_CHANNEL";
+/// The descriptor number on Unix; the pipe name on Windows.
+const APPROVAL: &str = if cfg!(windows) { "DOCKET_APPROVAL_PIPE" } else { "DOCKET_APPROVAL_FD" };
 
 /// In a process started with [`child_channel`]: take the private channel to the parent. Call first, before any thread or
 /// child process exists. `None` if there is none.

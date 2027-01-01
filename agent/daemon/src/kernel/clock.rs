@@ -50,45 +50,13 @@ impl Clock {
 }
 
 pub fn local(ms: u64) -> Local {
-    let secs = (ms / 1000) as libc::time_t;
-    // SAFETY: localtime_r writes only into the zeroed struct passed to it.
-    let tm = unsafe {
-        let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&secs, &mut tm);
-        tm
-    };
-    Local {
-        year: tm.tm_year + 1900,
-        month: tm.tm_mon as u32 + 1,
-        day: tm.tm_mday as u32,
-        hour: tm.tm_hour as u32,
-        minute: tm.tm_min as u32,
-        weekday: tm.tm_wday as u32,
-    }
+    let t = docket_platform::time::local((ms / 1000) as i64);
+    Local { year: t.year, month: t.month, day: t.day, hour: t.hour, minute: t.minute, weekday: t.weekday }
 }
 
 /// A local wall-clock time as an instant. A day or month past the end rolls over, and the zone's clock changes are applied.
 pub fn at(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> u64 {
-    // SAFETY: mktime reads and normalises the struct passed to it.
-    let secs = unsafe {
-        let mut tm: libc::tm = std::mem::zeroed();
-        (
-            tm.tm_year,
-            tm.tm_mon,
-            tm.tm_mday,
-            tm.tm_hour,
-            tm.tm_min,
-            tm.tm_isdst,
-        ) = (
-            year - 1900,
-            month as i32 - 1,
-            day as i32,
-            hour as i32,
-            minute as i32,
-            -1,
-        );
-        libc::mktime(&mut tm)
-    };
+    let secs = docket_platform::time::from_local(year, month, day, hour, minute);
     u64::try_from(secs).map_or(0, |s| s * 1000)
 }
 
@@ -104,20 +72,7 @@ pub fn date_time(ms: u64) -> String {
 
 /// The zone's short name and offset, such as "IST, UTC+05:30".
 pub fn zone(ms: u64) -> String {
-    let secs = (ms / 1000) as libc::time_t;
-    // SAFETY: localtime_r writes only into the zeroed struct; tm_zone points into libc's static zone data.
-    let (name, offset) = unsafe {
-        let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&secs, &mut tm);
-        let name = if tm.tm_zone.is_null() {
-            String::new()
-        } else {
-            std::ffi::CStr::from_ptr(tm.tm_zone)
-                .to_string_lossy()
-                .into_owned()
-        };
-        (name, tm.tm_gmtoff)
-    };
+    let (offset, name) = docket_platform::time::zone((ms / 1000) as i64);
     let (sign, o) = (if offset < 0 { '-' } else { '+' }, offset.abs());
     let utc = format!("UTC{sign}{:02}:{:02}", o / 3600, o / 60 % 60);
     // A zone with no abbreviation gives the offset as its name; it is not said twice.

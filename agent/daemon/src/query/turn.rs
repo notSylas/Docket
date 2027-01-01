@@ -86,7 +86,7 @@ pub fn take_trace() -> Option<Vec<Value>> {
 /// One file per turn, the oldest removed beyond `MAX_TRACES`. A trace that cannot be written is only logged.
 pub fn write(folder: &Path, events: Vec<Value>) {
     use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
+    use docket_platform::fsx::Private;
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
@@ -95,7 +95,7 @@ pub fn write(folder: &Path, events: Vec<Value>) {
         let mut file = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
-            .mode(0o600)
+            .private_mode(0o600)
             .open(&path)?;
         file.write_all(json!({"events": events}).to_string().as_bytes())
     });

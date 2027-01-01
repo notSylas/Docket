@@ -2023,6 +2023,7 @@ dependencies = [
  "docket-computer-control",
  "docket-core",
  "docket-knowledge",
+ "docket-platform",
  "docket-proto",
  "encoding_rs",
  "fancy-regex 0.16.2",
