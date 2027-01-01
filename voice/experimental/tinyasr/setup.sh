@@ -3,6 +3,7 @@
 # English model into ./vendor and ./models (both ignored by git), then builds. About 40 MB of downloads.
 #   sh setup.sh
 #   target/release/tinyasr-probe serve  models/en-ru-uk.tzf models/silero_vad.onnx en 4 8790    # POST /inference, loopback
+#   KIVON live previews (off unless asked): DOCKET_VOICE_PREVIEW=tinyasr, or docket-voice-rd ... --partials on --stream-stt tinyasr
 #   target/release/tinyasr-probe stream models/en-ru-uk.tzf models/silero_vad.onnx en 4 a.wav   # live pass, paced in real time
 #   target/release/tinyasr-probe lid    tinylid.bin models/silero_vad.onnx en,hi,kn 0 a.wav     # which language
 # WAV input: 16 kHz mono 16-bit. TINYASR_CONTEXT="Name|Other name" biases "serve" towards those words.

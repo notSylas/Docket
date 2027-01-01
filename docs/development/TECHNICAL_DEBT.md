@@ -202,3 +202,10 @@ Each needs the service to say more than it does; the window shows the plain vers
   file" and laid out as prose.
 - Chats stored before this change can still read "Waiting for your reply" for a request that was settled.
 - The harness drives a private display with no window manager; the native dialog is given the keyboard by the test.
+
+## Voice memory (2 January 2027)
+- `scripts/launch/kernel.sh voice` does not set `VOICE_RD_ROOT`, and since the layout move a developer build of the voice
+  runtime then looks for its files under `voice/runtime/target/voice`. The installed launcher sets it. Seen when running the
+  binary directly; `kernel.sh voice` itself was not run. Work round: export `VOICE_RD_ROOT=<repository>/voice`.
+- TinyASR previews (`--stream-stt tinyasr`, or `DOCKET_VOICE_PREVIEW=tinyasr` with `kernel.sh voice`) are experimental:
+  Linux only run, English only, and not tried with a microphone. Its server handles one request at a time.

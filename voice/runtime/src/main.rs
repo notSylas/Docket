@@ -72,6 +72,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
          --control FILE             commands from another program, one per line: m = mute/unmute, x = cancel, mode ..., ptt start|end
          --stt-prompt on            give the recognizer the assistant's name as a prompt (off by default: it invents text on weak speech)
          --input-wav FILE [--echo-gain G --echo-delay-ms N --tail S] (simulated room, no device)  --partials on|off          provisional text while you speak (needs the second recognizer; never acted on)
+         --stream-stt auto|tinyasr|off   what writes that text (tinyasr is experimental and never chosen by auto)
          --confirm risky|always     show a risky transcript and wait for your approval (default risky)
          --os-echo-cancel           temporary PulseAudio/PipeWire WebRTC echo canceller, removed on exit
  audio:  --mic NAME           microphone, any part of its name (see devices)
@@ -457,7 +458,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     // Provisional text while the person is still speaking (see `preview`). Never submitted, never acted on.
     let partials = hands_free && args.get("partials", "off") == "on" && core.checker.is_some();
     let stream = if partials && args.get("stream-stt", "auto") != "off" {
-        engines::StreamServer::start(&core.root).unwrap_or_else(|e| { eprintln!("streaming previews unavailable ({e}); re-decoding instead"); None })
+        engines::StreamServer::start(&core.root, &args.get("stream-stt", "auto")).unwrap_or_else(|e| { eprintln!("streaming previews unavailable ({e}); re-decoding instead"); None })
     } else {
         None
     };

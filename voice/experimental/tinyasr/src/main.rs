@@ -1,5 +1,6 @@
 //! Experimental TinyASR probe: not part of Docket or KIVON, and nothing depends on it.
 //!   tinyasr-probe serve  MODEL VAD LANG THREADS PORT      whisper-server style POST /inference on loopback
+//!   tinyasr-probe feed   MODEL VAD LANG THREADS PORT      live preview text, POST /feed?utterance=N (used by --stream-stt tinyasr)
 //!   tinyasr-probe stream MODEL VAD LANG THREADS WAV...    pushes 100 ms chunks at real time, one JSON line per file
 //!   tinyasr-probe lid    LIDMODEL VAD CANDIDATES 0 WAV... spoken language, one line per file
 use std::io::{BufRead, BufReader, Read, Write};
@@ -67,38 +68,110 @@ fn json_str(s: &str) -> String {
     out
 }
 
-fn serve(m: &Models, lang: &str, port: u16) -> std::io::Result<()> {
-    let listener = TcpListener::bind(("127.0.0.1", port))?;
-    for conn in listener.incoming() {
-        let Ok(conn) = conn else { continue };
-        let _ = conn.set_read_timeout(Some(Duration::from_secs(10)));
-        let mut r = BufReader::new(&conn);
-        let (mut line, mut len) = (String::new(), 0usize);
-        loop {
-            line.clear();
-            if (&mut r).take(8192).read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
-                break;
-            }
-            if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
-                len = v.trim().parse().unwrap_or(0);
+/// The same rules as voice/tools/local_server.py: when the runtime gives this run a credential, every POST must carry it.
+fn allowed(expected: Option<&str>, sent: &str) -> bool {
+    match expected {
+        None => true,
+        Some(t) => t.len() == sent.len() && t.bytes().zip(sent.bytes()).fold(0, |d, (a, b)| d | (a ^ b)) == 0,
+    }
+}
+
+struct Request {
+    method: String,
+    path: String,
+    body: Vec<u8>,
+}
+
+/// One bounded request, or the status that refuses it.
+fn read_request(conn: impl Read, token: Option<&str>) -> Result<Request, &'static str> {
+    let mut r = BufReader::new(conn).take(16 * 1024); // bounds the headers
+    let (mut line, mut len, mut sent) = (String::new(), None, String::new());
+    r.read_line(&mut line).map_err(|_| "400 Bad Request")?;
+    let mut first = line.split_whitespace().map(str::to_string);
+    let (method, path) = (first.next().ok_or("400 Bad Request")?, first.next().ok_or("400 Bad Request")?);
+    loop {
+        line.clear();
+        if r.read_line(&mut line).map_err(|_| "400 Bad Request")? == 0 {
+            return Err("400 Bad Request");
+        }
+        if line == "\r\n" {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':') {
+            if name.eq_ignore_ascii_case("content-length") {
+                len = value.trim().parse::<usize>().ok();
+            } else if name.eq_ignore_ascii_case("x-docket-token") {
+                sent = value.trim().to_string();
             }
         }
-        let reply = if len == 0 || len > MAX_BODY {
-            Err("bad length".to_string())
-        } else {
-            let mut body = vec![0; len];
-            r.read_exact(&mut body).map_err(|e| e.to_string()).and_then(|_| {
-                let at = body.windows(4).position(|w| w == b"RIFF").ok_or("no audio")?;
-                whole(m, lang, &pcm(&body[at..])?)
-            })
-        };
-        let (status, out) = match reply {
-            Ok(text) => ("200 OK", format!("{{\"text\":{}}}", json_str(&text))),
-            Err(e) => ("400 Bad Request", format!("{{\"error\":{}}}", json_str(&e))),
+    }
+    if method == "GET" {
+        return Ok(Request { method, path, body: Vec::new() });
+    }
+    if !allowed(token, &sent) {
+        return Err("403 Forbidden");
+    }
+    let len = len.ok_or("411 Length Required")?;
+    if len > MAX_BODY {
+        return Err("413 Payload Too Large");
+    }
+    r.set_limit(len as u64);
+    let mut body = vec![0; len];
+    r.read_exact(&mut body).map_err(|_| "400 Bad Request")?;
+    Ok(Request { method, path, body })
+}
+
+/// Loopback only. `answer` gets a POST's path and body and returns the text heard.
+fn http(port: u16, mut answer: impl FnMut(&str, &[u8]) -> Result<String, String>) -> std::io::Result<()> {
+    let token = std::env::var("DOCKET_VOICE_TOKEN").ok().filter(|t| !t.is_empty());
+    for conn in TcpListener::bind(("127.0.0.1", port))?.incoming() {
+        let Ok(conn) = conn else { continue };
+        let _ = conn.set_read_timeout(Some(Duration::from_secs(10)));
+        let _ = conn.set_write_timeout(Some(Duration::from_secs(10)));
+        let (status, out) = match read_request(&conn, token.as_deref()) {
+            Ok(q) if q.method == "GET" => ("200 OK", String::new()),
+            Ok(q) => match answer(&q.path, &q.body) {
+                Ok(text) => ("200 OK", format!("{{\"text\":{}}}", json_str(&text))),
+                Err(e) => ("400 Bad Request", format!("{{\"error\":{}}}", json_str(&e))),
+            },
+            Err(status) => (status, String::new()),
         };
         let _ = (&conn).write_all(format!("HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{out}", out.len()).as_bytes());
     }
     Ok(())
+}
+
+fn serve(m: &Models, lang: &str, port: u16) -> std::io::Result<()> {
+    http(port, |_, body| {
+        let at = body.windows(4).position(|w| w == b"RIFF").ok_or("no audio")?;
+        whole(m, lang, &pcm(&body[at..])?)
+    })
+}
+
+/// voice/tools/stream_server.py's protocol: POST /feed?utterance=N with the newly captured 16 kHz PCM16; the reply is all that
+/// has been heard of utterance N. A new N drops the previous one. The text is for showing only.
+fn feed(m: &Models, lang: &str, port: u16) -> std::io::Result<()> {
+    let mut live: Option<(String, Session, Vec<Word>, Vec<Word>)> = None; // utterance, session, final words, provisional words
+    http(port, |path, body| {
+        let n = path.strip_prefix("/feed?utterance=").ok_or("unknown path")?;
+        if live.as_ref().is_none_or(|l| l.0 != n) {
+            live = Some((n.to_string(), Session::new(m, lang, Options::default())?, Vec::new(), Vec::new()));
+        }
+        let (_, session, done, open) = live.as_mut().expect("set above");
+        let x: Vec<f32> = body.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect();
+        for e in session.push(&x) {
+            match e {
+                Event::Commit(w) => {
+                    done.extend(w);
+                    open.clear();
+                }
+                Event::Replace(w) => *done = w,
+                Event::Partial { open: a, tail } => *open = a.into_iter().chain(tail).collect(),
+                Event::Eou { .. } => {}
+            }
+        }
+        Ok(join(&done.iter().chain(open.iter()).cloned().collect::<Vec<_>>()))
+    })
 }
 
 /// Pushes the audio (with 2 s of silence after it) at the speed it was spoken.
@@ -160,7 +233,7 @@ fn rss_mb() -> String {
 fn main() -> Result<(), String> {
     let a: Vec<String> = std::env::args().skip(1).collect();
     if a.len() < 6 {
-        return Err("usage: serve|stream|lid MODEL VAD LANG THREADS PORT|WAV...".into());
+        return Err("usage: serve|feed|stream|lid MODEL VAD LANG THREADS PORT|WAV...".into());
     }
     if a[0] == "lid" {
         // lid MODEL VAD CANDIDATES 0 WAV...
@@ -183,6 +256,7 @@ fn main() -> Result<(), String> {
     eprintln!("loaded in {:.3} s; {}; languages {:?}", t.elapsed().as_secs_f64(), rss_mb(), m.langs());
     match a[0].as_str() {
         "serve" => serve(&m, &a[3], a[5].parse().map_err(|_| "port")?).map_err(|e| e.to_string()),
+        "feed" => feed(&m, &a[3], a[5].parse().map_err(|_| "port")?).map_err(|e| e.to_string()),
         "stream" => {
             for f in &a[5..] {
                 println!("{}", stream(&m, &a[3], f)?);
@@ -215,6 +289,17 @@ mod tests {
         assert!(pcm(&wav(48000, &[0])).is_err());
         assert!(pcm(b"RIFF").is_err());
         assert!(pcm(&wav(16000, &[1, 2])[..20]).is_err());
+    }
+
+    #[test]
+    fn a_post_needs_this_runs_credential() {
+        let post = |extra: &str| format!("POST /feed?utterance=1 HTTP/1.1\r\n{extra}Content-Length: 2\r\n\r\nab");
+        let read = |q: String| read_request(q.as_bytes(), Some("secret")).map(|q| q.body);
+        assert_eq!(read(post("X-Docket-Token: secret\r\n")), Ok(b"ab".to_vec()));
+        assert_eq!(read(post("")), Err("403 Forbidden"));
+        assert_eq!(read(post("X-Docket-Token: wrong!\r\n")), Err("403 Forbidden"));
+        assert!(read("GET / HTTP/1.1\r\n\r\n".into()).is_ok());
+        assert_eq!(read_request("POST / HTTP/1.1\r\nContent-Length: 99999999\r\n\r\n".as_bytes(), None).map(|q| q.body), Err("413 Payload Too Large"));
     }
 
     #[test]
