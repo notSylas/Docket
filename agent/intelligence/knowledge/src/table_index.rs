@@ -3,7 +3,7 @@
 //! version's identity are still read from the database on every call.
 
 use std::collections::HashMap;
-use std::os::unix::fs::MetadataExt;
+use docket_platform::fsx;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
@@ -20,7 +20,7 @@ struct Stamp {
     source_id: String,
     inode: u64,
     bytes: u64,
-    modified: (i64, i64),
+    modified: Option<std::time::SystemTime>,
 }
 
 const REMEMBERED: usize = 16_384;
@@ -40,9 +40,9 @@ fn stamp(identity: Option<(String, String)>, path: &Path) -> Option<Stamp> {
         .map(|((content_hash, source_id), file)| Stamp {
             content_hash,
             source_id,
-            inode: file.ino(),
+            inode: fsx::path_identity(path).map_or(0, |id| id.ino),
             bytes: file.len(),
-            modified: (file.mtime(), file.mtime_nsec()),
+            modified: file.modified().ok(),
         })
 }
 
@@ -148,7 +148,7 @@ mod tests {
                 source_id: String::new(),
                 inode: 0,
                 bytes: 0,
-                modified: (0, 0),
+                modified: None,
             },
             tables: Arc::default(),
             used,

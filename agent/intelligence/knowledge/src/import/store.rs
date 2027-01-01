@@ -7,9 +7,8 @@
 
 use std::collections::BTreeSet;
 use std::fs::{File, OpenOptions};
-use std::io::{Read, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
+use std::io::Write;
+use docket_platform::{fsx, sys};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -78,11 +77,19 @@ pub struct Store {
 
 fn new_id(prefix: &str) -> Result<String> {
     let mut bytes = [0u8; 16];
-    File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    sys::random(&mut bytes)?;
     bytes[6] = bytes[6] & 0x0f | 0x40;
     bytes[8] = bytes[8] & 0x3f | 0x80;
     let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     Ok(format!("{prefix}_{hex}"))
+}
+
+/// Seconds since 1970 as Python's `st_mtime` has them: whole seconds plus nanoseconds, each converted on its own.
+fn epoch_seconds(meta: &std::fs::Metadata) -> std::io::Result<f64> {
+    Ok(match meta.modified()?.duration_since(std::time::UNIX_EPOCH) {
+        Ok(after) => after.as_secs() as f64 + 1e-9 * f64::from(after.subsec_nanos()),
+        Err(before) => -before.duration().as_secs_f64(),
+    })
 }
 
 /// A UTC time as SQLAlchemy stores a datetime.
@@ -93,23 +100,24 @@ fn now() -> String {
 
 /// A new folder and everything written here is its owner's alone, whatever the umask.
 fn private_folder(folder: &Path) -> std::io::Result<()> {
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(folder)
+    fsx::make_private_dir(folder)
 }
 
 fn private_new(path: &Path) -> std::io::Result<File> {
-    OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path)
+    fsx::mode(OpenOptions::new().write(true).create_new(true), 0o600).open(path)
 }
 
+/// Linux only: elsewhere the caller copies.
+#[cfg(not(target_os = "linux"))]
+fn clone_into(_source: &Path, _target: &Path, _hash: &str) -> bool {
+    false
+}
+
+#[cfg(target_os = "linux")]
 /// Make `target` a copy-on-write clone of `source`, when the filesystem can and the clone is exactly `hash`. It shares
 /// the disk blocks of the managed copy, and a later edit of that copy does not reach it.
 fn clone_into(source: &Path, target: &Path, hash: &str) -> bool {
+    use std::os::fd::AsRawFd;
     /// `FICLONE` of `linux/fs.h`.
     const FICLONE: u64 = 0x4004_9409;
     let Some(folder) = target.parent() else {
@@ -456,7 +464,7 @@ impl Store {
         let stored = path.to_str().ok_or_else(|| Failed("path".into()))?;
         let meta = std::fs::metadata(path)?;
         // As Python computes `st_mtime`, so that its unchanged check matches.
-        let mtime = meta.mtime() as f64 + 1e-9 * meta.mtime_nsec() as f64;
+        let mtime = epoch_seconds(&meta)?;
         let hash = sha256_hex(bytes);
         let current = self.current(stored)?;
         if let Some((id, content_hash, status, seen)) = &current {

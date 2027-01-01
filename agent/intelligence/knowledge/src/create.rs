@@ -2,9 +2,8 @@
 //! managed source of the `imports` folder, the empty vector table and the index manifest. Only what is absent is made, and
 //! never beside existing documents: a library that holds any version is left exactly as it is.
 
-use std::fs::{File, OpenOptions};
-use std::io::Read;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::fs::OpenOptions;
+use docket_platform::{fsx, lock, sys};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -27,18 +26,12 @@ pub fn library_is_new(data_dir: &Path) -> bool {
 }
 
 fn folder(path: &Path) -> Result<()> {
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(path)
-        .map_err(storage)
+    fsx::make_private_dir(path).map_err(storage)
 }
 
 fn new_id(prefix: &str) -> Result<String> {
     let mut bytes = [0u8; 16];
-    File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut bytes))
-        .map_err(storage)?;
+    sys::random(&mut bytes).map_err(storage)?;
     let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     Ok(format!("{prefix}_{hex}"))
 }
@@ -46,23 +39,16 @@ fn new_id(prefix: &str) -> Result<String> {
 /// The database alone, complete or not there at all. `ensure_schema`'s lock keeps a Python process from migrating the
 /// same empty file at the same time.
 fn create_database(database: &Path) -> Result<()> {
-    let lock = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .mode(0o600)
+    let guard = fsx::mode(OpenOptions::new().create(true).truncate(false).write(true), 0o600)
         .open(database.with_extension("sqlite3.migrate.lock"))
         .map_err(storage)?;
-    lock.lock().map_err(storage)?;
+    lock::exclusive(&guard).map_err(storage)?;
     if database.exists() {
         return Ok(());
     }
     let part = database.with_extension("sqlite3.new");
     let _ = std::fs::remove_file(&part);
-    OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .mode(0o600)
+    fsx::mode(OpenOptions::new().create_new(true).write(true), 0o600)
         .open(&part)
         .map_err(storage)?;
     let connection = Connection::open(&part).map_err(storage)?;
@@ -232,6 +218,8 @@ mod tests {
         // A second call changes nothing.
         create_library(&scratch, "other", "other", 4).unwrap();
         assert!(Store::open(&scratch, "embed:test", "heuristic:test", 100_000).is_ok());
+        // Windows removes nothing that is still open.
+        drop(store);
         std::fs::remove_dir_all(&scratch).unwrap();
     }
 }

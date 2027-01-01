@@ -2,9 +2,9 @@
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use docket_platform::interrupt;
 use docket_proto::client;
 use serde_json::{json, Value};
 
@@ -40,36 +40,24 @@ fn new_id() -> String {
     format!("{now:x}{:x}", std::process::id())
 }
 
-static INTERRUPTED: AtomicBool = AtomicBool::new(false);
-
-extern "C" fn interrupted(_: libc::c_int) {
-    INTERRUPTED.store(true, Ordering::SeqCst);
-}
-
-fn on_interrupt(handler: libc::sighandler_t) {
-    // SAFETY: the handler only stores to an atomic, which is async-signal-safe.
-    unsafe { libc::signal(libc::SIGINT, handler) };
-}
-
 /// One question. Ctrl-C while waiting cancels this turn's work and still reports what the service says happened.
 fn turn(socket: &Path, conversation: &str, utterance: &str) -> Value {
     let request = new_id();
     let body =
         json!({"utterance": utterance, "conversation_id": conversation, "request_id": request});
     let owned: PathBuf = socket.to_path_buf();
-    INTERRUPTED.store(false, Ordering::SeqCst);
-    on_interrupt(interrupted as extern "C" fn(libc::c_int) as libc::sighandler_t);
+    interrupt::catch();
     let worker = std::thread::spawn(move || call(&owned, "POST", "/v1/kernel/turns", Some(&body)));
     while !worker.is_finished() {
         std::thread::sleep(Duration::from_millis(100));
-        if INTERRUPTED.swap(false, Ordering::SeqCst) {
+        if interrupt::take() {
             let cancel = json!({"scope": "task", "request_id": request});
             if let Err(e) = call(socket, "POST", "/v1/kernel/cancel", Some(&cancel)) {
                 eprintln!("docket-cli: could not cancel: {e}");
             }
         }
     }
-    on_interrupt(libc::SIG_DFL);
+    interrupt::release();
     match worker.join() {
         Ok(Ok((200, reply))) => reply,
         Ok(Ok((_, reply))) => json!({"error": reply}),

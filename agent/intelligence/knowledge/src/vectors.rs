@@ -2,7 +2,7 @@
 //! as `knowledge/retrieval/hybrid.py`. The table is opened per question and only read.
 
 use std::collections::{BTreeSet, HashMap};
-use std::os::unix::fs::MetadataExt;
+use docket_platform::fsx;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 
@@ -54,7 +54,7 @@ const DATASETS_KEPT: usize = 4;
 
 /// The dataset as of its latest committed version. A handle already open keeps its metadata and index caches.
 async fn latest(directory: &Path, uri: &str) -> Result<Dataset> {
-    let inode = std::fs::metadata(directory).map_err(storage)?.ino();
+    let inode = fsx::path_identity(directory).map_err(storage)?.ino;
     let kept = || DATASETS.lock().unwrap_or_else(PoisonError::into_inner);
     let held = kept()
         .get(directory)

@@ -1975,6 +1975,7 @@ dependencies = [
  "arrow-schema",
  "chrono",
  "docket-core",
+ "docket-platform",
  "fancy-regex 0.14.0",
  "flate2",
  "futures-util",
@@ -1993,9 +1994,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "docket-platform"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "tokio",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "docket-proto"
 version = "0.1.0"
 dependencies = [
+ "docket-platform",
  "libc",
  "serde",
  "serde_json",

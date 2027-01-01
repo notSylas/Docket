@@ -33,7 +33,7 @@ sha2 = "0.10"
 # PDFium, loaded at run time, to check PDF tables against their pages (already in the workspace lock).
 libloading = "0.8"
 # Resource limits for the isolated PDF helper (already in the workspace lock).
-libc = "0.2"
+docket-platform = { path = "../../platform" }
 # Look-around is needed to read the same printed numbers and table identifiers as the Python patterns.
 fancy-regex = "0.14"
 # Excel and PowerPoint import (`office`): the zip entries and their XML. Both already in the workspace lock.
@@ -48,3 +48,6 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 
 [lints]
 workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use docket_platform::fsx;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -236,17 +236,9 @@ fn managed_folder(data_dir: &Path) -> String {
 
 fn write_journal(path: &Path, entry: &Entry) -> Result<()> {
     let folder = path.parent().ok_or_else(|| storage("journal folder"))?;
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(folder)
-        .map_err(storage)?;
+    fsx::make_private_dir(folder).map_err(storage)?;
     let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
+    let mut file = fsx::mode(std::fs::OpenOptions::new().write(true).create(true).truncate(true), 0o600)
         .open(&temporary)
         .map_err(storage)?;
     file.write_all(&serde_json::to_vec(entry).map_err(storage)?)
@@ -604,11 +596,7 @@ fn purge_feedback(
         .flat_map(|e| e.0.iter().copied().chain(*b"\n"))
         .collect();
     let temporary = folder.join(format!(".items-{}.tmp", std::process::id()));
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
+    let mut file = fsx::mode(std::fs::OpenOptions::new().write(true).create(true).truncate(true), 0o600)
         .open(&temporary)
         .map_err(storage)?;
     file.write_all(&kept).map_err(storage)?;
