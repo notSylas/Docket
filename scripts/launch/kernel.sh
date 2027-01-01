@@ -147,7 +147,7 @@ voice) alive || die "not running; start it first"
   cd "$vr/runtime" && . ./env.sh
   exec "$bin" talk --answerer kernel --socket "$sock" --log "$st/voice.jsonl" --control "$st/voice.cmd" --partials on --hands-free \
      --assistant "$(cfg identity name)" --tts "${tts:-supertonic}" --voice "${vname:-F1}" --wake "$wake" --wake-names "$(cfg identity wake_names)" \
-     --sleep-after "$(cfg conversation sleep_after_s)" ${rate:+--rate "$rate"} ${mic:+--mic "$mic"} ${speaker:+--speaker "$speaker"} "${bargeopts[@]}" ;;
+     --sleep-after "$(cfg conversation sleep_after_s)" ${rate:+--rate "$rate"} ${mic:+--mic "$mic"} ${speaker:+--speaker "$speaker"} ${DOCKET_VOICE_PREVIEW:+--stream-stt "$DOCKET_VOICE_PREVIEW"} "${bargeopts[@]}" ;;
 start) ;;
 *) die "unknown command '$cmd'" ;;
 esac

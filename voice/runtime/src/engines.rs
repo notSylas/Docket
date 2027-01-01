@@ -314,7 +314,18 @@ pub struct StreamServer {
 
 impl StreamServer {
     /// None when the streaming model is not installed; the window re-decode is then used for previews.
-    pub fn start(root: &Path) -> anyhow::Result<Option<Self>> {
+    /// `choice` "tinyasr" (never the default) uses the experimental TinyASR server (experimental/tinyasr/setup.sh).
+    pub fn start(root: &Path, choice: &str) -> anyhow::Result<Option<Self>> {
+        if choice == "tinyasr" {
+            let dir = root.join("experimental/tinyasr");
+            let program = dir.join("target/release/tinyasr-probe");
+            let (model, vad) = (dir.join("models/en-ru-uk.tzf"), dir.join("models/silero_vad.onnx"));
+            anyhow::ensure!(program.is_file() && model.is_file() && vad.is_file(), "TinyASR is not set up (voice/experimental/tinyasr/setup.sh)");
+            let port = free_port()?;
+            let mut cmd = Command::new(program);
+            cmd.arg("feed").arg(model).arg(vad).args(["en", "4", &port.to_string()]);
+            return Ok(Some(StreamServer { server: Server::start(cmd, port, "TinyASR preview")? }));
+        }
         let installed = std::fs::read_dir(root.join("models/streaming")).map(|d| {
             d.flatten().any(|e| e.file_name().to_string_lossy().starts_with("sherpa-onnx-nemotron-speech-streaming-en-0.6b-"))
         });
